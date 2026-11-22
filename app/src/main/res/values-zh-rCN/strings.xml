@@ -38,6 +38,7 @@
     <string name="webdav_restore">还原</string>
     <string name="tag_fix">标签修正</string>
     <string name="tag">标签</string>
+    <string name="tag_category">分类</string>
     <string name="all_tag">所有标签</string>
     <string name="tag_List">标签管理</string>
     <string name="day">日</string>

@@ -56,6 +56,7 @@ import com.ldlywt.note.component.ItemPopup
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
+import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
@@ -379,24 +380,45 @@ private fun fontScaleLabel(percent: Int): String = when (percent) {
 fun SettingsHeadLayout() {
     val noteState = LocalMemosState.current
     val memos = noteState.notes
-    Row(
+    val tags = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .background(SaltTheme.colors.subBackground, RoundedCornerShape(16.dp))
-            .padding(vertical = 16.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 16.dp)
     ) {
-        val daysCount = memos.map { it.note.createTime.toYYMMDD() }.toSet().size
-        val notesCount = memos.size
-        val charactersCount = memos.fastSumBy { it.note.noteTitle?.length ?: 0 + it.note.content.length }
-        val mediaCount = memos.fastSumBy { it.note.attachments.size }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val daysCount = memos.map { it.note.createTime.toYYMMDD() }.toSet().size
+            val notesCount = memos.size
+            val charactersCount = memos.fastSumBy { it.note.noteTitle?.length ?: 0 + it.note.content.length }
+            val mediaCount = memos.fastSumBy { it.note.attachments.size }
 
-        StatItem(R.string.dyas.str, daysCount.toString(), Modifier.weight(1f))
-        StatItem(R.string.all_note.str, notesCount.toString(), Modifier.weight(1f))
-        StatItem(R.string.characters.str, charactersCount.toString(), Modifier.weight(1f))
-        StatItem(R.string.picture.str, mediaCount.toString(), Modifier.weight(1f))
+            StatItem(R.string.dyas.str, daysCount.toString(), Modifier.weight(1f))
+            StatItem(R.string.all_note.str, notesCount.toString(), Modifier.weight(1f))
+            StatItem(R.string.characters.str, charactersCount.toString(), Modifier.weight(1f))
+            StatItem(R.string.picture.str, mediaCount.toString(), Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // 标签统计：标签总数与一级分类数
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatItem(R.string.tag.str, tags.size.toString(), Modifier.weight(1f))
+            StatItem(
+                R.string.tag_category.str,
+                tags.map { it.tag.substringBefore("/") }.toSet().size.toString(),
+                Modifier.weight(1f)
+            )
+        }
     }
 }
 

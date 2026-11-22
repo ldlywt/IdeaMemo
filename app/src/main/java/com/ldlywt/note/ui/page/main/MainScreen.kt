@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -73,7 +76,7 @@ fun MainScreen(navController: NavHostController) {
     var currentDestination by rememberSaveable { mutableStateOf(destinations[0].route) }
     val pagerState = rememberPagerState(initialPage = 0) { destinations.size }
     val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
     val view = LocalView.current
     val activity = LocalContext.current as? Activity
 
@@ -109,77 +112,97 @@ fun MainScreen(navController: NavHostController) {
                 drawerContainerColor = SaltTheme.colors.background,
                 drawerContentColor = SaltTheme.colors.text
             ) {
-                Spacer(Modifier.height(24.dp))
-                SettingsHeadLayout()
-                Spacer(Modifier.height(12.dp))
-                HeatContent()
-                Spacer(Modifier.height(12.dp))
-                destinations.forEachIndexed { index, destination ->
-                    val selected = destination.route == currentDestination
-                    NavigationDrawerItem(
-                        label = { Text(destination.route, fontSize = 18.sp) },
-                        selected = selected,
-                        onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            currentDestination = destinations[index].route
-                            scope.launch {
-                                pagerState.scrollToPage(index)
-                                drawerState.close()
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                contentDescription = null
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    item { Spacer(Modifier.height(24.dp)) }
+                    item { SettingsHeadLayout() }
+                    item { Spacer(Modifier.height(12.dp)) }
+                    item { HeatContent() }
+                    item { Spacer(Modifier.height(12.dp)) }
+
+                    itemsIndexed(destinations) { index, destination ->
+                        val selected = destination.route == currentDestination
+                        NavigationDrawerItem(
+                            label = { Text(destination.route, fontSize = 18.sp) },
+                            selected = selected,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                currentDestination = destinations[index].route
+                                scope.launch {
+                                    pagerState.scrollToPage(index)
+                                    drawerState.close()
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                                    contentDescription = null
+                                )
+                            },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                            shape = RoundedCornerShape(4.dp),
+                            colors = NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor = Color(0xFF0ECF66),
+                                selectedIconColor = Color.White,
+                                selectedTextColor = Color.White,
+                                unselectedContainerColor = Color.Transparent,
+                                unselectedIconColor = SaltTheme.colors.text,
+                                unselectedTextColor = SaltTheme.colors.text
                             )
-                        },
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        shape = RoundedCornerShape(4.dp),
-                        colors = NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor = Color(0xFF0ECF66),
-                            selectedIconColor = Color.White,
-                            selectedTextColor = Color.White,
-                            unselectedContainerColor = Color.Transparent,
-                            unselectedIconColor = SaltTheme.colors.text,
-                            unselectedTextColor = SaltTheme.colors.text
                         )
+                    }
+
+                    item { Spacer(Modifier.height(12.dp)) }
+
+                    val extraItems = listOf(
+                        Triple(R.string.random_walk, Icons.Outlined.Explore, Screen.RandomWalk),
+                        Triple(R.string.gallery, Icons.Outlined.Photo, Screen.Gallery),
+                        Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
+                        Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
                     )
-                }
 
-                Spacer(Modifier.height(12.dp))
-
-                val extraItems = listOf(
-                    Triple(R.string.random_walk, Icons.Outlined.Explore, Screen.RandomWalk),
-                    Triple(R.string.gallery, Icons.Outlined.Photo, Screen.Gallery),
-                    Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
-                    Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
-                )
-
-                extraItems.forEach { (titleRes, icon, screen) ->
-                    NavigationDrawerItem(
-                        label = { Text(titleRes.str, fontSize = 18.sp, color = SaltTheme.colors.text) },
-                        selected = false,
-                        onClick = {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            scope.launch {
-                                drawerState.close()
-                                navController.navigate(screen)
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null
+                    items(extraItems) { (titleRes, icon, screen) ->
+                        NavigationDrawerItem(
+                            label = { Text(titleRes.str, fontSize = 18.sp, color = SaltTheme.colors.text) },
+                            selected = false,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    navController.navigate(screen)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null
+                                )
+                            },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                            shape = RoundedCornerShape(4.dp),
+                            colors = NavigationDrawerItemDefaults.colors(
+                                unselectedContainerColor = Color.Transparent,
+                                unselectedIconColor = SaltTheme.colors.text,
+                                unselectedTextColor = SaltTheme.colors.text
                             )
-                        },
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        shape = RoundedCornerShape(4.dp),
-                        colors = NavigationDrawerItemDefaults.colors(
-                            unselectedContainerColor = Color.Transparent,
-                            unselectedIconColor = SaltTheme.colors.text,
-                            unselectedTextColor = SaltTheme.colors.text
                         )
-                    )
+                    }
+
+                    item { Spacer(Modifier.height(8.dp)) }
+
+                    // 标签 / 二级标签（flomo 风格）放在侧边栏最下面，点击进入标签详情页
+                    item {
+                        DrawerTagSection(
+                            onTagClick = { tag ->
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    navController.navigate(Screen.TagDetail(tag.tag))
+                                }
+                            }
+                        )
+                    }
+
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
             }
         }

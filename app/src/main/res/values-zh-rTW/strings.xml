@@ -35,6 +35,7 @@
     <string name="webdav_restore">還原</string>
     <string name="tag_fix">標籤修正</string>
     <string name="tag">標籤</string>
+    <string name="tag_category">分類</string>
     <string name="all_tag">所有標籤</string>
     <string name="tag_List">標籤管理</string>
     <string name="day">日</string>

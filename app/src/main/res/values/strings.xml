@@ -38,6 +38,7 @@
     <string name="webdav_restore">Restore</string>
     <string name="tag_fix">Fix Tag</string>
     <string name="tag">Tag</string>
+    <string name="tag_category">Category</string>
     <string name="all_tag">All Tag</string>
     <string name="tag_List">Tag List</string>
     <string name="day">th</string>

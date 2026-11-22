@@ -138,7 +138,7 @@ fun StatsHeader(totalTags: Int, totalCategories: Int) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         StatItem(Modifier.weight(1f), totalTags.toString(), stringResource(R.string.tag), Icons.Outlined.Label, Color(0xFF4D84F7))
-        StatItem(Modifier.weight(1f), totalCategories.toString(), "分类", Icons.Outlined.Style, Color(0xFFF7844D))
+        StatItem(Modifier.weight(1f), totalCategories.toString(), stringResource(R.string.tag_category), Icons.Outlined.Style, Color(0xFFF7844D))
     }
 }
 
