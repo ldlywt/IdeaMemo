@@ -108,7 +108,9 @@ fun AllNotePage(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
     externalShowInputDialog: Boolean = false,
-    onExternalShowInputDialogChange: (Boolean) -> Unit = {}
+    onExternalShowInputDialogChange: (Boolean) -> Unit = {},
+    externalShareDraft: String? = null,
+    onExternalShareDraftConsumed: () -> Unit = {}
 ) {
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
@@ -348,6 +350,8 @@ fun AllNotePage(
             ChatInputDialog(
                 isShow = externalShowInputDialog,
                 parentNote = parentNoteForComment,
+                initialText = externalShareDraft,
+                onInitialTextConsumed = onExternalShareDraftConsumed,
                 onExpandedChange = { isInputActive = it },
                 dismiss = {
                     onExternalShowInputDialogChange(false)

@@ -95,6 +95,8 @@ fun ChatInputDialog(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     parentNote: NoteShowBean? = null,
+    initialText: String? = null,
+    onInitialTextConsumed: () -> Unit = {},
     onExpandedChange: (Boolean) -> Unit = {},
     dismiss: () -> Unit
 ) {
@@ -184,6 +186,19 @@ fun ChatInputDialog(
         focusManager.clearFocus()
         softwareKeyboardController?.hide()
         dismiss()
+    }
+
+    // 系统分享进来的文本：打开输入框时填入，光标放到末尾；消费后立即清空草稿
+    LaunchedEffect(isShow, initialText) {
+        if (isShow && !initialText.isNullOrBlank()) {
+            val merged = if (text.text.isBlank()) {
+                initialText
+            } else {
+                text.text.trimEnd() + "\n\n" + initialText
+            }
+            text = TextFieldValue(merged, TextRange(merged.length))
+            onInitialTextConsumed()
+        }
     }
 
     LaunchedEffect(isShow) {

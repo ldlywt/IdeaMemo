@@ -41,6 +41,8 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +63,7 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsHeadLayout
 import com.ldlywt.note.ui.page.settings.SettingsPage
@@ -76,12 +79,23 @@ fun MainScreen(navController: NavHostController) {
     var currentDestination by rememberSaveable { mutableStateOf(destinations[0].route) }
     val pagerState = rememberPagerState(initialPage = 0) { destinations.size }
     val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Open)
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val view = LocalView.current
     val activity = LocalContext.current as? Activity
 
     var showInputDialog by rememberSaveable { mutableStateOf(false) }
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
+
+    val pendingShareDraft by ShareDraftHolder.pending.collectAsState()
+
+    // 收到系统分享的文本：切回首页并打开输入框，文本由 ChatInputDialog 填入
+    LaunchedEffect(pendingShareDraft) {
+        if (!pendingShareDraft.isNullOrBlank()) {
+            currentDestination = destinations[0].route
+            pagerState.scrollToPage(0)
+            showInputDialog = true
+        }
+    }
 
     BackHandler(enabled = true) {
         if (drawerState.isOpen) {
@@ -219,6 +233,8 @@ fun MainScreen(navController: NavHostController) {
                 onOpenDrawer = { scope.launch { drawerState.open() } },
                 showInputDialog = showInputDialog,
                 onShowInputDialogChange = { showInputDialog = it },
+                shareDraft = pendingShareDraft,
+                onShareDraftConsumed = { ShareDraftHolder.consume() },
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -233,6 +249,8 @@ private fun MainPager(
     onOpenDrawer: () -> Unit,
     showInputDialog: Boolean,
     onShowInputDialogChange: (Boolean) -> Unit,
+    shareDraft: String?,
+    onShareDraftConsumed: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     HorizontalPager(
@@ -245,7 +263,9 @@ private fun MainPager(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,
                 externalShowInputDialog = showInputDialog,
-                onExternalShowInputDialogChange = onShowInputDialogChange
+                onExternalShowInputDialogChange = onShowInputDialogChange,
+                externalShareDraft = shareDraft,
+                onExternalShareDraftConsumed = onShareDraftConsumed
             )
 
             1 -> TagListPage(navController = navController, onOpenDrawer = onOpenDrawer)

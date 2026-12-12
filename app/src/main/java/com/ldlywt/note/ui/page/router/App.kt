@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -15,6 +16,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -33,6 +35,7 @@ import com.ldlywt.note.ui.page.settings.GalleryPage
 import com.ldlywt.note.ui.page.settings.MoreInfoPage
 import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
+import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.share.SharePage
 import com.ldlywt.note.ui.page.tag.CommentListPage
 import com.ldlywt.note.ui.page.tag.DateRangePage
@@ -128,6 +131,21 @@ fun NavHostContainer(
 ) {
     val firstLaunch by SettingsPreferences.firstLaunch.collectAsState(null)
     if (firstLaunch == null) return
+
+    val pendingShareDraft by ShareDraftHolder.pending.collectAsState()
+
+    // 从系统分享进入时，如果当前不在首页（例如停留在详情页），先回到首页；
+    // 输入框的预填由 MainScreen / ChatInputDialog 完成。
+    LaunchedEffect(pendingShareDraft, firstLaunch) {
+        if (pendingShareDraft.isNullOrBlank() || firstLaunch != false) return@LaunchedEffect
+        val destination = navController.currentBackStackEntry?.destination ?: return@LaunchedEffect
+        if (destination.hasRoute<Screen.Welcome>()) return@LaunchedEffect
+        if (!destination.hasRoute<Screen.Main>()) {
+            navController.navigate(Screen.Main) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
 
     NavHost(
         navController,
