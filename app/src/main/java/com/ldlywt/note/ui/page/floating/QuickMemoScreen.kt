@@ -1,0 +1,200 @@
+package com.ldlywt.note.ui.page.floating
+
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ldlywt.note.R
+import com.ldlywt.note.utils.SettingsPreferences
+import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.UnstableSaltApi
+import com.moriafly.salt.ui.darkSaltColors
+import com.moriafly.salt.ui.lightSaltColors
+import com.moriafly.salt.ui.saltColorsByColorScheme
+import com.moriafly.salt.ui.saltConfigs
+import kotlinx.coroutines.delay
+
+/** 与应用内一致的 Salt 主题，供快速记录卡片单独使用。 */
+@OptIn(UnstableSaltApi::class)
+@Composable
+fun QuickMemoTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
+    val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
+    val darkTheme = when (themeMode) {
+        SettingsPreferences.ThemeMode.LIGHT -> false
+        SettingsPreferences.ThemeMode.DARK -> true
+        SettingsPreferences.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        saltColorsByColorScheme(
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        )
+    } else {
+        if (darkTheme) darkSaltColors() else lightSaltColors()
+    }
+    SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+}
+
+@Composable
+fun QuickMemoScreen(
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var text by remember { mutableStateOf(TextFieldValue("")) }
+
+    val canSave = text.text.isNotBlank()
+
+    LaunchedEffect(Unit) {
+        delay(150)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
+    BackHandler { onDismiss() }
+
+    val dismissInteraction = remember { MutableInteractionSource() }
+    val cardInteraction = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .clickable(
+                interactionSource = dismissInteraction,
+                indication = null,
+                onClick = onDismiss
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = cardInteraction,
+                    indication = null,
+                    onClick = {}
+                )
+                .background(SaltTheme.colors.background, RoundedCornerShape(20.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.quick_memo_title),
+                    style = SaltTheme.textStyles.main.copy(
+                        fontSize = 17.sp,
+                        color = SaltTheme.colors.text,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = SaltTheme.colors.subText
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 120.dp, max = 240.dp)
+                    .focusRequester(focusRequester),
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.quick_memo_hint),
+                        color = SaltTheme.colors.subText,
+                        fontSize = 15.sp
+                    )
+                },
+                textStyle = SaltTheme.textStyles.paragraph.copy(
+                    fontSize = 16.sp,
+                    color = SaltTheme.colors.text
+                ),
+                shape = RoundedCornerShape(12.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = SaltTheme.colors.subBackground,
+                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = SaltTheme.colors.highlight,
+                    focusedTextColor = SaltTheme.colors.text,
+                    unfocusedTextColor = SaltTheme.colors.text
+                ),
+                maxLines = 12
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.quick_memo_supports_tags),
+                    style = SaltTheme.textStyles.sub.copy(
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText
+                    )
+                )
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = { if (canSave) onSave(text.text.trim()) },
+                    enabled = canSave
+                ) {
+                    Text(
+                        text = stringResource(R.string.quick_memo_save),
+                        color = if (canSave) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}

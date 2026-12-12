@@ -237,4 +237,17 @@
     <string name="voice_note">语音</string>
     <string name="play_audio">播放</string>
     <string name="pause_audio">暂停</string>
+
+    <!-- 悬浮球快速记录 -->
+    <string name="floating_ball">悬浮球快速记录</string>
+    <string name="floating_ball_sub">在其他应用上层显示悬浮球，点一下即可记录，不必来回切换应用</string>
+    <string name="floating_ball_channel_name">悬浮球快速记录</string>
+    <string name="floating_ball_notification_title">悬浮球快速记录已开启</string>
+    <string name="floating_ball_notification_text">点击进入 IdeaMemo，或在设置中关闭悬浮球</string>
+    <string name="floating_ball_stop">关闭</string>
+    <string name="quick_memo_title">快速记录</string>
+    <string name="quick_memo_hint">记录此刻的想法…</string>
+    <string name="quick_memo_save">保存</string>
+    <string name="quick_memo_saved">已保存</string>
+    <string name="quick_memo_supports_tags">支持 #标签</string>
 </resources>

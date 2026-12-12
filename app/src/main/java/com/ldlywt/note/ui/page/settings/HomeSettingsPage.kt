@@ -3,6 +3,11 @@
 package com.ldlywt.note.ui.page.settings
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +28,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocalCafe
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.Menu
@@ -58,6 +64,7 @@ import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.DataManagerViewModel
+import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.DonateUtils
@@ -120,7 +127,23 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+    val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val scope = rememberCoroutineScope()
+
+    // 从系统悬浮窗权限页返回后，只有真正获得权限才打开悬浮球
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val granted = FloatingBallManager.canDrawOverlays(context)
+        scope.launch {
+            SettingsPreferences.changeFloatingBallEnabled(granted)
+        }
+        if (granted) {
+            FloatingBallManager.start(context)
+        } else {
+            FloatingBallManager.stop(context)
+        }
+    }
 
     var isLoading by remember { mutableStateOf(false) }
     var isSuccess by remember { mutableStateOf(false) }
@@ -257,6 +280,36 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.auto_link_switcher_text),
                         sub = stringResource(R.string.auto_link_switcher_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.Link),
+                        iconColor = SaltTheme.colors.text,
+                    )
+
+                    ItemSwitcher(
+                        state = floatingBallEnabled,
+                        onChange = { checked ->
+                            if (checked) {
+                                if (FloatingBallManager.canDrawOverlays(context)) {
+                                    scope.launch {
+                                        SettingsPreferences.changeFloatingBallEnabled(true)
+                                    }
+                                    FloatingBallManager.start(context)
+                                } else {
+                                    overlayPermissionLauncher.launch(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:${context.packageName}")
+                                        )
+                                    )
+                                }
+                            } else {
+                                scope.launch {
+                                    SettingsPreferences.changeFloatingBallEnabled(false)
+                                }
+                                FloatingBallManager.stop(context)
+                            }
+                        },
+                        text = stringResource(R.string.floating_ball),
+                        sub = stringResource(R.string.floating_ball_sub),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.TouchApp),
                         iconColor = SaltTheme.colors.text,
                     )
                 }

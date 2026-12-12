@@ -21,4 +21,15 @@
         <item name="postSplashScreenTheme">@style/Theme.Note</item>
     </style>
 
+    <!-- 悬浮球快速记录卡片：透明窗口 + 背景变暗，看起来浮在当前应用之上 -->
+    <style name="Theme.Note.QuickMemo" parent="Theme.Note">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
 </resources>

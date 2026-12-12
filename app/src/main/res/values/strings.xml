@@ -239,4 +239,17 @@
     <string name="voice_note">Voice</string>
     <string name="play_audio">Play</string>
     <string name="pause_audio">Pause</string>
+
+    <!-- Floating quick memo -->
+    <string name="floating_ball">Floating quick memo</string>
+    <string name="floating_ball_sub">Show a floating ball over other apps; tap it to jot down a note without switching apps</string>
+    <string name="floating_ball_channel_name">Floating quick memo</string>
+    <string name="floating_ball_notification_title">Floating quick memo is on</string>
+    <string name="floating_ball_notification_text">Tap to open IdeaMemo, or turn the floating ball off in Settings</string>
+    <string name="floating_ball_stop">Turn off</string>
+    <string name="quick_memo_title">Quick memo</string>
+    <string name="quick_memo_hint">Write down your thoughts…</string>
+    <string name="quick_memo_save">Save</string>
+    <string name="quick_memo_saved">Saved</string>
+    <string name="quick_memo_supports_tags">#tags are supported</string>
 </resources>

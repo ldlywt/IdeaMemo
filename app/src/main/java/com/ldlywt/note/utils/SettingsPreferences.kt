@@ -32,6 +32,7 @@ object SettingsPreferences {
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val FONT_SCALE = intPreferencesKey("font_scale")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
+        val FLOATING_BALL = booleanPreferencesKey("floating_ball")
     }
 
     /** Available text scale percentages applied to the whole app. */
@@ -47,6 +48,9 @@ object SettingsPreferences {
     /** Text scale in percent, e.g. 100 means the system font scale. */
     val fontScale = themePreferences.getInt(PreferencesKeys.FONT_SCALE, 100)
     val autoLinkEnabled = themePreferences.getBoolean(PreferencesKeys.AUTO_LINK, true)
+
+    /** 是否开启悬浮球快速记录。 */
+    val floatingBallEnabled = themePreferences.getBoolean(PreferencesKeys.FLOATING_BALL, false)
 
     private suspend fun <T> updatePreference(key: Preferences.Key<T>, value: T) {
         themePreferences.edit { preferences ->
@@ -85,6 +89,10 @@ object SettingsPreferences {
 
     suspend fun changeAutoLink(enabled: Boolean) {
         updatePreference(PreferencesKeys.AUTO_LINK, enabled)
+    }
+
+    suspend fun changeFloatingBallEnabled(enabled: Boolean) {
+        updatePreference(PreferencesKeys.FLOATING_BALL, enabled)
     }
 }
 

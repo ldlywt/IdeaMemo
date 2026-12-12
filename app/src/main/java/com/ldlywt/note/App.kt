@@ -20,7 +20,8 @@ fun getAppName(): String {
 @HiltAndroidApp
 class App : Application() {
 
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** 应用级协程作用域，页面/服务销毁后仍可继续执行后台任务（如快速记录落库）。 */
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate() {
         instance = this

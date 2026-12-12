@@ -20,13 +20,16 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
+import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.router.App
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.share.ShareReceiverActivity
 import com.ldlywt.note.utils.FirstTimeManager
+import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -53,6 +56,13 @@ class MainActivity : AppCompatActivity() {
 
         firstTimeManager.generateIntroduceNoteList()
         handleIncomingShare(intent)
+
+        // 如果之前开启过悬浮球，启动应用时把服务重新拉起（例如被系统回收后）
+        lifecycleScope.launch {
+            if (SettingsPreferences.floatingBallEnabled.first()) {
+                FloatingBallManager.start(this@MainActivity)
+            }
+        }
 
         lifecycleScope.launch {
             handleAuthentication()
