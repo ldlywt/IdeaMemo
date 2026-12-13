@@ -7,6 +7,7 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.NoteTagCrossRef
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.db.AppDatabase
 import com.ldlywt.note.db.dao.NoteDao
 import com.ldlywt.note.db.dao.NoteTagCrossRefDao
 import com.ldlywt.note.db.dao.TagDao
@@ -17,8 +18,10 @@ import com.ldlywt.note.utils.deleteAttachmentFile
 import com.ldlywt.note.ui.page.SortTime
 import kotlinx.coroutines.flow.Flow
 import org.zeroturnaround.zip.FileSource.pair
+import java.util.regex.Matcher
 
 class TagNoteRepo(
+    private val database: AppDatabase,
     private val noteDao: NoteDao,
     private val tagNoteDao: TagNoteDao,
     private val tagDao: TagDao,
@@ -37,6 +40,176 @@ class TagNoteRepo(
 
     fun updateTag(tag: Tag) {
         tagDao.update(tag)
+    }
+
+    /**
+     * 全局重命名标签，行为与 flomo 一致：只改一次，所有笔记同步更新。
+     *
+     * - 重命名父标签时，它的所有子标签（old/xxx）会一起移动到新父标签下；
+     * - 同步改写笔记正文中的标签、标签表和标签关联，回收站中的笔记也会更新；
+     * - 目标标签已存在时自动合并，最后重新统计标签计数。
+     */
+    fun renameTag(oldTagName: String, newTagName: String) {
+        val oldBase = oldTagName.removePrefix("#").trim().trim('/')
+        val newBase = newTagName.removePrefix("#").trim().trim('/')
+        if (oldBase.isBlank() || newBase.isBlank() || oldBase == newBase) return
+
+        database.runInTransaction {
+            // 1. 计算旧标签 -> 新标签的映射，兼容历史备份中不带 # 的标签
+            val allTags = tagDao.queryAllTagList()
+            val mapping = allTags
+                .mapNotNull { tag ->
+                    val stripped = tag.tag.removePrefix("#")
+                    if (stripped == oldBase || stripped.startsWith("$oldBase/")) {
+                        val suffix = stripped.removePrefix(oldBase)
+                        val newName = "#$newBase$suffix"
+                        if (tag.tag == newName) null else tag.tag to newName
+                    } else {
+                        null
+                    }
+                }
+                .toMap()
+            if (mapping.isEmpty()) return@runInTransaction
+            val tagByName = allTags.associateBy { it.tag }
+
+            // 2. 先补齐目标标签行；已存在的目标标签直接合并，并继承旧标签的置顶状态
+            mapping.values.distinct().forEach { newName ->
+                if (tagDao.getByName(newName) == null) {
+                    val pinned = mapping.entries
+                        .firstOrNull { it.value == newName }
+                        ?.key
+                        ?.let { tagByName[it]?.isCollected } == true
+                    tagDao.insert(Tag(tag = newName, isCollected = pinned))
+                }
+            }
+
+            // 3. 改写正文里的标签。除了关联记录，也扫描一遍正文，
+            //    兼容历史数据中「正文有标签、关联记录缺失」的情况。
+            val affectedNoteIds = mapping.keys
+                .flatMap { noteTagCrossRefDao.queryNoteIdsByTag(it) }
+                .toMutableSet()
+            affectedNoteIds += noteDao.queryNotesContaining(oldBase).map { it.noteId }
+
+            affectedNoteIds.forEach { noteId ->
+                val note = noteDao.queryAnyById(noteId) ?: return@forEach
+                val newContent = replaceTagTokens(note.content, oldBase, newBase)
+                if (newContent != note.content) {
+                    note.content = newContent
+                    noteDao.update(note)
+                }
+                // 补全正文中已出现、但缺少关联记录的（新）标签
+                val contentTags = TopicUtils.getTopicListByString(note.content).map { it.tag }
+                mapping.values.filter { it in contentTags }.forEach { newTag ->
+                    noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = newTag))
+                }
+            }
+
+            // 4. 原地更新关联记录，避免「先删后插」在新旧标签重叠时丢数据，
+            //    也不会再触发历史遗留的删除触发器；剩余的同名重复关联直接清理
+            mapping.forEach { (oldName, newName) ->
+                noteTagCrossRefDao.updateCrossRefTag(oldName, newName)
+                noteTagCrossRefDao.deleteCrossRefsByTag(oldName)
+            }
+
+            // 5. 删除不再使用的旧标签行；与目标同名的旧标签保留下来作为合并后的标签
+            val targetNames = mapping.values.toSet()
+            mapping.keys.filter { it !in targetNames }.forEach { oldName ->
+                tagDao.getByName(oldName)?.let { tagDao.delete(it) }
+            }
+
+            // 6. 重新统计新旧标签的笔记数量，并清理空标签
+            recountAndCleanupTags(mapping.keys + mapping.values)
+        }
+    }
+
+    /**
+     * 删除标签（含子标签）：从所有笔记正文中移除对应标签，笔记本身保留。
+     */
+    fun deleteTag(tagName: String) {
+        val base = tagName.removePrefix("#").trim().trim('/')
+        if (base.isBlank()) return
+
+        database.runInTransaction {
+            val tagsToDelete = tagDao.queryAllTagList().filter { tag ->
+                val stripped = tag.tag.removePrefix("#")
+                stripped == base || stripped.startsWith("$base/")
+            }
+            val targetTags = tagsToDelete.map { it.tag }.toSet()
+
+            // 除了关联记录，也扫描正文，兼容历史数据中关联记录缺失的情况
+            val noteIds = targetTags
+                .flatMap { noteTagCrossRefDao.queryNoteIdsByTag(it) }
+                .toMutableSet()
+            noteIds += noteDao.queryNotesContaining(base).map { it.noteId }
+
+            noteIds.forEach { noteId ->
+                val note = noteDao.queryAnyById(noteId) ?: return@forEach
+                val newContent = removeTagTokens(note.content, base)
+                if (newContent != note.content) {
+                    note.content = newContent
+                    noteDao.update(note)
+                }
+            }
+
+            // 先清理关联记录，再删除标签行，笔记本身不会被删除
+            targetTags.forEach { noteTagCrossRefDao.deleteCrossRefsByTag(it) }
+            tagsToDelete.forEach { tag -> tagDao.getByName(tag.tag)?.let { tagDao.delete(it) } }
+        }
+    }
+
+    /**
+     * 置顶 / 取消置顶标签。置顶状态复用 Tag.isCollected 字段。
+     */
+    fun setTagPinned(tagName: String, pinned: Boolean) {
+        val tag = tagDao.getByName(tagName) ?: return
+        if (tag.isCollected == pinned) return
+        tag.isCollected = pinned
+        tagDao.update(tag)
+    }
+
+    /**
+     * 仅替换正文中匹配 [oldBase] 的标签 token，保留子标签路径与其它文本。
+     */
+    private fun replaceTagTokens(text: String, oldBase: String, newBase: String): String {
+        val matcher = TopicUtils.pattern.matcher(text)
+        val builder = StringBuffer()
+        var changed = false
+        while (matcher.find()) {
+            val token = matcher.group()
+            val stripped = token.removePrefix("#")
+            val replacement = if (stripped == oldBase || stripped.startsWith("$oldBase/")) {
+                changed = true
+                "#$newBase${stripped.removePrefix(oldBase)}"
+            } else {
+                token
+            }
+            matcher.appendReplacement(builder, Matcher.quoteReplacement(replacement))
+        }
+        if (!changed) return text
+        matcher.appendTail(builder)
+        return builder.toString()
+    }
+
+    /**
+     * 从正文中移除匹配 [base] 的标签 token（含子标签）。
+     */
+    private fun removeTagTokens(text: String, base: String): String {
+        val matcher = TopicUtils.pattern.matcher(text)
+        val builder = StringBuffer()
+        var changed = false
+        while (matcher.find()) {
+            val token = matcher.group()
+            val stripped = token.removePrefix("#")
+            if (stripped == base || stripped.startsWith("$base/")) {
+                changed = true
+                matcher.appendReplacement(builder, "")
+            } else {
+                matcher.appendReplacement(builder, Matcher.quoteReplacement(token))
+            }
+        }
+        if (!changed) return text
+        matcher.appendTail(builder)
+        return builder.toString()
     }
 
     fun queryAllMemosFlow(sortTime: String): Flow<List<NoteShowBean>> {

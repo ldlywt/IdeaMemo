@@ -36,19 +36,19 @@ object DatabaseModule {
     private val CALLBACK = object : RoomDatabase.Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
-//                db.execSQL(
-//                    "CREATE TRIGGER IF NOT EXISTS  Trigger_AfterDelete_Note AFTER DELETE on Note FOR EACH ROW \n" +
-//                            "BEGIN  \n" +
-//                            "DELETE FROM NoteTagCrossRef WHERE note_id=OLD.note_id;\n" +
-//                            "END"
-//                )
+            // 只保留「标签关联全部删除后清理空标签」的触发器。
+            // 历史上还有一个 Trigger_AfterDelete_Tag_Note，会在删除关联记录时
+            // 连带删除没有任何关联的笔记，导致重命名/删除标签时笔记丢失、外键插入失败，
+            // 已在下面的 onOpen 中移除，这里不再创建。
             db.execSQL(
                 "CREATE TRIGGER IF NOT EXISTS  Trigger_AfterDelete_Note_Tag AFTER DELETE on NoteTagCrossRef WHEN (SELECT count(*) FROM NoteTagCrossRef WHERE tag=OLD.tag)=0 \n" + "BEGIN  \n" + "DELETE FROM Tag WHERE tag=OLD.tag;\n" + "END"
             )
+        }
 
-            db.execSQL(
-                "CREATE TRIGGER IF NOT EXISTS  Trigger_AfterDelete_Tag_Note AFTER DELETE on NoteTagCrossRef WHEN (SELECT count(*) FROM NoteTagCrossRef WHERE note_id=OLD.note_id)=0 \n" + "BEGIN  \n" + "DELETE FROM Note WHERE note_id=OLD.note_id;\n" + "END"
-            )
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            super.onOpen(db)
+            // 清理旧版本遗留的危险触发器，避免删除标签关联时误删笔记
+            db.execSQL("DROP TRIGGER IF EXISTS Trigger_AfterDelete_Tag_Note")
         }
     }
 }

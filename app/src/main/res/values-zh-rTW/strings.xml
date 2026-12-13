@@ -38,6 +38,17 @@
     <string name="tag_category">分類</string>
     <string name="all_tag">所有標籤</string>
     <string name="tag_List">標籤管理</string>
+    <string name="tag_rename">重新命名標籤</string>
+    <string name="tag_rename_hint">標籤名稱</string>
+    <string name="tag_rename_desc">重新命名後，所有筆記中的此標籤及子標籤都會同步更新。</string>
+    <string name="tag_rename_confirm">重新命名</string>
+    <string name="tag_rename_empty">標籤名稱不能為空</string>
+    <string name="tag_rename_invalid">只能包含文字、字母、數字和 /</string>
+    <string name="tag_pin">置頂</string>
+    <string name="tag_unpin">取消置頂</string>
+    <string name="tag_delete">刪除</string>
+    <string name="tag_delete_confirm">確定刪除標籤「%1$s」嗎？所有筆記中的此標籤及子標籤都會被移除，筆記本身會保留。</string>
+    <string name="tag_more">標籤操作</string>
     <string name="day">日</string>
     <string name="cloud_data_manager">雲端備份</string>
     <string name="webdav_config">WebDav 配置</string>

@@ -41,6 +41,17 @@
     <string name="tag_category">Category</string>
     <string name="all_tag">All Tag</string>
     <string name="tag_List">Tag List</string>
+    <string name="tag_rename">Rename tag</string>
+    <string name="tag_rename_hint">Tag name</string>
+    <string name="tag_rename_desc">Renaming updates this tag and its sub-tags in every note.</string>
+    <string name="tag_rename_confirm">Rename</string>
+    <string name="tag_rename_empty">Tag name can\'t be empty</string>
+    <string name="tag_rename_invalid">Only letters, numbers, Chinese characters and / are allowed</string>
+    <string name="tag_pin">Pin to top</string>
+    <string name="tag_unpin">Unpin</string>
+    <string name="tag_delete">Delete</string>
+    <string name="tag_delete_confirm">Remove tag “%1$s” and its sub-tags from all notes? The notes themselves will be kept.</string>
+    <string name="tag_more">Tag actions</string>
     <string name="day">th</string>
     <string name="cloud_data_manager">WebDav</string>
     <string name="webdav_config">WebDav Config</string>

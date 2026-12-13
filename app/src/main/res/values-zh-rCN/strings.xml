@@ -41,6 +41,17 @@
     <string name="tag_category">分类</string>
     <string name="all_tag">所有标签</string>
     <string name="tag_List">标签管理</string>
+    <string name="tag_rename">重命名标签</string>
+    <string name="tag_rename_hint">标签名称</string>
+    <string name="tag_rename_desc">重命名后，所有笔记中的该标签及子标签都会同步更新。</string>
+    <string name="tag_rename_confirm">重命名</string>
+    <string name="tag_rename_empty">标签名称不能为空</string>
+    <string name="tag_rename_invalid">只能包含文字、字母、数字和 /</string>
+    <string name="tag_pin">置顶</string>
+    <string name="tag_unpin">取消置顶</string>
+    <string name="tag_delete">删除</string>
+    <string name="tag_delete_confirm">确定删除标签「%1$s」吗？所有笔记中的该标签及子标签都会被移除，笔记本身会保留。</string>
+    <string name="tag_more">标签操作</string>
     <string name="day">日</string>
     <string name="title_local_auto_backup">本地自动备份</string>
     <string name="any_thoughts">✍️任何想法…</string>

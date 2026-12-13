@@ -21,17 +21,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,12 +48,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.ui.page.NoteViewModel
+import com.ldlywt.note.ui.page.tag.TagRenameDialog
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.UnstableSaltApi
+import com.moriafly.salt.ui.popup.PopupMenu
+import com.moriafly.salt.ui.popup.PopupMenuItem
+import kotlinx.coroutines.launch
 
 /**
  * 侧边栏底部的标签区域，参考 flomo 的层级标签样式：
  * 一级标签使用 `#标签` 展示，使用 `/` 分隔的二级标签缩进显示为 `#标签/二级标签`。
+ * 每条标签右侧提供「置顶 / 重命名 / 删除」操作。
  */
 @Composable
 fun DrawerTagSection(
@@ -52,12 +70,18 @@ fun DrawerTagSection(
     modifier: Modifier = Modifier,
 ) {
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
-    // 按标签数量从多到少排序，数量相同再按名称排序
+    val noteViewModel: NoteViewModel = LocalMemosViewModel.current
+    val scope = rememberCoroutineScope()
+    var renamingTag by remember { mutableStateOf<Tag?>(null) }
+    var deletingTag by remember { mutableStateOf<Tag?>(null) }
+
+    // 置顶标签所在分组优先，其次按标签数量从多到少排序，数量相同再按名称排序
     val groupedTags = remember(tagList) {
         tagList.groupBy { it.tag.removePrefix("#").substringBefore("/") }
             .toList()
             .sortedWith(
-                compareByDescending<Pair<String, List<Tag>>> { (_, tags) -> tags.sumOf { it.count } }
+                compareByDescending<Pair<String, List<Tag>>> { (_, tags) -> tags.any { it.isCollected } }
+                    .thenByDescending { (_, tags) -> tags.sumOf { it.count } }
                     .thenBy { (name, _) -> name }
             )
     }
@@ -103,9 +127,10 @@ fun DrawerTagSection(
 
         groupedTags.forEach { (parentName, tags) ->
             val parentTag = tags.firstOrNull { it.tag.removePrefix("#") == parentName }
+            val menuTag = parentTag ?: Tag(tag = "#$parentName")
             val childTags = tags
                 .filter { it.tag.removePrefix("#") != parentName }
-                .sortedByDescending { it.count }
+                .sortedWith(compareByDescending<Tag> { it.isCollected }.thenByDescending { it.count })
             val hasChildren = childTags.isNotEmpty()
             val isExpanded = expanded[parentName] == true
             val totalCount = tags.sumOf { it.count }
@@ -113,6 +138,7 @@ fun DrawerTagSection(
             ParentTagRow(
                 name = parentName,
                 count = totalCount,
+                pinned = parentTag?.isCollected == true,
                 hasChildren = hasChildren,
                 expanded = isExpanded,
                 onClick = {
@@ -122,6 +148,11 @@ fun DrawerTagSection(
                     }
                 },
                 onToggle = { expanded[parentName] = !isExpanded },
+                onPin = {
+                    scope.launch { noteViewModel.setTagPinned(menuTag.tag, !menuTag.isCollected) }
+                },
+                onRename = { renamingTag = menuTag },
+                onDelete = { deletingTag = menuTag },
             )
 
             AnimatedVisibility(
@@ -144,12 +175,45 @@ fun DrawerTagSection(
                     )
                     Column(modifier = Modifier.padding(start = 10.dp)) {
                         childTags.forEach { tag ->
-                            ChildTagRow(tag = tag, onClick = { onTagClick(tag) })
+                            ChildTagRow(
+                                tag = tag,
+                                onClick = { onTagClick(tag) },
+                                onPin = {
+                                    scope.launch { noteViewModel.setTagPinned(tag.tag, !tag.isCollected) }
+                                },
+                                onRename = { renamingTag = tag },
+                                onDelete = { deletingTag = tag },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    renamingTag?.let { tag ->
+        TagRenameDialog(
+            tagName = tag.tag,
+            visible = true,
+            onDismissRequest = { renamingTag = null },
+            onConfirm = { newName ->
+                renamingTag = null
+                scope.launch { noteViewModel.renameTag(tag.tag, newName) }
+            }
+        )
+    }
+
+    deletingTag?.let { tag ->
+        ConfirmDialog(
+            visible = true,
+            title = stringResource(R.string.tag_delete),
+            content = stringResource(R.string.tag_delete_confirm, tag.tag.removePrefix("#")),
+            onDismissRequest = { deletingTag = null },
+            onConfirmRequest = {
+                deletingTag = null
+                scope.launch { noteViewModel.deleteTag(tag.tag) }
+            }
+        )
     }
 }
 
@@ -157,17 +221,21 @@ fun DrawerTagSection(
 private fun ParentTagRow(
     name: String,
     count: Int,
+    pinned: Boolean,
     hasChildren: Boolean,
     expanded: Boolean,
     onClick: () -> Unit,
     onToggle: () -> Unit,
+    onPin: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 9.dp),
+            .padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -180,6 +248,16 @@ private fun ParentTagRow(
                 fontWeight = FontWeight.Medium,
             ),
         )
+        if (pinned) {
+            Icon(
+                imageVector = Icons.Rounded.PushPin,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .size(14.dp),
+                tint = SaltTheme.colors.highlight,
+            )
+        }
         if (count > 0) {
             Text(
                 text = count.toString(),
@@ -201,18 +279,30 @@ private fun ParentTagRow(
                 tint = SaltTheme.colors.subText,
             )
         }
+        TagActionsMenu(
+            pinned = pinned,
+            onPin = onPin,
+            onRename = onRename,
+            onDelete = onDelete,
+        )
     }
 }
 
 @Composable
-private fun ChildTagRow(tag: Tag, onClick: () -> Unit) {
+private fun ChildTagRow(
+    tag: Tag,
+    onClick: () -> Unit,
+    onPin: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val fullName = tag.tag.let { if (it.startsWith("#")) it else "#$it" }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(start = 4.dp, top = 4.dp, bottom = 4.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -225,6 +315,16 @@ private fun ChildTagRow(tag: Tag, onClick: () -> Unit) {
                 color = SaltTheme.colors.text,
             ),
         )
+        if (tag.isCollected) {
+            Icon(
+                imageVector = Icons.Rounded.PushPin,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .size(13.dp),
+                tint = SaltTheme.colors.highlight,
+            )
+        }
         if (tag.count > 0) {
             Text(
                 text = tag.count.toString(),
@@ -232,6 +332,67 @@ private fun ChildTagRow(tag: Tag, onClick: () -> Unit) {
                     fontSize = 12.sp,
                     color = SaltTheme.colors.subText,
                 ),
+            )
+        }
+        TagActionsMenu(
+            pinned = tag.isCollected,
+            onPin = onPin,
+            onRename = onRename,
+            onDelete = onDelete,
+        )
+    }
+}
+
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun TagActionsMenu(
+    pinned: Boolean,
+    onPin: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Rounded.MoreHoriz,
+            contentDescription = stringResource(R.string.tag_more),
+            modifier = Modifier
+                .padding(start = 2.dp)
+                .size(28.dp)
+                .clip(CircleShape)
+                .clickable { expanded = true }
+                .padding(4.dp),
+            tint = SaltTheme.colors.subText,
+        )
+        PopupMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            PopupMenuItem(
+                onClick = {
+                    expanded = false
+                    onPin()
+                },
+                text = stringResource(if (pinned) R.string.tag_unpin else R.string.tag_pin),
+                iconPainter = rememberVectorPainter(Icons.Rounded.PushPin),
+            )
+            PopupMenuItem(
+                onClick = {
+                    expanded = false
+                    onRename()
+                },
+                text = stringResource(R.string.tag_rename),
+                iconPainter = rememberVectorPainter(Icons.Rounded.Edit),
+            )
+            PopupMenuItem(
+                onClick = {
+                    expanded = false
+                    onDelete()
+                },
+                text = stringResource(R.string.tag_delete),
+                iconPainter = rememberVectorPainter(Icons.Rounded.DeleteOutline),
+                iconColor = Color(0xFFD34242),
             )
         }
     }

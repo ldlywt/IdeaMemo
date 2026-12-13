@@ -2,6 +2,8 @@ package com.ldlywt.note.ui.page.tag
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,8 +31,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +58,7 @@ import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
 @Composable
@@ -62,6 +69,8 @@ fun TagListPage(
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() }
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
     val allYears = remember { mutableStateListOf<String>() }
+    val scope = rememberCoroutineScope()
+    var renamingTag by remember { mutableStateOf<Tag?>(null) }
 
     // 对标签进行分组：按一级目录分组
     val groupedTags = remember(tagList) {
@@ -120,12 +129,27 @@ fun TagListPage(
                         tags = tags,
                         onTagClick = { tag ->
                             navController.navigate(Screen.TagDetail(tag.tag))
+                        },
+                        onTagLongClick = { tag ->
+                            renamingTag = tag
                         }
                     )
                 }
             }
 
         }
+    }
+
+    renamingTag?.let { tag ->
+        TagRenameDialog(
+            tagName = tag.tag,
+            visible = true,
+            onDismissRequest = { renamingTag = null },
+            onConfirm = { newName ->
+                renamingTag = null
+                scope.launch { noteViewModel.renameTag(tag.tag, newName) }
+            }
+        )
     }
 }
 
@@ -172,7 +196,12 @@ fun StatItem(modifier: Modifier, value: String, label: String, icon: ImageVector
 
 @OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
 @Composable
-fun TagCategoryCard(parentTag: String, tags: List<Tag>, onTagClick: (Tag) -> Unit) {
+fun TagCategoryCard(
+    parentTag: String,
+    tags: List<Tag>,
+    onTagClick: (Tag) -> Unit,
+    onTagLongClick: (Tag) -> Unit = {},
+) {
     RoundedColumn {
         Column(modifier = Modifier.padding(12.dp)) { // 内部边距微调
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,21 +218,27 @@ fun TagCategoryCard(parentTag: String, tags: List<Tag>, onTagClick: (Tag) -> Uni
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 tags.sortedByDescending { it.count }.forEach { tag ->
-                    TagPill(tag = tag, parentTag = parentTag, onClick = { onTagClick(tag) })
+                    TagPill(
+                        tag = tag,
+                        parentTag = parentTag,
+                        onClick = { onTagClick(tag) },
+                        onLongClick = { onTagLongClick(tag) }
+                    )
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit) {
+fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
     val displayLabel = tag.tag.removePrefix("#").let {
         if (it == parentTag) it else it.substringAfter("/")
     }
 
     Surface(
-        modifier = Modifier.clip(CircleShape).clickable { onClick() },
+        modifier = Modifier.clip(CircleShape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
         color = SaltTheme.colors.background,
         shape = CircleShape
     ) {

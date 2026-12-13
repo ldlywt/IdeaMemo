@@ -154,6 +154,22 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
         tagNoteRepo.deleteNote(card, tags)
     }
 
+    /** 全局重命名标签，所有笔记中的该标签及子标签会同步更新。 */
+    suspend fun renameTag(oldTagName: String, newTagName: String) = withContext(Dispatchers.IO) {
+        runCatching { tagNoteRepo.renameTag(oldTagName, newTagName) }
+            .onFailure { android.util.Log.e("TagRename", "rename failed: $oldTagName -> $newTagName", it) }
+    }
+
+    /** 删除标签及其子标签，笔记本身保留。 */
+    suspend fun deleteTag(tagName: String) = withContext(Dispatchers.IO) {
+        tagNoteRepo.deleteTag(tagName)
+    }
+
+    /** 置顶 / 取消置顶标签。 */
+    suspend fun setTagPinned(tagName: String, pinned: Boolean) = withContext(Dispatchers.IO) {
+        tagNoteRepo.setTagPinned(tagName, pinned)
+    }
+
     /** Moves a single note (from anywhere in the app) to the recycle bin. */
     suspend fun moveNoteToTrash(note: Note) = withContext(Dispatchers.IO) {
         val bean = tagNoteRepo.getNoteShowBeanById(note.noteId)

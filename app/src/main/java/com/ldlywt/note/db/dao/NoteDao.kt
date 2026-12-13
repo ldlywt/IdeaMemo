@@ -37,6 +37,19 @@ interface NoteDao {
     @Query("select * from Note where note_id =:id AND is_deleted = 0")
     fun queryById(id: Int): Note
 
+    /**
+     * 包含回收站中的笔记，重命名标签时需要同步更新它们的正文。
+     */
+    @Query("select * from Note where note_id =:id")
+    fun queryAnyById(id: Long): Note?
+
+    /**
+     * 粗筛正文里可能包含指定标签的笔记（含回收站），标签重命名/删除时用来
+     * 兼容关联记录缺失的历史数据，真正的标签匹配仍由正则完成。
+     */
+    @Query("select * from Note where note_content like '%' || :base || '%'")
+    fun queryNotesContaining(base: String): List<Note>
+
     @Query("select count(*) from Note WHERE is_deleted = 0")
     fun getCount(): Int
 

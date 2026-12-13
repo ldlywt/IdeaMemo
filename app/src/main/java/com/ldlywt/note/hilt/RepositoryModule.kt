@@ -16,5 +16,5 @@ class RepositoryModule {
     @Singleton
     fun provideNoteRepository(
         appDatabase: AppDatabase,
-    ) = TagNoteRepo(appDatabase.getNoteDao(), appDatabase.getTagNote(), appDatabase.getTagDao(), appDatabase.getNoteTagCrossRefDao())
+    ) = TagNoteRepo(appDatabase, appDatabase.getNoteDao(), appDatabase.getTagNote(), appDatabase.getTagDao(), appDatabase.getNoteTagCrossRefDao())
 }
