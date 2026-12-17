@@ -4,10 +4,12 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -64,7 +67,8 @@ fun NoteCard(
 ) {
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
-    var isExpanded by rememberSaveable { mutableStateOf(true) }
+    // 搜索结果默认展开全文，便于右侧位置指示器按全文定位命中位置
+    var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
     Card(
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
@@ -109,21 +113,35 @@ fun NoteCard(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
             }
-            MarkdownText(
-                markdown = note.content,
-                maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
-                style = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 26.sp,
-                    color = SaltTheme.colors.text
-                ), onTagClick = {
-                    if (from == NoteCardFrom.COMMON && isCanNavigate) {
-                        navHostController.navigate(Screen.TagDetail(it))
-                    }
-                },
-                highlightText = highlightText,
-                autoLink = autoLink
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                MarkdownText(
+                    markdown = note.content,
+                    maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
+                    style = SaltTheme.textStyles.paragraph.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 26.sp,
+                        color = SaltTheme.colors.text
+                    ), onTagClick = {
+                        if (from == NoteCardFrom.COMMON && isCanNavigate) {
+                            navHostController.navigate(Screen.TagDetail(it))
+                        }
+                    },
+                    highlightText = highlightText,
+                    autoLink = autoLink
+                )
+                // 搜索长文时，在正文右侧绘制关键词命中位置标记
+                if (from == NoteCardFrom.SEARCH && highlightText.isNotBlank()) {
+                    SearchMatchIndicator(
+                        text = note.content,
+                        keyword = highlightText,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .width(6.dp)
+                            .padding(end = 2.dp)
+                    )
+                }
+            }
             // 添加展开/收起按钮
             if (note.content.length > 200) {
                 Spacer(modifier = Modifier.height(24.dp))
