@@ -192,6 +192,7 @@
     <string name="import_markdown_txt">匯入 Markdown/TXT</string>
     <string name="import_success_count">已匯入 %1$d 則筆記</string>
     <string name="import_failed">匯入失敗：%1$s</string>
+    <string name="import_partial_result">已匯入 %1$d 則筆記，%2$d 個檔案匯入失敗：%3$s</string>
     <string name="data_help_title">匯入匯出說明</string>
     <string name="data_help_message">• TXT 匯出：每則筆記一個檔案；Markdown 匯出：所有筆記合併為一個檔案。\n• 支援匯入 IdeaMemo 的 HTML ZIP、Markdown 和 TXT 檔案。\n• 「瀑布」只展示帶圖片的筆記，如果沒有圖片所以顯示空白。\n• WebDAV 還原支援堅果雲、TeraCloud 等標準 WebDAV 服務。</string>
     <string name="font_scale">正文字號</string>

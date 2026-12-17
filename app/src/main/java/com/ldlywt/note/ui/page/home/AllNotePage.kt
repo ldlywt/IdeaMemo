@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -547,14 +548,14 @@ private fun Toolbar(
     }
     IconButton(
         onClick = {
-            navController.navigate(route = Screen.Search) {
+            navController.navigate(route = Screen.DataManager) {
                 launchSingleTop = true
             }
         },
     ) {
         Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = R.string.search_hint.str,
+            painter = painterResource(R.drawable.ic_database),
+            contentDescription = R.string.local_data_manager.str,
             tint = SaltTheme.colors.text
         )
     }

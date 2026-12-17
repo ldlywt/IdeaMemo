@@ -84,6 +84,7 @@ class FloatingBallService : Service() {
         val density = resources.displayMetrics.density
         val view = ImageView(this).apply {
             setImageResource(R.drawable.ic_quick_memo)
+            alpha = BALL_ALPHA
             val padding = (15 * density).toInt()
             setPadding(padding, padding, padding, padding)
             background = GradientDrawable().apply {
@@ -107,8 +108,10 @@ class FloatingBallService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt(KEY_X, resources.displayMetrics.widthPixels - ballSize - dp(8))
+            x = prefs.getInt(KEY_X, resources.displayMetrics.widthPixels - ballSize)
+                .coerceIn(0, (resources.displayMetrics.widthPixels - ballSize).coerceAtLeast(0))
             y = prefs.getInt(KEY_Y, resources.displayMetrics.heightPixels / 2)
+                .coerceIn(0, (resources.displayMetrics.heightPixels - ballSize).coerceAtLeast(0))
         }
 
         view.setOnTouchListener(createTouchListener())
@@ -158,6 +161,7 @@ class FloatingBallService : Service() {
 
                 MotionEvent.ACTION_UP -> {
                     if (dragging) {
+                        snapToEdge()
                         savePosition()
                     } else {
                         openQuickMemo()
@@ -166,12 +170,26 @@ class FloatingBallService : Service() {
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) savePosition()
+                    if (dragging) {
+                        snapToEdge()
+                        savePosition()
+                    }
                     true
                 }
 
                 else -> false
             }
+        }
+    }
+
+    private fun snapToEdge() {
+        val screenWidth = resources.displayMetrics.widthPixels
+        val maxX = (screenWidth - ballSize).coerceAtLeast(0)
+        val leftDistance = layoutParams.x
+        val rightDistance = maxX - layoutParams.x
+        layoutParams.x = if (leftDistance <= rightDistance) 0 else maxX
+        ballView?.let { view ->
+            windowManager.updateViewLayout(view, layoutParams)
         }
     }
 
@@ -248,6 +266,7 @@ class FloatingBallService : Service() {
         private const val PREFS_NAME = "floating_ball"
         private const val KEY_X = "ball_x"
         private const val KEY_Y = "ball_y"
-        private const val BALL_COLOR = 0xFF4C6FFF.toInt()
+        private const val BALL_ALPHA = 0.65f
+        private const val BALL_COLOR = 0xB34C6FFF.toInt()
     }
 }
