@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
+import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -73,6 +75,7 @@ fun DrawerTagSection(
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
     val scope = rememberCoroutineScope()
     var renamingTag by remember { mutableStateOf<Tag?>(null) }
+    var hierarchyTag by remember { mutableStateOf<Tag?>(null) }
     var deletingTag by remember { mutableStateOf<Tag?>(null) }
 
     // 置顶标签所在分组优先，其次按标签数量从多到少排序，数量相同再按名称排序
@@ -152,6 +155,7 @@ fun DrawerTagSection(
                     scope.launch { noteViewModel.setTagPinned(menuTag.tag, !menuTag.isCollected) }
                 },
                 onRename = { renamingTag = menuTag },
+                onAdjustHierarchy = { hierarchyTag = menuTag },
                 onDelete = { deletingTag = menuTag },
             )
 
@@ -182,6 +186,7 @@ fun DrawerTagSection(
                                     scope.launch { noteViewModel.setTagPinned(tag.tag, !tag.isCollected) }
                                 },
                                 onRename = { renamingTag = tag },
+                                onAdjustHierarchy = { hierarchyTag = tag },
                                 onDelete = { deletingTag = tag },
                             )
                         }
@@ -198,6 +203,18 @@ fun DrawerTagSection(
             onDismissRequest = { renamingTag = null },
             onConfirm = { newName ->
                 renamingTag = null
+                scope.launch { noteViewModel.renameTag(tag.tag, newName) }
+            }
+        )
+    }
+
+    hierarchyTag?.let { tag ->
+        TagHierarchyDialog(
+            tagName = tag.tag,
+            visible = true,
+            onDismissRequest = { hierarchyTag = null },
+            onConfirm = { newName ->
+                hierarchyTag = null
                 scope.launch { noteViewModel.renameTag(tag.tag, newName) }
             }
         )
@@ -228,6 +245,7 @@ private fun ParentTagRow(
     onToggle: () -> Unit,
     onPin: () -> Unit,
     onRename: () -> Unit,
+    onAdjustHierarchy: () -> Unit,
     onDelete: () -> Unit,
 ) {
     Row(
@@ -283,6 +301,7 @@ private fun ParentTagRow(
             pinned = pinned,
             onPin = onPin,
             onRename = onRename,
+            onAdjustHierarchy = onAdjustHierarchy,
             onDelete = onDelete,
         )
     }
@@ -294,6 +313,7 @@ private fun ChildTagRow(
     onClick: () -> Unit,
     onPin: () -> Unit,
     onRename: () -> Unit,
+    onAdjustHierarchy: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val fullName = tag.tag.let { if (it.startsWith("#")) it else "#$it" }
@@ -338,6 +358,7 @@ private fun ChildTagRow(
             pinned = tag.isCollected,
             onPin = onPin,
             onRename = onRename,
+            onAdjustHierarchy = onAdjustHierarchy,
             onDelete = onDelete,
         )
     }
@@ -349,6 +370,7 @@ private fun TagActionsMenu(
     pinned: Boolean,
     onPin: () -> Unit,
     onRename: () -> Unit,
+    onAdjustHierarchy: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -384,6 +406,14 @@ private fun TagActionsMenu(
                 },
                 text = stringResource(R.string.tag_rename),
                 iconPainter = rememberVectorPainter(Icons.Rounded.Edit),
+            )
+            PopupMenuItem(
+                onClick = {
+                    expanded = false
+                    onAdjustHierarchy()
+                },
+                text = stringResource(R.string.tag_hierarchy),
+                iconPainter = rememberVectorPainter(Icons.Rounded.AccountTree),
             )
             PopupMenuItem(
                 onClick = {

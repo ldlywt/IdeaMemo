@@ -44,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +78,10 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
+import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -114,7 +118,11 @@ fun MemoInputPage(
         )
     }
     var title by rememberSaveable { mutableStateOf(memo?.note?.noteTitle ?: "") }
-    val tagList = LocalTags.current.filterNot { it.isCityTag }
+    val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
+    val allTags = LocalTags.current
+    val tagList = remember(allTags, tagSortMode) {
+        allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
+    }
     var tagMenuExpanded by remember { mutableStateOf(false) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
     val context = LocalContext.current
