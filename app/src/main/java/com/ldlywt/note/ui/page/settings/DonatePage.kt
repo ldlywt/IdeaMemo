@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
@@ -55,7 +56,7 @@ fun DonatePage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassPageBackground)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState()),
     ) {
@@ -110,7 +111,7 @@ fun DonateIntroSection() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

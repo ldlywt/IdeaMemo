@@ -40,6 +40,7 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
@@ -61,7 +62,7 @@ fun RecycleBinPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassPageBackground)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -151,8 +152,8 @@ private fun RecycleBinItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        border = BorderStroke(1.dp, SaltTheme.colors.stroke)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             if (!note.noteTitle.isNullOrBlank()) {

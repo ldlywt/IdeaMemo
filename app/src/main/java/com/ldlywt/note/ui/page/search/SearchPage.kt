@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 
@@ -75,7 +77,7 @@ fun SearchPage(
     val focusRequester = remember { FocusRequester() }
     val filterList by searchViewModel.dataFlow.collectAsState(initial = emptyList())
 
-    Box(Modifier.fillMaxSize().background(SaltTheme.colors.background)) {
+    Box(Modifier.fillMaxSize().background(GlassPageBackground)) {
         SearchBar(
             inputField = {
                 SearchBarDefaults.InputField(
@@ -124,8 +126,8 @@ fun SearchPage(
                         focusedTextColor = SaltTheme.colors.text,
                         unfocusedTextColor = SaltTheme.colors.text,
                         cursorColor = SaltTheme.colors.text,
-                        focusedContainerColor = SaltTheme.colors.subBackground,
-                        unfocusedContainerColor = SaltTheme.colors.subBackground
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
                     )
                 )
             },
@@ -135,13 +137,13 @@ fun SearchPage(
             expanded = searchBarExpanded,
             onExpandedChange = { if (!it) navController.debouncedPopBackStack() },
             colors = SearchBarDefaults.colors(
-                containerColor = SaltTheme.colors.subBackground,
+                containerColor = MaterialTheme.colorScheme.surface,
                 dividerColor = SaltTheme.colors.stroke
             )
         ) {
             LazyColumn(
                 Modifier
-                    .background(SaltTheme.colors.background)
+                    .background(GlassPageBackground)
                     .fillMaxSize()
                     .padding()
             ) {
@@ -291,7 +293,7 @@ private fun SearchHistoryChip(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable { onSearch(keyword) }
             .padding(start = 10.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically

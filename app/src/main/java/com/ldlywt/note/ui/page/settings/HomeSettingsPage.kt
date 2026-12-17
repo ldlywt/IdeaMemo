@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,6 +68,7 @@ import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.theme.GlassPanel
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
 import com.ldlywt.note.utils.LanguageUtils
@@ -77,7 +79,6 @@ import com.ldlywt.note.utils.toYYMMDD
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemSwitcher
 import com.moriafly.salt.ui.ItemTitle
-import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenuItem
@@ -165,7 +166,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
         content = {
 
             item {
-                RoundedColumn {
+                GlassPanel {
                     ItemTitle(text = stringResource(R.string.user_interface))
                     if (DynamicColors.isDynamicColorAvailable()) {
                         ItemSwitcher(
@@ -316,7 +317,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             }
 
             item {
-                RoundedColumn {
+                GlassPanel {
                     ItemTitle(text = stringResource(R.string.safe))
                     ItemSwitcher(
                         state = biometricAuthState,
@@ -378,7 +379,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             }
 
             item {
-                RoundedColumn {
+                GlassPanel {
                     ItemTitle(text = stringResource(R.string.other))
                     Item(
                         onClick = {
@@ -438,7 +439,7 @@ fun SettingsHeadLayout() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .background(SaltTheme.colors.subBackground, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
             .padding(vertical = 16.dp)
     ) {
         Row(

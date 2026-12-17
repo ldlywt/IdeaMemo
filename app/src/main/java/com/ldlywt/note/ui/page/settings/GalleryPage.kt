@@ -51,6 +51,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -89,7 +90,7 @@ fun GalleryPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassPageBackground)
             .statusBarsPadding(),
     ) {
         TitleBar(

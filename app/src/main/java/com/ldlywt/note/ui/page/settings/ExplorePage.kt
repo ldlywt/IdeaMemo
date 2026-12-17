@@ -51,6 +51,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toTime
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ fun ExplorePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassPageBackground)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -174,7 +175,7 @@ fun ExploreMemoContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.subBackground)
+            .background(color = MaterialTheme.colorScheme.surface)
             .padding(16.dp)
     ) {
         Row(

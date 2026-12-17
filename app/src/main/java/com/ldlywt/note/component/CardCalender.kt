@@ -1,6 +1,7 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -50,7 +51,8 @@ fun CardCalender(
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .fillMaxWidth()

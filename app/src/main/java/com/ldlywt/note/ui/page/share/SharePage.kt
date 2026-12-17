@@ -60,6 +60,7 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
@@ -167,11 +168,11 @@ fun SharePage(noteId: Long, navController: NavHostController) {
                     )
                     setContent {
                         noteShowBean.value?.let { noteBean ->
-                            Column(modifier = Modifier.background(SaltTheme.colors.background)) {
+                            Column(modifier = Modifier.background(GlassPageBackground)) {
                                 Spacer(modifier = Modifier.height(20.dp))
                                 Card(
-                                    colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
-                                    border = BorderStroke(1.dp, SaltTheme.colors.stroke),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp)
                                         .fillMaxWidth()

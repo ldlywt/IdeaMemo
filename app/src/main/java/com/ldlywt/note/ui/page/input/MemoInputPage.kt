@@ -77,6 +77,7 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
@@ -209,7 +210,7 @@ fun MemoInputPage(
                 }
             )
         }, bottomBar = {
-            BottomAppBar(containerColor = SaltTheme.colors.subBackground) {
+            BottomAppBar(containerColor = MaterialTheme.colorScheme.surface) {
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -231,7 +232,7 @@ fun MemoInputPage(
                             )
                         }
                     } else {
-                        Box(modifier = Modifier.background(SaltTheme.colors.background)) {
+                        Box(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
                             PopupMenu(
                                 expanded = tagMenuExpanded,
                                 onDismissRequest = { tagMenuExpanded = false },
@@ -338,7 +339,7 @@ fun MemoInputPage(
             Modifier
                 .padding(innerPadding)
                 .fillMaxHeight()
-                .background(SaltTheme.colors.background)
+                .background(GlassPageBackground)
         ) {
             val customTextFieldColors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
@@ -430,7 +431,7 @@ private fun EditActionBar(
     navBack: () -> Unit
 ) {
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.subBackground),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,6 +48,8 @@ import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
+import com.ldlywt.note.ui.theme.GlassPanel
 import com.ldlywt.note.ui.page.settings.SettingsBean
 import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.ChoseFolderContract
@@ -68,7 +71,6 @@ import com.moriafly.salt.ui.ItemOutHalfSpacer
 import com.moriafly.salt.ui.ItemOutSpacer
 import com.moriafly.salt.ui.ItemSwitcher
 import com.moriafly.salt.ui.ItemTitle
-import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text as SaltText
 import com.moriafly.salt.ui.TextButton as SaltTextButton
@@ -235,7 +237,7 @@ fun DataManagerPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassPageBackground)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -246,7 +248,7 @@ fun DataManagerPage(
             },
             text = R.string.local_data_manager.str
         )
-        RoundedColumn {
+        GlassPanel {
             localDataList.forEachIndexed { index, it ->
                 Item(
                     onClick = {
@@ -271,7 +273,7 @@ fun DataManagerPage(
             )
         }
 
-        RoundedColumn {
+        GlassPanel {
             ItemSwitcher(
                 text = R.string.webdav_auth.str,
                 state = jianGuoCloudSwitchState.value,
@@ -407,7 +409,7 @@ fun ChoseFolderDialog(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
                 textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                backgroundColor = MaterialTheme.colorScheme.surface
             )
         },
     )
@@ -425,7 +427,7 @@ fun WebRestoreBottomSheet(
     if (show) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            containerColor = SaltTheme.colors.subBackground,
+            containerColor = MaterialTheme.colorScheme.surface,
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {

@@ -18,6 +18,7 @@ import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
@@ -33,7 +34,7 @@ fun CommentListPage(parentNoteId: Long, navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassPageBackground)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))

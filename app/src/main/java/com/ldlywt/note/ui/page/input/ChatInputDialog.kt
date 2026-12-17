@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -285,7 +286,7 @@ fun ChatInputDialog(
         modifier = modifier
             .fillMaxWidth()
             .shadow(elevation = 24.dp) // 增加上边缘阴影
-            .background(color = SaltTheme.colors.subBackground) // 移除背景圆角以贴合边缘
+            .background(color = MaterialTheme.colorScheme.surface) // 移除背景圆角以贴合边缘
             .border(width = 1.dp, color = SaltTheme.colors.subText.copy(alpha = 0.05f))
             .imePadding() // 核心：移除 animateContentSize 动画，实现零延迟随键盘升起
             .navigationBarsPadding()
@@ -296,7 +297,7 @@ fun ChatInputDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 8.dp)
-                    .background(SaltTheme.colors.subBackground, RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(6.dp))
                     .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
                     .padding(8.dp)
             ) {
@@ -362,8 +363,8 @@ fun ChatInputDialog(
                     placeholder = { Text(stringResource(R.string.any_thoughts), color = SaltTheme.colors.subText, fontSize = 15.sp) },
                     shape = RoundedCornerShape(6.dp), // 修改圆角为 6dp
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = SaltTheme.colors.subBackground,
-                        unfocusedContainerColor = SaltTheme.colors.subBackground,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         cursorColor = SaltTheme.colors.highlight,

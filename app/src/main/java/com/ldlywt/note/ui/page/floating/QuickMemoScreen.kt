@@ -22,13 +22,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.utils.SettingsPreferences
-import com.ldlywt.note.ui.theme.liquidGlassColors
 import com.ldlywt.note.ui.theme.liquidGlassMaterialColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -72,16 +73,22 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
         SettingsPreferences.ThemeMode.DARK -> true
         SettingsPreferences.ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
-    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val saltColors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         saltColorsByColorScheme(
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         )
     } else {
         if (darkTheme) darkSaltColors() else lightSaltColors()
     }
-    val glassColors = liquidGlassColors(colors, darkTheme)
-    MaterialTheme(colorScheme = liquidGlassMaterialColors(glassColors, darkTheme)) {
-        SaltTheme(colors = glassColors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    val materialColors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (darkTheme) {
+        darkColorScheme()
+    } else {
+        lightColorScheme()
+    }
+    MaterialTheme(colorScheme = liquidGlassMaterialColors(materialColors, darkTheme)) {
+        SaltTheme(colors = saltColors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
     }
 }
 
@@ -127,8 +134,8 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.subBackground, RoundedCornerShape(20.dp))
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,8 +177,8 @@ fun QuickMemoScreen(
                 ),
                 shape = RoundedCornerShape(12.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SaltTheme.colors.subBackground,
-                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = SaltTheme.colors.highlight,

@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,7 +72,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
         if (show) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
-                containerColor = SaltTheme.colors.subBackground,
+                containerColor = MaterialTheme.colorScheme.surface,
                 dragHandle = { SaltDragHandle() }
             ) {
                 TextButton(
@@ -101,7 +102,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(SaltTheme.colors.subBackground)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable {
                                     val filteredList = yearList.filter { it.note.createTime.toMM() == monthList[index] }
                                     filterYearList.clear()

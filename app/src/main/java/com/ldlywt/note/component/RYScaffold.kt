@@ -8,6 +8,7 @@ import androidx.compose.material.icons.sharp.ArrowBackIosNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,7 +30,7 @@ import com.moriafly.salt.ui.SaltTheme
 fun RYScaffold(
     title: String? = null,
     navController: NavHostController? = null,
-    containerColor: Color = SaltTheme.colors.background,
+    containerColor: Color = Color.Transparent,
     actions: @Composable() (RowScope.() -> Unit)? = null,
     bottomBar: @Composable() (() -> Unit)? = null,
     floatingActionButton: @Composable() (() -> Unit)? = null,
@@ -68,7 +69,7 @@ fun RYScaffold(
                     },
                     actions = { actions?.invoke(this) },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = SaltTheme.colors.subBackground,
+                        containerColor = MaterialTheme.colorScheme.surface,
                     ),
                 )
             }

@@ -7,8 +7,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +50,6 @@ import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.ui.theme.LiquidGlassBackdrop
-import com.ldlywt.note.ui.theme.liquidGlassColors
 import com.ldlywt.note.ui.theme.liquidGlassMaterialColors
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
@@ -120,10 +121,16 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity
     ) {
-        val glassColors = liquidGlassColors(colors, darkTheme)
-        MaterialTheme(colorScheme = liquidGlassMaterialColors(glassColors, darkTheme)) {
+        val materialColors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else if (darkTheme) {
+            darkColorScheme()
+        } else {
+            lightColorScheme()
+        }
+        MaterialTheme(colorScheme = liquidGlassMaterialColors(materialColors, darkTheme)) {
             SaltTheme(
-                colors = glassColors,
+                colors = colors,
                 configs = saltConfigs(isDarkTheme = darkTheme),
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {

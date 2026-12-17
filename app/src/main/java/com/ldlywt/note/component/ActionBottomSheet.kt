@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,7 +77,7 @@ fun ActionBottomSheet(
     // Sheet content
     if (show) {
         ModalBottomSheet(
-            containerColor = SaltTheme.colors.popup,
+            containerColor = MaterialTheme.colorScheme.surface,
             onDismissRequest = onDismissRequest,
             sheetState = bottomSheetState,
             dragHandle = { SaltDragHandle() }

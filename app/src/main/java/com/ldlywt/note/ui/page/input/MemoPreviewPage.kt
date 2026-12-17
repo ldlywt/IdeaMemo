@@ -51,6 +51,7 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
@@ -82,7 +83,7 @@ fun MemoPreviewPage(memoId: Long) {
     Scaffold(
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.subBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -131,7 +132,7 @@ fun MemoPreviewPage(memoId: Long) {
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
+                .background(GlassPageBackground)
                 .verticalScroll(rememberScrollState())
         ) {
             val attachments = memo?.note?.attachments ?: emptyList()

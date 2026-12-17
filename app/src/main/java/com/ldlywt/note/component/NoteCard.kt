@@ -68,8 +68,8 @@ fun NoteCard(
     var isExpanded by rememberSaveable { mutableStateOf(true) }
     val note = noteShowBean.note
     Card(
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        border = BorderStroke(1.dp, SaltTheme.colors.stroke),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(CardDefaults.shape)

@@ -42,6 +42,8 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.GlassPageBackground
+import com.ldlywt.note.ui.theme.GlassPanel
 import com.ldlywt.note.utils.Constant
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.openMail
@@ -50,7 +52,6 @@ import com.ldlywt.note.utils.shareApp
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemArrowType
-import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TitleBar
@@ -116,7 +117,7 @@ fun MoreInfoPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassPageBackground)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -130,7 +131,7 @@ fun MoreInfoPage(
 
         Column(
             modifier = Modifier
-                .background(color = SaltTheme.colors.background)
+                .background(color = GlassPageBackground)
                 .verticalScroll(rememberScrollState())
         ) {
             Column(
@@ -169,7 +170,7 @@ fun MoreInfoPage(
         }
 
 
-        RoundedColumn {
+        GlassPanel {
             settingList.forEachIndexed { index, it ->
                 Item(
                     onClick = {
@@ -180,7 +181,7 @@ fun MoreInfoPage(
                 )
             }
         }
-        RoundedColumn {
+        GlassPanel {
             var yesNoDialog by remember { mutableStateOf(false) }
             if (yesNoDialog) {
                 ContactDialog {

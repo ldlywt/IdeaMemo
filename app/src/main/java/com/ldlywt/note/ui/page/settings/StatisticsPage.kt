@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.LocalMemosState
-import com.moriafly.salt.ui.RoundedColumn
+import com.ldlywt.note.ui.theme.GlassPageBackground
+import com.ldlywt.note.ui.theme.GlassPanel
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -207,7 +208,7 @@ fun StatisticsPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassPageBackground)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -248,7 +249,7 @@ fun StatisticsPage(navController: NavHostController) {
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
-    RoundedColumn {
+    GlassPanel {
         Column(
             modifier = Modifier
                 .padding(16.dp)
@@ -336,7 +337,7 @@ data class MonthlyStats(
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun OverviewSection(stats: NoteStats) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -360,7 +361,7 @@ fun OverviewSection(stats: NoteStats) {
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun YearlyAnalysisSection(yearlyStats: YearlyStats) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(id = R.string.stats_yearly_analysis, yearlyStats.year),
@@ -396,7 +397,7 @@ fun YearlyAnalysisSection(yearlyStats: YearlyStats) {
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun MonthlyAnalysisSection(monthlyStats: MonthlyStats) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(id = R.string.stats_monthly_summary, monthlyStats.month),
@@ -469,7 +470,7 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun TagDistributionSection(topTags: List<Pair<String, Int>>) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.all_tag),
@@ -524,7 +525,7 @@ fun TagDistributionSection(topTags: List<Pair<String, Int>>) {
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun WeeklyActivitySection(weeklyActivity: List<Pair<String, Int>>) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(id = R.string.stats_recent_7_days),

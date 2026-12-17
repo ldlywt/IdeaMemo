@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -135,7 +136,7 @@ fun TagRenameDialog(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
                 textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                backgroundColor = MaterialTheme.colorScheme.surface
             )
         },
     )

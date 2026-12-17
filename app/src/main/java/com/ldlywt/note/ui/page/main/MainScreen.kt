@@ -36,6 +36,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
@@ -68,6 +69,7 @@ import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsHeadLayout
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
@@ -123,7 +125,7 @@ fun MainScreen(navController: NavHostController) {
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerContainerColor = SaltTheme.colors.subBackground,
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -224,7 +226,7 @@ fun MainScreen(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
+                .background(GlassPageBackground)
                 .displayCutoutPadding()
         ) {
             MainPager(

@@ -45,6 +45,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -402,7 +403,7 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -437,7 +438,7 @@ private fun HomeTagRow(tags: List<com.ldlywt.note.bean.Tag>, onClick: (String) -
                 fontSize = 12.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(MaterialTheme.colorScheme.surface)
                     .clickable { onClick(tag.tag) }
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             )
@@ -487,8 +488,8 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             .padding(6.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        border = BorderStroke(1.dp, SaltTheme.colors.stroke),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         Column {
@@ -670,7 +671,7 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.subBackground,
+        containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { SaltDragHandle() }
     ) {
         Column(
@@ -712,7 +713,7 @@ fun ModernDateRangePicker(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(MaterialTheme.colorScheme.surface)
                     .padding(4.dp)
             ) {
                 val tabModifier = Modifier
@@ -723,7 +724,7 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (selectingStartDate) Modifier.background(MaterialTheme.colorScheme.surfaceVariant) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -738,7 +739,7 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (!selectingStartDate) Modifier.background(MaterialTheme.colorScheme.surfaceVariant) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {

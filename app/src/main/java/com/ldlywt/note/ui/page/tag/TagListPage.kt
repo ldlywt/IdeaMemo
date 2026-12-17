@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +56,8 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.RoundedColumn
+import com.ldlywt.note.ui.theme.GlassPageBackground
+import com.ldlywt.note.ui.theme.GlassPanel
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -86,7 +89,7 @@ fun TagListPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassPageBackground)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -170,7 +173,7 @@ fun StatsHeader(totalTags: Int, totalCategories: Int) {
 fun StatItem(modifier: Modifier, value: String, label: String, icon: ImageVector, color: Color) {
     Surface(
         modifier = modifier,
-        color = SaltTheme.colors.subBackground,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -202,7 +205,7 @@ fun TagCategoryCard(
     onTagClick: (Tag) -> Unit,
     onTagLongClick: (Tag) -> Unit = {},
 ) {
-    RoundedColumn {
+    GlassPanel {
         Column(modifier = Modifier.padding(12.dp)) { // 内部边距微调
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(4.dp, 16.dp).background(Color(0xFF4D84F7), RoundedCornerShape(2.dp)))
@@ -239,7 +242,8 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
 
     Surface(
         modifier = Modifier.clip(CircleShape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        color = SaltTheme.colors.subBackground,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shape = CircleShape
     ) {
         Row(
@@ -270,7 +274,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
 @OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
 @Composable
 fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
-    RoundedColumn(
+    GlassPanel(
 
     ) {
         Column(modifier = Modifier.padding(12.dp)) { // 内部边距微调，与TagCategoryCard一致
@@ -290,7 +294,8 @@ fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
                 years.forEach { year ->
                     Surface(
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onYearClick(year) },
-                        color = SaltTheme.colors.subBackground,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(

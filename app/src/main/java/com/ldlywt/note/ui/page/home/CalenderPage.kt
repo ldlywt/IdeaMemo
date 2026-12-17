@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +61,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.CardCalender
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.theme.GlassPageBackground
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,7 +122,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassPageBackground)
             .statusBarsPadding()
     ) {
         CalendarTopBar(
@@ -230,7 +233,7 @@ private fun CalendarTopBar(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(SaltTheme.colors.subBackground)
+                .background(MaterialTheme.colorScheme.surface)
                 .clickable(onClick = onToday)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -272,7 +275,8 @@ private fun CalendarCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Row(
@@ -350,7 +354,7 @@ private fun SelectedDateHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
