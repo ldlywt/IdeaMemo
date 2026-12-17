@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -13,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -43,6 +47,9 @@ import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
+import com.ldlywt.note.ui.theme.LiquidGlassBackdrop
+import com.ldlywt.note.ui.theme.liquidGlassColors
+import com.ldlywt.note.ui.theme.liquidGlassMaterialColors
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
 import com.moriafly.salt.ui.SaltTheme
@@ -113,11 +120,17 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity
     ) {
-        SaltTheme(
-            colors = colors,
-            configs = saltConfigs(isDarkTheme = darkTheme),
-        ) {
-            NavHostContainer(navController = navController)
+        val glassColors = liquidGlassColors(colors, darkTheme)
+        MaterialTheme(colorScheme = liquidGlassMaterialColors(glassColors, darkTheme)) {
+            SaltTheme(
+                colors = glassColors,
+                configs = saltConfigs(isDarkTheme = darkTheme),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LiquidGlassBackdrop(isDarkTheme = darkTheme)
+                    NavHostContainer(navController = navController)
+                }
+            }
         }
     }
 }

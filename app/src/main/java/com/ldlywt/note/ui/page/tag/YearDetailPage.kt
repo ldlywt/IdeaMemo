@@ -71,7 +71,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
         if (show) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
-                containerColor = SaltTheme.colors.background,
+                containerColor = SaltTheme.colors.subBackground,
                 dragHandle = { SaltDragHandle() }
             ) {
                 TextButton(

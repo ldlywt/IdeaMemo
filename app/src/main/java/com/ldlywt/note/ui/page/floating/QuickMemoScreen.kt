@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.floating
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.ui.theme.liquidGlassColors
+import com.ldlywt.note.ui.theme.liquidGlassMaterialColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
@@ -75,7 +79,10 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
     } else {
         if (darkTheme) darkSaltColors() else lightSaltColors()
     }
-    SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    val glassColors = liquidGlassColors(colors, darkTheme)
+    MaterialTheme(colorScheme = liquidGlassMaterialColors(glassColors, darkTheme)) {
+        SaltTheme(colors = glassColors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    }
 }
 
 @Composable
@@ -120,7 +127,8 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(20.dp))
+                .background(SaltTheme.colors.subBackground, RoundedCornerShape(20.dp))
+                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(20.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

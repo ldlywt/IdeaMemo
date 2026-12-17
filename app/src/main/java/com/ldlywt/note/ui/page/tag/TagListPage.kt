@@ -239,7 +239,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
 
     Surface(
         modifier = Modifier.clip(CircleShape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        color = SaltTheme.colors.background,
+        color = SaltTheme.colors.subBackground,
         shape = CircleShape
     ) {
         Row(
@@ -290,7 +290,7 @@ fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
                 years.forEach { year ->
                     Surface(
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onYearClick(year) },
-                        color = SaltTheme.colors.background,
+                        color = SaltTheme.colors.subBackground,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(

@@ -68,7 +68,7 @@ fun RYScaffold(
                     },
                     actions = { actions?.invoke(this) },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
+                        containerColor = SaltTheme.colors.subBackground,
                     ),
                 )
             }

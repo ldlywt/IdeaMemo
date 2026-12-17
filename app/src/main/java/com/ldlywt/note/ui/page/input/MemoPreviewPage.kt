@@ -82,7 +82,7 @@ fun MemoPreviewPage(memoId: Long) {
     Scaffold(
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.subBackground),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

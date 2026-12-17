@@ -1,6 +1,7 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -68,6 +69,7 @@ fun NoteCard(
     val note = noteShowBean.note
     Card(
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        border = BorderStroke(1.dp, SaltTheme.colors.stroke),
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(CardDefaults.shape)

@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,7 +151,8 @@ private fun RecycleBinItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground)
+        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        border = BorderStroke(1.dp, SaltTheme.colors.stroke)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             if (!note.noteTitle.isNullOrBlank()) {

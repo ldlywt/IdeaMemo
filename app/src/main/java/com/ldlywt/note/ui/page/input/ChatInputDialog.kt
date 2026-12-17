@@ -285,7 +285,7 @@ fun ChatInputDialog(
         modifier = modifier
             .fillMaxWidth()
             .shadow(elevation = 24.dp) // 增加上边缘阴影
-            .background(color = SaltTheme.colors.background) // 移除背景圆角以贴合边缘
+            .background(color = SaltTheme.colors.subBackground) // 移除背景圆角以贴合边缘
             .border(width = 1.dp, color = SaltTheme.colors.subText.copy(alpha = 0.05f))
             .imePadding() // 核心：移除 animateContentSize 动画，实现零延迟随键盘升起
             .navigationBarsPadding()

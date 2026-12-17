@@ -209,7 +209,7 @@ fun MemoInputPage(
                 }
             )
         }, bottomBar = {
-            BottomAppBar(containerColor = SaltTheme.colors.background) {
+            BottomAppBar(containerColor = SaltTheme.colors.subBackground) {
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -430,7 +430,7 @@ private fun EditActionBar(
     navBack: () -> Unit
 ) {
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.subBackground),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

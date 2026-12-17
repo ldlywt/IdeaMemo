@@ -425,7 +425,7 @@ fun WebRestoreBottomSheet(
     if (show) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            containerColor = SaltTheme.colors.background,
+            containerColor = SaltTheme.colors.subBackground,
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {

@@ -123,7 +123,7 @@ fun MainScreen(navController: NavHostController) {
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerContainerColor = SaltTheme.colors.background,
+                drawerContainerColor = SaltTheme.colors.subBackground,
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -155,7 +155,7 @@ fun MainScreen(navController: NavHostController) {
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                             shape = RoundedCornerShape(4.dp),
                             colors = NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor = Color(0xFF0ECF66),
+                                selectedContainerColor = SaltTheme.colors.highlight,
                                 selectedIconColor = Color.White,
                                 selectedTextColor = Color.White,
                                 unselectedContainerColor = Color.Transparent,

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -487,6 +488,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             .clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        border = BorderStroke(1.dp, SaltTheme.colors.stroke),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         Column {
@@ -668,7 +670,7 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.background,
+        containerColor = SaltTheme.colors.subBackground,
         dragHandle = { SaltDragHandle() }
     ) {
         Column(

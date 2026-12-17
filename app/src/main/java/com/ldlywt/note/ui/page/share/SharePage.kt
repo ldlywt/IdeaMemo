@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,6 +171,7 @@ fun SharePage(noteId: Long, navController: NavHostController) {
                                 Spacer(modifier = Modifier.height(20.dp))
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
+                                    border = BorderStroke(1.dp, SaltTheme.colors.stroke),
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp)
                                         .fillMaxWidth()
