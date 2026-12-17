@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.data
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +56,6 @@ import com.ldlywt.note.utils.ExportMarkDownContract
 import com.ldlywt.note.utils.ExportTextContract
 import com.ldlywt.note.utils.ExportUriMemory
 import com.ldlywt.note.utils.ImportHtmlZipContract
-import com.ldlywt.note.utils.ImportTextContract
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.lunchMain
@@ -187,24 +187,47 @@ fun DataManagerPage(
         }
     }
 
-    val importTextLauncher = rememberLauncherForActivityResult(ImportTextContract) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val importTextLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
         lunchMain {
             isLoading = true
-            val result = BackUp.importFromMarkdownOrText(context, uri)
+            val results = uris.map { uri ->
+                BackUp.importFromMarkdownOrText(context, uri)
+            }
             isLoading = false
-            result.onSuccess { count ->
+            val importedCount = results.sumOf { it.getOrDefault(0) }
+            val failures = results.mapNotNull { result ->
+                result.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+            }
+            if (failures.isEmpty()) {
                 isSuccess = true
                 Toast.makeText(
                     context,
-                    context.getString(R.string.import_success_count, count),
+                    context.getString(R.string.import_success_count, importedCount),
                     Toast.LENGTH_SHORT
                 ).show()
-            }.onFailure { e ->
+            } else if (importedCount > 0) {
                 isSuccess = false
                 Toast.makeText(
                     context,
-                    context.getString(R.string.import_failed, e.message ?: ""),
+                    context.getString(
+                        R.string.import_partial_result,
+                        importedCount,
+                        failures.size,
+                        failures.firstOrNull().orEmpty()
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                isSuccess = false
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        R.string.import_failed,
+                        failures.firstOrNull().orEmpty()
+                    ),
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -225,7 +248,14 @@ fun DataManagerPage(
             importHtmlZipLauncher.launch(null)
         },
         SettingsBean(R.string.import_markdown_txt, Icons.Outlined.FileUpload) {
-            importTextLauncher.launch(null)
+            importTextLauncher.launch(
+                arrayOf(
+                    "text/plain",
+                    "text/markdown",
+                    "text/x-markdown",
+                    "application/octet-stream"
+                )
+            )
         },
         SettingsBean(R.string.data_help_title, Icons.Outlined.Info) {
             showHelpDialog = true

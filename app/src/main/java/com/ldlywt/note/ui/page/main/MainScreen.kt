@@ -100,6 +100,9 @@ fun MainScreen(navController: NavHostController) {
     BackHandler(enabled = true) {
         if (drawerState.isOpen) {
             scope.launch { drawerState.close() }
+        } else if (currentDestination == NavigationBarPath.Settings.route) {
+            currentDestination = destinations[0].route
+            scope.launch { pagerState.scrollToPage(0) }
         } else {
             showExitDialog = true
         }

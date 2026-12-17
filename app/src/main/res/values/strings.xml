@@ -227,6 +227,7 @@
     <string name="import_markdown_txt">Import Markdown/TXT</string>
     <string name="import_success_count">Imported %1$d notes</string>
     <string name="import_failed">Import failed: %1$s</string>
+    <string name="import_partial_result">Imported %1$d notes; %2$d file(s) failed. %3$s</string>
     <string name="data_help_title">Import &amp; Export Help</string>
     <string name="data_help_message">• Txt/Markdown export: one note per file (TXT) or one file containing all notes (Markdown).\n• Import supports IdeaMemo HTML ZIP, Markdown and TXT files.\n• “Gallery” only shows notes with pictures. If it is empty, add a picture to a note first.\n• WebDAV restore works with any standard WebDAV server (Nutstore, TeraCloud, etc.).</string>
 

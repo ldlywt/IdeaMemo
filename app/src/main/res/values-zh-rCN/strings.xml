@@ -225,6 +225,7 @@
     <string name="import_markdown_txt">导入 Markdown/TXT</string>
     <string name="import_success_count">已导入 %1$d 条笔记</string>
     <string name="import_failed">导入失败：%1$s</string>
+    <string name="import_partial_result">已导入 %1$d 条笔记，%2$d 个文件导入失败：%3$s</string>
     <string name="data_help_title">导入导出说明</string>
     <string name="data_help_message">• TXT 导出：每条笔记一个文件；Markdown 导出：所有笔记合并为一个文件。\n• 支持导入 IdeaMemo 的 HTML ZIP、Markdown 和 TXT 文件。\n• 「瀑布」只展示带图片的笔记，如果没有图片所以显示空白。\n• WebDAV 还原支持坚果云、TeraCloud 等标准 WebDAV 服务。</string>
 
