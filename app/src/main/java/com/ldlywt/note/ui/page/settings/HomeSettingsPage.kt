@@ -58,6 +58,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.google.android.material.color.DynamicColors
 import com.ldlywt.note.R
+import com.ldlywt.note.component.DefaultTagDialog
 import com.ldlywt.note.component.ItemPopup
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
@@ -71,6 +72,8 @@ import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
 import com.ldlywt.note.utils.LanguageUtils
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
@@ -121,6 +124,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val themeModePopupMenuState = rememberPopupState()
     val languagePopupMenuState = rememberPopupState()
     val fontScalePopupMenuState = rememberPopupState()
+    val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
     val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
@@ -128,6 +132,9 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
+    val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
+    val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
+    var showDefaultTagDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // 从系统悬浮窗权限页返回后，只有真正获得权限才打开悬浮球
@@ -269,6 +276,49 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             )
                         }
                     }
+
+                    ItemPopup(
+                        state = tagSortPopupMenuState,
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Label),
+                        iconColor = SaltTheme.colors.text,
+                        text = stringResource(R.string.tag_sort),
+                        sub = stringResource(R.string.tag_sort_sub),
+                        selectedItem = stringResource(
+                            if (tagSortMode == TagSortMode.PINYIN) R.string.tag_sort_pinyin
+                            else R.string.tag_sort_recent
+                        ),
+                        popupWidth = 160
+                    ) {
+                        val sortLabels = listOf(
+                            TagSortMode.RECENT to stringResource(R.string.tag_sort_recent),
+                            TagSortMode.PINYIN to stringResource(R.string.tag_sort_pinyin)
+                        )
+                        sortLabels.forEach { (mode, label) ->
+                            PopupMenuItem(
+                                onClick = {
+                                    scope.launch {
+                                        SharedPreferencesUtils.updateTagSortMode(mode)
+                                    }
+                                    tagSortPopupMenuState.dismiss()
+                                },
+                                selected = mode == tagSortMode,
+                                text = label,
+                                iconColor = SaltTheme.colors.text
+                            )
+                        }
+                    }
+
+                    Item(
+                        onClick = { showDefaultTagDialog = true },
+                        text = stringResource(R.string.default_tag),
+                        sub = if (defaultTag.isBlank()) {
+                            stringResource(R.string.default_tag_sub)
+                        } else {
+                            "#$defaultTag"
+                        },
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Label),
+                        iconColor = SaltTheme.colors.text,
+                    )
 
                     ItemSwitcher(
                         state = autoLinkEnabled,
@@ -419,6 +469,15 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Spacer(modifier = Modifier.height(120.dp))
             }
         })
+
+    DefaultTagDialog(
+        current = defaultTag,
+        visible = showDefaultTagDialog,
+        onDismissRequest = { showDefaultTagDialog = false },
+        onConfirm = { newTag ->
+            scope.launch { SharedPreferencesUtils.updateDefaultTag(newTag) }
+        }
+    )
 }
 
 @Composable

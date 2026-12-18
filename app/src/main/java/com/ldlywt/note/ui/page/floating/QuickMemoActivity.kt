@@ -9,10 +9,13 @@ import com.ldlywt.note.App
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.utils.withDefaultTag
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -41,7 +44,8 @@ class QuickMemoActivity : AppCompatActivity() {
                     onSave = { content ->
                         val app = applicationContext as App
                         app.applicationScope.launch(Dispatchers.IO) {
-                            tagNoteRepo.insertOrUpdate(Note(content = content))
+                            val defaultTag = SharedPreferencesUtils.defaultTag.first()
+                            tagNoteRepo.insertOrUpdate(Note(content = content.withDefaultTag(defaultTag)))
                         }
                         toast(R.string.quick_memo_saved.str)
                         finish()
