@@ -207,13 +207,39 @@ private fun BodyPage(
             .verticalScroll(rememberScrollState())
     ) {
         if (images.isNotEmpty()) {
+            // 容器宽高比：进入时按首图方向确定（竖屏图->高容器，横屏图->矮容器），
+            // 之后固定不变，左右滑动切换图片时容器高度保持一致（小黑盒风格）。
+            var containerAspect by remember(images) { mutableFloatStateOf(1f) }
+            var ratioResolved by remember(images) { mutableStateOf(false) }
             val imagePagerState = rememberPagerState(pageCount = { images.size })
-            Box(modifier = Modifier.fillMaxWidth()) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(containerAspect)
+            ) {
                 HorizontalPager(
                     state = imagePagerState,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 ) { page ->
-                    AdaptiveImage(path = images[page].path)
+                    AsyncImage(
+                        model = images[page].path,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        onSuccess = { state ->
+                            // 仅用首图确定一次容器高度，后续图片不再改变
+                            if (page == 0 && !ratioResolved) {
+                                val size = state.painter.intrinsicSize
+                                if (size.width > 0f && size.height > 0f) {
+                                    // 竖屏图比例小->容器更高；横屏图比例大->容器更矮。
+                                    // 限制区间，避免极端长图占满整屏或超宽图过扁。
+                                    containerAspect = (size.width / size.height).coerceIn(0.7f, 2.0f)
+                                    ratioResolved = true
+                                }
+                            }
+                        }
+                    )
                 }
                 if (images.size > 1) {
                     Text(
@@ -300,26 +326,6 @@ private fun BodyPage(
         }
         Spacer(modifier = Modifier.height(80.dp))
     }
-}
-
-/** 按图片真实宽高比自适应高度：宽度撑满，高度按比例 */
-@Composable
-private fun AdaptiveImage(path: String) {
-    var aspectRatio by remember(path) { mutableFloatStateOf(1.5f) }
-    AsyncImage(
-        model = path,
-        contentDescription = null,
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(aspectRatio),
-        contentScale = ContentScale.Crop,
-        onSuccess = { state ->
-            val size = state.painter.intrinsicSize
-            if (size.width > 0f && size.height > 0f) {
-                aspectRatio = size.width / size.height
-            }
-        }
-    )
 }
 
 /** 评论页：真实评论列表 + 底部发送栏 */
