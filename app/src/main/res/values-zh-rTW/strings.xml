@@ -227,4 +227,31 @@
     <string name="quick_memo_save">儲存</string>
     <string name="quick_memo_saved">已儲存</string>
     <string name="quick_memo_supports_tags">支援 #標籤</string>
+
+    <!-- AI 筆記摘要（DeepSeek） -->
+    <string name="ai_summary">AI 摘要</string>
+    <string name="ai_summary_desc">透過 DeepSeek 總結並思考你最近的筆記。只有點擊「產生總結」時才會傳送所選範圍的筆記。</string>
+    <string name="ai_key_title">DeepSeek API Key</string>
+    <string name="ai_key_sub">用於手動產生筆記總結</string>
+    <string name="ai_key_saved">已安全儲存在本機</string>
+    <string name="ai_key_placeholder">sk-…</string>
+    <string name="ai_key_replace_hint">輸入新 Key 以取代</string>
+    <string name="ai_key_save">儲存</string>
+    <string name="ai_key_update">更新</string>
+    <string name="ai_key_remove">移除</string>
+    <string name="ai_key_privacy">Key 僅儲存在本機，不參與任何備份。只有點擊「產生總結」時，所選時間範圍內的筆記才會傳送給 DeepSeek。</string>
+    <string name="ai_summary_entry">產生筆記總結</string>
+    <string name="ai_summary_entry_sub">總結最近 7 天、一個月、三個月或半年的筆記</string>
+    <string name="ai_range_title">時間範圍</string>
+    <string name="ai_range_7_days">最近 7 天</string>
+    <string name="ai_range_month_1">最近一個月</string>
+    <string name="ai_range_months_3">最近三個月</string>
+    <string name="ai_range_half_year">最近半年</string>
+    <string name="ai_generate">產生總結</string>
+    <string name="ai_generating">正在產生…</string>
+    <string name="ai_generating_hint">正在閱讀你的筆記並思考…</string>
+    <string name="ai_key_missing_hint">請先在設定中設定 DeepSeek API Key。</string>
+    <string name="ai_summary_failed">產生失敗</string>
+    <string name="ai_summary_placeholder">選擇時間範圍並點擊「產生總結」，即可查看總結與思考。</string>
+    <string name="ai_summary_result">已總結 %1$d 則筆記</string>
 </resources>

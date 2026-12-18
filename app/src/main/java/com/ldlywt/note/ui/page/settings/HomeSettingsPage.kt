@@ -378,6 +378,10 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             }
 
             item {
+                AiSettingsSection(navController = navController)
+            }
+
+            item {
                 RoundedColumn {
                     ItemTitle(text = stringResource(R.string.other))
                     Item(
