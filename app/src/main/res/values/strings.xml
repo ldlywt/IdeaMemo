@@ -264,4 +264,10 @@
     <string name="quick_memo_save">Save</string>
     <string name="quick_memo_saved">Saved</string>
     <string name="quick_memo_supports_tags">#tags are supported</string>
+    <string name="tab_body">Post</string>
+    <string name="tab_comments">Comments</string>
+    <string name="comment_count">%1$d comments</string>
+    <string name="no_comments">No comments yet. Be the first to reply.</string>
+    <string name="comment_hint">Say something...</string>
+    <string name="me">Me</string>
 </resources>
