@@ -281,4 +281,10 @@
     <string name="quick_memo_save">保存</string>
     <string name="quick_memo_saved">已保存</string>
     <string name="quick_memo_supports_tags">支持 #标签</string>
+    <string name="tab_body">正文</string>
+    <string name="tab_comments">评论</string>
+    <string name="comment_count">%1$d 条评论</string>
+    <string name="no_comments">还没有评论，快来抢沙发吧～</string>
+    <string name="comment_hint">说点什么吧...</string>
+    <string name="me">我</string>
 </resources>

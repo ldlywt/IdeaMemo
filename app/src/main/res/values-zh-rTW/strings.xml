@@ -246,4 +246,10 @@
     <string name="quick_memo_save">儲存</string>
     <string name="quick_memo_saved">已儲存</string>
     <string name="quick_memo_supports_tags">支援 #標籤</string>
+    <string name="tab_body">正文</string>
+    <string name="tab_comments">評論</string>
+    <string name="comment_count">%1$d 則評論</string>
+    <string name="no_comments">還沒有評論，快來搶沙發吧～</string>
+    <string name="comment_hint">說點什麼吧...</string>
+    <string name="me">我</string>
 </resources>
