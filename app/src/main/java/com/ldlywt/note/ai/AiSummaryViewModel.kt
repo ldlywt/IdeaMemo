@@ -1,0 +1,116 @@
+package com.ldlywt.note.ai
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ldlywt.note.bean.Note
+import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.toDate
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+/** 可选的总结时间范围。days 为自然天数，label 用于发给模型的提示词。 */
+enum class SummaryRange(val days: Long, val labelRes: Int) {
+    DAYS_7(7, com.ldlywt.note.R.string.ai_range_7_days),
+    MONTH_1(30, com.ldlywt.note.R.string.ai_range_month_1),
+    MONTHS_3(90, com.ldlywt.note.R.string.ai_range_months_3),
+    HALF_YEAR(180, com.ldlywt.note.R.string.ai_range_half_year),
+}
+
+data class AiSummaryUiState(
+    val summary: String? = null,
+    val isGenerating: Boolean = false,
+    val error: String? = null,
+    val noteCount: Int = 0,
+    val range: SummaryRange = SummaryRange.DAYS_7,
+)
+
+@HiltViewModel
+class AiSummaryViewModel @Inject constructor(
+    private val repository: DeepSeekSummaryRepository,
+    private val tagNoteRepo: TagNoteRepo,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AiSummaryUiState())
+    val uiState: StateFlow<AiSummaryUiState> = _uiState.asStateFlow()
+
+    val isConfigured: StateFlow<Boolean> = SharedPreferencesUtils.deepSeekApiKey
+        .map { !it.isNullOrBlank() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setRange(range: SummaryRange) {
+        _uiState.value = _uiState.value.copy(range = range)
+    }
+
+    fun generate() {
+        if (_uiState.value.isGenerating) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isGenerating = true, error = null)
+            try {
+                val range = _uiState.value.range
+                val cutoff = System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
+                val notes = withContext(Dispatchers.IO) {
+                    tagNoteRepo.queryAllNoteList()
+                        .asSequence()
+                        .filter { !it.isDeleted && it.createTime >= cutoff && !it.content.isBlank() }
+                        .sortedByDescending { it.createTime }
+                        .take(MAX_NOTES)
+                        .toList()
+                }
+                if (notes.isEmpty()) {
+                    _uiState.value = _uiState.value.copy(
+                        isGenerating = false,
+                        summary = null,
+                        noteCount = 0,
+                        error = "该时间段内没有可总结的笔记",
+                    )
+                    return@launch
+                }
+                val source = buildNotesSource(notes)
+                val summary = repository.summarize(source, rangeLabel(range))
+                _uiState.value = _uiState.value.copy(
+                    isGenerating = false,
+                    summary = summary,
+                    noteCount = notes.size,
+                    error = null,
+                )
+            } catch (t: Throwable) {
+                _uiState.value = _uiState.value.copy(
+                    isGenerating = false,
+                    error = t.message?.takeIf { it.isNotBlank() } ?: "生成失败，请稍后重试",
+                )
+            }
+        }
+    }
+
+    private fun buildNotesSource(notes: List<Note>): String = buildString {
+        notes.forEachIndexed { index, note ->
+            if (index > 0) append("\n\n")
+            append("【").append(note.createTime.toDate()).append("】")
+            note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(" ").append(it) }
+            append("\n")
+            append(note.content.take(MAX_NOTE_CHARS))
+        }
+    }
+
+    private fun rangeLabel(range: SummaryRange): String = when (range) {
+        SummaryRange.DAYS_7 -> "最近 7 天"
+        SummaryRange.MONTH_1 -> "最近一个月"
+        SummaryRange.MONTHS_3 -> "最近三个月"
+        SummaryRange.HALF_YEAR -> "最近半年"
+    }
+
+    private companion object {
+        const val MAX_NOTES = 120
+        const val MAX_NOTE_CHARS = 800
+    }
+}

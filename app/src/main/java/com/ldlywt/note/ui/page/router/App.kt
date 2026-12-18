@@ -29,6 +29,7 @@ import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
+import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.DonatePage
 import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.GalleryPage
@@ -192,6 +193,10 @@ fun NavHostContainer(
         }
         composable<Screen.RecycleBin> {
             RecycleBinPage(navController = navController)
+        }
+
+        composable<Screen.AiSummary> {
+            AiSummaryPage(navController = navController)
         }
 
         composable<Screen.TagDetail> { navBackStackEntry ->

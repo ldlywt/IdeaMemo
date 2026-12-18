@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- DeepSeek API Key 属于设备本地凭据，不参与云端/本地备份。 -->
+    <exclude domain="root" path="files/datastore/deepseek_secure_prefs.preferences_pb" />
+</full-backup-content>

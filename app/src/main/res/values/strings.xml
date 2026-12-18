@@ -283,6 +283,33 @@
     <string name="quick_memo_save">Save</string>
     <string name="quick_memo_saved">Saved</string>
     <string name="quick_memo_supports_tags">#tags are supported</string>
+
+    <!-- AI note summary (DeepSeek) -->
+    <string name="ai_summary">AI Summary</string>
+    <string name="ai_summary_desc">Summarize and reflect on your recent notes with DeepSeek. Only notes you select are sent, and only when you tap Generate.</string>
+    <string name="ai_key_title">DeepSeek API Key</string>
+    <string name="ai_key_sub">Used to generate note summaries</string>
+    <string name="ai_key_saved">Saved securely on this device</string>
+    <string name="ai_key_placeholder">sk-…</string>
+    <string name="ai_key_replace_hint">Enter a new key to replace</string>
+    <string name="ai_key_save">Save</string>
+    <string name="ai_key_update">Update</string>
+    <string name="ai_key_remove">Remove</string>
+    <string name="ai_key_privacy">The key is stored only on this device and is never included in backups. Only notes in the selected range are sent when you generate a summary.</string>
+    <string name="ai_summary_entry">Generate Note Summary</string>
+    <string name="ai_summary_entry_sub">Summarize the last 7 days, month, 3 months or half year</string>
+    <string name="ai_range_title">Time range</string>
+    <string name="ai_range_7_days">7 days</string>
+    <string name="ai_range_month_1">1 month</string>
+    <string name="ai_range_months_3">3 months</string>
+    <string name="ai_range_half_year">Half year</string>
+    <string name="ai_generate">Generate Summary</string>
+    <string name="ai_generating">Generating…</string>
+    <string name="ai_generating_hint">Reading your notes and thinking…</string>
+    <string name="ai_key_missing_hint">Configure your DeepSeek API Key in Settings first.</string>
+    <string name="ai_summary_failed">Generation failed</string>
+    <string name="ai_summary_placeholder">Choose a range and tap Generate to see your summary.</string>
+    <string name="ai_summary_result">Summary of %1$d notes</string>
     <string name="tab_body">Post</string>
     <string name="tab_comments">Comments</string>
     <string name="comment_count">%1$d comments</string>

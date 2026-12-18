@@ -68,4 +68,7 @@ sealed class Screen {
 
     @Serializable
     object RecycleBin : Screen()
+
+    @Serializable
+    object AiSummary : Screen()
 }
