@@ -47,6 +47,25 @@
     <string name="tag_rename_confirm">重命名</string>
     <string name="tag_rename_empty">标签名称不能为空</string>
     <string name="tag_rename_invalid">只能包含文字、字母、数字和 /</string>
+    <string name="tag_hierarchy">调整层级</string>
+    <string name="tag_hierarchy_hint">分别编辑父标签和子标签，把这个标签及其所有子标签移动到新的层级。例如 #读书/小说 → #阅读/小说，或 #阅读 → #阅读/小说。</string>
+    <string name="tag_hierarchy_parent">父标签（一级）</string>
+    <string name="tag_hierarchy_parent_hint">例如：阅读</string>
+    <string name="tag_hierarchy_child">子标签（二级，可选）</string>
+    <string name="tag_hierarchy_child_hint">例如：小说，或 小说/科幻</string>
+    <string name="tag_hierarchy_preview">调整后：</string>
+    <string name="tag_hierarchy_desc">所有笔记中的该标签会一次性同步更新。子标签留空则只保留父标签。</string>
+    <string name="tag_hierarchy_confirm">应用</string>
+    <string name="tag_sort">标签排序方式</string>
+    <string name="tag_sort_sub">添加标签时的查找顺序</string>
+    <string name="tag_sort_recent">最近使用</string>
+    <string name="tag_sort_pinyin">拼音排序</string>
+    <string name="default_tag">默认标签</string>
+    <string name="default_tag_sub">新建速记时自动添加</string>
+    <string name="default_tag_hint">例如：inbox（无需输入 #）</string>
+    <string name="default_tag_desc">新建笔记时会自动加上该标签，留空则不使用。</string>
+    <string name="default_tag_saved">默认标签已保存</string>
+    <string name="draft_restored">已恢复上次未保存的内容</string>
     <string name="tag_pin">置顶</string>
     <string name="tag_unpin">取消置顶</string>
     <string name="tag_delete">删除</string>
@@ -262,6 +281,12 @@
     <string name="quick_memo_save">保存</string>
     <string name="quick_memo_saved">已保存</string>
     <string name="quick_memo_supports_tags">支持 #标签</string>
+    <string name="tab_body">正文</string>
+    <string name="tab_comments">评论</string>
+    <string name="comment_count">%1$d 条评论</string>
+    <string name="no_comments">还没有评论，快来抢沙发吧～</string>
+    <string name="comment_hint">说点什么吧...</string>
+    <string name="me">我</string>
 
     <!-- AI 笔记摘要（DeepSeek） -->
     <string name="ai_summary">AI 摘要</string>

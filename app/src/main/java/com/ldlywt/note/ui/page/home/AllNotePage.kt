@@ -846,7 +846,9 @@ fun <T> WheelPicker(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = 80.dp),
+            // 顶部 80dp 让首项落在中间高亮框；底部留 (视口 - 单项) = 160dp，
+            // 否则末尾项（如 12 月、31 日、最远年份）无法滚动到高亮框，导致选不到。
+            contentPadding = PaddingValues(top = 80.dp, bottom = 160.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             items(items.size) { index ->
@@ -856,7 +858,7 @@ fun <T> WheelPicker(
                     text = item.toString(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .height(40.dp),
                     textAlign = TextAlign.Center,
                     style = SaltTheme.textStyles.main.copy(
                         fontSize = 18.sp,

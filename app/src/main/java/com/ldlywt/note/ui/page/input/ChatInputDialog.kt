@@ -37,11 +37,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +58,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -79,7 +83,11 @@ import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
+import com.ldlywt.note.utils.sortedByPreference
+import com.ldlywt.note.utils.withDefaultTag
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
@@ -104,12 +112,20 @@ fun ChatInputDialog(
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
-    var text by remember { mutableStateOf(TextFieldValue("")) }
+    // 用 rememberSaveable 保存草稿：横竖屏切换（Activity 重建）后保留已输入内容
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
     val context = LocalContext.current
     var tagMenuExpanded by remember { mutableStateOf(false) }
     var tagSearchQuery by remember { mutableStateOf<String?>(null) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
-    val tagList = LocalTags.current.filterNot { it.isCityTag }
+    val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
+    val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
+    val allTags = LocalTags.current
+    val tagList = remember(allTags, tagSortMode) {
+        allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
+    }
     val memosViewModel = LocalMemosViewModel.current
     val memoInputViewModel = hiltViewModel<MemoInputViewModel>()
 
@@ -133,12 +149,22 @@ fun ChatInputDialog(
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
     var lastImeVisible by remember { mutableStateOf(false) }
+    // 横竖屏切换时键盘会先收起再弹出，不能用「键盘收起」判定为用户收起输入。
+    // 记录当前方向，方向发生变化的那一帧跳过自动关闭，避免误关导致草稿丢失。
+    val orientation = LocalConfiguration.current.orientation
+    var lastOrientation by rememberSaveable { mutableIntStateOf(orientation) }
 
     LaunchedEffect(isInteracting) {
         onExpandedChange(isInteracting)
     }
 
-    LaunchedEffect(isImeVisible) {
+    LaunchedEffect(isImeVisible, orientation) {
+        val orientationChanged = lastOrientation != orientation
+        if (orientationChanged) {
+            lastOrientation = orientation
+            lastImeVisible = isImeVisible
+            return@LaunchedEffect
+        }
         if (lastImeVisible && !isImeVisible && isFocused && !recordState.isRecording) {
             focusManager.clearFocus()
             dismiss()
@@ -177,7 +203,8 @@ fun ChatInputDialog(
 
     fun submit() = coroutineScope.launch {
         AudioPlayback.stop()
-        val content = text.text
+        // 新建速记时自动附加默认标签（引用回复也可以带上，方便统一收件箱）
+        val content = text.text.withDefaultTag(defaultTag)
         if (content.isNotBlank() || memoInputViewModel.uploadAttachments.isNotEmpty()) {
             memosViewModel.insertOrUpdate(Note(content = content, attachments = memoInputViewModel.uploadAttachments.toList(), parentNoteId = parentNote?.note?.noteId))
             text = TextFieldValue("")

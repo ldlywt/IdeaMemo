@@ -35,6 +35,8 @@ object SharedPreferencesUtils {
         val DAV_USER_NAME = stringPreferencesKey("dav_user_name")
         val DAV_PASSWORD = stringPreferencesKey("dav_password")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
+        val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
+        val DEFAULT_TAG = stringPreferencesKey("default_tag")
     }
 
     private object DeepSeekKeys {
@@ -47,6 +49,15 @@ object SharedPreferencesUtils {
 
     val sortTime: Flow<SortTime> = sharedPreferences.getEnum(PreferencesKeys.SORT_TIME, SortTime.UPDATE_TIME_DESC)
     val useSafe: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.USE_SAFE, false)
+
+    /** 添加标签弹窗中的排序方式，默认按最近使用。 */
+    val tagSortMode: Flow<TagSortMode> = sharedPreferences
+        .getEnum(PreferencesKeys.TAG_SORT_MODE, TagSortMode.RECENT)
+
+    /** 新建笔记时自动附加的默认标签，例如 inbox；空字符串表示未启用。 */
+    val defaultTag: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.DEFAULT_TAG, "")
+        .map { it.orEmpty() }
 
 
     val localAutoBackup: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.LOCAL_AUTO_BACKUP, false)
@@ -132,6 +143,16 @@ object SharedPreferencesUtils {
     }
     suspend fun updateUseSafe(use: Boolean) {
         updatePreference(PreferencesKeys.USE_SAFE, use)
+    }
+
+    suspend fun updateTagSortMode(mode: TagSortMode) {
+        updatePreference(PreferencesKeys.TAG_SORT_MODE, mode.name)
+    }
+
+    /** 保存默认标签；传入 null 或空字符串会清除该偏好。 */
+    suspend fun updateDefaultTag(tag: String?) {
+        val normalized = tag?.trim()?.removePrefix("#")?.trim().orEmpty()
+        updatePreference(PreferencesKeys.DEFAULT_TAG, normalized.ifBlank { null })
     }
 
     suspend fun updateSearchHistory(history: List<String>) {
