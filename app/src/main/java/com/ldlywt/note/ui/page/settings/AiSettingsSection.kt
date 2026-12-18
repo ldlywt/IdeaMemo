@@ -13,19 +13,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavHostController
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.ldlywt.note.R
-import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ai.AiConnectionTest
+import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemEditPassword
 import com.moriafly.salt.ui.ItemTitle
 import com.moriafly.salt.ui.RoundedColumn
@@ -36,16 +33,19 @@ import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
 /**
- * 设置页中的「AI 摘要」区块：DeepSeek API Key 配置 + 进入总结页入口。
- * 与截图一致：标题、说明、带显隐切换的 Key 输入框、保存/移除按钮。
+ * 设置页中的「AI 摘要」区块：DeepSeek API Key 配置 + 连通性测试。
+ * AI 摘要入口已移到侧边栏第二项，这里只负责 Key。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
-fun AiSettingsSection(navController: NavHostController) {
+fun AiSettingsSection() {
     val scope = rememberCoroutineScope()
+    val viewModel: AiSettingsViewModel = hiltViewModel()
+    val testState by viewModel.testState.collectAsState()
     val apiKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(initial = null)
     val configured = !apiKey.isNullOrBlank()
     var draft by remember { mutableStateOf("") }
+    val isTesting = testState is AiConnectionTest.Testing
 
     ItemTitle(text = stringResource(R.string.ai_summary))
 
@@ -70,7 +70,10 @@ fun AiSettingsSection(navController: NavHostController) {
 
         ItemEditPassword(
             text = draft,
-            onChange = { draft = it },
+            onChange = {
+                draft = it
+                viewModel.clearTestResult()
+            },
             hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
         )
 
@@ -107,22 +110,43 @@ fun AiSettingsSection(navController: NavHostController) {
             )
         }
 
-            Text(
-                text = stringResource(R.string.ai_key_privacy),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-                color = SaltTheme.colors.subText,
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = { viewModel.testConnection(draft) },
+                enabled = !isTesting && (draft.isNotBlank() || configured),
+                modifier = Modifier.weight(1f),
+                text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
+                textColor = SaltTheme.colors.highlight,
+                backgroundColor = SaltTheme.colors.subBackground,
             )
-    }
+        }
 
-    Spacer(modifier = Modifier.height(12.dp))
+        when (val result = testState) {
+            is AiConnectionTest.Success -> Text(
+                text = stringResource(R.string.ai_key_test_success),
+                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                color = SaltTheme.colors.highlight,
+                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+            )
+            is AiConnectionTest.Failure -> Text(
+                text = stringResource(R.string.ai_key_test_failure, result.message),
+                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                color = Color(0xFFD34242),
+                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+            )
+            else -> Unit
+        }
 
-    RoundedColumn {
-        Item(
-            onClick = { navController.navigate(Screen.AiSummary) },
-            text = R.string.ai_summary_entry.str,
-            sub = stringResource(R.string.ai_summary_entry_sub),
-            iconPainter = rememberVectorPainter(Icons.Outlined.AutoAwesome),
+        Text(
+            text = stringResource(R.string.ai_key_privacy),
+            style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
+            color = SaltTheme.colors.subText,
+            modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
         )
     }
 }

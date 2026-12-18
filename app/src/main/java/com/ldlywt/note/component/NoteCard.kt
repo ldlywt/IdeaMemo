@@ -80,10 +80,10 @@ fun NoteCard(
                 onClick = {
                     if (selectionMode) {
                         onSelectedChange?.invoke(!selected)
-                    } else if (note.parentNoteId != null) {
-                        navHostController.navigate(route = Screen.CommentList(note.parentNoteId!!))
                     } else {
-                        navHostController.navigate(route = Screen.MemoPreview(noteShowBean.note.noteId))
+                        // 普通笔记跳自身详情；评论跳所属原笔记详情，评论就在正文下方
+                        val targetId = note.parentNoteId ?: note.noteId
+                        navHostController.navigate(route = Screen.MemoPreview(targetId))
                     }
                 },
                 onLongClick = {

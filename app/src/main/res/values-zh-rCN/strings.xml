@@ -168,6 +168,21 @@
     <string name="donate_intro_title">IdeaMemo是我业余时间肝出来的项目，开源并且一直免费。</string>
     <string name="donate_intro_desc">开发者经常下班熬夜修bug，赞助一杯冰美式咖啡，催促开发者更快修Bug。</string>
 
+    <!-- 捐赠页（参考支持页风格） -->
+    <string name="donate_support_title">支持 IdeaMemo</string>
+    <string name="donate_para_1">我一个人利用业余时间在维护 IdeaMemo，它完全免费，代码也全部开源，你可以随时查看。</string>
+    <string name="donate_para_2">你的笔记和数据由你自己掌控；是否备份或同步，也由你自己决定。我看不到，也不会拿它们赚钱。</string>
+    <string name="donate_para_3">如果它真的帮到了你，欢迎随意打赏支持一下，金额多少都可以，我都一样感谢。</string>
+    <string name="donate_para_4">不打赏也没关系，免费使用就好，能有人用它、觉得它好用，对我来说就已经很值得了。</string>
+    <string name="donate_pay_button">支付宝</string>
+    <string name="pro_title">IdeaMemo Pro</string>
+    <string name="pro_subtitle">包含Ai 总结功能。</string>
+    <string name="pro_ai_card_title">AI 总结</string>
+    <string name="pro_ai_card_sub">自动总结你的笔记，也可以输入问题，让 AI 结合笔记内容回答。</string>
+    <string name="pro_activate_button">我已付款，激活 Plus</string>
+    <string name="pro_activated">已激活 Plus</string>
+    <string name="pro_features_title">Plus 功能</string>
+
     <string name="language_switcher_text">语言设置</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
@@ -314,4 +329,14 @@
     <string name="ai_summary_failed">生成失败</string>
     <string name="ai_summary_placeholder">选择时间范围并点击「生成总结」，即可查看总结与思考。</string>
     <string name="ai_summary_result">已总结 %1$d 条笔记</string>
+
+    <!-- AI: 自定义输入 & 连通性测试 -->
+    <string name="ai_ask_title">自己输入内容</string>
+    <string name="ai_ask_hint">输入你的问题，AI 会结合所选时间范围内的笔记回答…</string>
+    <string name="ai_ask_send">发送给 AI</string>
+    <string name="ai_ask_result">AI 回答（参考 %1$d 条笔记）</string>
+    <string name="ai_key_test">测试连通</string>
+    <string name="ai_key_testing">测试中…</string>
+    <string name="ai_key_test_success">连接成功，API Key 可用</string>
+    <string name="ai_key_test_failure">连接失败：%1$s</string>
 </resources>

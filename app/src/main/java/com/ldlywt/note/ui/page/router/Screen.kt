@@ -64,9 +64,6 @@ sealed class Screen {
     object DonatePage : Screen()
 
     @Serializable
-    data class CommentList(val parentNoteId: Long) : Screen()
-
-    @Serializable
     object RecycleBin : Screen()
 
     @Serializable

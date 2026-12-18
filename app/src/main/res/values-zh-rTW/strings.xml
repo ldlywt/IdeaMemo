@@ -142,6 +142,21 @@
     <string name="donate_paypal_desc">通過PayPal支持開發者</string>
     <string name="donate_ad">觀看廣告</string>
     <string name="donate_ad_desc">觀看廣告支持開發者</string>
+
+    <!-- 捐贈頁（參考支援頁風格） -->
+    <string name="donate_support_title">支持 IdeaMemo</string>
+    <string name="donate_para_1">我一個人利用業餘時間在維護 IdeaMemo，它完全免費，程式也全部開源，你可以隨時查看。</string>
+    <string name="donate_para_2">你的筆記和資料由你自己掌控；是否備份或同步，也由你自己決定。我看不到，也不會拿它們賺錢。</string>
+    <string name="donate_para_3">如果它真的幫到了你，歡迎隨意打賞支持一下，金額多少都可以，我都一樣感謝。</string>
+    <string name="donate_para_4">不打賞也沒關係，免費使用就好，能有人用它、覺得它好用，對我來說就已經很值得了。</string>
+    <string name="donate_pay_button">支付寶</string>
+    <string name="pro_title">IdeaMemo Pro</string>
+    <string name="pro_subtitle">包含 AI 總結功能。</string>
+    <string name="pro_ai_card_title">AI 總結</string>
+    <string name="pro_ai_card_sub">自動總結你的筆記，也可輸入問題，讓 AI 結合筆記內容回答。</string>
+    <string name="pro_activate_button">我已付款，啟動 Plus</string>
+    <string name="pro_activated">已啟動 Plus</string>
+    <string name="pro_features_title">Plus 功能</string>
     <string name="feedback_title">意见反馈</string>
     <string name="feedback_lark">飛書問卷</string>
     <string name="xiaohongshu">小紅書</string>
@@ -279,4 +294,14 @@
     <string name="no_comments">還沒有評論，快來搶沙發吧～</string>
     <string name="comment_hint">說點什麼吧...</string>
     <string name="me">我</string>
+
+    <!-- AI: 自訂輸入 & 連線測試 -->
+    <string name="ai_ask_title">自己輸入內容</string>
+    <string name="ai_ask_hint">輸入你的問題，AI 會結合所選時間範圍內的筆記回答…</string>
+    <string name="ai_ask_send">傳送給 AI</string>
+    <string name="ai_ask_result">AI 回答（參考 %1$d 則筆記）</string>
+    <string name="ai_key_test">測試連線</string>
+    <string name="ai_key_testing">測試中…</string>
+    <string name="ai_key_test_success">連線成功，API Key 可用</string>
+    <string name="ai_key_test_failure">連線失敗：%1$s</string>
 </resources>

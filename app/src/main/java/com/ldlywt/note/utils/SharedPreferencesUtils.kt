@@ -37,6 +37,7 @@ object SharedPreferencesUtils {
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
         val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
+        val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
     }
 
     private object DeepSeekKeys {
@@ -49,6 +50,13 @@ object SharedPreferencesUtils {
 
     val sortTime: Flow<SortTime> = sharedPreferences.getEnum(PreferencesKeys.SORT_TIME, SortTime.UPDATE_TIME_DESC)
     val useSafe: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.USE_SAFE, false)
+
+    /** IdeaMemo Plus 是否已激活；未激活时全局隐藏 AI 功能入口。 */
+    val plusActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
+
+    suspend fun updatePlusActivated(activated: Boolean) {
+        updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)
+    }
 
     /** 添加标签弹窗中的排序方式，默认按最近使用。 */
     val tagSortMode: Flow<TagSortMode> = sharedPreferences

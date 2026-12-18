@@ -32,6 +32,10 @@ data class AiSummaryUiState(
     val error: String? = null,
     val noteCount: Int = 0,
     val range: SummaryRange = SummaryRange.DAYS_7,
+    /** 用户自己输入的问题，会结合所选时间范围内的笔记一起发给 AI */
+    val userInput: String = "",
+    /** 当前结果来自用户提问而不是笔记总结 */
+    val isUserAsk: Boolean = false,
 )
 
 @HiltViewModel
@@ -51,27 +55,25 @@ class AiSummaryViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(range = range)
     }
 
+    fun setUserInput(input: String) {
+        _uiState.value = _uiState.value.copy(userInput = input)
+    }
+
+    /** 按时间范围总结笔记。 */
     fun generate() {
         if (_uiState.value.isGenerating) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isGenerating = true, error = null)
+            _uiState.value = _uiState.value.copy(isGenerating = true, error = null, isUserAsk = false)
             try {
                 val range = _uiState.value.range
-                val cutoff = System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
-                val notes = withContext(Dispatchers.IO) {
-                    tagNoteRepo.queryAllNoteList()
-                        .asSequence()
-                        .filter { !it.isDeleted && it.createTime >= cutoff && !it.content.isBlank() }
-                        .sortedByDescending { it.createTime }
-                        .take(MAX_NOTES)
-                        .toList()
-                }
+                val notes = loadNotes(range)
                 if (notes.isEmpty()) {
                     _uiState.value = _uiState.value.copy(
                         isGenerating = false,
                         summary = null,
                         noteCount = 0,
                         error = "该时间段内没有可总结的笔记",
+                        isUserAsk = false,
                     )
                     return@launch
                 }
@@ -82,6 +84,7 @@ class AiSummaryViewModel @Inject constructor(
                     summary = summary,
                     noteCount = notes.size,
                     error = null,
+                    isUserAsk = false,
                 )
             } catch (t: Throwable) {
                 _uiState.value = _uiState.value.copy(
@@ -90,6 +93,56 @@ class AiSummaryViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** 用户自己输入问题：结合所选时间范围内的笔记一起交给 AI 回答。 */
+    fun ask() {
+        if (_uiState.value.isGenerating) return
+        val input = _uiState.value.userInput.trim()
+        if (input.isBlank()) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isGenerating = true, error = null, isUserAsk = true)
+            try {
+                val range = _uiState.value.range
+                val notes = loadNotes(range)
+                if (notes.isEmpty()) {
+                    _uiState.value = _uiState.value.copy(
+                        isGenerating = false,
+                        summary = null,
+                        noteCount = 0,
+                        error = "该时间段内没有可供参考的笔记",
+                        isUserAsk = true,
+                    )
+                    return@launch
+                }
+                val source = buildNotesSource(notes)
+                val answer = repository.ask(input, source, rangeLabel(range))
+                _uiState.value = _uiState.value.copy(
+                    isGenerating = false,
+                    summary = answer,
+                    noteCount = notes.size,
+                    error = null,
+                    isUserAsk = true,
+                )
+            } catch (t: Throwable) {
+                _uiState.value = _uiState.value.copy(
+                    isGenerating = false,
+                    error = t.message?.takeIf { it.isNotBlank() } ?: "请求失败，请稍后重试",
+                    isUserAsk = true,
+                )
+            }
+        }
+    }
+
+    /** 读取所选时间范围内未删除、有正文的笔记，按时间倒序，最多 MAX_NOTES 条。 */
+    private suspend fun loadNotes(range: SummaryRange): List<Note> = withContext(Dispatchers.IO) {
+        val cutoff = System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
+        tagNoteRepo.queryAllNoteList()
+            .asSequence()
+            .filter { !it.isDeleted && it.createTime >= cutoff && !it.content.isBlank() }
+            .sortedByDescending { it.createTime }
+            .take(MAX_NOTES)
+            .toList()
     }
 
     private fun buildNotesSource(notes: List<Note>): String = buildString {

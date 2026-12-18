@@ -38,7 +38,6 @@ import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.share.SharePage
-import com.ldlywt.note.ui.page.tag.CommentListPage
 import com.ldlywt.note.ui.page.tag.DateRangePage
 import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
@@ -243,9 +242,5 @@ fun NavHostContainer(
             DonatePage(navController = navController)
         }
 
-        composable<Screen.CommentList> { navBackStackEntry ->
-            val args = navBackStackEntry.toRoute<Screen.CommentList>()
-            CommentListPage(parentNoteId = args.parentNoteId, navController = navController)
-        }
     }
 }

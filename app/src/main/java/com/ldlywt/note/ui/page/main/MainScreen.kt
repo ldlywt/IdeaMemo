@@ -5,12 +5,17 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +26,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -48,7 +54,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,6 +76,7 @@ import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsHeadLayout
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
@@ -87,6 +96,7 @@ fun MainScreen(navController: NavHostController) {
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val pendingShareDraft by ShareDraftHolder.pending.collectAsState()
+    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
 
     // 收到系统分享的文本：切回首页并打开输入框，文本由 ChatInputDialog 填入
     LaunchedEffect(pendingShareDraft) {
@@ -131,16 +141,93 @@ fun MainScreen(navController: NavHostController) {
             ) {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item { Spacer(Modifier.height(24.dp)) }
+
+                    // IdeaMemo Pro 入口挪到侧边栏最上面，做成带背景的圆角卡片
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(SaltTheme.colors.subBackground)
+                                .clickable {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    scope.launch {
+                                        drawerState.close()
+                                        navController.navigate(Screen.DonatePage)
+                                    }
+                                }
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = null,
+                                tint = SaltTheme.colors.highlight,
+                                modifier = Modifier.size(30.dp)
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.pro_title),
+                                    fontSize = 16.sp,
+                                    color = SaltTheme.colors.text
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.pro_subtitle),
+                                    fontSize = 12.sp,
+                                    color = SaltTheme.colors.subText
+                                )
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(12.dp)) }
+
                     item { SettingsHeadLayout() }
                     item { Spacer(Modifier.height(12.dp)) }
                     item { HeatContent() }
                     item { Spacer(Modifier.height(12.dp)) }
 
-                    itemsIndexed(destinations) { index, destination ->
-                        val selected = destination.route == currentDestination
-                        NavigationDrawerItem(
-                            label = { Text(destination.route, fontSize = 18.sp) },
-                            selected = selected,
+                    // 第一个主入口
+                    item {
+                        DrawerNavDestination(
+                            destination = destinations[0],
+                            selected = destinations[0].route == currentDestination,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                currentDestination = destinations[0].route
+                                scope.launch {
+                                    pagerState.scrollToPage(0)
+                                    drawerState.close()
+                                }
+                            },
+                        )
+                    }
+
+                    // AI 入口固定在侧边栏第二个位置，仅 Plus 激活后显示
+                    if (plusActivated) {
+                        item {
+                            DrawerLinkItem(
+                                title = stringResource(R.string.ai_summary),
+                                icon = Icons.Outlined.AutoAwesome,
+                                onClick = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    scope.launch {
+                                        drawerState.close()
+                                        navController.navigate(Screen.AiSummary)
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    // 其余主入口，pager 页面从 1 开始
+                    itemsIndexed(destinations.drop(1)) { offset, destination ->
+                        val index = offset + 1
+                        DrawerNavDestination(
+                            destination = destination,
+                            selected = destination.route == currentDestination,
                             onClick = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 currentDestination = destinations[index].route
@@ -149,22 +236,6 @@ fun MainScreen(navController: NavHostController) {
                                     drawerState.close()
                                 }
                             },
-                            icon = {
-                                Icon(
-                                    imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-                                    contentDescription = null
-                                )
-                            },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                            shape = RoundedCornerShape(4.dp),
-                            colors = NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor = Color(0xFF0ECF66),
-                                selectedIconColor = Color.White,
-                                selectedTextColor = Color.White,
-                                unselectedContainerColor = Color.Transparent,
-                                unselectedIconColor = SaltTheme.colors.text,
-                                unselectedTextColor = SaltTheme.colors.text
-                            )
                         )
                     }
 
@@ -178,9 +249,9 @@ fun MainScreen(navController: NavHostController) {
                     )
 
                     items(extraItems) { (titleRes, icon, screen) ->
-                        NavigationDrawerItem(
-                            label = { Text(titleRes.str, fontSize = 18.sp, color = SaltTheme.colors.text) },
-                            selected = false,
+                        DrawerLinkItem(
+                            title = titleRes.str,
+                            icon = icon,
                             onClick = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 scope.launch {
@@ -188,19 +259,6 @@ fun MainScreen(navController: NavHostController) {
                                     navController.navigate(screen)
                                 }
                             },
-                            icon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null
-                                )
-                            },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                            shape = RoundedCornerShape(4.dp),
-                            colors = NavigationDrawerItemDefaults.colors(
-                                unselectedContainerColor = Color.Transparent,
-                                unselectedIconColor = SaltTheme.colors.text,
-                                unselectedTextColor = SaltTheme.colors.text
-                            )
                         )
                     }
 
@@ -242,6 +300,61 @@ fun MainScreen(navController: NavHostController) {
             )
         }
     }
+}
+
+/**
+ * 侧边栏主入口。字体刻意压到 16.sp —— 只比底部标签（一级 17.sp / 二级 15.sp）略大一点，
+ * 避免菜单文字比标签还抢眼。
+ */
+@Composable
+private fun DrawerNavDestination(
+    destination: NavigationBarPath,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    NavigationDrawerItem(
+        label = { Text(destination.route, fontSize = 16.sp) },
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            Icon(
+                imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+                contentDescription = null
+            )
+        },
+        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        shape = RoundedCornerShape(4.dp),
+        colors = NavigationDrawerItemDefaults.colors(
+            selectedContainerColor = Color(0xFF0ECF66),
+            selectedIconColor = Color.White,
+            selectedTextColor = Color.White,
+            unselectedContainerColor = Color.Transparent,
+            unselectedIconColor = SaltTheme.colors.text,
+            unselectedTextColor = SaltTheme.colors.text
+        )
+    )
+}
+
+/** 侧边栏里跳转到独立页面的入口（AI、随便看看、相册等）。 */
+@Composable
+private fun DrawerLinkItem(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    NavigationDrawerItem(
+        label = { Text(title, fontSize = 16.sp, color = SaltTheme.colors.text) },
+        selected = false,
+        onClick = onClick,
+        icon = { Icon(imageVector = icon, contentDescription = null) },
+        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+        shape = RoundedCornerShape(4.dp),
+        colors = NavigationDrawerItemDefaults.colors(
+            unselectedContainerColor = Color.Transparent,
+            unselectedIconColor = SaltTheme.colors.text,
+            unselectedTextColor = SaltTheme.colors.text
+        )
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

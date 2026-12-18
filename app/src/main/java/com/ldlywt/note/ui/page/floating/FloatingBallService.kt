@@ -49,7 +49,7 @@ class FloatingBallService : Service() {
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        ballSize = dp(56)
+        ballSize = (dp(56) * BALL_SCALE).toInt()
         addBall()
     }
 
@@ -85,12 +85,13 @@ class FloatingBallService : Service() {
         val view = ImageView(this).apply {
             setImageResource(R.drawable.ic_quick_memo)
             alpha = BALL_ALPHA
-            val padding = (15 * density).toInt()
+            // 内边距与描边按缩放比例同步收缩，保证图标相对球体的占比不变
+            val padding = (15 * density * BALL_SCALE).toInt().coerceAtLeast(2)
             setPadding(padding, padding, padding, padding)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(BALL_COLOR)
-                setStroke((1.5f * density).toInt().coerceAtLeast(2), 0x40FFFFFF)
+                setStroke((1.5f * density * BALL_SCALE).toInt().coerceAtLeast(1), 0x40FFFFFF)
             }
         }
 
@@ -266,7 +267,10 @@ class FloatingBallService : Service() {
         private const val PREFS_NAME = "floating_ball"
         private const val KEY_X = "ball_x"
         private const val KEY_Y = "ball_y"
-        private const val BALL_ALPHA = 0.65f
-        private const val BALL_COLOR = 0xB34C6FFF.toInt()
+        private const val BALL_ALPHA = 0.85f
+        /** 悬浮球相对原始 56dp 的缩放比例（2/3）。 */
+        const val BALL_SCALE = 2f / 3f
+        /** 与 App 主题高亮色一致的绿色，替代原蓝色。 */
+        private const val BALL_COLOR = 0xFF0ECF66.toInt()
     }
 }

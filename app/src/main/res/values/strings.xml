@@ -170,6 +170,21 @@
     <string name="donate_intro_title">IdeaMemo is a project I developed in my spare time, open source and always free.</string>
     <string name="donate_intro_desc">I often stay up late after work to fix bugs. Sponsoring a cup of iced Americano coffee will urge me to fix bugs faster!</string>
 
+    <!-- Donate page (support-page style) -->
+    <string name="donate_support_title">Support IdeaMemo</string>
+    <string name="donate_para_1">I maintain IdeaMemo alone in my spare time. It is completely free and open source — you can check the code anytime.</string>
+    <string name="donate_para_2">Your notes and data are fully under your control. Whether to back up or sync is up to you. I cannot see them, and I will never profit from them.</string>
+    <string name="donate_para_3">If IdeaMemo has been helpful, feel free to support me with any amount — everything is appreciated.</string>
+    <string name="donate_para_4">No donation is fine too. Just knowing that someone uses it and finds it useful is already worthwhile to me.</string>
+    <string name="donate_pay_button">Alipay</string>
+    <string name="pro_title">IdeaMemo Pro</string>
+    <string name="pro_subtitle">Includes AI summary</string>
+    <string name="pro_ai_card_title">AI Summary</string>
+    <string name="pro_ai_card_sub">Automatically summarize your notes, or ask questions answered using your notes.</string>
+    <string name="pro_activate_button">Paid already - Activate Plus</string>
+    <string name="pro_activated">Plus Activated</string>
+    <string name="pro_features_title">Plus Features</string>
+
     <string name="language_switcher_text">Language</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
@@ -316,4 +331,14 @@
     <string name="no_comments">No comments yet. Be the first to reply.</string>
     <string name="comment_hint">Say something...</string>
     <string name="me">Me</string>
+
+    <!-- AI: 自定义输入 & 连通性测试 -->
+    <string name="ai_ask_title">Ask with your own text</string>
+    <string name="ai_ask_hint">Ask anything — AI answers using your notes in the selected range…</string>
+    <string name="ai_ask_send">Ask AI</string>
+    <string name="ai_ask_result">AI answer (based on %1$d notes)</string>
+    <string name="ai_key_test">Test connection</string>
+    <string name="ai_key_testing">Testing…</string>
+    <string name="ai_key_test_success">Connected. The API Key works.</string>
+    <string name="ai_key_test_failure">Connection failed: %1$s</string>
 </resources>

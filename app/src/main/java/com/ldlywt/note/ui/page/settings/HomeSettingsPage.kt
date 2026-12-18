@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Fingerprint
@@ -134,6 +135,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
+    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
     var showDefaultTagDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -170,6 +172,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = {
+
+            // IdeaMemo Pro 入口已挪到侧边栏最上面
 
             item {
                 RoundedColumn {
@@ -427,20 +431,16 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item {
-                AiSettingsSection(navController = navController)
+            // DeepSeek Key 配置仅 Plus 激活后显示
+            if (plusActivated) {
+                item {
+                    AiSettingsSection()
+                }
             }
 
             item {
                 RoundedColumn {
                     ItemTitle(text = stringResource(R.string.other))
-                    Item(
-                        onClick = {
-                            navController.navigate(Screen.DonatePage)
-                        },
-                        text = R.string.donate_app.str,
-                        iconPainter = rememberVectorPainter(Icons.Outlined.LocalCafe),
-                    )
                     Item(
                         onClick = {
                             DonateUtils.openGooglePlay(

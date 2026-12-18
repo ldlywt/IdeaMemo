@@ -70,44 +70,81 @@ class DeepSeekSummaryRepository @Inject constructor() {
 
     suspend fun summarize(notesText: String, rangeLabel: String): String =
         withContext(Dispatchers.IO) {
-            val key = SharedPreferencesUtils.deepSeekApiKey.first()
-                ?: throw IllegalStateException("请先在设置中配置 DeepSeek API Key")
-
             val sig = signature(notesText)
             memoryCache[sig]?.let { return@withContext it }
 
-            val payload = ChatRequest(
+            val result = chat(
                 messages = listOf(
-                    ChatRequest.Message(
-                        role = "system",
-                        content = SYSTEM_PROMPT.trimIndent(),
-                    ),
+                    ChatRequest.Message(role = "system", content = SYSTEM_PROMPT.trimIndent()),
                     ChatRequest.Message(
                         role = "user",
                         content = "以下是我 $rangeLabel 记录的笔记，请按系统要求进行总结与思考：\n\n$notesText",
                     ),
                 ),
             )
-
-            val request = Request.Builder()
-                .url("https://api.deepseek.com/chat/completions")
-                .header("Authorization", "Bearer $key")
-                .header("Content-Type", "application/json")
-                .post(requestJson.encodeToString(payload).toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            val response = client.newCall(request).execute()
-            val body = response.body?.string().orEmpty()
-            val decoded = runCatching { responseJson.decodeFromString<ChatResponse>(body) }.getOrNull()
-            if (!response.isSuccessful) {
-                error(deepSeekErrorMessage(response.code, decoded?.error?.message))
-            }
-            val summary = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
-            if (summary.isBlank()) error("DeepSeek 没有返回总结内容，请稍后重试")
-
-            memoryCache[sig] = summary
-            summary
+            memoryCache[sig] = result
+            result
         }
+
+    /**
+     * 用户自己输入问题，结合所选时间范围内的笔记一起交给 AI 回答。
+     * 用户输入千变万化，因此不做缓存。
+     */
+    suspend fun ask(userText: String, notesText: String, rangeLabel: String): String = chat(
+        messages = listOf(
+            ChatRequest.Message(role = "system", content = ASK_SYSTEM_PROMPT.trimIndent()),
+            ChatRequest.Message(
+                role = "user",
+                content = "以下是我 $rangeLabel 记录的笔记，请只依据这些笔记回答我的问题：\n\n$notesText\n\n我的问题是：$userText",
+            ),
+        ),
+    )
+
+    /**
+     * 用一次极小的请求验证 Key / 网络是否可用。
+     * [keyOverride] 用于刚输入、尚未保存的 Key；为空时读取本机已保存的 Key。
+     */
+    suspend fun testConnection(keyOverride: String? = null): String {
+        val reply = chat(
+            messages = listOf(
+                ChatRequest.Message(role = "user", content = "请只回复 OK 两个字母。"),
+            ),
+            maxTokens = 8,
+            keyOverride = keyOverride,
+        )
+        if (reply.isBlank()) error("DeepSeek 返回了空内容，请稍后重试")
+        return "连接成功，API Key 可用"
+    }
+
+    private suspend fun chat(
+        messages: List<ChatRequest.Message>,
+        maxTokens: Int = 1200,
+        keyOverride: String? = null,
+    ): String = withContext(Dispatchers.IO) {
+        val key = keyOverride?.takeIf { it.isNotBlank() }
+            ?: SharedPreferencesUtils.deepSeekApiKey.first()
+            ?: throw IllegalStateException("请先在设置中配置 DeepSeek API Key")
+
+        val payload = ChatRequest(messages = messages, maxTokens = maxTokens)
+        val request = Request.Builder()
+            .url("https://api.deepseek.com/chat/completions")
+            .header("Authorization", "Bearer $key")
+            .header("Content-Type", "application/json")
+            .post(requestJson.encodeToString(payload).toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+
+        val response = client.newCall(request).execute()
+        response.use { resp ->
+            val body = resp.body?.string().orEmpty()
+            val decoded = runCatching { responseJson.decodeFromString<ChatResponse>(body) }.getOrNull()
+            if (!resp.isSuccessful) {
+                error(deepSeekErrorMessage(resp.code, decoded?.error?.message))
+            }
+            val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
+            if (content.isBlank()) error("DeepSeek 没有返回内容，请稍后重试")
+            content
+        }
+    }
 
     private fun deepSeekErrorMessage(code: Int, detail: String?): String = when (code) {
         400 -> if (detail?.contains("missing field", ignoreCase = true) == true) {
@@ -124,6 +161,12 @@ class DeepSeekSummaryRepository @Inject constructor() {
 
     private companion object {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        const val ASK_SYSTEM_PROMPT = """
+            你是 IdeaMemo 私人笔记助手。用户会提供自己的笔记和一个问题。
+            只根据用户提供的笔记内容回答问题，不补充外部事实，不猜测笔记未写明的意图。
+            使用简体中文，保持准确、简洁、有条理，可用简短 Markdown 分点。
+            若笔记中没有足够信息回答，如实说明，不要编造；最后可提示用户参考笔记原文。
+        """
         const val SYSTEM_PROMPT = """
             你是 IdeaMemo 私人笔记助手。只根据用户提供的笔记内容总结与思考，不补充外部事实，不猜测未写明的意图。
             使用简体中文，保持中立、准确、紧凑，保留关键数字与结论。使用简短 Markdown 分点呈现，控制在 500 字以内。

@@ -19,23 +19,30 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.flow.first
 import com.ldlywt.note.R
 import com.ldlywt.note.ai.AiSummaryUiState
 import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.ai.SummaryRange
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.moriafly.salt.ui.ItemTitle
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.SaltTheme
@@ -52,6 +59,15 @@ fun AiSummaryPage(navController: NavHostController) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
+
+    // Plus 守卫：DataStore 是异步的，不能用 collectAsState(false) 的初始值判断，
+    // 否则从侧边栏正常进入（已激活）时首帧仍为 false，会被误弹回导致跳不过去。
+    // 用 flow.first() 直接读持久化后的真实值，未激活时才返回上一页。
+    LaunchedEffect(Unit) {
+        if (!SharedPreferencesUtils.plusActivated.first()) {
+            navController.debouncedPopBackStack()
+        }
+    }
 
     RYScaffold(
         title = stringResource(R.string.ai_summary),
@@ -98,6 +114,36 @@ fun AiSummaryPage(navController: NavHostController) {
                     } else {
                         stringResource(R.string.ai_generate)
                     },
+                )
+                if (!isConfigured) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.ai_key_missing_hint),
+                        style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
+                        color = com.moriafly.salt.ui.SaltTheme.colors.subText,
+                    )
+                }
+            }
+
+            item {
+                ItemTitle(text = stringResource(R.string.ai_ask_title))
+                OutlinedTextField(
+                    value = uiState.userInput,
+                    onValueChange = viewModel::setUserInput,
+                    label = { Text(stringResource(R.string.ai_ask_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    maxLines = 6,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                    ),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = { viewModel.ask() },
+                    enabled = isConfigured && uiState.userInput.isNotBlank() && !uiState.isGenerating,
+                    text = stringResource(R.string.ai_ask_send),
                 )
                 if (!isConfigured) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -219,7 +265,11 @@ private fun SummaryResult(state: AiSummaryUiState) {
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = stringResource(R.string.ai_summary_result, state.noteCount),
+                        text = if (state.isUserAsk) {
+                            stringResource(R.string.ai_ask_result, state.noteCount)
+                        } else {
+                            stringResource(R.string.ai_summary_result, state.noteCount)
+                        },
                         style = com.moriafly.salt.ui.SaltTheme.textStyles.main,
                         color = com.moriafly.salt.ui.SaltTheme.colors.text,
                     )
