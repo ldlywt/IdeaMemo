@@ -321,7 +321,7 @@
     <string name="ai_generate">Generate Summary</string>
     <string name="ai_generating">Generating…</string>
     <string name="ai_generating_hint">Reading your notes and thinking…</string>
-    <string name="ai_key_missing_hint">Configure your DeepSeek API Key in Settings first.</string>
+    <string name="ai_key_missing_hint">Configure your DeepSeek API Key above first.</string>
     <string name="ai_summary_failed">Generation failed</string>
     <string name="ai_summary_placeholder">Choose a range and tap Generate to see your summary.</string>
     <string name="ai_summary_result">Summary of %1$d notes</string>

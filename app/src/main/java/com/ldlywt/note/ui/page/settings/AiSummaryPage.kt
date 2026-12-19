@@ -25,6 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,18 +41,23 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.flow.first
 import com.ldlywt.note.R
+import com.ldlywt.note.ai.AiConnectionTest
+import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryUiState
 import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.ai.SummaryRange
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.moriafly.salt.ui.ItemEditPassword
 import com.moriafly.salt.ui.ItemTitle
 import com.moriafly.salt.ui.Text
+import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.launch
 
 /**
  * AI 笔记总结页：选择时间范围后，把该范围内的笔记交给 DeepSeek 总结与思考。
@@ -57,6 +66,7 @@ import dev.jeziellago.compose.markdowntext.MarkdownText
 @Composable
 fun AiSummaryPage(navController: NavHostController) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
+    val keyViewModel: AiSettingsViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
 
@@ -86,6 +96,11 @@ fun AiSummaryPage(navController: NavHostController) {
                     style = com.moriafly.salt.ui.SaltTheme.textStyles.paragraph,
                     color = com.moriafly.salt.ui.SaltTheme.colors.subText,
                 )
+            }
+
+            // API Key 配置与连通测试已从设置页迁到本页，配置好才能生成/提问
+            item {
+                ApiKeySection(viewModel = keyViewModel)
             }
 
             item {
@@ -161,6 +176,124 @@ fun AiSummaryPage(navController: NavHostController) {
 
             item { Spacer(modifier = Modifier.height(60.dp)) }
         }
+    }
+}
+
+/**
+ * AI 摘要页内的 DeepSeek API Key 配置：保存/替换/移除 Key，并测试连通性。
+ * 原先位于设置页，现在与摘要入口放在一起，配置后即可直接使用本页功能。
+ */
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun ApiKeySection(viewModel: AiSettingsViewModel) {
+    val scope = rememberCoroutineScope()
+    val testState by viewModel.testState.collectAsState()
+    val apiKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(initial = null)
+    val configured = !apiKey.isNullOrBlank()
+    var draft by remember { mutableStateOf("") }
+    val isTesting = testState is AiConnectionTest.Testing
+
+    ItemTitle(text = stringResource(R.string.ai_key_title))
+
+    RoundedColumn {
+        Column(modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 12.dp)) {
+            Text(
+                text = stringResource(R.string.ai_key_title),
+                style = SaltTheme.textStyles.main,
+                color = SaltTheme.colors.text,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = if (configured) {
+                    stringResource(R.string.ai_key_saved)
+                } else {
+                    stringResource(R.string.ai_key_sub)
+                },
+                style = SaltTheme.textStyles.sub,
+                color = SaltTheme.colors.subText,
+            )
+        }
+
+        ItemEditPassword(
+            text = draft,
+            onChange = {
+                draft = it
+                viewModel.clearTestResult()
+            },
+            hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+            if (configured) {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                            draft = ""
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.ai_key_remove),
+                    textColor = SaltTheme.colors.subText,
+                    backgroundColor = SaltTheme.colors.subBackground,
+                )
+            }
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        SharedPreferencesUtils.updateDeepSeekApiKey(draft)
+                        draft = ""
+                    }
+                },
+                enabled = draft.isNotBlank(),
+                modifier = Modifier.weight(1f),
+                text = if (configured) stringResource(R.string.ai_key_update) else stringResource(R.string.ai_key_save),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+        ) {
+            Spacer(modifier = Modifier.weight(1f))
+            TextButton(
+                onClick = { viewModel.testConnection(draft) },
+                enabled = !isTesting && (draft.isNotBlank() || configured),
+                modifier = Modifier.weight(1f),
+                text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
+                textColor = SaltTheme.colors.highlight,
+                backgroundColor = SaltTheme.colors.subBackground,
+            )
+        }
+
+        when (val result = testState) {
+            is AiConnectionTest.Success -> Text(
+                text = stringResource(R.string.ai_key_test_success),
+                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                color = SaltTheme.colors.highlight,
+                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+            )
+            is AiConnectionTest.Failure -> Text(
+                text = stringResource(R.string.ai_key_test_failure, result.message),
+                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                color = Color(0xFFD34242),
+                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+            )
+            else -> Unit
+        }
+
+        Text(
+            text = stringResource(R.string.ai_key_privacy),
+            style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
+            color = SaltTheme.colors.subText,
+            modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
+        )
     }
 }
 

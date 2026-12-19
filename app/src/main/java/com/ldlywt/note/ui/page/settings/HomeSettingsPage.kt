@@ -135,7 +135,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
-    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
     var showDefaultTagDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -428,13 +427,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         }
                     )
 
-                }
-            }
-
-            // DeepSeek Key 配置仅 Plus 激活后显示
-            if (plusActivated) {
-                item {
-                    AiSettingsSection()
                 }
             }
 

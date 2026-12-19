@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AvTimer
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.MoreVert
@@ -535,6 +536,24 @@ private fun Toolbar(
     onSortChanged: () -> Unit,
     onBatchDelete: () -> Unit
 ) {
+    // 与侧边栏 AI 入口一致：Plus 激活后才显示，点击跳转到 AI 摘要
+    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
+    if (plusActivated) {
+        IconButton(
+            onClick = {
+                navController.navigate(Screen.AiSummary) {
+                    launchSingleTop = true
+                }
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoAwesome,
+                contentDescription = stringResource(R.string.ai_summary),
+                tint = SaltTheme.colors.text
+            )
+        }
+    }
+
     IconButton(
         onClick = {
             dateRangeBlock()

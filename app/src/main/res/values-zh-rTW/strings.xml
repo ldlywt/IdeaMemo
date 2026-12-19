@@ -284,7 +284,7 @@
     <string name="ai_generate">產生總結</string>
     <string name="ai_generating">正在產生…</string>
     <string name="ai_generating_hint">正在閱讀你的筆記並思考…</string>
-    <string name="ai_key_missing_hint">請先在設定中設定 DeepSeek API Key。</string>
+    <string name="ai_key_missing_hint">請先在本頁設定 DeepSeek API Key。</string>
     <string name="ai_summary_failed">產生失敗</string>
     <string name="ai_summary_placeholder">選擇時間範圍並點擊「產生總結」，即可查看總結與思考。</string>
     <string name="ai_summary_result">已總結 %1$d 則筆記</string>

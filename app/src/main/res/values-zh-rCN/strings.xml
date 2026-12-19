@@ -325,7 +325,7 @@
     <string name="ai_generate">生成总结</string>
     <string name="ai_generating">正在生成…</string>
     <string name="ai_generating_hint">正在阅读你的笔记并思考…</string>
-    <string name="ai_key_missing_hint">请先在设置中配置 DeepSeek API Key。</string>
+    <string name="ai_key_missing_hint">请先在本页配置 DeepSeek API Key。</string>
     <string name="ai_summary_failed">生成失败</string>
     <string name="ai_summary_placeholder">选择时间范围并点击「生成总结」，即可查看总结与思考。</string>
     <string name="ai_summary_result">已总结 %1$d 条笔记</string>
