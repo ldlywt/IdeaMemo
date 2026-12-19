@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,10 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -33,13 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import kotlinx.coroutines.flow.first
 import com.ldlywt.note.R
 import com.ldlywt.note.ai.AiConnectionTest
 import com.ldlywt.note.ai.AiSettingsViewModel
@@ -50,17 +55,17 @@ import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.moriafly.salt.ui.ItemEditPassword
-import com.moriafly.salt.ui.ItemTitle
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
+import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
  * AI 笔记总结页：选择时间范围后，把该范围内的笔记交给 DeepSeek 总结与思考。
+ * 页面按「概览 → 范围 → 提问 → 结果 → Key 配置」分区，按钮分行排布避免拥挤。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -86,36 +91,35 @@ fun AiSummaryPage(navController: NavHostController) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(com.moriafly.salt.ui.SaltTheme.colors.background),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .background(SaltTheme.colors.background),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.ai_summary_desc),
-                    style = com.moriafly.salt.ui.SaltTheme.textStyles.paragraph,
-                    color = com.moriafly.salt.ui.SaltTheme.colors.subText,
-                )
-            }
-
-            // API Key 配置与连通测试已从设置页迁到本页，配置好才能生成/提问
-            item {
-                ApiKeySection(viewModel = keyViewModel)
-            }
+            item { HeroCard() }
 
             item {
-                ItemTitle(text = stringResource(R.string.ai_range_title))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    SummaryRange.entries.forEach { range ->
-                        RangeChip(
-                            label = stringResource(range.labelRes),
-                            selected = uiState.range == range,
-                            onClick = { viewModel.setRange(range) },
-                            modifier = Modifier.weight(1f),
-                        )
+                SectionCard {
+                    SectionHeader(
+                        icon = Icons.Outlined.DateRange,
+                        title = stringResource(R.string.ai_range_title),
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SummaryRange.entries.chunked(2).forEach { rowRanges ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                rowRanges.forEach { range ->
+                                    RangeChip(
+                                        label = stringResource(range.labelRes),
+                                        selected = uiState.range == range,
+                                        onClick = { viewModel.setRange(range) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -124,6 +128,7 @@ fun AiSummaryPage(navController: NavHostController) {
                 TextButton(
                     onClick = { viewModel.generate() },
                     enabled = isConfigured && !uiState.isGenerating,
+                    modifier = Modifier.fillMaxWidth(),
                     text = if (uiState.isGenerating) {
                         stringResource(R.string.ai_generating)
                     } else {
@@ -134,47 +139,152 @@ fun AiSummaryPage(navController: NavHostController) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.ai_key_missing_hint),
-                        style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                        color = com.moriafly.salt.ui.SaltTheme.colors.subText,
+                        style = SaltTheme.textStyles.sub,
+                        color = SaltTheme.colors.subText,
                     )
                 }
             }
 
             item {
-                ItemTitle(text = stringResource(R.string.ai_ask_title))
-                OutlinedTextField(
-                    value = uiState.userInput,
-                    onValueChange = viewModel::setUserInput,
-                    label = { Text(stringResource(R.string.ai_ask_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    maxLines = 6,
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                    ),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(
-                    onClick = { viewModel.ask() },
-                    enabled = isConfigured && uiState.userInput.isNotBlank() && !uiState.isGenerating,
-                    text = stringResource(R.string.ai_ask_send),
-                )
-                if (!isConfigured) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.ai_key_missing_hint),
-                        style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                        color = com.moriafly.salt.ui.SaltTheme.colors.subText,
+                SectionCard {
+                    SectionHeader(
+                        icon = Icons.Outlined.Edit,
+                        title = stringResource(R.string.ai_ask_title),
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = uiState.userInput,
+                        onValueChange = viewModel::setUserInput,
+                        label = { Text(stringResource(R.string.ai_ask_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        minLines = 3,
+                        maxLines = 6,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    TextButton(
+                        onClick = { viewModel.ask() },
+                        enabled = isConfigured && uiState.userInput.isNotBlank() && !uiState.isGenerating,
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.ai_ask_send),
+                    )
+                    if (!isConfigured) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.ai_key_missing_hint),
+                            style = SaltTheme.textStyles.sub,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
                 }
             }
 
-            item {
-                SummaryResult(state = uiState)
-            }
+            item { SummaryResult(state = uiState) }
 
-            item { Spacer(modifier = Modifier.height(60.dp)) }
+            // API Key 配置与连通测试已从设置页迁到本页，配置好才能生成/提问
+            item { ApiKeySection(viewModel = keyViewModel) }
+
+            item { Spacer(modifier = Modifier.height(40.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun HeroCard() {
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(SaltTheme.colors.highlight.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = SaltTheme.colors.highlight,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.ai_summary),
+                    style = SaltTheme.textStyles.main,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SaltTheme.colors.text,
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = stringResource(R.string.ai_summary_desc),
+                    style = SaltTheme.textStyles.sub,
+                    fontSize = 12.sp,
+                    color = SaltTheme.colors.subText,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 通用内容卡片：统一圆角、背景与内边距，让各区块视觉节奏一致。
+ */
+@Composable
+private fun SectionCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(SaltTheme.colors.subBackground)
+            .padding(16.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun SectionHeader(icon: ImageVector, title: String, subtitle: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(SaltTheme.colors.highlight.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = SaltTheme.colors.highlight,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Text(
+                text = title,
+                style = SaltTheme.textStyles.main,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text,
+            )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = SaltTheme.textStyles.sub,
+                    fontSize = 12.sp,
+                    color = SaltTheme.colors.subText,
+                )
+            }
         }
     }
 }
@@ -193,27 +303,14 @@ private fun ApiKeySection(viewModel: AiSettingsViewModel) {
     var draft by remember { mutableStateOf("") }
     val isTesting = testState is AiConnectionTest.Testing
 
-    ItemTitle(text = stringResource(R.string.ai_key_title))
+    SectionCard {
+        SectionHeader(
+            icon = Icons.Outlined.VpnKey,
+            title = stringResource(R.string.ai_key_title),
+            subtitle = stringResource(if (configured) R.string.ai_key_saved else R.string.ai_key_sub),
+        )
 
-    RoundedColumn {
-        Column(modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 12.dp)) {
-            Text(
-                text = stringResource(R.string.ai_key_title),
-                style = SaltTheme.textStyles.main,
-                color = SaltTheme.colors.text,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = if (configured) {
-                    stringResource(R.string.ai_key_saved)
-                } else {
-                    stringResource(R.string.ai_key_sub)
-                },
-                style = SaltTheme.textStyles.sub,
-                color = SaltTheme.colors.subText,
-            )
-        }
-
+        Spacer(modifier = Modifier.height(14.dp))
         ItemEditPassword(
             text = draft,
             onChange = {
@@ -223,26 +320,11 @@ private fun ApiKeySection(viewModel: AiSettingsViewModel) {
             hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Spacer(modifier = Modifier.weight(1f))
-            if (configured) {
-                TextButton(
-                    onClick = {
-                        scope.launch {
-                            SharedPreferencesUtils.updateDeepSeekApiKey(null)
-                            draft = ""
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.ai_key_remove),
-                    textColor = SaltTheme.colors.subText,
-                    backgroundColor = SaltTheme.colors.subBackground,
-                )
-            }
             TextButton(
                 onClick = {
                     scope.launch {
@@ -254,45 +336,53 @@ private fun ApiKeySection(viewModel: AiSettingsViewModel) {
                 modifier = Modifier.weight(1f),
                 text = if (configured) stringResource(R.string.ai_key_update) else stringResource(R.string.ai_key_save),
             )
+            if (configured) {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                            draft = ""
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.ai_key_remove),
+                    textColor = SaltTheme.colors.subText,
+                    backgroundColor = SaltTheme.colors.background,
+                )
+            }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            TextButton(
-                onClick = { viewModel.testConnection(draft) },
-                enabled = !isTesting && (draft.isNotBlank() || configured),
-                modifier = Modifier.weight(1f),
-                text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
-                textColor = SaltTheme.colors.highlight,
-                backgroundColor = SaltTheme.colors.subBackground,
-            )
-        }
+        Spacer(modifier = Modifier.height(10.dp))
+        TextButton(
+            onClick = { viewModel.testConnection(draft) },
+            enabled = !isTesting && (draft.isNotBlank() || configured),
+            modifier = Modifier.fillMaxWidth(),
+            text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
+            textColor = Color.White,
+            backgroundColor = Color(0xFF2E9E5B),
+        )
 
         when (val result = testState) {
             is AiConnectionTest.Success -> Text(
                 text = stringResource(R.string.ai_key_test_success),
                 style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
                 color = SaltTheme.colors.highlight,
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+                modifier = Modifier.padding(top = 10.dp),
             )
             is AiConnectionTest.Failure -> Text(
                 text = stringResource(R.string.ai_key_test_failure, result.message),
                 style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
                 color = Color(0xFFD34242),
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 4.dp),
+                modifier = Modifier.padding(top = 10.dp),
             )
             else -> Unit
         }
 
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.ai_key_privacy),
             style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
             color = SaltTheme.colors.subText,
-            modifier = Modifier.padding(horizontal = SaltTheme.dimens.innerHorizontalPadding, vertical = 8.dp),
         )
     }
 }
@@ -306,13 +396,13 @@ private fun RangeChip(
 ) {
     Box(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 if (selected) {
-                    com.moriafly.salt.ui.SaltTheme.colors.highlight
+                    SaltTheme.colors.highlight
                 } else {
-                    com.moriafly.salt.ui.SaltTheme.colors.subBackground
+                    SaltTheme.colors.background
                 }
             )
             .clickable(onClick = onClick),
@@ -321,9 +411,9 @@ private fun RangeChip(
         Text(
             text = label,
             color = if (selected) {
-                com.moriafly.salt.ui.SaltTheme.colors.background
+                SaltTheme.colors.background
             } else {
-                com.moriafly.salt.ui.SaltTheme.colors.text
+                SaltTheme.colors.text
             },
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -333,103 +423,87 @@ private fun RangeChip(
 
 @Composable
 private fun SummaryResult(state: AiSummaryUiState) {
-    when {
-        state.isGenerating -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(com.moriafly.salt.ui.SaltTheme.colors.subBackground),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = com.moriafly.salt.ui.SaltTheme.colors.highlight,
-                        strokeWidth = 2.dp,
+    SectionCard {
+        when {
+            state.isGenerating -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = SaltTheme.colors.highlight,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.ai_generating_hint),
+                            style = SaltTheme.textStyles.sub,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                }
+            }
+
+            state.error != null -> {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SectionHeader(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = stringResource(R.string.ai_summary_failed),
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = stringResource(R.string.ai_generating_hint),
-                        style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                        color = com.moriafly.salt.ui.SaltTheme.colors.subText,
+                        text = state.error.orEmpty(),
+                        style = SaltTheme.textStyles.paragraph,
+                        color = SaltTheme.colors.subText,
                     )
                 }
             }
-        }
 
-        state.error != null -> {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(com.moriafly.salt.ui.SaltTheme.colors.subBackground)
-                    .padding(16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_summary_failed),
-                    style = com.moriafly.salt.ui.SaltTheme.textStyles.main,
-                    color = com.moriafly.salt.ui.SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = state.error.orEmpty(),
-                    style = com.moriafly.salt.ui.SaltTheme.textStyles.paragraph,
-                    color = com.moriafly.salt.ui.SaltTheme.colors.subText,
-                )
-            }
-        }
-
-        state.summary != null -> {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(com.moriafly.salt.ui.SaltTheme.colors.subBackground)
-                    .padding(16.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = com.moriafly.salt.ui.SaltTheme.colors.highlight,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text(
-                        text = if (state.isUserAsk) {
+            state.summary != null -> {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SectionHeader(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = if (state.isUserAsk) {
                             stringResource(R.string.ai_ask_result, state.noteCount)
                         } else {
                             stringResource(R.string.ai_summary_result, state.noteCount)
                         },
-                        style = com.moriafly.salt.ui.SaltTheme.textStyles.main,
-                        color = com.moriafly.salt.ui.SaltTheme.colors.text,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    MarkdownText(
+                        markdown = state.summary.orEmpty(),
+                        style = SaltTheme.textStyles.paragraph.copy(fontSize = 14.sp, lineHeight = 22.sp),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                MarkdownText(
-                    markdown = state.summary.orEmpty(),
-                    style = com.moriafly.salt.ui.SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
-        }
 
-        else -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(com.moriafly.salt.ui.SaltTheme.colors.subBackground),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_summary_placeholder),
-                    style = com.moriafly.salt.ui.SaltTheme.textStyles.sub,
-                    color = com.moriafly.salt.ui.SaltTheme.colors.subText,
-                )
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.ai_summary_placeholder),
+                            style = SaltTheme.textStyles.sub,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                }
             }
         }
     }
