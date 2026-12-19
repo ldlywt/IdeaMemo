@@ -17,7 +17,7 @@
 <div>
     <img src="screenshots/ai.png" width="32.2%" alt="AI 摘要" />
     <img src="screenshots/drawer.png" width="32.2%" alt="侧边栏" />
-    <img src="screenshots/pro.png" width="32.2%" alt="IdeaMemo Pro" />
+    <img src="screenshots/settings.png" width="32.2%" alt="设置页面" />
 </div>
 
 ## ✨ 功能特性

@@ -10,14 +10,14 @@
 ## 🖌️ Screenshots
 
 <div>
-    <img src="screenshots/home.png" width="32.2%" alt="Note list" />
-    <img src="screenshots/gallery.png" width="32.2%" alt="Gallery waterfall" />
-    <img src="screenshots/detail.png" width="32.2%" alt="Note detail & comments" />
+    <img src="screenshots/en/home.png" width="32.2%" alt="Note list" />
+    <img src="screenshots/en/gallery.png" width="32.2%" alt="Gallery waterfall" />
+    <img src="screenshots/en/detail.png" width="32.2%" alt="Note detail & comments" />
 </div>
 <div>
-    <img src="screenshots/ai.png" width="32.2%" alt="AI Summary" />
-    <img src="screenshots/drawer.png" width="32.2%" alt="Navigation drawer" />
-    <img src="screenshots/pro.png" width="32.2%" alt="IdeaMemo Pro" />
+    <img src="screenshots/en/ai.png" width="32.2%" alt="AI Summary" />
+    <img src="screenshots/en/drawer.png" width="32.2%" alt="Navigation drawer" />
+    <img src="screenshots/en/settings.png" width="32.2%" alt="Settings" />
 </div>
 
 ## ✨ Features
