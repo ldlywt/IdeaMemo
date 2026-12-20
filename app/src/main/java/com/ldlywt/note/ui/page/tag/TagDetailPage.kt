@@ -28,6 +28,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
@@ -38,9 +39,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun TagDetailPage(tag: String, navController: NavHostController) {
     val noteViewModel = LocalMemosViewModel.current
-    val tagList by noteViewModel.getNoteListByTagFlow(tag).collectAsState(initial = emptyList())
+    val isNoTag = tag == NO_TAG_KEY
+    val dataSource = remember(tag) {
+        if (isNoTag) noteViewModel.getNotesWithoutTagFlow()
+        else noteViewModel.getNoteListByTagFlow(tag)
+    }
+    val tagList by dataSource.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var showRenameDialog by remember { mutableStateOf(false) }
+    val titleText = if (isNoTag) stringResource(R.string.no_tag) else tag
 
     Column(
         modifier = Modifier
@@ -55,19 +62,22 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                 onBack = {
                     navController.debouncedPopBackStack()
                 },
-                text = tag
+                text = titleText
             )
-            IconButton(
-                onClick = { showRenameDialog = true },
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.tag_rename),
-                    tint = SaltTheme.colors.text
-                )
+            // 「无标签」不是真实标签，不提供重命名入口
+            if (!isNoTag) {
+                IconButton(
+                    onClick = { showRenameDialog = true },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.tag_rename),
+                        tint = SaltTheme.colors.text
+                    )
+                }
             }
         }
 

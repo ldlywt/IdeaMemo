@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +70,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun DrawerTagSection(
     onTagClick: (Tag) -> Unit,
+    onNoTagClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
+    // 「无标签」= 没有任何有效标签（空标签关联不算）。与详情页共用同一查询，数量严格一致。
+    val noTagNotes by noteViewModel.getNotesWithoutTagFlow().collectAsState(initial = emptyList())
+    val noTagCount = noTagNotes.size
     val scope = rememberCoroutineScope()
     var renamingTag by remember { mutableStateOf<Tag?>(null) }
     var hierarchyTag by remember { mutableStateOf<Tag?>(null) }
@@ -97,7 +102,7 @@ fun DrawerTagSection(
         }
     }
 
-    if (groupedTags.isEmpty()) return
+    if (groupedTags.isEmpty() && noTagCount == 0) return
 
     Column(
         modifier = modifier
@@ -113,19 +118,25 @@ fun DrawerTagSection(
             Text(
                 text = stringResource(R.string.tag),
                 style = SaltTheme.textStyles.main.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
                     color = SaltTheme.colors.subText,
                 ),
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = groupedTags.size.toString(),
+                text = (groupedTags.size + if (noTagCount > 0) 1 else 0).toString(),
                 style = SaltTheme.textStyles.sub.copy(
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
                     color = SaltTheme.colors.subText,
                 ),
             )
+        }
+
+        // 置顶的「无标签」入口：没有无标签笔记时不显示
+        if (noTagCount > 0) {
+            NoTagRow(count = noTagCount, onClick = onNoTagClick)
         }
 
         groupedTags.forEach { (parentName, tags) ->
@@ -234,6 +245,43 @@ fun DrawerTagSection(
     }
 }
 
+/** 置顶的「无标签」入口，样式与下方普通一级标签（ParentTagRow）完全一致。 */
+@Composable
+private fun NoTagRow(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.no_tag),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = SaltTheme.textStyles.main.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+            ),
+        )
+        if (count > 0) {
+            Text(
+                text = count.toString(),
+                style = SaltTheme.textStyles.sub.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = SaltTheme.colors.subText,
+                ),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ParentTagRow(
     name: String,
@@ -262,8 +310,8 @@ private fun ParentTagRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = SaltTheme.textStyles.main.copy(
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
             ),
         )
         if (pinned) {
@@ -280,7 +328,8 @@ private fun ParentTagRow(
             Text(
                 text = count.toString(),
                 style = SaltTheme.textStyles.sub.copy(
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
                     color = SaltTheme.colors.subText,
                 ),
             )
@@ -331,7 +380,8 @@ private fun ChildTagRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = SaltTheme.textStyles.main.copy(
-                fontSize = 15.sp,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
                 color = SaltTheme.colors.text,
             ),
         )
@@ -349,7 +399,8 @@ private fun ChildTagRow(
             Text(
                 text = tag.count.toString(),
                 style = SaltTheme.textStyles.sub.copy(
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
                     color = SaltTheme.colors.subText,
                 ),
             )

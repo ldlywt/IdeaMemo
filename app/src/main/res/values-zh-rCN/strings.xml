@@ -179,9 +179,24 @@
     <string name="pro_subtitle">包含Ai 总结功能。</string>
     <string name="pro_ai_card_title">AI 总结</string>
     <string name="pro_ai_card_sub">自动总结你的笔记，也可以输入问题，让 AI 结合笔记内容回答。</string>
-    <string name="pro_activate_button">我已付款，激活 Plus</string>
-    <string name="pro_activated">已激活 Plus</string>
-    <string name="pro_features_title">Plus 功能</string>
+    <string name="pro_activate_button">我已付款，激活 Pro</string>
+    <string name="pro_activated">已激活 Pro</string>
+    <string name="pro_features_title">Pro 功能</string>
+    <string name="home_tab_statistics">统计</string>
+    <string name="home_tab_ai">AI</string>
+    <string name="home_tab_data">数据</string>
+    <string name="pro_share_card_title">高级分享长图</string>
+    <string name="pro_share_card_sub">海报、简约、夜读、水墨 4 种长图风格，纸张风格永久免费。</string>
+    <string name="pro_share_hint">打开任意笔记，点击分享即可使用这些风格</string>
+
+    <string name="pro_donate_title">捐赠支持</string>
+    <string name="pro_benefits_title">Pro 权益</string>
+    <string name="pro_benefit_ai_title">AI 智能总结</string>
+    <string name="pro_benefit_ai_desc">一键自动总结你的笔记，快速把握内容要点。</string>
+    <string name="pro_benefit_qa_title">向笔记提问</string>
+    <string name="pro_benefit_qa_desc">基于你的笔记内容提问，让 AI 结合笔记为你解答。</string>
+    <string name="pro_benefit_share_title">高级分享长图</string>
+    <string name="pro_benefit_share_desc">海报、简约、夜读、水墨 4 种专属长图风格。</string>
 
     <string name="language_switcher_text">语言设置</string>
     <string name="language_chinese">简体中文</string>
@@ -229,6 +244,23 @@
     <string name="save_image_success">已保存到相册</string>
     <string name="save_image_failed">保存失败</string>
 
+    <!-- 分享长图 -->
+    <string name="share_image_slogan">记录每一个闪念</string>
+    <string name="share_image_generating">正在生成图片…</string>
+    <string name="share_image_failed">生成图片失败</string>
+    <string name="share_image_share">分享</string>
+    <string name="share_image_save">保存</string>
+    <string name="share_style_title">风格</string>
+    <string name="share_plus_badge">PRO</string>
+    <string name="share_plus_required_title">需要 IdeaMemo Pro</string>
+    <string name="share_plus_required_desc">该风格为 Pro 专属，你可以在此预览，但保存和分享需要开通 Pro。前往 Pro 页面激活 Pro 即可解锁全部长图风格。</string>
+    <string name="share_plus_go">去开通 Pro</string>
+    <string name="share_style_paper">纸张</string>
+    <string name="share_style_poster">海报</string>
+    <string name="share_style_minimal">简约</string>
+    <string name="share_style_night">夜读</string>
+    <string name="share_style_ink">水墨</string>
+
     <!-- 更新时间 / 删除 / 回收站 -->
     <string name="updated_at">更新于 %1$s</string>
     <string name="delete_to_trash_title">移入回收站？</string>
@@ -257,11 +289,12 @@
     <!-- WebDAV / 导入 -->
     <string name="edit_webdav_config">编辑 WebDav 配置</string>
     <string name="import_markdown_txt">导入 Markdown/TXT</string>
+    <string name="import_snapnote">从闪念笔记导入</string>
     <string name="import_success_count">已导入 %1$d 条笔记</string>
     <string name="import_failed">导入失败：%1$s</string>
     <string name="import_partial_result">已导入 %1$d 条笔记，%2$d 个文件导入失败：%3$s</string>
     <string name="data_help_title">导入导出说明</string>
-    <string name="data_help_message">• TXT 导出：每条笔记一个文件；Markdown 导出：所有笔记合并为一个文件。\n• 支持导入 IdeaMemo 的 HTML ZIP、Markdown 和 TXT 文件。\n• 「瀑布」只展示带图片的笔记，如果没有图片所以显示空白。\n• WebDAV 还原支持坚果云、TeraCloud 等标准 WebDAV 服务。</string>
+    <string name="data_help_message">• TXT 导出：每条笔记一个文件；Markdown 导出：所有笔记合并为一个文件。\n• 支持导入 IdeaMemo 的 HTML ZIP、Markdown/TXT 和闪念笔记的 Markdown ZIP。\n• 「瀑布」只展示带图片的笔记，如果没有图片所以显示空白。\n• WebDAV 还原支持坚果云、TeraCloud 等标准 WebDAV 服务。</string>
 
     <!-- 编辑器外观 -->
     <string name="font_scale">正文字号</string>
@@ -339,4 +372,23 @@
     <string name="ai_key_testing">测试中…</string>
     <string name="ai_key_test_success">连接成功，API Key 可用</string>
     <string name="ai_key_test_failure">连接失败：%1$s</string>
+    <!-- 统计仪表盘 -->
+    <string name="stats_overview">月度概览</string>
+    <string name="stats_daily_trend">每日记录趋势</string>
+    <string name="stats_heatmap">记录热力图</string>
+    <string name="stats_yearly_word_trend">年度字数趋势</string>
+    <string name="stats_insights">数据洞察</string>
+    <string name="stats_peak_day_notes">单日最高</string>
+    <string name="stats_peak_day_chars">单日最多字数</string>
+    <string name="stats_average">均值</string>
+    <string name="stats_current_streak">当前连续天数</string>
+    <string name="stats_total_active_days">总天数</string>
+    <string name="stats_daily_avg_chars">日均字数</string>
+    <string name="stats_longest_streak">最长连续天数</string>
+    <string name="stats_common_time">常用写作时间</string>
+    <string name="stats_active_weekday">最活跃日</string>
+    <string name="stats_record_count">笔记数</string>
+    <string name="stats_word_count">字数</string>
+    <string name="stats_weekdays">日一二三四五六</string>
+    <string name="no_tag">无标签</string>
 </resources>

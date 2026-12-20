@@ -1,6 +1,7 @@
 package com.ldlywt.note.utils
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.datastore.core.DataStore
@@ -14,6 +15,8 @@ import com.ldlywt.note.App
 import com.ldlywt.note.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -51,6 +54,21 @@ object SettingsPreferences {
 
     /** 是否开启悬浮球快速记录。 */
     val floatingBallEnabled = themePreferences.getBoolean(PreferencesKeys.FLOATING_BALL, false)
+
+    // ---- 系统深色模式实时状态 ----
+    // 部分国产 ROM 上 AppCompatDelegate / isSystemInDarkTheme() 无法感知运行时的 uiMode 变化，
+    // 因此由 Application 注册 ComponentCallbacks 主动监听并写入此 Flow，Compose 收集后重组主题。
+    private val _systemDark = MutableStateFlow(false)
+    val systemDark: StateFlow<Boolean> = _systemDark
+
+    fun isSystemDarkNow(context: Context): Boolean {
+        val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return uiMode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    fun updateSystemDark(isDark: Boolean) {
+        if (_systemDark.value != isDark) _systemDark.value = isDark
+    }
 
     private suspend fun <T> updatePreference(key: Preferences.Key<T>, value: T) {
         themePreferences.edit { preferences ->

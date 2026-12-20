@@ -129,6 +129,9 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
 
     fun getNoteListByTagFlow(tagName: String): Flow<List<NoteShowBean>> = tagNoteRepo.getNoteListWithByTag(tagName)
 
+    /** 侧边栏「无标签」入口：查询没有任何标签的笔记。 */
+    fun getNotesWithoutTagFlow(): Flow<List<NoteShowBean>> = tagNoteRepo.getNotesWithoutTag()
+
     fun queryNoteById(noteId: Int): Note = tagNoteRepo.queryNoteById(noteId)
 
     fun getNoteShowBeanById(noteId: Long): NoteShowBean? = tagNoteRepo.getNoteShowBeanById(noteId)

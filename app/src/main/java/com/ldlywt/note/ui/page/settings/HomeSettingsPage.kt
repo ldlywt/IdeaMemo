@@ -86,6 +86,7 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenuItem
 import com.moriafly.salt.ui.popup.rememberPopupState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -155,6 +156,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
     var isLoading by remember { mutableStateOf(false) }
     var isSuccess by remember { mutableStateOf(false) }
+    var fixTagProgress by remember { mutableStateOf<Float?>(null) }
 
     var isHttpServerRunning by remember { mutableStateOf(HttpServer.isRunning()) }
     var serverIp by remember { mutableStateOf(HttpServer.getIpAddress()) }
@@ -162,9 +164,11 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     LoadingComponent(
         isLoading = isLoading,
         isSuccess = isSuccess,
+        progress = fixTagProgress,
         onFinished = {
             isLoading = false
             isSuccess = false
+            fixTagProgress = null
         }
     )
 
@@ -401,7 +405,15 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             scope.launch {
                                 isLoading = true
                                 isSuccess = false
-                                dataViewModel.fixTag()
+                                fixTagProgress = 0f
+                                val start = System.currentTimeMillis()
+                                dataViewModel.fixTag { progress ->
+                                    fixTagProgress = progress
+                                }
+                                // 保证进度条至少可见约 600ms，避免瞬间完成看不到进度
+                                val elapsed = System.currentTimeMillis() - start
+                                if (elapsed < 600) delay(600 - elapsed)
+                                fixTagProgress = 1f
                                 isSuccess = true
                                 isLoading = false
                             }

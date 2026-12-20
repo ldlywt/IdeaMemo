@@ -2,9 +2,6 @@ package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -33,12 +30,13 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.AvTimer
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -86,7 +85,6 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.SortTime
 import com.ldlywt.note.ui.page.input.ChatInputDialog
 import com.ldlywt.note.ui.page.router.Screen
@@ -100,6 +98,7 @@ import com.moriafly.salt.ui.popup.PopupMenu
 import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -116,7 +115,6 @@ fun AllNotePage(
 ) {
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
-    val tags = LocalTags.current
     var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -124,6 +122,7 @@ fun AllNotePage(
 
     var isGalleryMode by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
+    var showViewMenu by remember { mutableStateOf(false) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<Long>() }
 
@@ -174,27 +173,20 @@ fun AllNotePage(
                         )
                     )
                 } else {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        HomeTabTitle(
-                            selected = !isGalleryMode,
-                            text = stringResource(R.string.home_title_one),
-                            onClick = {
-                                isGalleryMode = false
-                                exitSelectionMode()
-                            }
-                        )
-                        HomeTabTitle(
-                            selected = isGalleryMode,
-                            text = stringResource(R.string.home_title_two),
-                            onClick = {
-                                isGalleryMode = true
-                                exitSelectionMode()
-                            }
-                        )
-                    }
+                    HomeTitleWithDropdown(
+                        expanded = { showViewMenu },
+                        onToggle = { showViewMenu = !showViewMenu },
+                        onDismiss = { showViewMenu = false },
+                        isGalleryMode = isGalleryMode,
+                        onSelectNotes = {
+                            isGalleryMode = false
+                            exitSelectionMode()
+                        },
+                        onSelectGallery = {
+                            isGalleryMode = true
+                            exitSelectionMode()
+                        }
+                    )
                 }
             },
             actions = {
@@ -241,24 +233,42 @@ fun AllNotePage(
                             selectedIds.clear()
                         }
                     )
+                    // 搜索按钮固定在右上角
+                    IconButton(onClick = {
+                        navController.navigate(Screen.Search) {
+                            launchSingleTop = true
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = stringResource(R.string.search_hint),
+                            tint = SaltTheme.colors.text
+                        )
+                    }
                 }
             },
             content = {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        HomeSearchBar(
-                            onClick = {
-                                navController.navigate(Screen.Search) {
+                        HomeQuickTabs(
+                            onStatistics = {
+                                navController.navigate(Screen.Statistics) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onAiSummary = {
+                                coroutineScope.launch {
+                                    val isPro = SharedPreferencesUtils.proActivated.first()
+                                    val target = if (isPro) Screen.AiSummary else Screen.DonatePage
+                                    navController.navigate(target) { launchSingleTop = true }
+                                }
+                            },
+                            onDataManager = {
+                                navController.navigate(Screen.DataManager) {
                                     launchSingleTop = true
                                 }
                             }
                         )
-                        if (tags.isNotEmpty() && !isGalleryMode) {
-                            HomeTagRow(
-                                tags = tags,
-                                onClick = { navController.navigate(Screen.TagDetail(it)) }
-                            )
-                        }
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
                                 val galleryNotes = remember(noteState.notes) {
@@ -396,87 +406,135 @@ fun AllNotePage(
     }
 }
 
+/** 标题：App 名称 + 下拉箭头，点击展开切换「笔记 / 相册」视图。 */
+@OptIn(UnstableSaltApi::class)
 @Composable
-private fun HomeSearchBar(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Search,
-            contentDescription = stringResource(R.string.search_hint),
-            tint = SaltTheme.colors.subText,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.search_hint),
-            color = SaltTheme.colors.subText,
-            fontSize = 14.sp
-        )
-    }
-}
-
-@Composable
-private fun HomeTagRow(tags: List<com.ldlywt.note.bean.Tag>, onClick: (String) -> Unit) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(count = tags.size) { index ->
-            val tag = tags[index]
+private fun HomeTitleWithDropdown(
+    expanded: () -> Boolean,
+    onToggle: () -> Unit,
+    onDismiss: () -> Unit,
+    isGalleryMode: Boolean,
+    onSelectNotes: () -> Unit,
+    onSelectGallery: () -> Unit
+) {
+    Box {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onToggle)
+                .padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = "#${tag.tag.removePrefix("#")}",
-                color = SaltTheme.colors.highlight,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subBackground)
-                    .clickable { onClick(tag.tag) }
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                text = stringResource(R.string.app_name),
+                style = SaltTheme.textStyles.main.copy(
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = SaltTheme.colors.subText,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        PopupMenu(
+            expanded = expanded(),
+            onDismissRequest = onDismiss,
+            modifier = Modifier.width(160.dp)
+        ) {
+            PopupMenuItem(
+                onClick = { onDismiss(); onSelectNotes() },
+                text = stringResource(R.string.home_title_one),
+                selected = !isGalleryMode
+            )
+            PopupMenuItem(
+                onClick = { onDismiss(); onSelectGallery() },
+                text = stringResource(R.string.home_title_two),
+                selected = isGalleryMode
             )
         }
     }
 }
 
+/** 标题下方的三个胶囊入口：统计 / AI / 数据。 */
 @Composable
-fun HomeTabTitle(
-    selected: Boolean,
-    text: String,
-    onClick: () -> Unit
+private fun HomeQuickTabs(
+    onStatistics: () -> Unit,
+    onAiSummary: () -> Unit,
+    onDataManager: () -> Unit
 ) {
-    val color by animateColorAsState(
-        targetValue = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
-        animationSpec = tween(durationMillis = 300), label = "colorAnim"
-    )
-    val fontSize by animateFloatAsState(
-        targetValue = if (selected) 24f else 18f,
-        animationSpec = tween(durationMillis = 300), label = "fontSizeAnim"
-    )
-
-    Box(
+    Row(
         modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() }
-            .padding(vertical = 4.dp),
-        contentAlignment = Alignment.BottomCenter
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        QuickPill(
+            text = stringResource(R.string.home_tab_statistics),
+            icon = null,
+            vectorIcon = Icons.Outlined.BarChart,
+            onClick = onStatistics,
+            modifier = Modifier.weight(1f)
+        )
+        QuickPill(
+            text = stringResource(R.string.home_tab_ai),
+            icon = null,
+            vectorIcon = Icons.Outlined.AutoAwesome,
+            onClick = onAiSummary,
+            modifier = Modifier.weight(1f)
+        )
+        QuickPill(
+            text = stringResource(R.string.home_tab_data),
+            icon = painterResource(R.drawable.ic_database),
+            onClick = onDataManager,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun QuickPill(
+    text: String,
+    icon: Painter?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    vectorIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(SaltTheme.colors.subBackground)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (vectorIcon != null) {
+            Icon(
+                imageVector = vectorIcon,
+                contentDescription = null,
+                tint = SaltTheme.colors.highlight,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (icon != null) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = SaltTheme.colors.highlight,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
-            style = SaltTheme.textStyles.main.copy(
-                fontSize = fontSize.sp,
-                color = color,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            )
+            color = SaltTheme.colors.text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -536,65 +594,31 @@ private fun Toolbar(
     onSortChanged: () -> Unit,
     onBatchDelete: () -> Unit
 ) {
-    // 与侧边栏 AI 入口一致：Plus 激活后才显示，点击跳转到 AI 摘要
-    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
-    if (plusActivated) {
-        IconButton(
-            onClick = {
-                navController.navigate(Screen.AiSummary) {
-                    launchSingleTop = true
-                }
-            },
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = stringResource(R.string.ai_summary),
-                tint = SaltTheme.colors.text
-            )
-        }
-    }
-
-    IconButton(
-        onClick = {
-            dateRangeBlock()
-        },
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.AvTimer,
-            contentDescription = R.string.date_range.str,
-            tint = SaltTheme.colors.text
-        )
-    }
-    IconButton(
-        onClick = {
-            navController.navigate(route = Screen.DataManager) {
-                launchSingleTop = true
-            }
-        },
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_database),
-            contentDescription = R.string.local_data_manager.str,
-            tint = SaltTheme.colors.text
-        )
-    }
-
+    // 右上角只保留一个筛选图标，日期范围 / 排序 / 批量删除统一收进菜单。
+    // 搜索按钮在调用处单独放到最右侧，AI / 数据管理已挪到标题下方的胶囊 tab。
     var expanded by remember { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = Icons.Outlined.MoreVert,
-                contentDescription = "more",
+                imageVector = Icons.Outlined.FilterList,
+                contentDescription = stringResource(R.string.date_range),
                 tint = SaltTheme.colors.text
             )
         }
         PopupMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(200.dp),
-            offset = DpOffset((-200).dp, 0.dp)
+            modifier = Modifier.width(210.dp),
+            offset = DpOffset((-210).dp, 0.dp)
         ) {
+            PopupMenuItem(
+                onClick = {
+                    expanded = false
+                    dateRangeBlock()
+                },
+                text = stringResource(R.string.date_range)
+            )
             SortFilterMenuContent(onSortChanged = {
                 expanded = false
                 onSortChanged()

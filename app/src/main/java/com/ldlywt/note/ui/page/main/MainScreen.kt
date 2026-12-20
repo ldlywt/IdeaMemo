@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -70,6 +71,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
+import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.settings.HeatContent
@@ -96,7 +98,7 @@ fun MainScreen(navController: NavHostController) {
     var showExitDialog by rememberSaveable { mutableStateOf(false) }
 
     val pendingShareDraft by ShareDraftHolder.pending.collectAsState()
-    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
+    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     // 收到系统分享的文本：切回首页并打开输入框，文本由 ChatInputDialog 填入
     LaunchedEffect(pendingShareDraft) {
@@ -206,7 +208,7 @@ fun MainScreen(navController: NavHostController) {
                     }
 
                     // AI 入口固定在侧边栏第二个位置，仅 Plus 激活后显示
-                    if (plusActivated) {
+                    if (proActivated) {
                         item {
                             DrawerLinkItem(
                                 title = stringResource(R.string.ai_summary),
@@ -273,6 +275,13 @@ fun MainScreen(navController: NavHostController) {
                                     drawerState.close()
                                     navController.navigate(Screen.TagDetail(tag.tag))
                                 }
+                            },
+                            onNoTagClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    navController.navigate(Screen.TagDetail(NO_TAG_KEY))
+                                }
                             }
                         )
                     }
@@ -303,8 +312,7 @@ fun MainScreen(navController: NavHostController) {
 }
 
 /**
- * 侧边栏主入口。字体刻意压到 16.sp —— 只比底部标签（一级 17.sp / 二级 15.sp）略大一点，
- * 避免菜单文字比标签还抢眼。
+ * 侧边栏主入口。字体 16.sp 加粗，比底部标签模块（13.sp）更醒目。
  */
 @Composable
 private fun DrawerNavDestination(
@@ -313,7 +321,7 @@ private fun DrawerNavDestination(
     onClick: () -> Unit,
 ) {
     NavigationDrawerItem(
-        label = { Text(destination.route, fontSize = 16.sp) },
+        label = { Text(destination.route, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
         selected = selected,
         onClick = onClick,
         icon = {
@@ -343,7 +351,7 @@ private fun DrawerLinkItem(
     onClick: () -> Unit,
 ) {
     NavigationDrawerItem(
-        label = { Text(title, fontSize = 16.sp, color = SaltTheme.colors.text) },
+        label = { Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = SaltTheme.colors.text) },
         selected = false,
         onClick = onClick,
         icon = { Icon(imageVector = icon, contentDescription = null) },

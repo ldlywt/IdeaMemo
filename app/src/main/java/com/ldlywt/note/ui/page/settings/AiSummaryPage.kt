@@ -79,7 +79,7 @@ fun AiSummaryPage(navController: NavHostController) {
     // 否则从侧边栏正常进入（已激活）时首帧仍为 false，会被误弹回导致跳不过去。
     // 用 flow.first() 直接读持久化后的真实值，未激活时才返回上一页。
     LaunchedEffect(Unit) {
-        if (!SharedPreferencesUtils.plusActivated.first()) {
+        if (!SharedPreferencesUtils.proActivated.first()) {
             navController.debouncedPopBackStack()
         }
     }

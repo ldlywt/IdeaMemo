@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,10 +63,11 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
+    val systemDark by SettingsPreferences.systemDark.collectAsState()
     val darkTheme = when (themeMode) {
         SettingsPreferences.ThemeMode.LIGHT -> false
         SettingsPreferences.ThemeMode.DARK -> true
-        SettingsPreferences.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        SettingsPreferences.ThemeMode.SYSTEM -> systemDark
     }
     val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         saltColorsByColorScheme(

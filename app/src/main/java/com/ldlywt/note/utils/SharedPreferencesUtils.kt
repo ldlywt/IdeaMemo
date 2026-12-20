@@ -52,7 +52,7 @@ object SharedPreferencesUtils {
     val useSafe: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.USE_SAFE, false)
 
     /** IdeaMemo Plus 是否已激活；未激活时全局隐藏 AI 功能入口。 */
-    val plusActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
+    val proActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
 
     suspend fun updatePlusActivated(activated: Boolean) {
         updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)

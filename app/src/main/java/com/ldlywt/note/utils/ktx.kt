@@ -32,7 +32,8 @@ fun Boolean?.orFalse(): Boolean = this ?: false
 fun randomColor() = Color(Random.nextInt(255), Random.nextInt(255), Random.nextInt(255))
 
 val Int.str: String
-    get() = App.instance.getString(this)
+    // 使用跟随 App 语言设置的 Context，避免 AppCompat 切换语言后仍取到旧语言
+    get() = App.localizedContext().getString(this)
 
 fun mainThread(block: () -> Unit) {
     Handler(Looper.getMainLooper()).post {

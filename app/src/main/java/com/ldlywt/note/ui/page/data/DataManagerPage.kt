@@ -57,7 +57,6 @@ import com.ldlywt.note.utils.ExportTextContract
 import com.ldlywt.note.utils.ExportUriMemory
 import com.ldlywt.note.utils.ImportHtmlZipContract
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
@@ -90,6 +89,8 @@ fun DataManagerPage(
     var showChoseFolderDialog by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var isSuccess by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Float?>(null) }
+    val onProgress: (Float) -> Unit = { value -> progress = value }
     val webDavList = remember { mutableListOf<DavData>() }
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
@@ -101,7 +102,9 @@ fun DataManagerPage(
     fun exportToWebdav() {
         lunchMain {
             isLoading = true
-            val resultStr = viewModel.exportToWebdav(context, noteState.notes)
+            progress = 0f
+            val resultStr = viewModel.exportToWebdav(context, noteState.notes, onProgress)
+            progress = null
             isLoading = false
             isSuccess = resultStr.startsWith("Success")
             if (!isSuccess) {
@@ -113,6 +116,7 @@ fun DataManagerPage(
     fun restoreForWebdav() {
         lunchMain {
             isLoading = true
+            progress = null
             val list: List<DavData> = viewModel.restoreForWebdav()
             webDavList.clear()
             webDavList.addAll(list)
@@ -134,9 +138,13 @@ fun DataManagerPage(
         if (uri == null) return@rememberLauncherForActivityResult
         ExportUriMemory.remember(context, uri)
         lunchMain {
+            isLoading = true
+            progress = 0f
             withContext(Dispatchers.IO) {
-                BackUp.exportTXTFile(list = noteState.notes, uri)
+                BackUp.exportTXTFile(list = noteState.notes, uri, onProgress)
             }
+            progress = null
+            isLoading = false
         }
     }
 
@@ -145,9 +153,11 @@ fun DataManagerPage(
         ExportUriMemory.remember(context, uri)
         lunchMain {
             isLoading = true
+            progress = 0f
             withContext(Dispatchers.IO) {
-                BackUp.exportHtmlZip(list = noteState.notes, uri)
+                BackUp.exportHtmlZip(list = noteState.notes, uri, onProgress)
             }
+            progress = null
             isLoading = false
             isSuccess = true
         }
@@ -157,8 +167,14 @@ fun DataManagerPage(
         rememberLauncherForActivityResult(ExportMarkDownContract("IdeaMemo")) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             ExportUriMemory.remember(context, uri)
-            lunchIo {
-                BackUp.exportMarkDownFile(list = noteState.notes, uri)
+            lunchMain {
+                isLoading = true
+                progress = 0f
+                withContext(Dispatchers.IO) {
+                    BackUp.exportMarkDownFile(list = noteState.notes, uri, onProgress)
+                }
+                progress = null
+                isLoading = false
                 toast(R.string.excute_success.str)
             }
         }
@@ -167,7 +183,35 @@ fun DataManagerPage(
         if (uri == null) return@rememberLauncherForActivityResult
         lunchMain {
             isLoading = true
-            val result = BackUp.importFromHtmlZip(context, uri)
+            progress = 0f
+            val result = BackUp.importFromHtmlZip(context, uri, onProgress)
+            progress = null
+            isLoading = false
+            result.onSuccess { count ->
+                isSuccess = true
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.import_success_count, count),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }.onFailure { e ->
+                isSuccess = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.import_failed, e.message ?: ""),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    val importSnapNoteZipLauncher = rememberLauncherForActivityResult(ImportHtmlZipContract) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        lunchMain {
+            isLoading = true
+            progress = 0f
+            val result = BackUp.importFromSnapNoteZip(context, uri, onProgress)
+            progress = null
             isLoading = false
             result.onSuccess { count ->
                 isSuccess = true
@@ -193,9 +237,16 @@ fun DataManagerPage(
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         lunchMain {
             isLoading = true
-            val results = uris.map { uri ->
-                BackUp.importFromMarkdownOrText(context, uri)
+            progress = 0f
+            val results = mutableListOf<Result<Int>>()
+            uris.forEachIndexed { fileIndex, uri ->
+                results.add(
+                    BackUp.importFromMarkdownOrText(context, uri) { p ->
+                        progress = (fileIndex + p) / uris.size
+                    }
+                )
             }
+            progress = null
             isLoading = false
             val importedCount = results.sumOf { it.getOrDefault(0) }
             val failures = results.mapNotNull { result ->
@@ -256,6 +307,9 @@ fun DataManagerPage(
                     "application/octet-stream"
                 )
             )
+        },
+        SettingsBean(R.string.import_snapnote, Icons.Outlined.FileUpload) {
+            importSnapNoteZipLauncher.launch(null)
         },
         SettingsBean(R.string.data_help_title, Icons.Outlined.Info) {
             showHelpDialog = true
@@ -329,7 +383,11 @@ fun DataManagerPage(
         }
     }
 
-    LoadingComponent(isLoading = isLoading, isSuccess = isSuccess) {
+    LoadingComponent(
+        isLoading = isLoading,
+        isSuccess = isSuccess,
+        progress = progress
+    ) {
         isSuccess = false
     }
 
@@ -348,10 +406,13 @@ fun DataManagerPage(
         lunchMain {
             openBottomSheet = false
             isLoading = true
+            progress = null
             val resultPath = viewModel.downloadFileByPath(davData)
             if (!resultPath.isNullOrEmpty()) {
                 val uri = Uri.fromFile(File(resultPath))
-                val result = BackUp.importFromHtmlZip(context, uri)
+                progress = 0f
+                val result = BackUp.importFromHtmlZip(context, uri, onProgress)
+                progress = null
                 isLoading = false
                 result.onSuccess { count ->
                     isSuccess = true

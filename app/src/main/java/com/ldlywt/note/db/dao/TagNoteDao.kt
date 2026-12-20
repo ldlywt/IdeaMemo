@@ -70,6 +70,21 @@ interface TagNoteDao {
     )
     fun getNoteListWithByTag(tagName: String): Flow<List<NoteShowBean>>
 
+    @RewriteQueriesToDropUnusedColumns
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM Note
+        WHERE Note.is_deleted = 0
+        AND NOT EXISTS (
+            SELECT 1 FROM NoteTagCrossRef
+            WHERE NoteTagCrossRef.note_id = Note.note_id AND NoteTagCrossRef.tag <> ''
+        )
+        ORDER BY Note.update_time DESC
+        """
+    )
+    fun getNotesWithoutTag(): Flow<List<NoteShowBean>>
+
     @Query(
         """
         SELECT * FROM Tag 

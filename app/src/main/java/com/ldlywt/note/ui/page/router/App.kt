@@ -3,7 +3,6 @@ package com.ldlywt.note.ui.page.router
 import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Log
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -72,10 +71,11 @@ fun App() {
     val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
+    val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
 
     val darkTheme = when (themeModeState) {
-        SettingsPreferences.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        SettingsPreferences.ThemeMode.SYSTEM -> systemDark
         SettingsPreferences.ThemeMode.DARK -> true
         else -> false
     }
@@ -92,7 +92,7 @@ fun App() {
         SettingsPreferences.ThemeMode.DARK -> if (dynamicColor) saltColorsByColorScheme(dynamicDarkColorScheme(context)) else darkSaltColors()
 
         SettingsPreferences.ThemeMode.SYSTEM -> {
-            if (isSystemInDarkTheme())
+            if (systemDark)
                 if (dynamicColor) saltColorsByColorScheme(
                     dynamicDarkColorScheme(context)
                 ) else darkSaltColors()

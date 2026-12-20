@@ -35,12 +35,17 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 object BackUp {
-    suspend fun exportTXTFile(list: List<NoteShowBean>, uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun exportTXTFile(
+        list: List<NoteShowBean>,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
         val context = App.instance
         val root = DocumentFile.fromTreeUri(context, uri) ?: return@withContext
         val ideaMemoDir = root.findFile("IdeaMemo") ?: root.createDirectory("IdeaMemo") ?: root
+        val total = list.size.coerceAtLeast(1)
 
-        list.forEach { noteShowBean ->
+        list.forEachIndexed { index, noteShowBean ->
             val title = noteShowBean.note.noteTitle
             val content = noteShowBean.note.content
             var fileName = if (!title.isNullOrBlank()) {
@@ -52,7 +57,7 @@ object BackUp {
             fileName = fileName.replace(Regex("[\\\\/:*?\"<>|\\r\\n]"), "_")
             val finalFileName = "${fileName}_${noteShowBean.note.createTime}.txt"
 
-            val file = ideaMemoDir.createFile("text/plain", finalFileName) ?: return@forEach
+            val file = ideaMemoDir.createFile("text/plain", finalFileName) ?: return@forEachIndexed
             context.contentResolver.openOutputStream(file.uri)?.use { stream ->
                 val writer = BufferedWriter(OutputStreamWriter(stream))
                 writer.append("${noteShowBean.note.createTime.toTime()}\n")
@@ -94,13 +99,19 @@ object BackUp {
                     }
                 }
             }
+            onProgress((index + 1).toFloat() / total)
         }
     }
 
-    fun exportMarkDownFile(list: List<NoteShowBean>, uri: Uri) {
+    fun exportMarkDownFile(
+        list: List<NoteShowBean>,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ) {
+        val total = list.size.coerceAtLeast(1)
         App.instance.contentResolver.openOutputStream(uri)?.use { stream ->
             BufferedWriter(OutputStreamWriter(stream)).use { writer ->
-                list.forEach { noteShowBean ->
+                list.forEachIndexed { index, noteShowBean ->
                     val note = noteShowBean.note
                     writer.append("### ${note.createTime.toTime()}\n")
                     if (!note.noteTitle.isNullOrBlank()) {
@@ -111,13 +122,19 @@ object BackUp {
                     }
                     writer.append(note.content)
                     writer.append("\n\n")
+                    onProgress((index + 1).toFloat() / total)
                 }
             }
         }
     }
 
-    suspend fun exportHtmlZip(list: List<NoteShowBean>, uri: Uri) = withContext(Dispatchers.IO) {
+    suspend fun exportHtmlZip(
+        list: List<NoteShowBean>,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
         val context = App.instance
+        val total = list.size.coerceAtLeast(1)
         context.contentResolver.openOutputStream(uri)?.use { stream ->
             val zipOut = ZipOutputStream(BufferedOutputStream(stream))
             try {
@@ -127,9 +144,10 @@ object BackUp {
                 zipOut.putNextEntry(htmlEntry)
                 zipOut.write(htmlContent.toByteArray())
                 zipOut.closeEntry()
+                onProgress(0.15f)
 
                 // 2. 导出图片和录音附件
-                list.forEach { noteShowBean ->
+                list.forEachIndexed { index, noteShowBean ->
                     val dateDirName = SimpleDateFormat(
                         "yyyy-MM-dd",
                         Locale.ENGLISH
@@ -149,6 +167,7 @@ object BackUp {
                                 zipOut.closeEntry()
                             }
                         }
+                onProgress(0.15f + 0.85f * (index + 1).toFloat() / total)
                 }
             } finally {
                 zipOut.close()
@@ -410,8 +429,11 @@ object BackUp {
     }
 
     @Keep
-    suspend fun importFromHtmlZip(context: Context, uri: Uri): Result<Int> =
-        withContext(Dispatchers.IO) {
+    suspend fun importFromHtmlZip(
+        context: Context,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
             var tempDir: File? = null
             try {
                 if (Build.VERSION.SDK_INT >= 34) {
@@ -423,6 +445,7 @@ object BackUp {
                 context.contentResolver.openInputStream(uri)?.use { inputStream ->
                     ZipUtil.unpack(inputStream, dir)
                 } ?: return@withContext Result.failure(Exception("Unable to open zip file"))
+                onProgress(0.1f)
                 val htmlFile =
                     findFirstHtmlFileAndPrintAll(dir) ?: return@withContext Result.failure(
                         Exception("HTML file not found in zip")
@@ -430,11 +453,12 @@ object BackUp {
                 val htmlContent = htmlFile.readText()
                 val document = Jsoup.parse(htmlContent)
                 val memoElements = document.select(".memo")
+                val parseTotal = memoElements.size.coerceAtLeast(1)
 
                 val notes = mutableListOf<Pair<Note, List<Tag>>>()
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)
 
-                memoElements.forEach { memoElement ->
+                memoElements.forEachIndexed { index, memoElement ->
                     try {
                         val timeElement = memoElement.select(".time").first()
                         val titleElement = memoElement.select(".title").first()
@@ -525,6 +549,7 @@ object BackUp {
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
+                    onProgress(0.1f + 0.4f * (index + 1).toFloat() / parseTotal)
                 }
 
                 val entryPoint =
@@ -532,13 +557,15 @@ object BackUp {
                 val tagNoteRepo = entryPoint.tagNoteRepo()
 
                 var importedCount = 0
-                notes.forEach { (note, tagList) ->
+                val insertTotal = notes.size.coerceAtLeast(1)
+                notes.forEachIndexed { index, (note, tagList) ->
                     try {
                         tagNoteRepo.insertWithExplicitTags(note, tagList)
                         importedCount++
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
+                    onProgress(0.5f + 0.5f * (index + 1).toFloat() / insertTotal)
                 }
                 Result.success(importedCount)
             } catch (e: Exception) {
@@ -550,13 +577,178 @@ object BackUp {
         }
 
     /**
+     * Imports a SnapNote (闪念笔记) markdown export zip.
+     * Each note lives in its own folder with a same-named .md file that has a
+     * YAML front matter (created_at / updated_at / tags) and Markdown body.
+     * Images referenced as ![](assets/images/xxx.png) are copied into app
+     * storage and attached to the note.
+     */
+    @Keep
+    suspend fun importFromSnapNoteZip(
+        context: Context,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
+            var tempDir: File? = null
+            try {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    runCatching { ZipPathValidator.clearCallback() }
+                }
+                val dir = File(context.cacheDir, "snapnote_import_${System.currentTimeMillis()}")
+                tempDir = dir
+                dir.mkdirs()
+                context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                    ZipUtil.unpack(inputStream, dir)
+                } ?: return@withContext Result.failure(Exception("Unable to open zip file"))
+                onProgress(0.1f)
+
+                val mdFiles = mutableListOf<File>()
+                fun collectMd(current: File) {
+                    if (current.isFile) {
+                        if (current.extension.equals("md", true)) mdFiles.add(current)
+                    } else if (current.isDirectory) {
+                        current.listFiles()?.forEach(::collectMd)
+                    }
+                }
+                collectMd(dir)
+                if (mdFiles.isEmpty()) {
+                    return@withContext Result.failure(Exception("Markdown files not found in zip"))
+                }
+
+                val entryPoint =
+                    EntryPointAccessors.fromApplication(context, AppEntryPoint::class.java)
+                val tagNoteRepo = entryPoint.tagNoteRepo()
+
+                var importedCount = 0
+                val total = mdFiles.size.coerceAtLeast(1)
+                mdFiles.forEachIndexed { index, mdFile ->
+                    try {
+                        val parsed = parseSnapNoteFile(context, mdFile) ?: return@forEachIndexed
+                        tagNoteRepo.insertWithExplicitTags(parsed.first, parsed.second)
+                        importedCount++
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    onProgress(0.1f + 0.9f * (index + 1).toFloat() / total)
+                }
+                Result.success(importedCount)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Result.failure(e)
+            } finally {
+                runCatching { tempDir?.deleteRecursively() }
+            }
+        }
+
+    private val snapNoteImageRegex = Regex("""!\[([^\]]*)\]\(([^)]+)\)""")
+    private val snapNoteInternalLinkRegex = Regex("""\[([^\]]+)\]\(snapnote://[^)]*\)""")
+    private val snapNoteCommentRegex = Regex("""<!--\s*-->""")
+    private val snapNoteHeadingRegex = Regex("^#\\s+.+")
+
+    private fun parseSnapNoteTime(raw: String): Long? = runCatching {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH).parse(raw)?.time
+    }.getOrNull()
+
+    private fun parseSnapNoteFile(context: Context, mdFile: File): Pair<Note, List<Tag>>? {
+        val lines = mdFile.readText(Charsets.UTF_8).lines()
+        var frontEnd = -1
+        if (lines.firstOrNull()?.trim() == "---") {
+            for (i in 1 until lines.size) {
+                if (lines[i].trim() == "---") {
+                    frontEnd = i
+                    break
+                }
+            }
+        }
+
+        var createdTime = System.currentTimeMillis()
+        var updatedTime = createdTime
+        val explicitTags = mutableListOf<Tag>()
+        if (frontEnd > 0) {
+            for (i in 1 until frontEnd) {
+                val line = lines[i]
+                val sep = line.indexOf(':')
+                if (sep <= 0) continue
+                val key = line.substring(0, sep).trim()
+                val value = line.substring(sep + 1).trim().trim('\'', '"')
+                when (key) {
+                    "created_at" -> parseSnapNoteTime(value)?.let { createdTime = it }
+                    "updated_at" -> parseSnapNoteTime(value)?.let { updatedTime = it }
+                    "tags" -> {
+                        value.trim().removePrefix("[").removeSuffix("]")
+                            .split(',')
+                            .map { it.trim().trim('\'', '"') }
+                            .filter { it.isNotBlank() }
+                            .forEach { explicitTags.add(Tag(tag = it)) }
+                    }
+                }
+            }
+        }
+
+        var bodyLines = if (frontEnd > 0) {
+            lines.subList(frontEnd + 1, lines.size).toMutableList()
+        } else {
+            lines.toMutableList()
+        }
+
+        var title: String? = null
+        val titleIndex = bodyLines.indexOfFirst { it.matches(snapNoteHeadingRegex) }
+        if (titleIndex >= 0) {
+            title = bodyLines[titleIndex].substringAfter("#").trim().ifBlank { null }
+            bodyLines.removeAt(titleIndex)
+        }
+
+        val attachments = mutableListOf<Attachment>()
+        val dateDirName = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date(createdTime))
+        bodyLines.forEachIndexed { index, line ->
+            bodyLines[index] = snapNoteImageRegex.replace(line) { match ->
+                val imageFile = File(mdFile.parentFile, match.groupValues[2])
+                if (imageFile.exists()) {
+                    runCatching {
+                        val destDir = File(context.getExternalFilesDir(null), "file/$dateDirName")
+                        destDir.mkdirs()
+                        val destFile = File(destDir, imageFile.name)
+                        imageFile.copyTo(destFile, overwrite = true)
+                        attachments.add(
+                            Attachment(
+                                type = Attachment.Type.IMAGE,
+                                path = destFile.absolutePath,
+                                fileName = destFile.name,
+                                description = destFile.name,
+                            )
+                        )
+                    }
+                }
+                ""
+            }
+        }
+
+        var content = bodyLines.joinToString("\n")
+        content = snapNoteInternalLinkRegex.replace(content) { it.groupValues[1] }
+        content = snapNoteCommentRegex.replace(content, "")
+        content = content.trim('\n').trim()
+        if (content.isBlank() && title.isNullOrBlank()) return null
+
+        return Note(
+            noteTitle = title,
+            content = content,
+            createTime = createdTime,
+            updateTime = updatedTime,
+            attachments = attachments,
+        ) to explicitTags
+    }
+
+    /**
      * Imports a single Markdown or plain text file. Markdown files exported by
      * IdeaMemo contain one `### yyyy/MM/dd HH:mm` header per note; other files
      * are imported as a single note.
      */
     @Keep
-    suspend fun importFromMarkdownOrText(context: Context, uri: Uri): Result<Int> =
-        withContext(Dispatchers.IO) {
+    suspend fun importFromMarkdownOrText(
+        context: Context,
+        uri: Uri,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
             try {
                 val text = context.contentResolver.openInputStream(uri)?.use { stream ->
                     stream.readBytes().toString(Charsets.UTF_8)
@@ -576,13 +768,15 @@ object BackUp {
                 val tagNoteRepo = entryPoint.tagNoteRepo()
 
                 var importedCount = 0
-                notes.forEach { (note, tagList) ->
+                val total = notes.size.coerceAtLeast(1)
+                notes.forEachIndexed { index, (note, tagList) ->
                     try {
                         tagNoteRepo.insertWithExplicitTags(note, tagList)
                         importedCount++
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
+                    onProgress((index + 1).toFloat() / total)
                 }
                 Result.success(importedCount)
             } catch (e: Exception) {

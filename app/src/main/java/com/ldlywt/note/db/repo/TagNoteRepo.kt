@@ -248,6 +248,11 @@ class TagNoteRepo(
         return tagNoteDao.getNoteListWithByTag(tagName)
     }
 
+    /** 未关联任何标签的笔记（侧边栏「无标签」入口使用）。 */
+    fun getNotesWithoutTag(): Flow<List<NoteShowBean>> {
+        return tagNoteDao.getNotesWithoutTag()
+    }
+
     fun getTagListByNoteId(noteId: Long): Flow<List<Tag>> {
         return tagNoteDao.getTagListByNoteId(noteId)
     }
@@ -277,6 +282,49 @@ class TagNoteRepo(
             }
         }
         recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
+    }
+
+    /**
+     * 批量标签修正专用：按正文重建单条笔记的标签关联，但不逐条 recount。
+     * [fixTagAll] 会在所有笔记处理完后统一重算一次标签计数，避免 O(笔记x标签) 的重复查询。
+     */
+    @Query("")
+    @Transaction
+    fun rebuildTagsForNote(card: Note) {
+        val tagList = TopicUtils.getTopicListByString(card.content)
+        val noteId = noteDao.insert(card)
+        if (tagList.isEmpty()) {
+            val tempTag = Tag(tag = "")
+            tagDao.insertOrUpdate(tempTag)
+            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
+        } else {
+            tagList.forEach {
+                tagDao.insertOrUpdate(it)
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+            }
+        }
+    }
+
+    /** 一次性重建全库标签：先按正文重建每条笔记的关联，再统一重算计数并清理 0 计数标签。 */
+    @Query("")
+    @Transaction
+    fun fixTagAll(notes: List<Note>, onProgress: (Float) -> Unit = {}) {
+        val total = notes.size.coerceAtLeast(1)
+        notes.forEachIndexed { index, note ->
+            rebuildTagsForNote(note)
+            onProgress((index + 1).toFloat() / total * 0.9f)
+        }
+        // 统一重算一次：修正计数并删除 count=0 的标签
+        queryAllTagList().forEach { tag ->
+            val liveCount = tagNoteDao.countNoteListWithByTag(tag.tag)
+            if (liveCount <= 0) {
+                tagDao.delete(tag)
+            } else if (tag.count != liveCount) {
+                tag.count = liveCount
+                tagDao.update(tag)
+            }
+        }
+        onProgress(1f)
     }
 
     /**

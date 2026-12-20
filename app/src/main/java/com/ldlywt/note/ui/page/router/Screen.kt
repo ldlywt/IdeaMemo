@@ -2,6 +2,8 @@ package com.ldlywt.note.ui.page.router
 
 import kotlinx.serialization.Serializable
 
+/** 侧边栏「无标签」入口使用的特殊 tag 标识，复用 TagDetail 页面展示所有无标签笔记。 */
+const val NO_TAG_KEY = "__ideamemo_no_tag__"
 
 @Serializable
 sealed class Screen {

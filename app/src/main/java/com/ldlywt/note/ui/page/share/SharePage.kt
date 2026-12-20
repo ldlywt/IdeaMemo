@@ -1,36 +1,44 @@
 package com.ldlywt.note.ui.page.share
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.DisplayMetrics
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,338 +46,961 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
+import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
+import coil.imageLoader
 import coil.request.ImageRequest
+import coil.request.SuccessResult
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchIo
+import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
+import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** 分享长图配色方案 */
+private data class SharePalette(
+    val background: Color,
+    val card: Color,
+    val ink: Color,
+    val inkSoft: Color,
+    val accent: Color,
+    val divider: Color,
+    val tagBackground: Color,
+    val serif: Boolean = false,
+    val solidBrand: Boolean = true,
+    val brandGlyph: String = "✦"
+)
+
+/** 分享长图风格 —— 每种风格使用不同的版式结构；纸张免费，其余为 Pro 专属 */
+private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palette: SharePalette) {
+    PAPER(
+        R.string.share_style_paper,
+        false,
+        SharePalette(
+            background = Color(0xFFF4F1EA),
+            card = Color(0xFFFFFFFF),
+            ink = Color(0xFF2E2B28),
+            inkSoft = Color(0xFF6E6862),
+            accent = Color(0xFF3F8F6B),
+            divider = Color(0xFFEDE8DE),
+            tagBackground = Color(0xFFEFE6D8)
+        )
+    ),
+    POSTER(
+        R.string.share_style_poster,
+        true,
+        SharePalette(
+            background = Color(0xFF141B2D),
+            card = Color(0xFF1D2740),
+            ink = Color(0xFFF5F2EA),
+            inkSoft = Color(0xFF9BA6BF),
+            accent = Color(0xFFD9B27C),
+            divider = Color(0xFF2E3A52),
+            tagBackground = Color(0xFF2A3550),
+            serif = true
+        )
+    ),
+    MINIMAL(
+        R.string.share_style_minimal,
+        true,
+        SharePalette(
+            background = Color(0xFFFFFFFF),
+            card = Color(0xFFFFFFFF),
+            ink = Color(0xFF1C1C1E),
+            inkSoft = Color(0xFF8E8E93),
+            accent = Color(0xFF2F80ED),
+            divider = Color(0xFFE5E5EA),
+            tagBackground = Color(0xFFF0F3F8),
+            solidBrand = false
+        )
+    ),
+    NIGHT(
+        R.string.share_style_night,
+        true,
+        SharePalette(
+            background = Color(0xFF17181B),
+            card = Color(0xFF24262B),
+            ink = Color(0xFFF2F3F5),
+            inkSoft = Color(0xFF9B9FA8),
+            accent = Color(0xFF5AC8B0),
+            divider = Color(0xFF35383E),
+            tagBackground = Color(0xFF333840)
+        )
+    ),
+    INK(
+        R.string.share_style_ink,
+        true,
+        SharePalette(
+            background = Color(0xFFF3EFE6),
+            card = Color(0xFFFCFAF5),
+            ink = Color(0xFF1F1B17),
+            inkSoft = Color(0xFF7C7468),
+            accent = Color(0xFF9C3B2E),
+            divider = Color(0xFFDED7C8),
+            tagBackground = Color(0xFFECE5D6),
+            serif = true,
+            brandGlyph = "念"
+        )
+    );
+}
+
+/** 拆分日期，供海报等突出时间的版式使用 */
+private data class DateParts(val day: String, val month: String, val year: String, val full: String, val dotted: String)
+
+private fun datePartsOf(timeMillis: Long): DateParts {
+    val locale = Locale.getDefault()
+    val date = Date(timeMillis)
+    val day = SimpleDateFormat("dd", locale).format(date)
+    val month = SimpleDateFormat("MM", locale).format(date)
+    val year = SimpleDateFormat("yyyy", locale).format(date)
+    return DateParts(day, month, year, timeMillis.toTime(), "$year · $month · $day")
+}
 
 @ExperimentalComposeUiApi
 @Composable
 fun SharePage(noteId: Long, navController: NavHostController) {
-
     val context = LocalContext.current
     val noteViewModel = LocalMemosViewModel.current
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+
     val noteShowBean = remember { mutableStateOf<NoteShowBean?>(null) }
+    val imageBitmaps = remember { mutableStateOf<List<Bitmap>>(emptyList()) }
+    val imagesReady = remember { mutableStateOf(false) }
     val captureView = remember { mutableStateOf<View?>(null) }
+    val bitmap = remember { mutableStateOf<Bitmap?>(null) }
+    val isCapturing = remember { mutableStateOf(false) }
+    var shareStyle by remember { mutableStateOf(ShareStyle.PAPER) }
     val scrollState = remember { ScrollState(0) }
-    val imagesLoaded = remember { mutableStateOf(true) } // 跟踪图片是否加载完成
-    val totalImages = remember { mutableStateOf(0) }
-    val loadedImages = remember { mutableStateOf(0) }
-    val bitmap = remember { mutableStateOf<Bitmap?>(null) } // 改为状态变量
-    val isCapturing = remember { mutableStateOf(false) } // 添加截图状态
 
-    LaunchedEffect(Unit) {
+    // Pro 专属风格：未开通则直接跳转 Pro 页，不再弹框；已开通则执行动作
+    val requireProAllowed: (suspend () -> Unit) -> Unit = { action ->
         lunchIo {
-            val queriedNote = noteViewModel.getNoteShowBeanById(noteId)
-            noteShowBean.value = queriedNote
-            totalImages.value = queriedNote?.note?.attachments
-                ?.count { it.type == Attachment.Type.IMAGE } ?: 0
-            if (totalImages.value == 0) {
-                imagesLoaded.value = true
+            if (!shareStyle.proOnly || SharedPreferencesUtils.proActivated.first()) {
+                action()
             } else {
-                imagesLoaded.value = false
-                loadedImages.value = 0
+                lunchMain { navController.navigate(Screen.DonatePage) }
             }
         }
     }
 
-    // 当图片加载数量达到总数时，标记所有图片已加载完成
-    LaunchedEffect(loadedImages.value, totalImages.value) {
-        if (loadedImages.value >= totalImages.value && totalImages.value > 0) {
-            imagesLoaded.value = true
-            captureView.value?.let { view ->
-                isCapturing.value = true
-                bitmap.value = captureFullView(view, context)
-                isCapturing.value = false
-            }
-        }
-    }
-
-    // 处理没有图片的情况
-    LaunchedEffect(imagesLoaded.value, noteShowBean.value) {
-        if (imagesLoaded.value && totalImages.value == 0 && noteShowBean.value != null && bitmap.value == null && !isCapturing.value) {
-            captureView.value?.let { view ->
-                isCapturing.value = true
-                bitmap.value = captureFullView(view, context)
-                isCapturing.value = false
-            }
-        }
-    }
-
-    RYScaffold(title = R.string.share.str, navController = navController, actions = {
-        IconButton(
-            onClick = {
-                if (!imagesLoaded.value || isCapturing.value) {
-                    // 图片还在加载中或正在截图，可以显示提示或延迟截图
-                    return@IconButton
+    // 点击风格图标：Pro 专属风格未开通时直接跳 Pro 页，已开通才切换预览
+    val selectStyle: (ShareStyle) -> Unit = { style ->
+        if (!style.proOnly) {
+            shareStyle = style
+        } else {
+            lunchIo {
+                val allowed = SharedPreferencesUtils.proActivated.first()
+                lunchMain {
+                    if (allowed) shareStyle = style
+                    else navController.navigate(Screen.DonatePage)
                 }
+            }
+        }
+    }
 
-                // 如果bitmap为空，尝试重新生成
-                if (bitmap.value == null) {
-                    captureView.value?.let { view ->
-                        isCapturing.value = true
-                        bitmap.value = captureFullView(view, context)
-                        isCapturing.value = false
+    // 加载笔记，并在 IO 线程把图片同步解码为软件位图，避免截图时异步竞态
+    LaunchedEffect(noteId) {
+        lunchIo {
+            val bean = noteViewModel.getNoteShowBeanById(noteId)
+            val paths = bean?.note?.attachments
+                ?.filter { it.type == Attachment.Type.IMAGE }
+                ?.map { it.path }
+                ?: emptyList()
+            val bitmaps = paths.mapNotNull { path -> decodeBitmap(context, path) }
+            lunchMain {
+                noteShowBean.value = bean
+                imageBitmaps.value = bitmaps
+                imagesReady.value = true
+            }
+        }
+    }
+
+    RYScaffold(
+        title = R.string.share.str,
+        navController = navController,
+        actions = {
+            IconButton(onClick = {
+                requireProAllowed {
+                    val bmp = bitmap.value ?: return@requireProAllowed
+                    val ok = saveBitmapToGallery(context, bmp)
+                    lunchMain {
+                        toast(context.getString(if (ok) R.string.save_image_success else R.string.save_image_failed))
                     }
                 }
-
-                // 再次检查bitmap是否可用
-                bitmap.value?.let {
-                    shareImage(context, saveBitmapToFile(context, it))
-                }
-            },
-            content = {
+            }) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Send,
+                    imageVector = Icons.Outlined.Download,
+                    tint = SaltTheme.colors.text,
+                    contentDescription = R.string.save_image.str
+                )
+            }
+            IconButton(onClick = {
+                if (isCapturing.value) return@IconButton
+                requireProAllowed {
+                    val bmp = bitmap.value ?: captureView.value?.let { captureFullView(it, context) }
+                    if (bmp == null) {
+                        lunchMain { toast(R.string.share_image_failed.str) }
+                        return@requireProAllowed
+                    }
+                    bitmap.value = bmp
+                    val uri = saveBitmapToFile(context, bmp)
+                    lunchMain { shareImage(context, uri) }
+                }
+            }) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
                     tint = SaltTheme.colors.text,
                     contentDescription = R.string.share.str
                 )
-            })
-    }) {
-        Column(
-            modifier = Modifier.verticalScroll(scrollState)
-        ) {
-            // 使用AndroidView包装内容，以便获取完整尺寸
-            AndroidView(factory = {
-                ComposeView(it).apply {
-                    // 设置布局参数，确保宽度匹配屏幕
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                    setContent {
-                        noteShowBean.value?.let { noteBean ->
-                            Column(modifier = Modifier.background(SaltTheme.colors.background)) {
-                                Spacer(modifier = Modifier.height(20.dp))
-                                Card(
-                                    colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp)
-                                        .fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth() // 确保内容填充卡片宽度
-                                            .padding(12.dp)
-                                    ) {
-                                        val note = noteBean.note
-                                        Text(
-                                            modifier = Modifier.padding(start = 2.dp),
-                                            text = note.createTime.toTime(),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                            color = MaterialTheme.colorScheme.outline,
-                                        )
-                                        if (!note.noteTitle.isNullOrBlank()) {
-                                            Text(
-                                                modifier = Modifier.padding(start = 2.dp, top = 4.dp),
-                                                text = note.noteTitle!!,
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontSize = 18.sp,
-                                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                                                ),
-                                                color = SaltTheme.colors.text,
-                                            )
-                                        }
-                                        MarkdownText(
-                                            markdown = note.content,
-                                            style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
-                                            modifier = Modifier.fillMaxWidth(), // 确保MarkdownText填充可用宽度
-                                            autoLink = autoLinkEnabled,
-                                        )
-                                        if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                            // 自定义图片显示组件，支持图片加载完成通知
-                                            CustomImageCard(
-                                                note = note,
-                                                onImageLoaded = {
-                                                    loadedImages.value++
-                                                }
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(8.dp))
-
-                                        Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxWidth()) {
-                                            Text(
-                                                text = "By IdeaMemo",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Cursive),
-                                                modifier = Modifier.padding(end = 8.dp)
-                                            )
+            }
+        },
+        bottomBar = {
+            ShareStyleBar(current = shareStyle, onSelect = selectStyle)
+        }
+    ) {
+        Column(modifier = Modifier.verticalScroll(scrollState)) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth(),
+                factory = { ctx ->
+                    ComposeView(ctx).apply {
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        )
+                        setContent {
+                            val bean = noteShowBean.value
+                            val images = imageBitmaps.value
+                            val style = shareStyle
+                            if (bean != null && imagesReady.value) {
+                                ShareCard(
+                                    note = bean.note,
+                                    tags = bean.tagList.map { it.tag.trim().removePrefix("#") }
+                                        .filter { it.isNotBlank() },
+                                    images = images,
+                                    autoLink = autoLinkEnabled,
+                                    style = style
+                                )
+                                // 内层组合完成（含新风格）后，下一帧再截图
+                                LaunchedEffect(style) {
+                                    val view = captureView.value
+                                    if (view != null) {
+                                        view.post {
+                                            isCapturing.value = true
+                                            bitmap.value = captureFullView(view, context)
+                                            isCapturing.value = false
                                         }
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(20.dp)) // 增加内部底部间距
                             }
                         }
                     }
-                }
-            }, modifier = Modifier.fillMaxWidth(), update = {
-                // 保存View引用以便后续截图
-                captureView.value = it
-            })
-            Spacer(modifier = Modifier.height(120.dp)) // 增加外部底部间距，确保所有内容都能完整显示
+                },
+                update = { captureView.value = it }
+            )
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-// 自定义图片卡片组件，支持图片加载完成通知
+/** 页面底部的风格切换条 */
 @Composable
-fun CustomImageCard(note: Note, onImageLoaded: () -> Unit) {
-    val context = LocalContext.current
-    val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
-    if (images.isEmpty()) return
-
-    if (images.size == 1) {
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(images[0].path)
-                .bitmapConfig(Bitmap.Config.ARGB_8888) // 强制使用软件位图
-                .allowHardware(false) // 禁用硬件位图
-                .allowRgb565(false) // 禁用RGB565格式
-                .build(),
-            contentDescription = null,
-            modifier = Modifier
-                .width(160.dp)
-                .height(160.dp)
-                .clip(RoundedCornerShape(8.dp)),
-            contentScale = ContentScale.Crop,
-            onSuccess = { onImageLoaded() }
+private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SaltTheme.colors.background)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = R.string.share_style_title.str,
+            color = SaltTheme.colors.subText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
         )
-    } else {
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier
-                .height(90.dp)
-                .padding(end = 15.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            note.attachments.filter { it.type == Attachment.Type.IMAGE }
-                .forEachIndexed { index, attachment ->
-                val path: String = attachment.path
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(path)
-                        .bitmapConfig(Bitmap.Config.ARGB_8888) // 强制使用软件位图
-                        .allowHardware(false) // 禁用硬件位图
-                        .allowRgb565(false) // 禁用RGB565格式
-                        .build(),
-                    contentDescription = null,
+            ShareStyle.entries.forEach { style ->
+                val selected = style == current
+                val palette = style.palette
+                Column(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { onImageLoaded() }
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else SaltTheme.colors.subBackground)
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.stroke,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .clickable { onSelect(style) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .size(width = 46.dp, height = 20.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(palette.background)
+                                .padding(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Spacer(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(palette.card)
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(palette.accent)
+                            )
+                        }
+                        if (style.proOnly) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 4.dp, y = (-6).dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xFFC9A063))
+                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = R.string.share_plus_badge.str,
+                                    color = Color.White,
+                                    fontSize = 7.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 8.sp
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = style.labelRes.str,
+                        color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 五种差异化版式
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ShareCard(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, style: ShareStyle) {
+    val date = datePartsOf(note.createTime)
+    when (style) {
+        ShareStyle.PAPER -> PaperLayout(note, tags, images, autoLink, date)
+        ShareStyle.POSTER -> PosterLayout(note, tags, images, autoLink, date)
+        ShareStyle.MINIMAL -> MinimalLayout(note, tags, images, autoLink, date)
+        ShareStyle.NIGHT -> NightLayout(note, tags, images, autoLink, date)
+        ShareStyle.INK -> InkLayout(note, tags, images, autoLink, date)
+    }
+}
+
+/** 纸张：品牌抬头 → 日期/标签 → 标题 → 正文 → 图片 → 页脚（经典杂志排版） */
+@Composable
+private fun PaperLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val p = ShareStyle.PAPER.palette
+    val font = FontFamily.Default
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.background)
+            .padding(horizontal = 16.dp, vertical = 18.dp)
+    ) {
+        BrandHeader(p, font, solid = true)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(p.card)
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = date.full, color = p.inkSoft, fontSize = 12.sp, fontFamily = font)
+                ShareTags(tags, p, font)
+            }
+            ShareTitle(note, p, font, 22.sp, 30.sp)
+            ShareBody(note, p, font, autoLink, topSpace = 12.dp)
+            ShareImages(images)
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        ShareFooter(p, font)
+    }
+}
+
+/** 海报：深蓝底 + 细金框的杂志封面式排版，衬线标题、优雅日期，内敛不浮夸 */
+@Composable
+private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val p = ShareStyle.POSTER.palette
+    val font = FontFamily.Serif
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.background)
+            .padding(20.dp)
+    ) {
+        // 双层细金框
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, p.accent.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                .padding(7.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, p.accent.copy(alpha = 0.55f), RoundedCornerShape(3.dp))
+                    .padding(horizontal = 20.dp, vertical = 26.dp)
+            ) {
+                // 报头
+                Text(
+                    text = "I D E A M E M O",
+                    color = p.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = font,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(modifier = Modifier.size(width = 36.dp, height = 1.dp).background(p.accent).align(Alignment.CenterHorizontally))
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = R.string.share_image_slogan.str,
+                    color = p.inkSoft,
+                    fontSize = 11.sp,
+                    fontFamily = font,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // 日期：优雅的衬线日期，居中
+                Text(
+                    text = date.dotted,
+                    color = p.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = font,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+
+                // 标题：衬线、居中
+                if (!note.noteTitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Text(
+                        text = note.noteTitle!!,
+                        color = p.ink,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = font,
+                        lineHeight = 32.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) { ShareTags(tags, p, font) }
+                }
+
+                if (note.content.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    ShareBody(note, p, font, autoLink, topSpace = 0.dp)
+                }
+                ShareImages(images)
+
+                Spacer(modifier = Modifier.height(24.dp))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "—  By IdeaMemo  —",
+                    color = p.inkSoft,
+                    fontSize = 11.sp,
+                    fontFamily = font,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
                 )
             }
         }
     }
 }
 
-// 捕获完整View内容的方法，确保图片宽度不超过屏幕宽度
-fun captureFullView(view: View, context: Context): Bitmap? {
-    // 获取屏幕宽度，减去左右边距
-    val screenWidth = getScreenWidth(context)
-    val padding = (16 * 2 * context.resources.displayMetrics.density).toInt() // 16dp * 2 转换为像素
-    val contentWidth = screenWidth - 0
-
-    // 使用屏幕宽度作为测量宽度，确保内容在测量时就会正确换行
-    view.measure(
-        View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.EXACTLY),
-        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-    )
-    view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-
-    try {
-        // 创建与测量尺寸相同的位图，确保使用软件渲染模式
-        val bitmap = Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-
-        // 绘制View内容
-        view.draw(canvas)
-
-        // 确保返回的是软件位图
-        return if (bitmap.config == Bitmap.Config.HARDWARE) {
-            // 如果是硬件位图，转换为软件位图
-            val softwareBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            if (!bitmap.isRecycled) {
-                bitmap.recycle()
+/** 简约：白底细线卡片，克制的字号与间距，日期低调置于标题下 */
+@Composable
+private fun MinimalLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val p = ShareStyle.MINIMAL.palette
+    val font = FontFamily.Default
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.background)
+            .padding(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, p.divider, RoundedCornerShape(14.dp))
+                .padding(horizontal = 22.dp, vertical = 22.dp)
+        ) {
+            // 低调品牌行
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(text = "IdeaMemo", color = p.inkSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = font)
+                Box(modifier = Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(p.accent))
             }
-            softwareBitmap
-        } else {
-            bitmap
-        }
-    } catch (e: IllegalArgumentException) {
-        e.printStackTrace()
-        // 如果绘制失败，尝试创建一个空的软件位图
-        return try {
-            Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
-        } catch (ex: OutOfMemoryError) {
-            // 如果内存不足，尝试创建一个更小的位图
-            Bitmap.createBitmap(
-                (view.measuredWidth / 2).coerceAtLeast(1),
-                (view.measuredHeight / 2).coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888
+            Spacer(modifier = Modifier.height(18.dp))
+
+            ShareTitle(note, p, font, 21.sp, 29.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = date.full, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
+            if (tags.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                ShareTags(tags, p, font)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ShareBody(note, p, font, autoLink, topSpace = 0.dp)
+            ShareImages(images, corner = 8.dp)
+
+            Spacer(modifier = Modifier.height(22.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "By IdeaMemo · ${R.string.share_image_slogan.str}",
+                color = p.inkSoft,
+                fontSize = 10.sp,
+                fontFamily = font
             )
         }
     }
 }
 
-// 获取屏幕宽度
-fun getScreenWidth(context: Context): Int {
+/** 夜读：深色卡片 + 左侧青绿竖线的阅读式排版，克制、好读 */
+@Composable
+private fun NightLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val p = ShareStyle.NIGHT.palette
+    val font = FontFamily.Default
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.background)
+            .padding(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(p.card)
+                .padding(horizontal = 22.dp, vertical = 22.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(text = "☾", color = p.accent, fontSize = 15.sp, fontFamily = font)
+                    Spacer(modifier = Modifier.width(7.dp))
+                    Text(text = "IdeaMemo", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = font)
+                }
+                Text(text = date.dotted, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+            Spacer(modifier = Modifier.height(20.dp))
+
+            if (!note.noteTitle.isNullOrBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(width = 3.dp, height = 26.dp).background(p.accent))
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = note.noteTitle!!,
+                        color = p.ink,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = font,
+                        lineHeight = 29.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            if (tags.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ShareTags(tags, p, font)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ShareBody(note, p, font, autoLink, topSpace = 0.dp)
+            ShareImages(images)
+
+            Spacer(modifier = Modifier.height(24.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+            Spacer(modifier = Modifier.height(12.dp))
+            ShareFooter(p, font)
+        }
+    }
+}
+
+/** 水墨：宣纸底 + 朱红印章 + 衬线字体 + 竖线题头 + 落款 */
+@Composable
+private fun InkLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val p = ShareStyle.INK.palette
+    val font = FontFamily.Serif
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(p.background)
+            .padding(horizontal = 20.dp, vertical = 22.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(text = "IdeaMemo", color = p.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = font)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = R.string.share_image_slogan.str, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "念", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = font)
+            }
+        }
+        Spacer(modifier = Modifier.height(18.dp))
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+        Spacer(modifier = Modifier.height(20.dp))
+
+        if (!note.noteTitle.isNullOrBlank()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.size(width = 4.dp, height = 30.dp).background(p.accent))
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = note.noteTitle!!,
+                    color = p.ink,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = font,
+                    lineHeight = 34.sp
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(text = date.dotted, color = p.inkSoft, fontSize = 12.sp, fontFamily = font)
+        if (tags.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            ShareTags(tags, p, font)
+        }
+        ShareBody(note, p, font, autoLink, topSpace = 18.dp)
+        ShareImages(images, corner = 6.dp)
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(text = "—  IdeaMemo  —", color = p.inkSoft, fontSize = 12.sp, fontFamily = font)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 共用版式组件
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun BrandHeader(p: SharePalette, font: FontFamily, solid: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (solid) p.accent else Color.Transparent)
+                .then(if (solid) Modifier else Modifier.border(1.5.dp, p.accent, RoundedCornerShape(10.dp))),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = p.brandGlyph,
+                color = if (solid) Color.White else p.accent,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = font
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Text(text = "IdeaMemo", color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = font)
+            Text(text = R.string.share_image_slogan.str, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
+        }
+    }
+}
+
+@Composable
+private fun ShareTitle(note: Note, p: SharePalette, font: FontFamily, size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit) {
+    if (!note.noteTitle.isNullOrBlank()) {
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = note.noteTitle!!,
+            color = p.ink,
+            fontSize = size,
+            fontWeight = FontWeight.Bold,
+            fontFamily = font,
+            lineHeight = line
+        )
+    }
+}
+
+@Composable
+private fun ShareTags(tags: List<String>, p: SharePalette, font: FontFamily, onAccent: Boolean = false) {
+    if (tags.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tags.take(4).forEach { tag ->
+            Text(
+                text = "#$tag",
+                color = if (onAccent) Color.White else p.accent,
+                fontSize = 11.sp,
+                fontFamily = font,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (onAccent) Color.White.copy(alpha = 0.18f) else p.tagBackground)
+                    .padding(horizontal = 9.dp, vertical = 3.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShareBody(note: Note, p: SharePalette, font: FontFamily, autoLink: Boolean, topSpace: Dp) {
+    if (note.content.isNotBlank()) {
+        if (topSpace > 0.dp) Spacer(modifier = Modifier.height(topSpace))
+        MarkdownText(
+            markdown = note.content,
+            style = TextStyle(color = p.ink, fontSize = 15.sp, lineHeight = 24.sp, fontFamily = font),
+            modifier = Modifier.fillMaxWidth(),
+            autoLink = autoLink
+        )
+    }
+}
+
+@Composable
+private fun ShareImages(images: List<Bitmap>, corner: Dp = 12.dp) {
+    if (images.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(14.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            images.forEach { bmp ->
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(corner)),
+                    contentScale = ContentScale.FillWidth
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareFooter(p: SharePalette, font: FontFamily) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(p.accent))
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "By IdeaMemo · ${R.string.share_image_slogan.str}",
+            color = p.inkSoft,
+            fontSize = 11.sp,
+            fontFamily = font
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 图片解码 / 截图 / 保存 / 分享
+// ---------------------------------------------------------------------------
+
+private suspend fun decodeBitmap(context: Context, path: String): Bitmap? = withContext(Dispatchers.IO) {
+    try {
+        val request = ImageRequest.Builder(context)
+            .data(path)
+            .allowHardware(false)
+            .bitmapConfig(Bitmap.Config.ARGB_8888)
+            .build()
+        val result = context.imageLoader.execute(request)
+        if (result is SuccessResult) {
+            (result.drawable as? BitmapDrawable)?.bitmap
+                ?: result.drawable.toBitmap(config = Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
+    } catch (e: OutOfMemoryError) {
+        null
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private fun captureFullView(view: View, context: Context): Bitmap? {
+    val contentWidth = getScreenWidth(context)
+    return try {
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(contentWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        if (view.measuredWidth <= 0 || view.measuredHeight <= 0) return null
+        val bitmap = Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        view.draw(canvas)
+        bitmap
+    } catch (e: OutOfMemoryError) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private fun getScreenWidth(context: Context): Int {
     val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     val displayMetrics = DisplayMetrics()
+    @Suppress("DEPRECATION")
     windowManager.defaultDisplay.getMetrics(displayMetrics)
     return displayMetrics.widthPixels
 }
 
-fun saveBitmapToFile(context: Context, bitmap: Bitmap): Uri {
-    val imagesFolder = File(context.cacheDir, "shared_images")
-    if (!imagesFolder.exists()) {
-        imagesFolder.mkdirs()
-    }
+private suspend fun saveBitmapToGallery(context: Context, bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
+    try {
+        val resolver = context.contentResolver
+        val fileName = "IdeaMemo_${System.currentTimeMillis()}.png"
+        val contentValues = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/IdeaMemo")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        }
+        val imageUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+            ?: return@withContext false
+        var success = false
+        resolver.openOutputStream(imageUri)?.use { out ->
+            success = bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        if (success && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            contentValues.clear()
+            contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(imageUri, contentValues, null, null)
+        } else if (!success) {
+            resolver.delete(imageUri, null, null)
+        }
+        success
+    } catch (e: Exception) {
+        e.printStackTrace()
+        false
+        }
+}
 
+private fun saveBitmapToFile(context: Context, bitmap: Bitmap): Uri {
+    val imagesFolder = File(context.cacheDir, "shared_images")
+    if (!imagesFolder.exists()) imagesFolder.mkdirs()
     val file = File(imagesFolder, "${System.currentTimeMillis()}.png")
     val uri = FileProvider.getUriForFile(context, context.packageName + ".provider", file)
-
     val stream: OutputStream = FileOutputStream(file)
     bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
     stream.flush()
     stream.close()
-
     return uri
 }
 
-fun shareImage(context: Context, imageUri: Uri) {
+private fun shareImage(context: Context, imageUri: Uri) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "image/*"
         putExtra(Intent.EXTRA_STREAM, imageUri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Share Image"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share)))
 }

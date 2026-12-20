@@ -46,10 +46,18 @@ class DataManagerViewModel @Inject constructor(
     }
 
 
-    suspend fun exportToWebdav(context: Context, notes: List<NoteShowBean>): String = withIO {
-        val file = generateZipFile(context, backUpFileName, notes)
+    suspend fun exportToWebdav(
+        context: Context,
+        notes: List<NoteShowBean>,
+        onProgress: (Float) -> Unit = {}
+    ): String = withIO {
+        val file = generateZipFile(context, backUpFileName, notes) { p ->
+            onProgress(p * 0.7f)
+        }
+        onProgress(0.8f)
         // 2. 上传到 WebDAV
         val resultStr = syncManager.uploadFile(generateBackupFileName(), getAppName(), file)
+        onProgress(1f)
         // 3. 上传成功或失败后，可以根据需要决定是否删除私有目录文件
         // 这里的逻辑是保留在私有目录，或者你可以选择删除
         if (resultStr.startsWith("Success")) {
@@ -67,25 +75,20 @@ class DataManagerViewModel @Inject constructor(
     private suspend fun generateZipFile(
         context: Context,
         fileName: String,
-        notes: List<NoteShowBean>
+        notes: List<NoteShowBean>,
+        onProgress: (Float) -> Unit = {}
     ): File = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, fileName)
         val uri = FileProvider.getUriForFile(context, "com.ldlywt.note.provider", file)
         // 1. 先导出到私有目录
-        BackUp.exportHtmlZip(notes, uri)
+        BackUp.exportHtmlZip(notes, uri, onProgress)
         file
     }
 
 
-    suspend fun fixTag() = withContext(Dispatchers.IO) {
+    suspend fun fixTag(onProgress: (Float) -> Unit = {}) = withContext(Dispatchers.IO) {
         val dataList: List<Note> = tagNoteRepo.queryAllNoteList()
-        dataList.forEach(tagNoteRepo::insertOrUpdate)
-        tagNoteRepo.queryAllTagList().forEach { tag ->
-            val count = tagNoteRepo.countNoteListWithByTag(tag.tag)
-            tag.count = count
-            tagNoteRepo.updateTag(tag)
-        }
-        // 对应有效笔记数为 0 的标签直接删除
-        tagNoteRepo.recountAllTagsAndCleanup()
+        // 一次性重建：按正文重建关联 + 统一重算计数，避免逐条重复 count（原实现会卡住）
+        tagNoteRepo.fixTagAll(dataList, onProgress)
     }
 }

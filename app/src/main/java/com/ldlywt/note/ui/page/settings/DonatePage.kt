@@ -5,6 +5,7 @@ package com.ldlywt.note.ui.page.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +47,7 @@ import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -57,7 +61,7 @@ private val DonateButtonColor = Color(0xFF1B1A5E)
 fun DonatePage(navController: NavHostController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val plusActivated by SharedPreferencesUtils.plusActivated.collectAsState(false)
+    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     Column(
         modifier = Modifier
@@ -68,7 +72,7 @@ fun DonatePage(navController: NavHostController) {
     ) {
         TitleBar(
             onBack = { navController.debouncedPopBackStack() },
-            text = R.string.pro_title.str
+            text = R.string.pro_donate_title.str
         )
 
         Column(
@@ -76,7 +80,7 @@ fun DonatePage(navController: NavHostController) {
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
-            // 标题：❤️ + IdeaMemo Pro
+            // 标题：❤️ + 捐赠支持
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Filled.Favorite,
@@ -86,7 +90,7 @@ fun DonatePage(navController: NavHostController) {
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.pro_title),
+                    text = stringResource(R.string.pro_donate_title),
                     color = SaltTheme.colors.text,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
@@ -131,33 +135,129 @@ fun DonatePage(navController: NavHostController) {
 
             // 按钮三：我已付款，激活 Plus
             DonateActionButton(
-                text = stringResource(if (plusActivated) R.string.pro_activated else R.string.pro_activate_button),
+                text = stringResource(if (proActivated) R.string.pro_activated else R.string.pro_activate_button),
                 onClick = {
                     scope.launch {
                         SharedPreferencesUtils.updatePlusActivated(true)
                     }
                 },
-                enabled = !plusActivated,
-                buttonColor = if (plusActivated) SaltTheme.colors.highlight else DonateButtonColor
+                enabled = !proActivated,
+                buttonColor = if (proActivated) SaltTheme.colors.highlight else DonateButtonColor
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // 底部：Plus 功能标题 + AI 功能卡片，仅激活后显示
-            if (plusActivated) {
-                Text(
-                    text = stringResource(R.string.pro_features_title),
-                    color = SaltTheme.colors.text,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                ProAiFeatureCard(onClick = { navController.navigate(Screen.AiSummary) })
-            }
+            // 底部：Pro 权益清单卡片，逐条展示每项权益（始终可见）
+            ProBenefitsCard(
+                onAiClick = { navController.navigate(Screen.AiSummary) },
+                onShareClick = { toast(context.getString(R.string.pro_share_hint)) }
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+}
+
+/** Pro 权益清单卡片：在一个卡片内逐条展示所有 Pro 权益。 */
+@Composable
+private fun ProBenefitsCard(
+    onAiClick: () -> Unit,
+    onShareClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SaltTheme.colors.subBackground)
+            .padding(vertical = 6.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.pro_benefits_title),
+            color = SaltTheme.colors.text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+        )
+
+        BenefitRow(
+            icon = Icons.Outlined.AutoAwesome,
+            title = stringResource(R.string.pro_benefit_ai_title),
+            desc = stringResource(R.string.pro_benefit_ai_desc),
+            onClick = onAiClick
+        )
+        BenefitDivider()
+        BenefitRow(
+            icon = Icons.Outlined.Lightbulb,
+            title = stringResource(R.string.pro_benefit_qa_title),
+            desc = stringResource(R.string.pro_benefit_qa_desc),
+            onClick = onAiClick
+        )
+        BenefitDivider()
+        BenefitRow(
+            icon = Icons.Outlined.Image,
+            title = stringResource(R.string.pro_benefit_share_title),
+            desc = stringResource(R.string.pro_benefit_share_desc),
+            onClick = onShareClick
+        )
+    }
+}
+
+@Composable
+private fun BenefitRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    desc: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(SaltTheme.colors.highlight.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = SaltTheme.colors.highlight,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = SaltTheme.colors.text,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = desc,
+                color = SaltTheme.colors.subText,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun BenefitDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(1.dp)
+            .background(SaltTheme.colors.subText.copy(alpha = 0.12f))
+    )
 }
 
 /** Plus 功能 AI 卡片：图标 + 标题 + 简介，点击跳转到 AI 总结页。侧边栏与 Pro 页共用。 */
@@ -189,6 +289,43 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.pro_ai_card_sub),
+                color = SaltTheme.colors.subText,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+        }
+    }
+}
+
+/** Plus 权益：高级分享长图卡片。与 AI 卡片同款样式。 */
+@Composable
+fun ProShareFeatureCard(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SaltTheme.colors.subBackground)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Image,
+            contentDescription = null,
+            tint = SaltTheme.colors.highlight,
+            modifier = Modifier.size(30.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.pro_share_card_title),
+                color = SaltTheme.colors.text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.pro_share_card_sub),
                 color = SaltTheme.colors.subText,
                 fontSize = 13.sp,
                 lineHeight = 19.sp
