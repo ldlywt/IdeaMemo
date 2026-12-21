@@ -2,8 +2,13 @@ package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +71,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -155,9 +165,41 @@ fun AllNotePage(
     // 状态管理：控制背景遮罩
     var isInputActive by remember { mutableStateOf(false) }
 
+    // 首页上下滚动时渐隐/渐显顶部栏与底部输入框：
+    // 手指向上滑（available.y < 0）渐隐隐藏，手指向下滑（available.y > 0）渐显恢复。
+    val chromeVisibleState = remember { mutableStateOf(true) }
+    val scrollAccumulator = remember { mutableFloatStateOf(0f) }
+    val scrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val dy = available.y
+                if (dy == 0f) return Offset.Zero
+                // 正在输入或批量选择时保持工具栏常驻，避免误隐藏
+                if (isInputActive || selectionMode) {
+                    chromeVisibleState.value = true
+                    scrollAccumulator.floatValue = 0f
+                    return Offset.Zero
+                }
+                val acc = scrollAccumulator.floatValue + dy
+                scrollAccumulator.floatValue = acc
+                val threshold = 16f
+                if (acc < -threshold) {
+                    chromeVisibleState.value = false
+                    scrollAccumulator.floatValue = 0f
+                } else if (acc > threshold) {
+                    chromeVisibleState.value = true
+                    scrollAccumulator.floatValue = 0f
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    val showChrome = chromeVisibleState.value || isInputActive || selectionMode
+
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
             navController = null,
+            topBarVisible = showChrome,
             navigationIcon = {
                 // 圆形浅色背景的菜单按钮，贴合参考图风格
                 Box(
@@ -286,27 +328,33 @@ fun AllNotePage(
                 }
             },
             content = {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection)) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        HomeQuickTabs(
-                            onStatistics = {
-                                navController.navigate(Screen.Statistics) {
-                                    launchSingleTop = true
+                        AnimatedVisibility(
+                            visible = showChrome,
+                            enter = fadeIn(tween(220)) + expandVertically(expandFrom = Alignment.Top, animationSpec = tween(220)),
+                            exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(220)),
+                        ) {
+                            HomeQuickTabs(
+                                onStatistics = {
+                                    navController.navigate(Screen.Statistics) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onAiSummary = {
+                                    coroutineScope.launch {
+                                        val isPro = SharedPreferencesUtils.proActivated.first()
+                                        val target = if (isPro) Screen.AiSummary else Screen.DonatePage
+                                        navController.navigate(target) { launchSingleTop = true }
+                                    }
+                                },
+                                onDataManager = {
+                                    navController.navigate(Screen.DataManager) {
+                                        launchSingleTop = true
+                                    }
                                 }
-                            },
-                            onAiSummary = {
-                                coroutineScope.launch {
-                                    val isPro = SharedPreferencesUtils.proActivated.first()
-                                    val target = if (isPro) Screen.AiSummary else Screen.DonatePage
-                                    navController.navigate(target) { launchSingleTop = true }
-                                }
-                            },
-                            onDataManager = {
-                                navController.navigate(Screen.DataManager) {
-                                    launchSingleTop = true
-                                }
-                            }
-                        )
+                            )
+                        }
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
                                 val galleryNotes = remember(noteState.notes) {
@@ -396,7 +444,13 @@ fun AllNotePage(
         )
 
         // 真实输入框：直接放在 Box 底部，不使用 Scaffold 的 bottomBar 以获得更好的 IME 同步
-        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+        // 随首页上下滚动渐隐/渐显，与顶部栏保持同步；输入活跃时始终常驻
+        AnimatedVisibility(
+            visible = showChrome,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(tween(220)) + slideInVertically(animationSpec = tween(220)) { it / 2 },
+            exit = fadeOut(tween(220)) + slideOutVertically(animationSpec = tween(220)) { it / 2 },
+        ) {
             ChatInputDialog(
                 isShow = externalShowInputDialog,
                 parentNote = parentNoteForComment,
