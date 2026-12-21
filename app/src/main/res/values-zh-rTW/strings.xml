@@ -371,4 +371,26 @@
     <string name="note_word_count">字數統計：%1$d</string>
     <string name="note_created_at">建立時間：%1$s</string>
     <string name="note_last_edited">最後編輯：%1$s</string>
+
+    <!-- 隨機漫步 / 回望 -->
+    <string name="walk_look_back">回望</string>
+    <string name="walk_this_month">本月</string>
+    <string name="walk_days_recorded">天有記錄</string>
+    <string name="walk_most_written">最常寫</string>
+    <string name="walk_more_than_last_month">比上月同期多 %1$d 篇</string>
+    <string name="walk_less_than_last_month">比上月同期少 %1$d 篇</string>
+    <string name="walk_same_as_last_month">與上月同期持平</string>
+    <string name="walk_past_year">近 1 年 · %1$d 篇</string>
+    <string name="walk_often_think">常想的</string>
+    <string name="walk_write_thought">寫感想</string>
+    <string name="walk_shuffle">換一批</string>
+    <string name="walk_years_ago">%1$d 年前</string>
+    <string name="walk_months_ago">%1$d 個月前</string>
+    <string name="walk_days_ago">%1$d 天前</string>
+    <string name="walk_today">今天</string>
+    <string name="walk_inbox">收集箱</string>
+    <string name="walk_words">%1$d 字</string>
+    <string name="walk_note_count">%1$d 篇</string>
+    <string name="walk_unit_note">篇</string>
+    <string name="walk_records">記錄</string>
 </resources>

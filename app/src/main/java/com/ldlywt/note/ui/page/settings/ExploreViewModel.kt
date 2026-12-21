@@ -22,6 +22,7 @@ class ExploreViewModel @Inject constructor(
     // 关键：由 ViewModel 持有状态，防止跳转返回重置
     val shuffledList = mutableStateListOf<Note>()
     var totalCount = mutableIntStateOf(0)
+    private var shuffleRound = 0
 
     init {
         initDailyNotes()
@@ -33,7 +34,8 @@ class ExploreViewModel @Inject constructor(
                 tagNoteRepo.queryAllNoteList()
             }
             if (allNotes.isNotEmpty()) {
-                val seed = LocalDate.now().toEpochDay()
+                // 同一天内「换一批」也要得到不同的顺序，叠加轮次作为随机种子
+                val seed = LocalDate.now().toEpochDay() + shuffleRound++
                 val random = Random(seed)
                 val mutableAll = allNotes.map { it.copy() }.toMutableList()
                 mutableAll.shuffle(random)
@@ -57,5 +59,10 @@ class ExploreViewModel @Inject constructor(
         if (shuffledList.isNotEmpty()) {
             shuffledList.removeAt(shuffledList.size - 1)
         }
+    }
+
+    /** 「换一批」：用新的日期种子重新随机抽取漫步笔记。 */
+    fun reshuffle() {
+        initDailyNotes()
     }
 }
