@@ -358,4 +358,16 @@
     <string name="no_tag">無標籤</string>
     <string name="drawer_recorded_notes">已記錄筆記 %1$d 篇</string>
     <string name="drawer_discover">發現與工具</string>
+    <string name="home_all_notes">全部筆記</string>
+    <string name="home_view_style">視圖</string>
+    <string name="home_view_list">列表視圖</string>
+    <string name="home_view_gallery">瀑布視圖</string>
+    <string name="home_sort">排序方式</string>
+    <string name="home_top_bar">頂部欄</string>
+    <string name="more">更多</string>
+    <string name="note_collect">收藏</string>
+    <string name="note_uncollect">取消收藏</string>
+    <string name="note_word_count">字數統計：%1$d</string>
+    <string name="note_created_at">建立時間：%1$s</string>
+    <string name="note_last_edited">最後編輯：%1$s</string>
 </resources>

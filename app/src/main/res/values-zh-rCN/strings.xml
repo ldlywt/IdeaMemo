@@ -393,4 +393,16 @@
     <string name="no_tag">无标签</string>
     <string name="drawer_recorded_notes">已记录笔记 %1$d 篇</string>
     <string name="drawer_discover">发现与工具</string>
+    <string name="home_all_notes">全部笔记</string>
+    <string name="home_view_style">视图</string>
+    <string name="home_view_list">列表视图</string>
+    <string name="home_view_gallery">瀑布视图</string>
+    <string name="home_sort">排序方式</string>
+    <string name="home_top_bar">顶部栏</string>
+    <string name="more">更多</string>
+    <string name="note_collect">收藏</string>
+    <string name="note_uncollect">取消收藏</string>
+    <string name="note_word_count">字数统计：%1$d</string>
+    <string name="note_created_at">创建时间：%1$s</string>
+    <string name="note_last_edited">最后编辑：%1$s</string>
 </resources>

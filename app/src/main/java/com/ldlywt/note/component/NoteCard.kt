@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,10 +72,12 @@ fun NoteCard(
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
     Card(
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(CardDefaults.shape)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
             .combinedClickable(
                 enabled = selectionMode || isCanNavigate,
                 onClick = {
@@ -228,18 +231,34 @@ fun NoteCard(
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(2.dp))
+                } else {
+                    // 卡片内「...」按钮：点击弹出带图标的浮动菜单
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { openBottomSheet = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreHoriz,
+                            contentDescription = stringResource(com.ldlywt.note.R.string.more),
+                            tint = SaltTheme.colors.subText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
     }
-    ActionBottomSheet(
+    // 浮动菜单：长按与「...」按钮共用，锚定在卡片右下角
+    NoteActionMenu(
+        expanded = openBottomSheet,
         navHostController = navHostController,
         noteShowBean = noteShowBean,
-        show = openBottomSheet,
+        anchorAlignment = Alignment.BottomEnd,
         onCommentClick = onCommentClick,
-        onDismissRequest = {
-            openBottomSheet = false
-        }
+        onDismissRequest = { openBottomSheet = false }
     )
 
 }

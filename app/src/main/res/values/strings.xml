@@ -395,4 +395,16 @@
     <string name="no_tag">No Tag</string>
     <string name="drawer_recorded_notes">%1$d notes recorded</string>
     <string name="drawer_discover">Discover &amp; Tools</string>
+    <string name="home_all_notes">All Notes</string>
+    <string name="home_view_style">View</string>
+    <string name="home_view_list">List view</string>
+    <string name="home_view_gallery">Gallery view</string>
+    <string name="home_sort">Sort by</string>
+    <string name="home_top_bar">Top bar</string>
+    <string name="more">More</string>
+    <string name="note_collect">Favorite</string>
+    <string name="note_uncollect">Unfavorite</string>
+    <string name="note_word_count">Word count: %1$d</string>
+    <string name="note_created_at">Created: %1$s</string>
+    <string name="note_last_edited">Last edited: %1$s</string>
 </resources>
