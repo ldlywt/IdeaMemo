@@ -356,4 +356,6 @@
     <string name="stats_word_count">字數</string>
     <string name="stats_weekdays">日一二三四五六</string>
     <string name="no_tag">無標籤</string>
+    <string name="drawer_recorded_notes">已記錄筆記 %1$d 篇</string>
+    <string name="drawer_discover">發現與工具</string>
 </resources>
