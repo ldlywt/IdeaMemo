@@ -393,6 +393,7 @@
     <string name="stats_word_count">Words</string>
     <string name="stats_weekdays">Sun Mon Tue Wed Thu Fri Sat</string>
     <string name="no_tag">No Tag</string>
+    <string name="nav_favorite">Favorites</string>
     <string name="drawer_recorded_notes">%1$d notes recorded</string>
     <string name="drawer_discover">Discover &amp; Tools</string>
     <string name="home_all_notes">All Notes</string>

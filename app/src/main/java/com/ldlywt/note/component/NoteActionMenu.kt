@@ -71,8 +71,6 @@ fun NoteActionMenu(
     onNoteDeleted: (() -> Unit)? = null,
     actions: Set<NoteSheetAction> = NoteSheetAction.All,
 ) {
-    if (!expanded) return
-
     val viewModel = LocalMemosViewModel.current
     val scope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -88,7 +86,10 @@ fun NoteActionMenu(
         }
     }
 
-    Popup(
+    // 菜单展开状态与删除确认框状态相互独立：点击「删除」时会先关闭菜单
+    // （expanded=false），确认框必须仍能组合显示，因此不能用 `if (!expanded) return`
+    // 提前退出整个函数，否则确认框永远不显示，删除看似「不生效」。
+    if (expanded) Popup(
         alignment = anchorAlignment,
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)

@@ -391,6 +391,7 @@
     <string name="stats_word_count">字数</string>
     <string name="stats_weekdays">日一二三四五六</string>
     <string name="no_tag">无标签</string>
+    <string name="nav_favorite">收藏</string>
     <string name="drawer_recorded_notes">已记录笔记 %1$d 篇</string>
     <string name="drawer_discover">发现与工具</string>
     <string name="home_all_notes">全部笔记</string>

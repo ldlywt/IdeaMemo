@@ -85,6 +85,11 @@ interface TagNoteDao {
     )
     fun getNotesWithoutTag(): Flow<List<NoteShowBean>>
 
+    /** 已收藏（is_collected = 1）且未删除的笔记，供侧边栏「收藏」入口使用。 */
+    @Transaction
+    @Query("SELECT * FROM Note WHERE is_deleted = 0 AND is_collected = 1 ORDER BY update_time DESC")
+    fun getCollectedNotes(): Flow<List<NoteShowBean>>
+
     @Query(
         """
         SELECT * FROM Tag 

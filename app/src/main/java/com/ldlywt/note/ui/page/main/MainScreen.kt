@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -72,6 +73,7 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
+import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
@@ -142,6 +144,7 @@ fun MainScreen(navController: NavHostController) {
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 val noteCount = LocalMemosState.current.notes.size
+                val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -213,6 +216,21 @@ fun MainScreen(navController: NavHostController) {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
+                                    // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
+                                    add(
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.nav_favorite),
+                                            icon = Icons.Outlined.Star,
+                                            count = collectedCount,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                scope.launch {
+                                                    drawerState.close()
+                                                    navController.navigate(Screen.TagDetail(COLLECTED_KEY))
+                                                }
+                                            },
+                                        )
+                                    )
                                     if (proActivated) {
                                         add(
                                             DrawerNavItem(

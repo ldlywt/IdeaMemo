@@ -53,11 +53,11 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
 
 
     val state = combine(_state, _notes) { state, notes ->
-        val sortedNotes = notes.sortedWith(compareByDescending { it.note.isCollected }/*.thenBy { it. }*/)
+        // 收藏笔记不再置顶：统一按所选时间排序，收藏集中到侧边栏「收藏」入口查看
         val filteredNotes = if (state.searchQuery.isBlank()) {
-            sortedNotes
+            notes
         } else {
-            sortedNotes.filter { it.doesMatchSearchQuery(state.searchQuery) }
+            notes.filter { it.doesMatchSearchQuery(state.searchQuery) }
         }
         getLocalDateMap(notes)
         state.copy(
@@ -131,6 +131,9 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
 
     /** 侧边栏「无标签」入口：查询没有任何标签的笔记。 */
     fun getNotesWithoutTagFlow(): Flow<List<NoteShowBean>> = tagNoteRepo.getNotesWithoutTag()
+
+    /** 侧边栏「收藏」入口：查询所有已收藏的笔记。 */
+    fun getCollectedNotesFlow(): Flow<List<NoteShowBean>> = tagNoteRepo.getCollectedNotes()
 
     fun queryNoteById(noteId: Int): Note = tagNoteRepo.queryNoteById(noteId)
 

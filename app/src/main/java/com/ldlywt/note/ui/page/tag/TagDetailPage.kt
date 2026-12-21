@@ -28,6 +28,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.moriafly.salt.ui.SaltTheme
@@ -40,14 +41,22 @@ import kotlinx.coroutines.launch
 fun TagDetailPage(tag: String, navController: NavHostController) {
     val noteViewModel = LocalMemosViewModel.current
     val isNoTag = tag == NO_TAG_KEY
+    val isCollected = tag == COLLECTED_KEY
     val dataSource = remember(tag) {
-        if (isNoTag) noteViewModel.getNotesWithoutTagFlow()
-        else noteViewModel.getNoteListByTagFlow(tag)
+        when {
+            isCollected -> noteViewModel.getCollectedNotesFlow()
+            isNoTag -> noteViewModel.getNotesWithoutTagFlow()
+            else -> noteViewModel.getNoteListByTagFlow(tag)
+        }
     }
     val tagList by dataSource.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var showRenameDialog by remember { mutableStateOf(false) }
-    val titleText = if (isNoTag) stringResource(R.string.no_tag) else tag
+    val titleText = when {
+        isCollected -> stringResource(R.string.nav_favorite)
+        isNoTag -> stringResource(R.string.no_tag)
+        else -> tag
+    }
 
     Column(
         modifier = Modifier
@@ -64,8 +73,8 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                 },
                 text = titleText
             )
-            // 「无标签」不是真实标签，不提供重命名入口
-            if (!isNoTag) {
+            // 「无标签」「收藏」不是真实标签，不提供重命名入口
+            if (!isNoTag && !isCollected) {
                 IconButton(
                     onClick = { showRenameDialog = true },
                     modifier = Modifier
