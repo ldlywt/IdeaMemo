@@ -2,6 +2,7 @@ package com.ldlywt.note.ui.page.main
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,18 +91,19 @@ fun DrawerTagSection(
 
     if (sortedTags.isEmpty() && noTagCount == 0) return
 
-    DrawerCard(modifier = modifier) {
-        DrawerGroupTitle(
-            title = stringResource(R.string.tag),
-            count = sortedTags.size,
-            trailingIcon = if (sortedTags.size > INITIAL_TAG_COUNT) {
-                if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore
+    Column(modifier = modifier) {
+        DrawerSectionLabel(
+            title = stringResource(R.string.drawer_section_tags),
+            trailing = if (sortedTags.size > INITIAL_TAG_COUNT) {
+                if (expanded) stringResource(R.string.tag_collapse) else stringResource(R.string.tag_expand, sortedTags.size)
+            } else sortedTags.size.toString(),
+            onTrailingClick = if (sortedTags.size > INITIAL_TAG_COUNT) {
+                { expanded = !expanded }
             } else null,
-            onTrailingClick = { expanded = !expanded },
         )
 
         FlowRow(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
@@ -187,8 +189,13 @@ private fun TagPillChip(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(
-                    if (highlighted) DrawerBrandGreen.copy(alpha = 0.12f)
-                    else SaltTheme.colors.background
+                    if (highlighted) SaltTheme.colors.subText.copy(alpha = 0.10f)
+                    else Color.Transparent
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (highlighted) SaltTheme.colors.text else SaltTheme.colors.subText.copy(alpha = 0.32f),
+                    shape = CircleShape,
                 )
                 .combinedClickable(
                     onClick = onClick,
@@ -201,7 +208,7 @@ private fun TagPillChip(
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
                     contentDescription = null,
-                    tint = DrawerBrandGreen,
+                    tint = SaltTheme.colors.text,
                     modifier = Modifier.size(12.dp),
                 )
                 Spacer(Modifier.width(4.dp))
@@ -210,9 +217,9 @@ private fun TagPillChip(
                 text = label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (highlighted) DrawerBrandGreen else SaltTheme.colors.text,
+                fontSize = 12.5.sp,
+                fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
+                color = SaltTheme.colors.text,
             )
             if (count > 0) {
                 Spacer(Modifier.width(4.dp))
@@ -274,7 +281,7 @@ private fun TagActionsMenu(
             onClick = { onExpandChange(false); onDelete?.invoke() },
             text = stringResource(R.string.tag_delete),
             iconPainter = rememberVectorPainter(Icons.Rounded.DeleteOutline),
-            iconColor = Color(0xFFD34242),
+            iconColor = SaltTheme.colors.text,
         )
     }
 }

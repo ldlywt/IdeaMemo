@@ -66,6 +66,7 @@ import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
@@ -81,8 +82,6 @@ import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
 import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.ItemSwitcher
-import com.moriafly.salt.ui.ItemTitle
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -122,7 +121,11 @@ data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClic
 @Composable
 fun SettingsPreferenceScreen(navController: NavHostController) {
     val noteState = LocalMemosState.current
+    val tags = LocalTags.current
     val dataViewModel = hiltViewModel<DataManagerViewModel>()
+    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
+    val streakDays = remember(noteState.notes) { computeStreakDays(noteState.notes) }
+    val tagCount = remember(tags) { tags.count { it.tag.isNotBlank() && !it.isCityTag } }
 
     val context = LocalContext.current
     val themeModePopupMenuState = rememberPopupState()
@@ -176,16 +179,28 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     )
 
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp),
         content = {
 
-            // IdeaMemo Pro 入口已挪到侧边栏最上面
+            // 品牌渐层头部 + 悬浮数据速览卡
+            item {
+                SettingsHeroHeader(
+                    noteCount = noteState.notes.size,
+                    tagCount = tagCount,
+                    streakDays = streakDays,
+                    proActivated = proActivated,
+                    onOpenPro = { navController.navigate(Screen.DonatePage) },
+                )
+            }
 
             item {
-                RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.user_interface))
-                    if (DynamicColors.isDynamicColorAvailable()) {
-                        ItemSwitcher(
+                Column {
+                    SettingsSectionLabel(label = stringResource(R.string.settings_section_appearance))
+                    Spacer(Modifier.height(6.dp))
+                    RoundedColumn {
+                        if (DynamicColors.isDynamicColorAvailable()) {
+                        SettingsSwitchRow(
                             state = dynamicColor,
                             onChange = { checked ->
                                 scope.launch {
@@ -330,7 +345,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                     )
 
-                    ItemSwitcher(
+                    SettingsSwitchRow(
                         state = autoLinkEnabled,
                         onChange = { checked ->
                             scope.launch {
@@ -343,7 +358,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                     )
 
-                    ItemSwitcher(
+                    SettingsSwitchRow(
                         state = floatingBallEnabled,
                         onChange = { checked ->
                             if (checked) {
@@ -373,7 +388,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                     )
 
-                    ItemSwitcher(
+                    SettingsSwitchRow(
                         state = showCommentCard,
                         onChange = { checked ->
                             scope.launch {
@@ -385,13 +400,16 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
                         iconColor = SaltTheme.colors.text,
                     )
+                    }
                 }
             }
 
             item {
-                RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.safe))
-                    ItemSwitcher(
+                Column {
+                    SettingsSectionLabel(label = stringResource(R.string.settings_section_data))
+                    Spacer(Modifier.height(6.dp))
+                    RoundedColumn {
+                    SettingsSwitchRow(
                         state = biometricAuthState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Fingerprint),
                         iconColor = SaltTheme.colors.text,
@@ -438,7 +456,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
                     )
 
-                    ItemSwitcher(
+                    SettingsSwitchRow(
                         text = R.string.lan_share.str,
                         sub = if (isHttpServerRunning) "http://$serverIp:8080" else R.string.lan_share_sub.str,
                         state = isHttpServerRunning,
@@ -455,12 +473,15 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         }
                     )
 
+                    }
                 }
             }
 
             item {
-                RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.other))
+                Column {
+                    SettingsSectionLabel(label = stringResource(R.string.settings_section_more))
+                    Spacer(Modifier.height(6.dp))
+                    RoundedColumn {
                     Item(
                         onClick = {
                             DonateUtils.openGooglePlay(
@@ -486,11 +507,13 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                         iconPaddingValues = PaddingValues(all = 1.5.dp)
                     )
+                    }
                 }
             }
-            
+
             item {
-                Spacer(modifier = Modifier.height(120.dp))
+                SettingsVersionFooter()
+                Spacer(modifier = Modifier.height(72.dp))
             }
         })
 

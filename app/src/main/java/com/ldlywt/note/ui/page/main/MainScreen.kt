@@ -53,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.AllNotePage
@@ -85,6 +87,36 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** 侧边栏头部数据速览所需的三项统计。 */
+private data class DrawerStats(val monthCount: Int, val streakDays: Int, val totalChars: Int)
+
+private fun buildDrawerStats(notes: List<NoteShowBean>): DrawerStats {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now()
+    val monthStart = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val activeDates = HashSet<LocalDate>()
+    var monthCount = 0
+    var totalChars = 0
+    notes.forEach { bean ->
+        val note = bean.note
+        if (note.isDeleted) return@forEach
+        totalChars += note.content.length
+        val date = Instant.ofEpochMilli(note.createTime).atZone(zone).toLocalDate()
+        activeDates.add(date)
+        if (note.createTime >= monthStart) monthCount++
+    }
+    var streakDays = 0
+    var cursor = today
+    while (activeDates.contains(cursor)) {
+        streakDays++
+        cursor = cursor.minusDays(1)
+    }
+    return DrawerStats(monthCount, streakDays, totalChars)
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -144,19 +176,24 @@ fun MainScreen(navController: NavHostController) {
                 drawerContainerColor = SaltTheme.colors.background,
                 drawerContentColor = SaltTheme.colors.text
             ) {
-                val noteCount = LocalMemosState.current.notes.size
-                val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
+                val notes = LocalMemosState.current.notes
+                val noteCount = notes.size
+                val collectedCount = notes.count { it.note.isCollected }
+                val drawerStats = remember(notes) { buildDrawerStats(notes) }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp, vertical = 12.dp
+                        horizontal = 12.dp, vertical = 0.dp
                     ),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
                 ) {
-                    // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
+                    // 1. 极简头部 + 细线统计行
                     item {
-                        DrawerProfileCard(
+                        DrawerHeroHeader(
                             noteCount = noteCount,
+                            monthCount = drawerStats.monthCount,
+                            streakDays = drawerStats.streakDays,
+                            totalChars = drawerStats.totalChars,
                             proActivated = proActivated,
                             onOpenSettings = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -176,44 +213,42 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    // 2. 热力图卡片
+                    // 2. 主导航：选中态极淡灰底 + 加粗文字
                     item {
-                        DrawerCard {
-                            HeatContent()
+                        Column {
+                            DrawerSectionLabel(title = stringResource(R.string.drawer_section_navigation))
+                            Spacer(Modifier.height(6.dp))
+                            DrawerCard {
+                                DrawerNavGroup(
+                                    items = destinations.withIndex()
+                                        .filter { it.value != NavigationBarPath.Settings }
+                                        .map { (index, destination) ->
+                                            DrawerNavItem(
+                                                label = destination.route,
+                                                icon = destination.selectedIcon,
+                                                count = noteCount.takeIf { index == 0 },
+                                                selected = destination.route == currentDestination,
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    currentDestination = destinations[index].route
+                                                    scope.launch {
+                                                        pagerState.scrollToPage(index)
+                                                        drawerState.close()
+                                                    }
+                                                },
+                                            )
+                                        }
+                                )
+                            }
                         }
                     }
 
-                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；设置入口已在头部齿轮，此处不再重复）
+                    // 3. 发现与工具：2 列网格，纵向占用减半
                     item {
-                        DrawerCard {
-                            DrawerNavGroup(
-                                items = destinations.withIndex()
-                                    .filter { it.value != NavigationBarPath.Settings }
-                                    .map { (index, destination) ->
-                                        DrawerNavItem(
-                                            label = destination.route,
-                                            icon = destination.selectedIcon,
-                                            count = noteCount.takeIf { index == 0 },
-                                            selected = destination.route == currentDestination,
-                                            onClick = {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                currentDestination = destinations[index].route
-                                                scope.launch {
-                                                    pagerState.scrollToPage(index)
-                                                    drawerState.close()
-                                                }
-                                            },
-                                        )
-                                    }
-                            )
-                        }
-                    }
-
-                    // 4. 发现与工具卡片（AI / 随机漫步 / 相册 / 统计 / 回收站）
-                    item {
-                        DrawerCard {
-                            DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
-                            DrawerNavGroup(
+                        Column {
+                            DrawerSectionLabel(title = stringResource(R.string.drawer_section_discover))
+                            Spacer(Modifier.height(6.dp))
+                            DrawerToolGrid(
                                 items = buildList {
                                     // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
                                     add(
@@ -221,6 +256,7 @@ fun MainScreen(navController: NavHostController) {
                                             label = stringResource(R.string.nav_favorite),
                                             icon = Icons.Outlined.Star,
                                             count = collectedCount,
+                                            highlight = true,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                                 scope.launch {
@@ -235,6 +271,7 @@ fun MainScreen(navController: NavHostController) {
                                             DrawerNavItem(
                                                 label = stringResource(R.string.ai_summary),
                                                 icon = Icons.Rounded.AutoAwesome,
+                                                highlight = true,
                                                 onClick = {
                                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                                     scope.launch {
@@ -270,7 +307,7 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 5. 标签胶囊卡片
+                    // 4. 标签胶囊（轻量描边风格）
                     item {
                         DrawerTagSection(
                             onTagClick = { tag ->
@@ -288,6 +325,13 @@ fun MainScreen(navController: NavHostController) {
                                 }
                             }
                         )
+                    }
+
+                    // 5. 热力图收敛到底部，作为轻量装饰
+                    item {
+                        DrawerCard {
+                            HeatContent()
+                        }
                     }
 
                     item { Spacer(Modifier.height(16.dp)) }

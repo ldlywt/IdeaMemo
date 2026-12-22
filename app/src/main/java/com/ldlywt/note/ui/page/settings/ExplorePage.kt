@@ -53,7 +53,6 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosState
-import com.ldlywt.note.ui.page.main.DrawerBrandGreen
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
@@ -74,8 +73,11 @@ import kotlin.math.roundToInt
  * 随机漫步 / 回望页：
  * 上半部分是可横向翻阅的「漫步笔记卡片」（对应参考图的卡片 + 分页圆点），
  * 下半部分是「回望」数据卡片：本月柱状图概览、近一年热力图、常想标签气泡云。
- * 视觉语言沿用侧边栏/首页改版的品牌绿 + 圆角卡片，不照抄参考图。
+ * 视觉语言沿用品牌绿 + 圆角卡片，不照抄参考图（侧栏与设置页已改为黑白极简）。
  */
+/** 随机漫步页沿用品牌绿；侧栏与设置页已改为黑白极简。 */
+private val WalkBrandGreen = Color(0xFF0B8A5B)
+
 @OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
 @Composable
 fun ExplorePage(
@@ -210,7 +212,7 @@ fun ExplorePage(
                             .width(4.dp)
                             .height(20.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(DrawerBrandGreen),
+                            .background(WalkBrandGreen),
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -279,7 +281,7 @@ private fun WalkNoteCard(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        DrawerBrandGreen.copy(alpha = 0.08f),
+                        WalkBrandGreen.copy(alpha = 0.08f),
                         SaltTheme.colors.subBackground,
                     ),
                 ),
@@ -336,10 +338,10 @@ private fun WalkNoteCard(
                         Text(
                             text = TopicUtils.displayTag(tag),
                             fontSize = 12.sp,
-                            color = DrawerBrandGreen,
+                            color = WalkBrandGreen,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(DrawerBrandGreen.copy(alpha = 0.10f))
+                                .background(WalkBrandGreen.copy(alpha = 0.10f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                                 .clickable { navHostController.navigate(Screen.TagDetail(tag)) },
                         )
@@ -384,10 +386,10 @@ private fun WalkNoteCard(
                 text = stringResource(R.string.walk_write_thought),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = DrawerBrandGreen,
+                color = WalkBrandGreen,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(DrawerBrandGreen.copy(alpha = 0.12f))
+                    .background(WalkBrandGreen.copy(alpha = 0.12f))
                     .clickable(onClick = onWriteThought)
                     .padding(horizontal = 14.dp, vertical = 7.dp),
             )
@@ -425,7 +427,7 @@ private fun WalkPageDots(
                     .clip(RoundedCornerShape(50))
                     .height(6.dp)
                     .width(if (active) 18.dp else 6.dp)
-                    .background(if (active) DrawerBrandGreen else SaltTheme.colors.subText.copy(alpha = 0.28f))
+                    .background(if (active) WalkBrandGreen else SaltTheme.colors.subText.copy(alpha = 0.28f))
                     .clickable(enabled = !active) { onSelect(index) },
             )
         }
@@ -490,10 +492,10 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             Text(
                 text = deltaText,
                 fontSize = 11.sp,
-                color = DrawerBrandGreen,
+                color = WalkBrandGreen,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(DrawerBrandGreen.copy(alpha = 0.10f))
+                    .background(WalkBrandGreen.copy(alpha = 0.10f))
                     .padding(horizontal = 10.dp, vertical = 5.dp)
                     .padding(bottom = 2.dp),
             )
@@ -517,7 +519,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                         .weight(1f)
                         .height(h)
                         .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                        .background(if (count > 0) DrawerBrandGreen.copy(alpha = 0.75f) else SaltTheme.colors.subText.copy(alpha = 0.16f))
+                        .background(if (count > 0) WalkBrandGreen.copy(alpha = 0.75f) else SaltTheme.colors.subText.copy(alpha = 0.16f))
                 )
             }
         }
@@ -544,7 +546,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                     text = "$percent%",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = DrawerBrandGreen,
+                    color = WalkBrandGreen,
                 )
                 Spacer(Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -566,7 +568,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                             text = TopicUtils.displayTag(tag),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = DrawerBrandGreen,
+                            color = WalkBrandGreen,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -593,7 +595,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                         .clip(RoundedCornerShape(50))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(DrawerBrandGreen.copy(alpha = 0.55f), DrawerBrandGreen),
+                                listOf(WalkBrandGreen.copy(alpha = 0.55f), WalkBrandGreen),
                             ),
                         ),
                 )
@@ -689,13 +691,13 @@ private fun WalkMindCloudCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .background(
-                                if (isPrimary) DrawerBrandGreen
+                                if (isPrimary) WalkBrandGreen
                                 else SaltTheme.colors.subBackground,
                             )
                             .border(
                                 1.dp,
                                 if (isPrimary) Color.Transparent
-                                else DrawerBrandGreen.copy(alpha = 0.14f + ratio * 0.18f),
+                                else WalkBrandGreen.copy(alpha = 0.14f + ratio * 0.18f),
                                 RoundedCornerShape(16.dp),
                             )
                             .clickable { onTagClick(tag) }
