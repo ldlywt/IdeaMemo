@@ -76,6 +76,7 @@ import com.ldlywt.note.utils.LanguageUtils
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
@@ -323,7 +324,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         sub = if (defaultTag.isBlank()) {
                             stringResource(R.string.default_tag_sub)
                         } else {
-                            "#$defaultTag"
+                            TopicUtils.displayTag(defaultTag)
                         },
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
                         iconColor = SaltTheme.colors.text,

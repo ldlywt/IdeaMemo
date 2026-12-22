@@ -215,7 +215,7 @@ object BackUp {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { "<div class=\"title\">${it.trim()}</div>" }
                 ?: ""
-            val tagListStr = noteShowBean.tagList.joinToString(" ") { "#${it.tag}" }
+            val tagListStr = noteShowBean.tagList.joinToString(" ") { TopicUtils.displayTag(it.tag) }
             val filesHtml =
                 noteShowBean.note.attachments
                     .filter { it.type == Attachment.Type.IMAGE || it.type == Attachment.Type.AUDIO }

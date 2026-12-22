@@ -2,6 +2,7 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,17 +12,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,12 +110,12 @@ fun ExplorePage(
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
     ) {
-        // 顶部栏：返回 + 当天日期 + 换一批
+        // 顶部栏：返回 + 页面标题/日期 + 换一批
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
+                .height(64.dp)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { navHostController.debouncedPopBackStack() }) {
@@ -126,19 +125,28 @@ fun ExplorePage(
                     tint = SaltTheme.colors.text,
                 )
             }
-            Text(
-                text = today.format(DateTimeFormatter.ofPattern("M月d日", Locale.getDefault())),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-            )
+            Column(modifier = Modifier.padding(start = 2.dp)) {
+                Text(
+                    text = stringResource(R.string.random_walk),
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SaltTheme.colors.text,
+                )
+                Text(
+                    text = today.format(DateTimeFormatter.ofPattern("M月d日", Locale.getDefault())),
+                    fontSize = 11.sp,
+                    color = SaltTheme.colors.subText,
+                )
+            }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = {
-                scope.launch {
-                    viewModel.reshuffle()
-                    pagerState.scrollToPage(0)
-                }
-            }) {
+            IconButton(
+                onClick = {
+                    scope.launch {
+                        viewModel.reshuffle()
+                        pagerState.scrollToPage(0)
+                    }
+                },
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Shuffle,
                     contentDescription = stringResource(R.string.walk_shuffle),
@@ -194,21 +202,28 @@ fun ExplorePage(
             // 2. 「回望」区块标题
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .width(4.dp)
+                            .height(20.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(DrawerBrandGreen),
+                    )
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.walk_look_back),
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text,
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(DrawerBrandGreen)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = today.format(DateTimeFormatter.ofPattern("yyyy", Locale.getDefault())),
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText,
                     )
                 }
             }
@@ -247,26 +262,30 @@ private fun WalkNoteCard(
         .atZone(ZoneId.systemDefault()).toLocalDate()
     val dateText = createdDate.format(DateTimeFormatter.ofPattern("yyyy M.d E", Locale.getDefault()))
     val relativeText = relativeTimeLabel(createdDate, today)
-    val tags = remember(note.content) { TopicUtils.getTopicListByString(note.content).map { it.tag } }
-    val charCount = note.content.length
+    // AI 摘要等笔记带有 “## 二级标题”，漫步卡片只展示正文，不显示 Markdown 标记。
+    val plainContent = remember(note.content) {
+        note.content.replace(Regex("(?m)^#{2,6}[ \\t]*"), "")
+    }
+    val tags = remember(plainContent) { TopicUtils.getTopicListByString(plainContent).map { it.tag } }
+    val charCount = plainContent.length
     val hasImage = note.attachments.any { it.type == Attachment.Type.IMAGE }
     val audioCount = note.attachments.count { it.type == Attachment.Type.AUDIO }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(430.dp)
+            .height(420.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        DrawerBrandGreen.copy(alpha = 0.10f),
+                        DrawerBrandGreen.copy(alpha = 0.08f),
                         SaltTheme.colors.subBackground,
-                    )
-                )
+                    ),
+                ),
             )
             .clickable { navHostController.navigate(Screen.MemoPreview(note.noteId)) }
-            .padding(20.dp),
+            .padding(18.dp),
     ) {
         // 日期 + 相对时间
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,13 +299,13 @@ private fun WalkNoteCard(
             Text(
                 text = "· $relativeText",
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.8f),
+                color = SaltTheme.colors.subText.copy(alpha = 0.85f),
             )
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
-        // 标题 + 正文
+        // 正文：简洁浅色布局，不使用内嵌面板或装饰竖线
         Column(modifier = Modifier.weight(1f)) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
@@ -297,25 +316,25 @@ private fun WalkNoteCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
             }
             MarkdownText(
-                markdown = note.content,
+                markdown = plainContent,
                 maxLines = 10,
                 style = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 15.sp,
-                    lineHeight = 25.sp,
+                    lineHeight = 24.sp,
                     color = SaltTheme.colors.text,
                 ),
                 onTagClick = { navHostController.navigate(Screen.TagDetail(it)) },
                 autoLink = autoLink,
             )
             if (tags.isNotEmpty() || hasImage || audioCount > 0) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tags.take(6).forEach { tag ->
                         Text(
-                            text = "#$tag",
+                            text = TopicUtils.displayTag(tag),
                             fontSize = 12.sp,
                             color = DrawerBrandGreen,
                             modifier = Modifier
@@ -387,30 +406,25 @@ private fun relativeTimeLabel(created: LocalDate, today: LocalDate): String {
     }
 }
 
-/** 分页圆点：最多显示 7 个，当前页为品牌绿长条，其余浅灰小圆点，可点击跳转。 */
+/** 分页指示器：每批最多 10 张，直接显示全部页码点，当前页为品牌绿长条。 */
 @Composable
 private fun WalkPageDots(
     count: Int,
     currentPage: Int,
     onSelect: (Int) -> Unit,
 ) {
-    val maxDots = 7
-    val windowStart = ((currentPage - maxDots / 2).coerceAtLeast(0))
-        .coerceAtMost((count - maxDots).coerceAtLeast(0))
-    val indices = (windowStart until (windowStart + maxDots.coerceAtMost(count)))
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        indices.forEach { index ->
+        repeat(count) { index ->
             val active = index == currentPage
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 3.dp)
                     .clip(RoundedCornerShape(50))
-                    .height(7.dp)
-                    .width(if (active) 20.dp else 7.dp)
+                    .height(6.dp)
+                    .width(if (active) 18.dp else 6.dp)
                     .background(if (active) DrawerBrandGreen else SaltTheme.colors.subText.copy(alpha = 0.28f))
                     .clickable(enabled = !active) { onSelect(index) },
             )
@@ -427,8 +441,12 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(SaltTheme.colors.subBackground)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                ),
+            )
             .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -513,50 +531,72 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
 
         Spacer(Modifier.height(14.dp))
 
-        // 底部统计：有记录占比 / 天数 / 字数 / 最常写标签
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val percent = if (today.dayOfMonth > 0)
-                (stats.thisMonthActiveDays * 100f / today.dayOfMonth).roundToInt()
-            else 0
-            Text(
-                text = "$percent%",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = DrawerBrandGreen,
-            )
-            Spacer(Modifier.width(6.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        // 底部统计：有记录占比 / 天数 / 字数 / 最常写标签 + 一条进度轨迹
+        val percent = if (today.dayOfMonth > 0)
+            (stats.thisMonthActiveDays * 100f / today.dayOfMonth).roundToInt()
+        else 0
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(R.string.walk_days_recorded)}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = SaltTheme.colors.text,
+                    text = "$percent%",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DrawerBrandGreen,
                 )
-                Text(
-                    text = stringResource(R.string.walk_words, stats.thisMonthChars),
-                    fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
-                )
-            }
-            stats.topTag?.let { tag ->
-                Column(horizontalAlignment = Alignment.End) {
+                Spacer(Modifier.width(6.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "#$tag",
+                        text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(R.string.walk_days_recorded)}",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DrawerBrandGreen,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.Medium,
+                        color = SaltTheme.colors.text,
                     )
                     Text(
-                        text = stringResource(R.string.walk_most_written),
+                        text = stringResource(R.string.walk_words, stats.thisMonthChars),
                         fontSize = 11.sp,
                         color = SaltTheme.colors.subText,
                     )
                 }
+                stats.topTag?.let { tag ->
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = TopicUtils.displayTag(tag),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DrawerBrandGreen,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.walk_most_written),
+                            fontSize = 11.sp,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(SaltTheme.colors.subText.copy(alpha = 0.12f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(percent.coerceIn(0, 100) / 100f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(DrawerBrandGreen.copy(alpha = 0.55f), DrawerBrandGreen),
+                            ),
+                        ),
+                )
             }
         }
     }
@@ -571,8 +611,12 @@ private fun WalkHeatmapCard(stats: WalkStats) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(SaltTheme.colors.subBackground)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                ),
+            )
             .padding(vertical = 14.dp),
     ) {
         Row(
@@ -609,8 +653,12 @@ private fun WalkMindCloudCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(SaltTheme.colors.subBackground)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                ),
+            )
             .padding(18.dp),
     ) {
         Text(
@@ -631,41 +679,43 @@ private fun WalkMindCloudCard(
             Spacer(Modifier.height(14.dp))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 tags.take(14).forEachIndexed { index, (tag, count) ->
                     val ratio = count.toFloat() / maxCount.coerceAtLeast(1)
-                    val size = (56 + ratio * 30).dp
                     val isPrimary = index == 0
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(size)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(
                                 if (isPrimary) DrawerBrandGreen
-                                else DrawerBrandGreen.copy(alpha = 0.08f + ratio * 0.10f)
+                                else SaltTheme.colors.subBackground,
                             )
-                            .clickable { onTagClick(tag) },
-                        contentAlignment = Alignment.Center,
+                            .border(
+                                1.dp,
+                                if (isPrimary) Color.Transparent
+                                else DrawerBrandGreen.copy(alpha = 0.14f + ratio * 0.18f),
+                                RoundedCornerShape(16.dp),
+                            )
+                            .clickable { onTagClick(tag) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = tag,
-                                fontSize = if (isPrimary) 13.sp else 12.sp,
-                                fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isPrimary) Color.White else SaltTheme.colors.text,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 15.sp,
-                            )
-                            Text(
-                                text = "$count",
-                                fontSize = 10.sp,
-                                color = if (isPrimary) Color.White.copy(alpha = 0.85f) else SaltTheme.colors.subText,
-                            )
-                        }
+                        Text(
+                            text = TopicUtils.displayTag(tag),
+                            fontSize = if (isPrimary) 13.sp else 12.sp,
+                            fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isPrimary) Color.White else SaltTheme.colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = count.toString(),
+                            fontSize = 11.sp,
+                            color = if (isPrimary) Color.White.copy(alpha = 0.85f) else SaltTheme.colors.subText,
+                        )
                     }
                 }
             }

@@ -78,6 +78,7 @@ import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.lunchMain
@@ -855,7 +856,7 @@ private fun ShareTags(tags: List<String>, p: SharePalette, font: FontFamily, onA
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         tags.take(4).forEach { tag ->
             Text(
-                text = "#$tag",
+                text = TopicUtils.displayTag(tag),
                 color = if (onAccent) Color.White else p.accent,
                 fontSize = 11.sp,
                 fontFamily = font,

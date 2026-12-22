@@ -19,6 +19,10 @@ class ExploreViewModel @Inject constructor(
     private val tagNoteRepo: TagNoteRepo
 ) : ViewModel() {
 
+    companion object {
+        private const val WALK_BATCH_SIZE = 10
+    }
+
     // 关键：由 ViewModel 持有状态，防止跳转返回重置
     val shuffledList = mutableStateListOf<Note>()
     var totalCount = mutableIntStateOf(0)
@@ -41,8 +45,8 @@ class ExploreViewModel @Inject constructor(
                 mutableAll.shuffle(random)
                 
                 shuffledList.clear()
-                val take50 = mutableAll.take(50)
-                shuffledList.addAll(take50)
+                // 每次只展示 10 张，换一批时重新随机抽取
+                shuffledList.addAll(mutableAll.take(WALK_BATCH_SIZE))
                 totalCount.intValue = shuffledList.size
             }
         }
