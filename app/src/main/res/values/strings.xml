@@ -322,6 +322,8 @@
     <!-- Floating quick memo -->
     <string name="floating_ball">Floating quick memo</string>
     <string name="floating_ball_sub">Show a floating ball over other apps; tap it to jot down a note without switching apps</string>
+    <string name="show_comment_card">Show comment cards on home</string>
+    <string name="show_comment_card_sub">When on, comments appear as separate cards on the home list</string>
     <string name="floating_ball_channel_name">Floating quick memo</string>
     <string name="floating_ball_notification_title">Floating quick memo is on</string>
     <string name="floating_ball_notification_text">Tap to open IdeaMemo, or turn the floating ball off in Settings</string>

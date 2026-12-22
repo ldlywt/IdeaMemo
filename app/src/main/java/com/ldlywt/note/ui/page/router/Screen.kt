@@ -47,6 +47,10 @@ sealed class Screen {
     @Serializable
     data class Share(val id: Long) : Screen()
 
+    /** AI 摘要结果分享：文本由 AiShareHolder 内存暂存，无需在路由中传递。 */
+    @Serializable
+    data object ShareAi : Screen()
+
     @Serializable
     object DataManager : Screen()
 

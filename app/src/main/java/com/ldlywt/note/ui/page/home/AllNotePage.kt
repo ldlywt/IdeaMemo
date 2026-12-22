@@ -43,10 +43,18 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ViewList
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,6 +85,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -142,7 +151,24 @@ fun AllNotePage(
 
     val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+    val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
     var lastScrolledSortTime by rememberSaveable { mutableStateOf<SortTime?>(null) }
+
+    // 首页展示的笔记：关闭开关时过滤掉作为评论的独立笔记（parentNoteId != null）
+    val displayNotes = remember(noteState.notes, showCommentCard) {
+        if (showCommentCard) {
+            noteState.notes
+        } else {
+            noteState.notes.filter { it.note.parentNoteId == null }
+        }
+    }
+    // 每条原笔记的评论条数，供卡片底部显示
+    val commentCountMap = remember(noteState.notes) {
+        noteState.notes
+            .mapNotNull { it.note.parentNoteId }
+            .groupingBy { it }
+            .eachCount()
+    }
 
     fun exitSelectionMode() {
         selectionMode = false
@@ -310,19 +336,6 @@ fun AllNotePage(
                             isGalleryMode = false
                             selectionMode = true
                             selectedIds.clear()
-                        },
-                        onStatistics = {
-                            navController.navigate(Screen.Statistics) { launchSingleTop = true }
-                        },
-                        onAiSummary = {
-                            coroutineScope.launch {
-                                val isPro = SharedPreferencesUtils.proActivated.first()
-                                val target = if (isPro) Screen.AiSummary else Screen.DonatePage
-                                navController.navigate(target) { launchSingleTop = true }
-                            }
-                        },
-                        onDataManager = {
-                            navController.navigate(Screen.DataManager) { launchSingleTop = true }
                         }
                     )
                 }
@@ -357,8 +370,8 @@ fun AllNotePage(
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
-                                val galleryNotes = remember(noteState.notes) {
-                                    noteState.notes.filter { note ->
+                                val galleryNotes = remember(noteState.notes, showCommentCard) {
+                                    displayNotes.filter { note ->
                                         note.note.attachments.any { it.type == Attachment.Type.IMAGE }
                                     }
                                 }
@@ -387,13 +400,14 @@ fun AllNotePage(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     items(
-                                        count = noteState.notes.size,
-                                        key = { index -> noteState.notes[index].note.noteId }
+                                        count = displayNotes.size,
+                                        key = { index -> displayNotes[index].note.noteId }
                                     ) { index ->
-                                        val noteBean = noteState.notes[index]
+                                        val noteBean = displayNotes[index]
                                         NoteCard(
                                             noteShowBean = noteBean,
                                             navHostController = navController,
+                                            commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
                                             onCommentClick = {
                                                 parentNoteForComment = it
                                                 onExternalShowInputDialogChange(true)
@@ -498,7 +512,7 @@ fun AllNotePage(
     }
 }
 
-/** 右上角黑色「更多」圆形按钮，点击弹出带图标的浮动菜单（视图 / 排序 / 工具）。 */
+/** 右上角黑色「更多」圆形按钮，点击弹出浮动菜单（视图 / 排序 / 时间 / 批量删除）。 */
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun HomeMoreMenu(
@@ -508,18 +522,17 @@ private fun HomeMoreMenu(
     dateRangeBlock: () -> Unit,
     onSortChanged: () -> Unit,
     onBatchDelete: () -> Unit,
-    onStatistics: () -> Unit,
-    onAiSummary: () -> Unit,
-    onDataManager: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // 排序二级列表：点「排序方式」后在当前弹窗内切换为排序选项。
+    var showSort by remember { mutableStateOf(false) }
     Box {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(Color(0xFF1C1C1E))
-                .clickable { expanded = true },
+                .clickable { expanded = true; showSort = false },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -531,62 +544,128 @@ private fun HomeMoreMenu(
         }
         PopupMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.width(210.dp),
+            onDismissRequest = { expanded = false; showSort = false },
+            modifier = Modifier.width(200.dp),
             offset = DpOffset((-8).dp, 8.dp)
         ) {
-            // 视图：列表 / 瀑布
-            PopupMenuItem(
-                onClick = { expanded = false; onSelectNotes() },
-                text = stringResource(R.string.home_view_list),
-                selected = !isGalleryMode,
-                iconPainter = rememberVectorPainter(Icons.Outlined.ViewList),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onSelectGallery() },
-                text = stringResource(R.string.home_view_gallery),
-                selected = isGalleryMode,
-                iconPainter = rememberVectorPainter(Icons.Outlined.GridView),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onSortChanged() },
-                text = stringResource(R.string.home_sort),
-                iconPainter = rememberVectorPainter(Icons.Outlined.FilterList),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; dateRangeBlock() },
-                text = stringResource(R.string.date_range),
-                iconPainter = rememberVectorPainter(Icons.Outlined.CalendarMonth),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onBatchDelete() },
-                text = stringResource(R.string.batch_delete),
-                iconPainter = rememberVectorPainter(Icons.Outlined.Delete),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onStatistics() },
-                text = stringResource(R.string.statistics),
-                iconPainter = rememberVectorPainter(Icons.Outlined.BarChart),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onAiSummary() },
-                text = stringResource(R.string.ai_summary),
-                iconPainter = rememberVectorPainter(Icons.Outlined.AutoAwesome),
-                iconColor = SaltTheme.colors.text
-            )
-            PopupMenuItem(
-                onClick = { expanded = false; onDataManager() },
-                text = stringResource(R.string.home_tab_data),
-                iconPainter = painterResource(R.drawable.ic_database),
-                iconColor = SaltTheme.colors.text
+            if (showSort) {
+                // 二级：排序方式列表（带返回行）
+                MoreMenuItem(
+                    text = stringResource(R.string.home_sort),
+                    icon = Icons.Rounded.ArrowBack,
+                    onClick = { showSort = false }
+                )
+                SortListContent(onPick = {
+                    expanded = false
+                    showSort = false
+                    onSortChanged()
+                })
+            } else {
+                MoreMenuItem(
+                    text = stringResource(R.string.home_view_list),
+                    icon = Icons.Rounded.ViewList,
+                    selected = !isGalleryMode,
+                    onClick = { expanded = false; onSelectNotes() }
+                )
+                MoreMenuItem(
+                    text = stringResource(R.string.home_view_gallery),
+                    icon = Icons.Rounded.GridView,
+                    selected = isGalleryMode,
+                    onClick = { expanded = false; onSelectGallery() }
+                )
+                MoreMenuItem(
+                    text = stringResource(R.string.home_sort),
+                    icon = Icons.Rounded.Sort,
+                    onClick = { showSort = true }
+                )
+                MoreMenuItem(
+                    text = stringResource(R.string.date_range),
+                    icon = Icons.Rounded.CalendarMonth,
+                    onClick = { expanded = false; dateRangeBlock() }
+                )
+                MoreMenuItem(
+                    text = stringResource(R.string.batch_delete),
+                    icon = Icons.Rounded.Delete,
+                    onClick = { expanded = false; onBatchDelete() }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 自定义菜单项：图标在文字左侧（区别于 Salt PopupMenuItem 的右侧图标），
+ * 图标置于圆角小底托中并统一用 rounded 风格，选中项整体高亮。
+ */
+@Composable
+private fun MoreMenuItem(
+    text: String,
+    icon: ImageVector,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else Color.Unspecified)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (selected) SaltTheme.colors.highlight.copy(alpha = 0.20f)
+                    else SaltTheme.colors.subText.copy(alpha = 0.10f)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+                modifier = Modifier.size(17.dp)
             )
         }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = text,
+            color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        )
+    }
+}
+
+/** 排序方式二级列表：4 种排序，当前项高亮，点击即写入设置并回调刷新。 */
+@Composable
+private fun SortListContent(onPick: () -> Unit) {
+    val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
+    val scope = rememberCoroutineScope()
+    val options = listOf(
+        SortTime.UPDATE_TIME_DESC to R.string.update_time_desc,
+        SortTime.UPDATE_TIME_ASC to R.string.update_time_asc,
+        SortTime.CREATE_TIME_DESC to R.string.create_time_desc,
+        SortTime.CREATE_TIME_ASC to R.string.create_time_asc,
+    )
+    options.forEach { (value, labelRes) ->
+        MoreMenuItem(
+            text = stringResource(labelRes),
+            icon = if (value == SortTime.UPDATE_TIME_DESC || value == SortTime.UPDATE_TIME_ASC) {
+                Icons.Rounded.Update
+            } else {
+                Icons.Rounded.Event
+            },
+            selected = sortTime == value,
+            onClick = {
+                scope.launch {
+                    SharedPreferencesUtils.updateSortTime(value)
+                    onPick()
+                }
+            }
+        )
     }
 }
 

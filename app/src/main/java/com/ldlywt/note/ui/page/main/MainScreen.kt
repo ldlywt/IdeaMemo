@@ -26,19 +26,20 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Photo
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
@@ -148,9 +149,9 @@ fun MainScreen(navController: NavHostController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp, vertical = 16.dp
+                        horizontal = 12.dp, vertical = 12.dp
                     ),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                     // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
@@ -182,30 +183,28 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 3. 主导航卡片（全部笔记 / 标签 / 日历 / 设置）
+                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；设置入口已在头部齿轮，此处不再重复）
                     item {
                         DrawerCard {
                             DrawerNavGroup(
-                                items = destinations.mapIndexed { index, destination ->
-                                    DrawerNavItem(
-                                        label = destination.route,
-                                        icon = if (destination.route == currentDestination) {
-                                            destination.selectedIcon
-                                        } else {
-                                            destination.unselectedIcon
-                                        },
-                                        count = noteCount.takeIf { index == 0 },
-                                        selected = destination.route == currentDestination,
-                                        onClick = {
-                                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                            currentDestination = destinations[index].route
-                                            scope.launch {
-                                                pagerState.scrollToPage(index)
-                                                drawerState.close()
-                                            }
-                                        },
-                                    )
-                                }
+                                items = destinations.withIndex()
+                                    .filter { it.value != NavigationBarPath.Settings }
+                                    .map { (index, destination) ->
+                                        DrawerNavItem(
+                                            label = destination.route,
+                                            icon = destination.selectedIcon,
+                                            count = noteCount.takeIf { index == 0 },
+                                            selected = destination.route == currentDestination,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                currentDestination = destinations[index].route
+                                                scope.launch {
+                                                    pagerState.scrollToPage(index)
+                                                    drawerState.close()
+                                                }
+                                            },
+                                        )
+                                    }
                             )
                         }
                     }
@@ -235,7 +234,7 @@ fun MainScreen(navController: NavHostController) {
                                         add(
                                             DrawerNavItem(
                                                 label = stringResource(R.string.ai_summary),
-                                                icon = Icons.Outlined.AutoAwesome,
+                                                icon = Icons.Rounded.AutoAwesome,
                                                 onClick = {
                                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                                     scope.launch {
@@ -247,10 +246,10 @@ fun MainScreen(navController: NavHostController) {
                                         )
                                     }
                                     listOf(
-                                        Triple(R.string.random_walk, Icons.Outlined.Explore, Screen.RandomWalk),
-                                        Triple(R.string.gallery, Icons.Outlined.Photo, Screen.Gallery),
-                                        Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
-                                        Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
+                                        Triple(R.string.random_walk, Icons.Rounded.Explore, Screen.RandomWalk),
+                                        Triple(R.string.gallery, Icons.Rounded.Photo, Screen.Gallery),
+                                        Triple(R.string.statistics, Icons.Rounded.BarChart, Screen.Statistics),
+                                        Triple(R.string.recycle_bin, Icons.Rounded.Delete, Screen.RecycleBin)
                                     ).forEach { (titleRes, icon, screen) ->
                                         add(
                                             DrawerNavItem(
@@ -289,49 +288,6 @@ fun MainScreen(navController: NavHostController) {
                                 }
                             }
                         )
-                    }
-
-                    // 6. Pro 入口卡片（底部）
-                    item {
-                        DrawerCard {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                        scope.launch {
-                                            drawerState.close()
-                                            navController.navigate(Screen.DonatePage)
-                                        }
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = DrawerBrandGreen,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(Modifier.width(14.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.pro_title),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = SaltTheme.colors.text,
-                                    )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(R.string.pro_subtitle),
-                                        fontSize = 12.sp,
-                                        color = SaltTheme.colors.subText,
-                                    )
-                                }
-                            }
-                        }
                     }
 
                     item { Spacer(Modifier.height(16.dp)) }

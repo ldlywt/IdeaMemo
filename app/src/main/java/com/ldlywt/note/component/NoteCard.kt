@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,9 +67,13 @@ fun NoteCard(
     selected: Boolean = false,
     onSelectedChange: ((Boolean) -> Unit)? = null,
     autoLink: Boolean = true,
+    commentCount: Int = 0,
 ) {
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
+    // 「...」按钮在屏幕内的坐标，用于把菜单精确锚定到按钮位置（而非屏幕底部）
+    var menuAnchorX by rememberSaveable { mutableStateOf(0) }
+    var menuAnchorY by rememberSaveable { mutableStateOf(0) }
     // 搜索结果默认展开全文，便于右侧位置指示器按全文定位命中位置
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
@@ -222,6 +228,25 @@ fun NoteCard(
                             color = MaterialTheme.colorScheme.outline,
                         )
                     }
+                    if (commentCount > 0) {
+                        Row(
+                            modifier = Modifier.padding(start = 2.dp, top = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Comment,
+                                contentDescription = null,
+                                tint = SaltTheme.colors.highlight,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.comment_count, commentCount),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = SaltTheme.colors.highlight,
+                            )
+                        }
+                    }
                 }
                 if (selectionMode) {
                     Icon(
@@ -237,6 +262,17 @@ fun NoteCard(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(8.dp))
+                            .onGloballyPositioned { coords ->
+                                // 取按钮右下角在屏幕中的坐标作为菜单锚点
+                                val p = coords.localToScreen(
+                                    androidx.compose.ui.geometry.Offset(
+                                        coords.size.width.toFloat(),
+                                        coords.size.height.toFloat()
+                                    )
+                                )
+                                menuAnchorX = p.x.toInt()
+                                menuAnchorY = p.y.toInt()
+                            }
                             .clickable { openBottomSheet = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -251,12 +287,13 @@ fun NoteCard(
             }
         }
     }
-    // 浮动菜单：长按与「...」按钮共用，锚定在卡片右下角
+    // 浮动菜单：长按与「...」按钮共用，精确锚定在「...」按钮位置
     NoteActionMenu(
         expanded = openBottomSheet,
         navHostController = navHostController,
         noteShowBean = noteShowBean,
-        anchorAlignment = Alignment.BottomEnd,
+        anchorX = menuAnchorX,
+        anchorY = menuAnchorY,
         onCommentClick = onCommentClick,
         onDismissRequest = { openBottomSheet = false }
     )

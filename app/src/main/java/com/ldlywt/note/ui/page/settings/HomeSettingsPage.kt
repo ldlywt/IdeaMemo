@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Fingerprint
@@ -134,6 +135,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
+    val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     var showDefaultTagDialog by remember { mutableStateOf(false) }
@@ -367,6 +369,19 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.floating_ball),
                         sub = stringResource(R.string.floating_ball_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.TouchApp),
+                        iconColor = SaltTheme.colors.text,
+                    )
+
+                    ItemSwitcher(
+                        state = showCommentCard,
+                        onChange = { checked ->
+                            scope.launch {
+                                SettingsPreferences.changeShowCommentCard(checked)
+                            }
+                        },
+                        text = stringResource(R.string.show_comment_card),
+                        sub = stringResource(R.string.show_comment_card_sub),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
                         iconColor = SaltTheme.colors.text,
                     )
                 }

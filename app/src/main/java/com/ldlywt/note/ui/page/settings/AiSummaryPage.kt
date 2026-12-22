@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -56,7 +57,9 @@ import com.ldlywt.note.ai.AiSummaryUiState
 import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.ai.SummaryRange
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.moriafly.salt.ui.ItemEditPassword
 import com.moriafly.salt.ui.SaltTheme
@@ -180,7 +183,15 @@ fun AiSummaryPage(navController: NavHostController) {
                 }
             }
 
-            item { SummaryResult(state = uiState) }
+            item {
+                SummaryResult(
+                    state = uiState,
+                    onShare = { title, markdown ->
+                        AiShareHolder.set(title, markdown)
+                        navController.navigate(Screen.ShareAi)
+                    },
+                )
+            }
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
@@ -414,7 +425,10 @@ private fun RangeChip(
 }
 
 @Composable
-private fun SummaryResult(state: AiSummaryUiState) {
+private fun SummaryResult(
+    state: AiSummaryUiState,
+    onShare: (title: String, markdown: String) -> Unit,
+) {
     SectionCard {
         when {
             state.isGenerating -> {
@@ -456,18 +470,33 @@ private fun SummaryResult(state: AiSummaryUiState) {
             }
 
             state.summary != null -> {
+                val resultTitle = if (state.isUserAsk) {
+                    stringResource(R.string.ai_ask_result, state.noteCount)
+                } else {
+                    stringResource(R.string.ai_summary_result, state.noteCount)
+                }
+                val summaryText = state.summary.orEmpty()
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    SectionHeader(
-                        icon = Icons.Outlined.AutoAwesome,
-                        title = if (state.isUserAsk) {
-                            stringResource(R.string.ai_ask_result, state.noteCount)
-                        } else {
-                            stringResource(R.string.ai_summary_result, state.noteCount)
-                        },
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SectionHeader(
+                            icon = Icons.Outlined.AutoAwesome,
+                            title = resultTitle,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { onShare(resultTitle, summaryText) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = stringResource(R.string.share),
+                                tint = SaltTheme.colors.highlight,
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     MarkdownText(
-                        markdown = state.summary.orEmpty(),
+                        markdown = summaryText,
                         style = SaltTheme.textStyles.paragraph.copy(fontSize = 14.sp, lineHeight = 22.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )

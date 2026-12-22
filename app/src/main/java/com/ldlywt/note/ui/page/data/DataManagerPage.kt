@@ -205,31 +205,32 @@ fun DataManagerPage(
         }
     }
 
-    val importSnapNoteZipLauncher = rememberLauncherForActivityResult(ImportHtmlZipContract) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        lunchMain {
-            isLoading = true
-            progress = 0f
-            val result = BackUp.importFromSnapNoteZip(context, uri, onProgress)
-            progress = null
-            isLoading = false
-            result.onSuccess { count ->
-                isSuccess = true
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.import_success_count, count),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }.onFailure { e ->
-                isSuccess = false
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.import_failed, e.message ?: ""),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
+    // 「从闪念笔记导入」入口已隐藏（2026-12-20）。
+//    val importSnapNoteZipLauncher = rememberLauncherForActivityResult(ImportHtmlZipContract) { uri ->
+//        if (uri == null) return@rememberLauncherForActivityResult
+//        lunchMain {
+//            isLoading = true
+//            progress = 0f
+//            val result = BackUp.importFromSnapNoteZip(context, uri, onProgress)
+//            progress = null
+//            isLoading = false
+//            result.onSuccess { count ->
+//                isSuccess = true
+//                Toast.makeText(
+//                    context,
+//                    context.getString(R.string.import_success_count, count),
+//                    Toast.LENGTH_SHORT
+//                ).show()
+//            }.onFailure { e ->
+//                isSuccess = false
+//                Toast.makeText(
+//                    context,
+//                    context.getString(R.string.import_failed, e.message ?: ""),
+//                    Toast.LENGTH_SHORT
+//                ).show()
+//            }
+//        }
+//    }
 
     val importTextLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -308,9 +309,10 @@ fun DataManagerPage(
                 )
             )
         },
-        SettingsBean(R.string.import_snapnote, Icons.Outlined.FileUpload) {
-            importSnapNoteZipLauncher.launch(null)
-        },
+        // 「从闪念笔记导入」入口已隐藏（2026-12-20）：恢复时取消此处及下方 launcher 的注释即可。
+//        SettingsBean(R.string.import_snapnote, Icons.Outlined.FileUpload) {
+//            importSnapNoteZipLauncher.launch(null)
+//        },
         SettingsBean(R.string.data_help_title, Icons.Outlined.Info) {
             showHelpDialog = true
         },

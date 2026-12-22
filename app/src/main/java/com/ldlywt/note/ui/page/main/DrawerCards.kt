@@ -2,6 +2,7 @@ package com.ldlywt.note.ui.page.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -47,12 +48,12 @@ internal fun DrawerCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(SaltTheme.colors.subBackground)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         content = content,
     )
 }
 
-/** 用户头部卡片：应用名 + 高大上 PRO 徽章 + 已记录笔记数 + 设置入口（去掉左侧头像图标）。 */
+/** 用户头部卡片：应用名 + PRO 状态徽章（未激活灰色 / 已激活金色）+ 已记录笔记数 + 设置入口。 */
 @Composable
 internal fun DrawerProfileCard(
     noteCount: Int,
@@ -66,7 +67,7 @@ internal fun DrawerProfileCard(
             .clip(RoundedCornerShape(20.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onOpenPro)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -77,9 +78,9 @@ internal fun DrawerProfileCard(
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )
+                Spacer(Modifier.width(8.dp))
                 if (proActivated) {
-                    Spacer(Modifier.width(8.dp))
-                    // 高大上 PRO 徽章：金色渐变胶囊 + 星标 + 细高光边框
+                    // 已激活：高贵金色渐变胶囊 + 星标 + 细高光边框
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -107,6 +108,29 @@ internal fun DrawerProfileCard(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
+                        )
+                    }
+                } else {
+                    // 未激活：灰色磨砂胶囊 + 灰色星标，低调提示可升级
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(SaltTheme.colors.subText.copy(alpha = 0.16f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = SaltTheme.colors.subText,
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = "PRO",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SaltTheme.colors.subText,
                         )
                     }
                 }
@@ -153,21 +177,33 @@ private fun DrawerNavRow(item: DrawerNavItem) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 1.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(if (item.selected) DrawerBrandGreen else Color.Transparent)
             .clickable(onClick = item.onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val foreground = if (item.selected) Color.White else SaltTheme.colors.text
-        Icon(
-            imageVector = item.icon,
-            contentDescription = null,
-            tint = foreground,
-            modifier = Modifier.size(22.dp),
-        )
-        Spacer(Modifier.width(14.dp))
+        // 紧凑底托：保留品牌绿小圆角块，但尺寸收小，避免每行过高。
+        Box(
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(
+                    if (item.selected) Color.White.copy(alpha = 0.20f)
+                    else DrawerBrandGreen.copy(alpha = 0.10f)
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = if (item.selected) Color.White else DrawerBrandGreen,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
         Text(
             text = item.label,
             modifier = Modifier.weight(1f),
@@ -196,7 +232,7 @@ internal fun DrawerGroupTitle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

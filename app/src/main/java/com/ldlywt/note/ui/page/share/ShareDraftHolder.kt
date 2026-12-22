@@ -25,3 +25,27 @@ object ShareDraftHolder {
     /** 取出后立即清空，避免页面重组或旋转屏幕时重复填入。 */
     fun consume(): String? = _pending.value?.also { _pending.value = null }
 }
+
+/**
+ * 暂存 AI 摘要页生成的结果文本，供分享页以「虚拟笔记」方式渲染成长图。
+ *
+ * 只在内存暂存，不落库，避免污染用户的笔记列表；下一次分享会覆盖旧内容。
+ */
+object AiShareHolder {
+
+    data class Content(val title: String, val markdown: String)
+
+    private val _pending = MutableStateFlow<Content?>(null)
+    val pending: StateFlow<Content?> = _pending.asStateFlow()
+
+    fun set(title: String, markdown: String) {
+        val trimmed = markdown.trim()
+        if (trimmed.isNotEmpty()) {
+            _pending.value = Content(title.trim(), trimmed)
+        }
+    }
+
+    fun clear() {
+        _pending.value = null
+    }
+}

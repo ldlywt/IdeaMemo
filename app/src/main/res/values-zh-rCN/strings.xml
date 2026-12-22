@@ -320,6 +320,8 @@
     <!-- 悬浮球快速记录 -->
     <string name="floating_ball">悬浮球快速记录</string>
     <string name="floating_ball_sub">在其他应用上层显示悬浮球，点一下即可记录，不必来回切换应用</string>
+    <string name="show_comment_card">首页单独展示评论卡片</string>
+    <string name="show_comment_card_sub">开启后评论会作为独立卡片显示在首页列表中</string>
     <string name="floating_ball_channel_name">悬浮球快速记录</string>
     <string name="floating_ball_notification_title">悬浮球快速记录已开启</string>
     <string name="floating_ball_notification_text">点击进入 IdeaMemo，或在设置中关闭悬浮球</string>
