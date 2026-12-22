@@ -355,6 +355,8 @@
     <string name="ai_range_month_1">最近一个月</string>
     <string name="ai_range_months_3">最近三个月</string>
     <string name="ai_range_half_year">最近半年</string>
+    <string name="ai_range_year_1">最近一年</string>
+    <string name="ai_range_all">全部</string>
     <string name="ai_generate">生成总结</string>
     <string name="ai_generating">正在生成…</string>
     <string name="ai_generating_hint">正在阅读你的笔记并思考…</string>

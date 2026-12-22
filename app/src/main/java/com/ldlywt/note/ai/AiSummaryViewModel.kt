@@ -18,12 +18,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** 可选的总结时间范围。days 为自然天数，label 用于发给模型的提示词。 */
+/** 可选的总结时间范围。days 为自然天数（-1 表示全部），label 用于发给模型的提示词。 */
 enum class SummaryRange(val days: Long, val labelRes: Int) {
     DAYS_7(7, com.ldlywt.note.R.string.ai_range_7_days),
     MONTH_1(30, com.ldlywt.note.R.string.ai_range_month_1),
     MONTHS_3(90, com.ldlywt.note.R.string.ai_range_months_3),
     HALF_YEAR(180, com.ldlywt.note.R.string.ai_range_half_year),
+    YEAR_1(365, com.ldlywt.note.R.string.ai_range_year_1),
+    ALL(-1, com.ldlywt.note.R.string.ai_range_all),
 }
 
 data class AiSummaryUiState(
@@ -136,7 +138,11 @@ class AiSummaryViewModel @Inject constructor(
 
     /** 读取所选时间范围内未删除、有正文的笔记，按时间倒序，最多 MAX_NOTES 条。 */
     private suspend fun loadNotes(range: SummaryRange): List<Note> = withContext(Dispatchers.IO) {
-        val cutoff = System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
+        val cutoff = if (range.days > 0) {
+            System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
+        } else {
+            Long.MIN_VALUE // ALL：不按时间裁剪
+        }
         tagNoteRepo.queryAllNoteList()
             .asSequence()
             .filter { !it.isDeleted && it.createTime >= cutoff && !it.content.isBlank() }
@@ -160,6 +166,8 @@ class AiSummaryViewModel @Inject constructor(
         SummaryRange.MONTH_1 -> "最近一个月"
         SummaryRange.MONTHS_3 -> "最近三个月"
         SummaryRange.HALF_YEAR -> "最近半年"
+        SummaryRange.YEAR_1 -> "最近一年"
+        SummaryRange.ALL -> "全部"
     }
 
     private companion object {

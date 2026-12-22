@@ -351,6 +351,8 @@
     <string name="ai_range_month_1">1 month</string>
     <string name="ai_range_months_3">3 months</string>
     <string name="ai_range_half_year">Half year</string>
+    <string name="ai_range_year_1">1 year</string>
+    <string name="ai_range_all">All</string>
     <string name="ai_generate">Generate Summary</string>
     <string name="ai_generating">Generating…</string>
     <string name="ai_generating_hint">Reading your notes and thinking…</string>

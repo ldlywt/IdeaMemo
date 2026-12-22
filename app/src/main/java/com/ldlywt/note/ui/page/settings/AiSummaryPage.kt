@@ -19,11 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +45,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
@@ -65,7 +69,7 @@ import kotlinx.coroutines.launch
 
 /**
  * AI 笔记总结页：选择时间范围后，把该范围内的笔记交给 DeepSeek 总结与思考。
- * 页面按「概览 → 范围 → 提问 → 结果 → Key 配置」分区，按钮分行排布避免拥挤。
+ * 页面精简为「范围 → 提问 → 结果」，API Key 配置收进右上角弹框，减少页面占用。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -74,6 +78,7 @@ fun AiSummaryPage(navController: NavHostController) {
     val keyViewModel: AiSettingsViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
+    var showKeyDialog by remember { mutableStateOf(false) }
 
     // Plus 守卫：DataStore 是异步的，不能用 collectAsState(false) 的初始值判断，
     // 否则从侧边栏正常进入（已激活）时首帧仍为 false，会被误弹回导致跳不过去。
@@ -87,23 +92,32 @@ fun AiSummaryPage(navController: NavHostController) {
     RYScaffold(
         title = stringResource(R.string.ai_summary),
         navController = navController,
+        actions = {
+            // 右上角 Key 配置入口：已配置时用高亮色提示，点击弹出配置弹框
+            IconButton(onClick = { showKeyDialog = true }) {
+                Icon(
+                    imageVector = Icons.Outlined.VpnKey,
+                    contentDescription = stringResource(R.string.ai_key_title),
+                    tint = if (isConfigured) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                )
+            }
+        },
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .background(SaltTheme.colors.background),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { HeroCard() }
-
+            // 范围 + 生成按钮：合并为一张卡片，减少纵向占用
             item {
                 SectionCard {
                     SectionHeader(
                         icon = Icons.Outlined.DateRange,
                         title = stringResource(R.string.ai_range_title),
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SummaryRange.entries.chunked(2).forEach { rowRanges ->
                             Row(
@@ -121,114 +135,63 @@ fun AiSummaryPage(navController: NavHostController) {
                             }
                         }
                     }
-                }
-            }
-
-            item {
-                TextButton(
-                    onClick = { viewModel.generate() },
-                    enabled = isConfigured && !uiState.isGenerating,
-                    modifier = Modifier.fillMaxWidth(),
-                    text = if (uiState.isGenerating) {
-                        stringResource(R.string.ai_generating)
-                    } else {
-                        stringResource(R.string.ai_generate)
-                    },
-                )
-                if (!isConfigured) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.ai_key_missing_hint),
-                        style = SaltTheme.textStyles.sub,
-                        color = SaltTheme.colors.subText,
+                    Spacer(modifier = Modifier.height(14.dp))
+                    TextButton(
+                        onClick = { viewModel.generate() },
+                        enabled = isConfigured && !uiState.isGenerating,
+                        modifier = Modifier.fillMaxWidth(),
+                        text = if (uiState.isGenerating) {
+                            stringResource(R.string.ai_generating)
+                        } else {
+                            stringResource(R.string.ai_generate)
+                        },
                     )
                 }
             }
 
+            // 提问 + 结果：紧邻排布，输入区压缩到 2 行
             item {
                 SectionCard {
                     SectionHeader(
                         icon = Icons.Outlined.Edit,
                         title = stringResource(R.string.ai_ask_title),
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = uiState.userInput,
                         onValueChange = viewModel::setUserInput,
                         label = { Text(stringResource(R.string.ai_ask_hint)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        minLines = 3,
-                        maxLines = 6,
+                        minLines = 2,
+                        maxLines = 4,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
                         ),
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     TextButton(
                         onClick = { viewModel.ask() },
                         enabled = isConfigured && uiState.userInput.isNotBlank() && !uiState.isGenerating,
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(R.string.ai_ask_send),
                     )
-                    if (!isConfigured) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.ai_key_missing_hint),
-                            style = SaltTheme.textStyles.sub,
-                            color = SaltTheme.colors.subText,
-                        )
-                    }
                 }
             }
 
             item { SummaryResult(state = uiState) }
 
-            // API Key 配置与连通测试已从设置页迁到本页，配置好才能生成/提问
-            item { ApiKeySection(viewModel = keyViewModel) }
-
-            item { Spacer(modifier = Modifier.height(40.dp)) }
+            item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
-}
 
-@Composable
-private fun HeroCard() {
-    SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(SaltTheme.colors.highlight.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = SaltTheme.colors.highlight,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.ai_summary),
-                    style = SaltTheme.textStyles.main,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = stringResource(R.string.ai_summary_desc),
-                    style = SaltTheme.textStyles.sub,
-                    fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
-                )
-            }
-        }
+    if (showKeyDialog) {
+        ApiKeyDialog(
+            viewModel = keyViewModel,
+            configured = isConfigured,
+            onDismiss = { showKeyDialog = false },
+        )
     }
 }
 
@@ -251,8 +214,13 @@ private fun SectionCard(
 }
 
 @Composable
-private fun SectionHeader(icon: ImageVector, title: String, subtitle: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun SectionHeader(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(32.dp)
@@ -290,100 +258,124 @@ private fun SectionHeader(icon: ImageVector, title: String, subtitle: String? = 
 }
 
 /**
- * AI 摘要页内的 DeepSeek API Key 配置：保存/替换/移除 Key，并测试连通性。
- * 原先位于设置页，现在与摘要入口放在一起，配置后即可直接使用本页功能。
+ * DeepSeek API Key 配置弹框：从右上角 Key 按钮触发，保存/替换/移除 Key 并测试连通性。
+ * 用 Dialog 承载，减少主页面常驻占用。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
-private fun ApiKeySection(viewModel: AiSettingsViewModel) {
+private fun ApiKeyDialog(
+    viewModel: AiSettingsViewModel,
+    configured: Boolean,
+    onDismiss: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val testState by viewModel.testState.collectAsState()
-    val apiKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(initial = null)
-    val configured = !apiKey.isNullOrBlank()
     var draft by remember { mutableStateOf("") }
     val isTesting = testState is AiConnectionTest.Testing
 
-    SectionCard {
-        SectionHeader(
-            icon = Icons.Outlined.VpnKey,
-            title = stringResource(R.string.ai_key_title),
-            subtitle = stringResource(if (configured) R.string.ai_key_saved else R.string.ai_key_sub),
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-        ItemEditPassword(
-            text = draft,
-            onChange = {
-                draft = it
-                viewModel.clearTestResult()
-            },
-            hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SaltTheme.colors.subBackground)
+                .padding(18.dp),
         ) {
-            TextButton(
-                onClick = {
-                    scope.launch {
-                        SharedPreferencesUtils.updateDeepSeekApiKey(draft)
-                        draft = ""
-                    }
+            // 标题行 + 右上角关闭按钮
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionHeader(
+                    icon = Icons.Outlined.VpnKey,
+                    title = stringResource(R.string.ai_key_title),
+                    subtitle = stringResource(if (configured) R.string.ai_key_saved else R.string.ai_key_sub),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.back),
+                        tint = SaltTheme.colors.subText,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            ItemEditPassword(
+                text = draft,
+                onChange = {
+                    draft = it
+                    viewModel.clearTestResult()
                 },
-                enabled = draft.isNotBlank(),
-                modifier = Modifier.weight(1f),
-                text = if (configured) stringResource(R.string.ai_key_update) else stringResource(R.string.ai_key_save),
+                hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
             )
-            if (configured) {
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 TextButton(
                     onClick = {
                         scope.launch {
-                            SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                            SharedPreferencesUtils.updateDeepSeekApiKey(draft)
                             draft = ""
                         }
                     },
+                    enabled = draft.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.ai_key_remove),
-                    textColor = SaltTheme.colors.subText,
-                    backgroundColor = SaltTheme.colors.background,
+                    text = if (configured) stringResource(R.string.ai_key_update) else stringResource(R.string.ai_key_save),
                 )
+                if (configured) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                                draft = ""
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.ai_key_remove),
+                        textColor = SaltTheme.colors.subText,
+                        backgroundColor = SaltTheme.colors.background,
+                    )
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(10.dp))
-        TextButton(
-            onClick = { viewModel.testConnection(draft) },
-            enabled = !isTesting && (draft.isNotBlank() || configured),
-            modifier = Modifier.fillMaxWidth(),
-            text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
-            textColor = Color.White,
-            backgroundColor = Color(0xFF2E9E5B),
-        )
-
-        when (val result = testState) {
-            is AiConnectionTest.Success -> Text(
-                text = stringResource(R.string.ai_key_test_success),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                color = SaltTheme.colors.highlight,
-                modifier = Modifier.padding(top = 10.dp),
+            Spacer(modifier = Modifier.height(10.dp))
+            TextButton(
+                onClick = { viewModel.testConnection(draft) },
+                enabled = !isTesting && (draft.isNotBlank() || configured),
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
+                textColor = Color.White,
+                backgroundColor = Color(0xFF2E9E5B),
             )
-            is AiConnectionTest.Failure -> Text(
-                text = stringResource(R.string.ai_key_test_failure, result.message),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                color = Color(0xFFD34242),
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            else -> Unit
-        }
 
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.ai_key_privacy),
-            style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-            color = SaltTheme.colors.subText,
-        )
+            when (val result = testState) {
+                is AiConnectionTest.Success -> Text(
+                    text = stringResource(R.string.ai_key_test_success),
+                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = SaltTheme.colors.highlight,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                is AiConnectionTest.Failure -> Text(
+                    text = stringResource(R.string.ai_key_test_failure, result.message),
+                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = Color(0xFFD34242),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                else -> Unit
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.ai_key_privacy),
+                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
+                color = SaltTheme.colors.subText,
+            )
+        }
     }
 }
 
