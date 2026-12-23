@@ -78,12 +78,12 @@ fun NoteCard(
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .glassSurface(RoundedCornerShape(20.dp))
             .combinedClickable(
                 enabled = selectionMode || isCanNavigate,
                 onClick = {

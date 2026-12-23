@@ -21,6 +21,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ldlywt.note.component.GlassBackdrop
 import com.ldlywt.note.ui.page.PictureDisplayPage
 import com.ldlywt.note.ui.page.WelcomePage
 import com.ldlywt.note.ui.page.data.DataManagerPage
@@ -45,6 +46,7 @@ import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
+import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
@@ -105,6 +107,18 @@ fun App() {
     }
 
 
+    // 液态玻璃：把全局次背景与弹窗底色调为半透明，
+    // 使所有 SaltUI 分组/卡片/弹窗自动获得玻璃质感（无需逐页改代码）。
+    val glassColors = SaltColors(
+        highlight = colors.highlight,
+        text = colors.text,
+        subText = colors.subText,
+        background = colors.background,
+        subBackground = colors.subBackground.copy(alpha = 0.55f),
+        popup = colors.popup.copy(alpha = 0.90f),
+        stroke = colors.stroke,
+    )
+
     val scaledDensity = Density(
         density = currentDensity.density,
         fontScale = currentDensity.fontScale * (fontScalePercent / 100f)
@@ -115,10 +129,12 @@ fun App() {
         LocalDensity provides scaledDensity
     ) {
         SaltTheme(
-            colors = colors,
+            colors = glassColors,
             configs = saltConfigs(isDarkTheme = darkTheme),
         ) {
-            NavHostContainer(navController = navController)
+            GlassBackdrop {
+                NavHostContainer(navController = navController)
+            }
         }
     }
 }

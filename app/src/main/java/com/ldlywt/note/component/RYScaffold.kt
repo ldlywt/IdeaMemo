@@ -35,7 +35,7 @@ import com.moriafly.salt.ui.SaltTheme
 fun RYScaffold(
     title: String? = null,
     navController: NavHostController? = null,
-    containerColor: Color = SaltTheme.colors.background,
+    containerColor: Color = Color.Transparent,
     actions: @Composable() (RowScope.() -> Unit)? = null,
     bottomBar: @Composable() (() -> Unit)? = null,
     floatingActionButton: @Composable() (() -> Unit)? = null,
@@ -55,6 +55,7 @@ fun RYScaffold(
                     enter = fadeIn(tween(220)) + expandVertically(expandFrom = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
                     exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
                 ) {
+                Box(modifier = Modifier.glassTopBar()) {
                 TopAppBar(
                     title = {
                         if (titleContent != null) {
@@ -84,6 +85,7 @@ fun RYScaffold(
                         containerColor = Color.Transparent,
                     ),
                 )
+                }
                 }
             }
         },

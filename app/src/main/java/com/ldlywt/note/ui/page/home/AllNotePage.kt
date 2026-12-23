@@ -103,6 +103,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.component.glassSurface
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.component.SaltDragHandle
@@ -232,8 +233,7 @@ fun AllNotePage(
                     modifier = Modifier
                         .padding(start = 2.dp)
                         .size(40.dp)
-                        .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground)
+                        .glassSurface(CircleShape, strength = 0.9f)
                         .clickable(onClick = onOpenDrawer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -302,8 +302,7 @@ fun AllNotePage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(SaltTheme.colors.subBackground)
+                            .glassSurface(CircleShape, strength = 0.9f)
                             .clickable {
                                 navController.navigate(Screen.Search) {
                                     launchSingleTop = true
@@ -715,8 +714,7 @@ private fun QuickPill(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
+            .glassSurface(RoundedCornerShape(50), strength = 0.9f)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -754,10 +752,11 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .padding(6.dp)
+            .glassSurface(RoundedCornerShape(16.dp))
             .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
@@ -963,8 +962,7 @@ fun ModernDateRangePicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .glassSurface(RoundedCornerShape(14.dp), strength = 0.9f)
                     .padding(4.dp)
             ) {
                 val tabModifier = Modifier

@@ -173,7 +173,7 @@ fun MainScreen(navController: NavHostController) {
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerContainerColor = SaltTheme.colors.background,
+                drawerContainerColor = Color.Transparent,
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 val notes = LocalMemosState.current.notes
@@ -342,7 +342,6 @@ fun MainScreen(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
                 .displayCutoutPadding()
         ) {
             MainPager(

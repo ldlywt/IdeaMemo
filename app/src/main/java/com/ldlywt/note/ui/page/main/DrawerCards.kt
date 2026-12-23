@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.component.glassSurface
 import com.moriafly.salt.ui.SaltTheme
 import java.util.Locale
 
@@ -53,8 +54,7 @@ internal fun DrawerCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, drawerHairline(), RoundedCornerShape(12.dp))
+            .glassSurface(RoundedCornerShape(20.dp))
             .padding(vertical = 4.dp),
         content = content,
     )
@@ -167,8 +167,7 @@ private fun ProBadge(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .padding(start = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, drawerHairline(), RoundedCornerShape(20.dp))
+            .glassSurface(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
@@ -245,10 +244,15 @@ private fun DrawerNavRow(item: DrawerNavItem) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 1.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(
-                if (item.selected) SaltTheme.colors.subText.copy(alpha = 0.12f)
+                if (item.selected) Color.White.copy(alpha = 0.16f)
                 else Color.Transparent
+            )
+            .border(
+                1.dp,
+                if (item.selected) Color.White.copy(alpha = 0.38f) else Color.Transparent,
+                RoundedCornerShape(10.dp),
             )
             .clickable(onClick = item.onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -298,15 +302,12 @@ internal fun DrawerToolGrid(items: List<DrawerNavItem>) {
 
 @Composable
 private fun DrawerToolTile(item: DrawerNavItem, modifier: Modifier = Modifier) {
-    val borderColor = if (item.highlight) {
-        SaltTheme.colors.text.copy(alpha = 0.55f)
-    } else {
-        drawerHairline()
-    }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .border(width = 1.dp, color = borderColor, shape = RoundedCornerShape(10.dp))
+            .glassSurface(
+                RoundedCornerShape(14.dp),
+                strength = if (item.highlight) 1.3f else 0.85f,
+            )
             .clickable(onClick = item.onClick)
             .padding(horizontal = 10.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,

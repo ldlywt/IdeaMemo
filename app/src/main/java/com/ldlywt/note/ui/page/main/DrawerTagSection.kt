@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.glassSurface
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
@@ -187,16 +188,7 @@ private fun TagPillChip(
     Box(contentAlignment = Alignment.CenterStart) {
         Row(
             modifier = Modifier
-                .clip(CircleShape)
-                .background(
-                    if (highlighted) SaltTheme.colors.subText.copy(alpha = 0.10f)
-                    else Color.Transparent
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (highlighted) SaltTheme.colors.text else SaltTheme.colors.subText.copy(alpha = 0.32f),
-                    shape = CircleShape,
-                )
+                .glassSurface(CircleShape, strength = if (highlighted) 1.35f else 0.8f)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = if (hasMenu) { { menuExpanded = true } } else null,

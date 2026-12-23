@@ -61,6 +61,7 @@ import androidx.navigation.NavHostController
 import com.google.android.material.color.DynamicColors
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
+import com.ldlywt.note.component.glassSurface
 import com.ldlywt.note.component.ItemPopup
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
@@ -82,7 +83,6 @@ import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
 import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenuItem
@@ -198,7 +198,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Column {
                     SettingsSectionLabel(label = stringResource(R.string.settings_section_appearance))
                     Spacer(Modifier.height(6.dp))
-                    RoundedColumn {
+                    Column(modifier = Modifier.glassSurface(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                         if (DynamicColors.isDynamicColorAvailable()) {
                         SettingsSwitchRow(
                             state = dynamicColor,
@@ -408,7 +408,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Column {
                     SettingsSectionLabel(label = stringResource(R.string.settings_section_data))
                     Spacer(Modifier.height(6.dp))
-                    RoundedColumn {
+                    Column(modifier = Modifier.glassSurface(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                     SettingsSwitchRow(
                         state = biometricAuthState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Fingerprint),
@@ -481,7 +481,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Column {
                     SettingsSectionLabel(label = stringResource(R.string.settings_section_more))
                     Spacer(Modifier.height(6.dp))
-                    RoundedColumn {
+                    Column(modifier = Modifier.glassSurface(RoundedCornerShape(20.dp)).padding(vertical = 4.dp)) {
                     Item(
                         onClick = {
                             DonateUtils.openGooglePlay(
