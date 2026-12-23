@@ -107,19 +107,20 @@ fun MemoPreviewPage(memoId: Long) {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
                 title = {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = title,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = title,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SaltTheme.colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 navigationIcon = {
-                    IconButton(onClick = { navController.debouncedPopBackStack() }) {
+                    IconButton(
+                        onClick = { navController.debouncedPopBackStack() },
+                        modifier = Modifier.size(40.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.back),

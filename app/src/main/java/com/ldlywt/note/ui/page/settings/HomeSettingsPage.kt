@@ -9,7 +9,9 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +19,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -33,6 +37,7 @@ import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +51,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +65,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.google.android.material.color.DynamicColors
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
 import com.ldlywt.note.component.ItemPopup
@@ -70,6 +76,8 @@ import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
 import com.ldlywt.note.utils.LanguageUtils
@@ -115,6 +123,87 @@ fun SettingsPage(
     )
 }
 
+/** 6 种全 App 主题色选择：点击即切换全局配色。 */
+@Composable
+private fun AccentColorPicker(
+    selected: AccentColor,
+    onSelect: (AccentColor) -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.color),
+                contentDescription = null,
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.size(10.dp))
+            Text(
+                text = stringResource(R.string.accent_color_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = SaltTheme.colors.text,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(selected.labelRes),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.primary,
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.accent_color_sub),
+            fontSize = 12.sp,
+            color = SaltTheme.colors.subText,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AccentColor.entries.forEach { color ->
+                val isSelected = color == selected
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) palette.soft else Color.Transparent)
+                        .clickable { onSelect(color) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(color.swatch),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
@@ -131,7 +220,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
-    val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -184,21 +273,14 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             item {
                 RoundedColumn {
                     ItemTitle(text = stringResource(R.string.user_interface))
-                    if (DynamicColors.isDynamicColorAvailable()) {
-                        ItemSwitcher(
-                            state = dynamicColor,
-                            onChange = { checked ->
-                                scope.launch {
-                                    SettingsPreferences.changeDynamicColor(checked)
-                                }
-                            },
-                            text = stringResource(R.string.dynamic_color_switcher_text),
-                            sub = stringResource(R.string.dynamic_color_switcher_sub),
-                            iconPainter = painterResource(id = R.drawable.color),
-                            iconPaddingValues = PaddingValues(all = 1.7.dp),
-                            iconColor = SaltTheme.colors.text,
-                        )
-                    }
+                    AccentColorPicker(
+                        selected = accentColor,
+                        onSelect = { color ->
+                            scope.launch {
+                                SettingsPreferences.changeAccentColor(color)
+                            }
+                        },
+                    )
                     ItemPopup(
                         state = themeModePopupMenuState,
                         iconPainter = painterResource(id = R.drawable.app_theme),

@@ -60,6 +60,7 @@ import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.page.share.AiShareHolder
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.moriafly.salt.ui.ItemEditPassword
 import com.moriafly.salt.ui.SaltTheme
@@ -361,7 +362,7 @@ private fun ApiKeyDialog(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
                 textColor = Color.White,
-                backgroundColor = Color(0xFF2E9E5B),
+                backgroundColor = LocalAppPalette.current.primary,
             )
 
             when (val result = testState) {

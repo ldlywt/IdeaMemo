@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -118,7 +119,10 @@ fun ExplorePage(
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { navHostController.debouncedPopBackStack() }) {
+            IconButton(
+                onClick = { navHostController.debouncedPopBackStack() },
+                modifier = Modifier.size(40.dp),
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back),
@@ -128,7 +132,7 @@ fun ExplorePage(
             Column(modifier = Modifier.padding(start = 2.dp)) {
                 Text(
                     text = stringResource(R.string.random_walk),
-                    fontSize = 19.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )

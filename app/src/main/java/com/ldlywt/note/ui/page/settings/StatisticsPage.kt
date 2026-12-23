@@ -2,9 +2,12 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +20,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,718 +35,757 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosState
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.RoundedColumn
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.utils.TopicUtils
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.text.DateFormatSymbols
-import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
+
+private enum class PeriodMode { MONTH, YEAR, ALL }
+
+private data class StatBar(val label: String, val count: Int, val isCurrent: Boolean, val isFuture: Boolean)
+
+private data class TrendPoint(val label: String, val count: Int)
+
+private data class PeriodStats(
+    val noteCount: Int,
+    val activeDays: Int,
+    val tagCount: Int,
+    val deltaPercent: Int,
+    val sinceText: String,
+    val updatedAt: String,
+    val bars: List<StatBar>,
+    val barTotal: Int,
+    val barAvg: Float,
+    val trend: List<TrendPoint>,
+    val trendRangeLabel: String,
+    val topTags: List<Pair<String, Int>>,
+    val heatmapRange: ClosedRange<LocalDate>?,
+)
+
+private data class StatsPalette(
+    val brand: Color,
+    val softGreen: Color,
+    val track: Color,
+    val surface: Color,
+    val pageBg: Color,
+    val divider: Color,
+    val text: Color,
+    val subText: Color,
+)
+
+@Composable
+private fun rememberStatsPalette(): StatsPalette {
+    val bg = SaltTheme.colors.background
+    val appPalette = LocalAppPalette.current
+    val dark = appPalette.isDark
+    return if (dark) {
+        StatsPalette(
+            brand = appPalette.primary,
+            softGreen = appPalette.muted.copy(alpha = 0.72f),
+            track = appPalette.track,
+            surface = SaltTheme.colors.subBackground,
+            pageBg = bg,
+            divider = SaltTheme.colors.subText.copy(alpha = 0.14f),
+            text = SaltTheme.colors.text,
+            subText = SaltTheme.colors.subText,
+        )
+    } else {
+        StatsPalette(
+            brand = appPalette.primary,
+            softGreen = appPalette.heat[0],
+            track = appPalette.track,
+            surface = Color.White,
+            pageBg = bg,
+            divider = Color(0xFFE7EDE8),
+            text = SaltTheme.colors.text,
+            subText = SaltTheme.colors.subText,
+        )
+    }
+}
 
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun StatisticsPage(navController: NavHostController) {
     val noteState = LocalMemosState.current
     val memos = noteState.notes
-
-    val stats = remember(memos) { buildStats(memos) }
-
-    // 选中的统计月份（yyyy-MM），默认最近有记录的月份
-    var selectedMonth by remember(stats.availableMonths) {
-        mutableStateOf(stats.availableMonths.firstOrNull() ?: currentMonthKey())
-    }
-    val monthStat = remember(selectedMonth, stats) {
-        stats.monthly[selectedMonth] ?: emptyMonthStat(selectedMonth)
-    }
+    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
+    val stats = remember(memos, periodMode) { buildPeriodStats(memos, periodMode) }
+    val palette = rememberStatsPalette()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(palette.pageBg)
             .statusBarsPadding()
     ) {
-        TitleBar(
-            onBack = { navController.popBackStack() },
-            text = stringResource(id = R.string.statistics)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { navController.debouncedPopBackStack() },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = palette.text,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = stringResource(id = R.string.statistics),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+            Spacer(Modifier.weight(1f))
+            PeriodTabs(
+                selected = periodMode,
+                onSelect = { periodMode = it },
+                palette = palette,
+            )
+        }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            item { PoeticHeader(stats.firstNoteDateStr, stats.daysPassed) }
-            item {
-                OverviewCard(
-                    stat = monthStat,
-                    availableMonths = stats.availableMonths,
-                    selectedMonth = selectedMonth,
-                    onMonthSelected = { selectedMonth = it }
-                )
-            }
-            item { DailyTrendCard(stat = monthStat) }
-            item { HeatmapCard() }
-            item { YearlyWordTrendCard(monthlyChars = stats.yearlyMonthlyChars) }
-            item { InsightsCard(stats.insights) }
-            item { TagDistributionSection(stats.topTags) }
+            item { SummaryCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { BarCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { TrendCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { TagDistributionCard(topTags = stats.topTags, palette = palette) }
+            item { HeatmapCard(range = stats.heatmapRange, periodMode = periodMode, palette = palette) }
         }
     }
 }
 
 /* -------------------------------------------------------------------------- */
-/* 数据模型                                                                     */
+/* 按所选时间范围聚合全部数据                                                     */
 /* -------------------------------------------------------------------------- */
 
-private data class DayCount(val day: Int, val count: Int)
+private fun buildPeriodStats(memos: List<NoteShowBean>, mode: PeriodMode): PeriodStats {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val start = when (mode) {
+        PeriodMode.MONTH -> today.withDayOfMonth(1)
+        PeriodMode.YEAR -> LocalDate.of(today.year, 1, 1)
+        PeriodMode.ALL -> LocalDate.MIN
+    }
+    val endExclusive = today.plusDays(1)
 
-private data class MonthStat(
-    val key: String,
-    val year: Int,
-    val month: Int,
-    val totalNotes: Int,
-    val totalChars: Int,
-    val days: List<DayCount>,
-    val peakDayNotes: Int,
-    val peakDayChars: Int,
-    val activeDays: Int,
-    val averageNotes: Float
-)
-
-private data class Insights(
-    val currentStreak: Int,
-    val longestStreak: Int,
-    val totalActiveDays: Int,
-    val dailyAvgChars: Int,
-    val totalNotes: Int,
-    val totalChars: Int,
-    val commonTime: String,
-    val activeWeekday: String
-)
-
-private data class DashboardStats(
-    val availableMonths: List<String>,
-    val monthly: Map<String, MonthStat>,
-    val yearlyMonthlyChars: List<Int>,
-    val insights: Insights,
-    val topTags: List<Pair<String, Int>>,
-    val firstNoteDateStr: String,
-    val daysPassed: Int
-)
-
-private fun emptyMonthStat(key: String): MonthStat {
-    val parts = key.split("-")
-    return MonthStat(
-        key = key,
-        year = parts.getOrNull(0)?.toIntOrNull() ?: 1970,
-        month = parts.getOrNull(1)?.toIntOrNull() ?: 1,
-        totalNotes = 0, totalChars = 0, days = emptyList(),
-        peakDayNotes = 0, peakDayChars = 0, activeDays = 0, averageNotes = 0f
-    )
-}
-
-private fun currentMonthKey(): String =
-    SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date())
-
-private fun noteChars(note: com.ldlywt.note.bean.NoteShowBean): Int =
-    (note.note.noteTitle?.length ?: 0) + note.note.content.length
-
-private fun buildStats(memos: List<com.ldlywt.note.bean.NoteShowBean>): DashboardStats {
-    val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val monthFmt = SimpleDateFormat("yyyy-MM", Locale.getDefault())
-    val cal = Calendar.getInstance()
-
-    // 全局按天聚合
-    val dayCountMap = mutableMapOf<String, Int>()
-    val dayCharMap = mutableMapOf<String, Int>()
-    val monthNotesMap = mutableMapOf<String, Int>()
-    val monthCharsMap = mutableMapOf<String, Int>()
-    val monthDayNotes = mutableMapOf<String, MutableMap<Int, Int>>()
-    val monthDayChars = mutableMapOf<String, MutableMap<Int, Int>>()
-    val hourMap = mutableMapOf<Int, Int>()
-    val weekdayMap = mutableMapOf<Int, Int>()
-    val yearMap = mutableMapOf<Int, Int>()
-    val thisYear = Calendar.getInstance().get(Calendar.YEAR)
+    val dayCounts = mutableMapOf<LocalDate, Int>()
+    val monthCounts = mutableMapOf<YearMonth, Int>()
+    val yearCounts = mutableMapOf<Int, Int>()
+    val tagSet = mutableSetOf<String>()
+    val tagCountMap = mutableMapOf<String, Int>()
+    var latestTime = 0L
+    var earliestTime = Long.MAX_VALUE
 
     memos.forEach { bean ->
         val time = bean.note.createTime
-        val date = Date(time)
-        val dayKey = dayFmt.format(date)
-        val monthKey = monthFmt.format(date)
-        val chars = noteChars(bean)
-
-        dayCountMap[dayKey] = dayCountMap.getOrDefault(dayKey, 0) + 1
-        dayCharMap[dayKey] = dayCharMap.getOrDefault(dayKey, 0) + chars
-        monthNotesMap[monthKey] = monthNotesMap.getOrDefault(monthKey, 0) + 1
-        monthCharsMap[monthKey] = monthCharsMap.getOrDefault(monthKey, 0) + chars
-
-        cal.timeInMillis = time
-        val dom = cal.get(Calendar.DAY_OF_MONTH)
-        monthDayNotes.getOrPut(monthKey) { mutableMapOf() }[dom] =
-            monthDayNotes.getOrPut(monthKey) { mutableMapOf() }.getOrDefault(dom, 0) + 1
-        monthDayChars.getOrPut(monthKey) { mutableMapOf() }[dom] =
-            monthDayChars.getOrPut(monthKey) { mutableMapOf() }.getOrDefault(dom, 0) + chars
-        hourMap[cal.get(Calendar.HOUR_OF_DAY)] =
-            hourMap.getOrDefault(cal.get(Calendar.HOUR_OF_DAY), 0) + 1
-        weekdayMap[cal.get(Calendar.DAY_OF_WEEK)] =
-            weekdayMap.getOrDefault(cal.get(Calendar.DAY_OF_WEEK), 0) + 1
-        if (cal.get(Calendar.YEAR) == thisYear) {
-            val m = cal.get(Calendar.MONTH) + 1
-            yearMap[m] = yearMap.getOrDefault(m, 0) + chars
-        }
-    }
-
-    // 每月统计
-    val monthly = monthNotesMap.keys.associateWith { key ->
-        val cal0 = Calendar.getInstance()
-        val parts = key.split("-")
-        val y = parts.getOrNull(0)?.toIntOrNull() ?: thisYear
-        val m = parts.getOrNull(1)?.toIntOrNull() ?: 1
-        cal0.clear()
-        cal0.set(y, m - 1, 1)
-        val daysInMonth = cal0.getActualMaximum(Calendar.DAY_OF_MONTH)
-        val notes = monthDayNotes[key] ?: emptyMap()
-        val chars = monthDayChars[key] ?: emptyMap()
-        val days = (1..daysInMonth).map { DayCount(it, notes[it] ?: 0) }
-        val noteCount = monthNotesMap[key] ?: 0
-        MonthStat(
-            key = key, year = y, month = m,
-            totalNotes = noteCount,
-            totalChars = monthCharsMap[key] ?: 0,
-            days = days,
-            peakDayNotes = chars.keys.maxOfOrNull { notes[it] ?: 0 } ?: 0,
-            peakDayChars = chars.values.maxOfOrNull { it } ?: 0,
-            activeDays = notes.count { it.value > 0 },
-            averageNotes = if (daysInMonth > 0) noteCount / daysInMonth.toFloat() else 0f
-        )
-    }
-
-    // 连续天数
-    val activeDates = dayCountMap.keys.sorted()
-    fun toDayNumber(key: String): Int {
-        val p = key.split("-")
-        val c = Calendar.getInstance()
-        c.clear()
-        c.set(p[0].toInt(), p[1].toInt() - 1, p[2].toInt())
-        return (c.timeInMillis / (1000 * 60 * 60 * 24)).toInt()
-    }
-    var longest = 0
-    if (activeDates.isNotEmpty()) {
-        var streak = 1
-        for (i in 1 until activeDates.size) {
-            streak = if (toDayNumber(activeDates[i]) - toDayNumber(activeDates[i - 1]) == 1) streak + 1 else 1
-            longest = maxOf(longest, streak)
-        }
-        longest = maxOf(longest, 1)
-    }
-    // 当前连续：今天有记录则从今天算，否则从最近有记录的一天算
-    var current = 0
-    val todayKey = dayFmt.format(Date())
-    val anchor = if (dayCountMap.containsKey(todayKey)) todayKey else activeDates.lastOrNull()
-    if (anchor != null) {
-        var num = toDayNumber(anchor)
-        while (true) {
-            val c = Calendar.getInstance()
-            c.timeInMillis = num.toLong() * 1000 * 60 * 60 * 24
-            // 使用正午避免时区导致日期偏移
-            c.set(Calendar.HOUR_OF_DAY, 12)
-            val key = dayFmt.format(Date(c.timeInMillis))
-            if (dayCountMap.containsKey(key)) {
-                current++
-                num--
-            } else break
-        }
-    }
-
-    val totalNotes = memos.size
-    val totalChars = memos.sumOf { noteChars(it) }
-    val activeDaysCount = dayCountMap.size
-    val commonHour = hourMap.maxByOrNull { it.value }?.key
-    val commonTime = if (commonHour != null) String.format(Locale.getDefault(), "%02d:00", commonHour) else "--"
-    val activeWeekday = weekdayMap.maxByOrNull { it.value }?.key?.let {
-        DateFormatSymbols(Locale.getDefault()).shortWeekdays.getOrNull(it).orEmpty()
-    } ?: "--"
-
-    // 归一化标签：统一去掉开头的 #，避免「#使用指南」与「使用指南」被当成两个标签；
-    // 每条笔记内去重，过滤空标签。
-    val tagMap = mutableMapOf<String, Int>()
-    memos.forEach { bean ->
+        val date = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
+        if (date < start || date >= endExclusive) return@forEach
+        dayCounts[date] = dayCounts.getOrDefault(date, 0) + 1
+        val yearMonth = YearMonth.from(date)
+        monthCounts[yearMonth] = monthCounts.getOrDefault(yearMonth, 0) + 1
+        yearCounts[date.year] = yearCounts.getOrDefault(date.year, 0) + 1
+        if (time > latestTime) latestTime = time
+        if (time < earliestTime) earliestTime = time
         bean.tagList
             .map { it.tag.trim().removePrefix("#").trim() }
             .filter { it.isNotBlank() }
             .distinct()
-            .forEach { key ->
-                tagMap[key] = tagMap.getOrDefault(key, 0) + 1
+            .forEach { tag ->
+                tagSet.add(tag)
+                tagCountMap[tag] = tagCountMap.getOrDefault(tag, 0) + 1
             }
     }
-    val topTags = tagMap.toList().sortedByDescending { it.second }.take(6)
 
-    val firstNoteTime = memos.minOfOrNull { it.note.createTime } ?: System.currentTimeMillis()
-    val firstNoteDateStr = DateFormat.getDateInstance(DateFormat.LONG, Locale.getDefault()).format(Date(firstNoteTime))
-    val daysPassed = ((System.currentTimeMillis() - firstNoteTime) / (1000 * 60 * 60 * 24)).toInt().coerceAtLeast(0)
+    val noteCount = dayCounts.values.sum()
+    val prevCount = when (mode) {
+        PeriodMode.MONTH -> memos.countInRange(start.minusMonths(1), start, zone)
+        PeriodMode.YEAR -> memos.countInRange(start.minusYears(1), start, zone)
+        PeriodMode.ALL -> 0
+    }
+    val deltaPercent = if (prevCount == 0) 100 else ((noteCount - prevCount) * 100f / prevCount).roundToInt()
+    val sinceMillis = if (earliestTime != Long.MAX_VALUE) earliestTime else System.currentTimeMillis()
+    val sinceText = SimpleDateFormat("yyyy/MM/dd", Locale.getDefault()).format(Date(sinceMillis))
+    val updatedAt = SimpleDateFormat("MM/dd HH:mm", Locale.getDefault())
+        .format(Date(if (latestTime > 0L) latestTime else System.currentTimeMillis()))
 
-    return DashboardStats(
-        availableMonths = monthNotesMap.keys.sortedDescending(),
-        monthly = monthly,
-        yearlyMonthlyChars = (1..12).map { yearMap[it] ?: 0 },
-        insights = Insights(
-            currentStreak = current,
-            longestStreak = longest,
-            totalActiveDays = activeDaysCount,
-            dailyAvgChars = if (activeDaysCount > 0) totalChars / activeDaysCount else 0,
-            totalNotes = totalNotes,
-            totalChars = totalChars,
-            commonTime = commonTime,
-            activeWeekday = activeWeekday
-        ),
-        topTags = topTags,
-        firstNoteDateStr = firstNoteDateStr,
-        daysPassed = daysPassed
+    val bars: List<StatBar>
+    val barTotal: Int
+    val barAvg: Float
+    when (mode) {
+        PeriodMode.MONTH -> {
+            val symbols = DateFormatSymbols(Locale.getDefault()).shortWeekdays
+            val weekdayOrder = intArrayOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
+            val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+            bars = weekdayOrder.mapIndexed { index, weekday ->
+                val date = monday.plusDays(index.toLong())
+                StatBar(
+                    label = symbols.getOrNull(weekday).orEmpty(),
+                    count = dayCounts[date] ?: 0,
+                    isCurrent = date == today,
+                    isFuture = date > today,
+                )
+            }
+            val elapsed = (today.dayOfWeek.value).coerceAtMost(7)
+            barTotal = bars.sumOf { it.count }
+            barAvg = if (elapsed > 0) barTotal / elapsed.toFloat() else 0f
+        }
+        PeriodMode.YEAR -> {
+            bars = (1..12).map { month ->
+                StatBar(
+                    label = "${month}月",
+                    count = monthCounts[YearMonth.of(today.year, month)] ?: 0,
+                    isCurrent = month == today.monthValue,
+                    isFuture = month > today.monthValue,
+                )
+            }
+            barTotal = bars.sumOf { it.count }
+            barAvg = if (today.monthValue > 0) barTotal / today.monthValue.toFloat() else 0f
+        }
+        PeriodMode.ALL -> {
+            val years = if (yearCounts.isEmpty()) {
+                listOf(today.year)
+            } else {
+                (yearCounts.keys.minOrNull()!!..today.year).toList().takeLast(8)
+            }
+            bars = years.map { year ->
+                StatBar(
+                    label = year.toString(),
+                    count = yearCounts[year] ?: 0,
+                    isCurrent = year == today.year,
+                    isFuture = false,
+                )
+            }
+            barTotal = bars.sumOf { it.count }
+            val span = (years.lastOrNull() ?: today.year) - (years.firstOrNull() ?: today.year) + 1
+            barAvg = if (span > 0) barTotal / span.toFloat() else 0f
+        }
+    }
+
+    val trend: List<TrendPoint>
+    val trendRangeLabel: String
+    when (mode) {
+        PeriodMode.MONTH -> {
+            trend = (5 downTo 0).map { back ->
+                val weekEnd = today.minusWeeks(back.toLong())
+                val weekStart = weekEnd.minusDays(6)
+                val count = dayCounts.filterKeys { it in weekStart..weekEnd }.values.sum()
+                TrendPoint("${weekStart.monthValue}/${weekStart.dayOfMonth}", count)
+            }
+            trendRangeLabel = ""
+        }
+        PeriodMode.YEAR -> {
+            trend = (5 downTo 0).map { back ->
+                val ym = YearMonth.from(today).minusMonths(back.toLong())
+                TrendPoint("${ym.monthValue}月", monthCounts[ym] ?: 0)
+            }
+            trendRangeLabel = today.year.toString()
+        }
+        PeriodMode.ALL -> {
+            trend = (5 downTo 0).map { back ->
+                val year = today.year - back
+                TrendPoint(year.toString(), yearCounts[year] ?: 0)
+            }
+            trendRangeLabel = ""
+        }
+    }
+
+    return PeriodStats(
+        noteCount = noteCount,
+        activeDays = dayCounts.size,
+        tagCount = tagSet.size,
+        deltaPercent = deltaPercent,
+        sinceText = sinceText,
+        updatedAt = updatedAt,
+        bars = bars,
+        barTotal = barTotal,
+        barAvg = barAvg,
+        trend = trend,
+        trendRangeLabel = trendRangeLabel,
+        topTags = tagCountMap.toList().sortedByDescending { it.second }.take(5),
+        heatmapRange = when (mode) {
+            PeriodMode.MONTH -> today.withDayOfMonth(1)..today
+            PeriodMode.YEAR -> LocalDate.of(today.year, 1, 1)..today
+            PeriodMode.ALL -> null
+        },
     )
 }
 
-/* -------------------------------------------------------------------------- */
-/* 页面区块                                                                     */
-/* -------------------------------------------------------------------------- */
-
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            val recordedDaysText = stringResource(id = R.string.stats_recorded_days, daysPassed.toString())
-            val startIndex = recordedDaysText.indexOf(daysPassed.toString())
-            Text(
-                text = buildAnnotatedString {
-                    if (startIndex != -1) {
-                        append(recordedDaysText.substring(0, startIndex))
-                        withStyle(SpanStyle(color = SaltTheme.colors.highlight, fontWeight = FontWeight.Bold, fontSize = 20.sp)) {
-                            append(daysPassed.toString())
-                        }
-                        append(recordedDaysText.substring(startIndex + daysPassed.toString().length))
-                    } else {
-                        append(recordedDaysText)
-                    }
-                },
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
-            )
-            Text(
-                text = stringResource(id = R.string.stats_started_on, firstNoteDateStr),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(id = R.string.stats_poetic_content),
-                style = SaltTheme.textStyles.main.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                    color = SaltTheme.colors.text.copy(alpha = 0.65f),
-                    fontStyle = FontStyle.Italic
-                ),
-                maxLines = 3
-            )
-        }
+private fun List<NoteShowBean>.countInRange(from: LocalDate, toExclusive: LocalDate, zone: ZoneId): Int {
+    var count = 0
+    forEach { bean ->
+        val date = Instant.ofEpochMilli(bean.note.createTime).atZone(zone).toLocalDate()
+        if (date >= from && date < toExclusive) count++
     }
+    return count
 }
 
-@OptIn(UnstableSaltApi::class)
+/* -------------------------------------------------------------------------- */
+/* 通用卡片与分段控件                                                             */
+/* -------------------------------------------------------------------------- */
+
 @Composable
-private fun OverviewCard(
-    stat: MonthStat,
-    availableMonths: List<String>,
-    selectedMonth: String,
-    onMonthSelected: (String) -> Unit
+private fun StatCard(
+    palette: StatsPalette,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.surface)
+            .border(1.dp, palette.divider, RoundedCornerShape(20.dp))
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun PeriodTabs(
+    selected: PeriodMode,
+    onSelect: (PeriodMode) -> Unit,
+    palette: StatsPalette,
+) {
+    val modes = listOf(
+        PeriodMode.MONTH to R.string.stats_period_month,
+        PeriodMode.YEAR to R.string.stats_period_year,
+        PeriodMode.ALL to R.string.stats_period_all,
+    )
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(palette.track)
+            .border(1.dp, palette.divider, RoundedCornerShape(50))
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        modes.forEach { (mode, labelRes) ->
+            val active = mode == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (active) palette.brand else Color.Transparent)
+                    .clickable { onSelect(mode) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.stats_overview),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                )
-                var expanded by remember { mutableStateOf(false) }
-                Box {
-                    androidx.compose.material3.TextButton(onClick = { expanded = true }) {
-                        Text(
-                            text = String.format(Locale.getDefault(), "%d-%02d", stat.year, stat.month),
-                            style = SaltTheme.textStyles.sub.copy(color = SaltTheme.colors.highlight)
-                        )
-                    }
-                    PopupMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false }
-                    ) {
-                        availableMonths.forEach { key ->
-                            PopupMenuItem(
-                                text = key,
-                                onClick = {
-                                    expanded = false
-                                    onMonthSelected(key)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                BigStat(
-                    value = stat.totalNotes.toString(),
-                    label = stringResource(R.string.stats_record_count),
-                    modifier = Modifier.weight(1f)
-                )
-                BigStat(
-                    value = formatCount(stat.totalChars),
-                    label = stringResource(R.string.stats_word_count),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                BigStat(
-                    value = stat.peakDayNotes.toString(),
-                    label = stringResource(R.string.stats_peak_day_notes),
-                    modifier = Modifier.weight(1f)
-                )
-                BigStat(
-                    value = formatCount(stat.peakDayChars),
-                    label = stringResource(R.string.stats_peak_day_chars),
-                    modifier = Modifier.weight(1f)
+                    text = stringResource(labelRes),
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (active) Color.White else palette.subText,
                 )
             }
         }
     }
 }
 
+/* -------------------------------------------------------------------------- */
+/* 各区块                                                                       */
+/* -------------------------------------------------------------------------- */
+
 @Composable
-private fun BigStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
+private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val countLabel = when (periodMode) {
+        PeriodMode.MONTH -> R.string.stats_month_added
+        PeriodMode.YEAR -> R.string.stats_year_added
+        PeriodMode.ALL -> R.string.stats_total_notes
+    }
+    val deltaText = when (periodMode) {
+        PeriodMode.MONTH -> stringResource(R.string.stats_vs_last_month, formatDelta(stats.deltaPercent))
+        PeriodMode.YEAR -> stringResource(R.string.stats_vs_last_year, formatDelta(stats.deltaPercent))
+        PeriodMode.ALL -> stringResource(R.string.stats_since, stats.sinceText)
+    }
+
+    StatCard(palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            SummaryNumber(
+                value = stats.noteCount.toString(),
+                label = stringResource(countLabel),
+                accent = false,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+            SummaryNumber(
+                value = stats.activeDays.toString(),
+                label = stringResource(R.string.stats_active_days_label),
+                accent = true,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+            SummaryNumber(
+                value = stats.tagCount.toString(),
+                label = stringResource(R.string.stats_tag_total),
+                accent = false,
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = deltaText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.brand,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.track)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.stats_updated_at, stats.updatedAt),
+                fontSize = 11.sp,
+                color = palette.subText,
+            )
+        }
+    }
+}
+
+private fun formatDelta(value: Int): String = (if (value > 0) "+" else "") + value + "%"
+
+@Composable
+private fun SummaryNumber(
+    value: String,
+    label: String,
+    accent: Boolean,
+    palette: StatsPalette,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = SaltTheme.textStyles.main.copy(
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.highlight
-            )
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (accent) palette.brand else palette.text,
         )
+        Spacer(Modifier.height(2.dp))
         Text(
             text = label,
-            style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, color = SaltTheme.colors.subText)
+            fontSize = 11.sp,
+            color = palette.subText,
         )
     }
 }
 
-private fun formatCount(n: Int): String =
-    if (n >= 10000) String.format(Locale.getDefault(), "%.1fk", n / 1000f) else n.toString()
-
-@OptIn(UnstableSaltApi::class)
 @Composable
-private fun DailyTrendCard(stat: MonthStat) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = stringResource(R.string.stats_daily_trend),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = String.format(Locale.getDefault(), "%d/%02d", stat.year, stat.month),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp)
+private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val titleRes = when (periodMode) {
+        PeriodMode.MONTH -> R.string.stats_week_record
+        PeriodMode.YEAR -> R.string.stats_year_months
+        PeriodMode.ALL -> R.string.stats_all_years
+    }
+    val summaryText = when (periodMode) {
+        PeriodMode.MONTH -> stringResource(R.string.stats_week_summary, stats.barTotal, stats.barAvg)
+        PeriodMode.YEAR -> stringResource(R.string.stats_year_summary, stats.barTotal, stats.barAvg)
+        PeriodMode.ALL -> stringResource(R.string.stats_all_summary, stats.barTotal, stats.barAvg)
+    }
+    StatCard(palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(titleRes),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = summaryText,
+                fontSize = 11.sp,
+                color = palette.subText,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        val maxCount = (stats.bars.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (stats.bars.size > 7) 4.dp else 10.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            stats.bars.forEach { bar ->
+                val barHeight = when {
+                    bar.isFuture || bar.count == 0 -> 8.dp
+                    else -> (96.dp * (bar.count.toFloat() / maxCount)).coerceAtLeast(14.dp)
+                }
+                val barColor = when {
+                    bar.isFuture -> palette.track.copy(alpha = 0.55f)
+                    bar.count == 0 -> palette.track
+                    bar.isCurrent || bar.count == maxCount -> palette.brand
+                    else -> palette.softGreen
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(barHeight)
+                        .clip(RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                        .background(barColor),
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            if (stat.days.isEmpty()) {
-                Box(
-                    modifier = Modifier.height(140.dp).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "--", style = SaltTheme.textStyles.sub)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(if (stats.bars.size > 7) 4.dp else 10.dp),
+        ) {
+            stats.bars.forEach { bar ->
+                Text(
+                    text = bar.label,
+                    modifier = Modifier.weight(1f),
+                    fontSize = if (stats.bars.size > 7) 9.sp else 11.sp,
+                    fontWeight = if (bar.isCurrent) FontWeight.Bold else FontWeight.Normal,
+                    color = if (bar.isCurrent) palette.brand else palette.subText,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrendCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val titleRes = when (periodMode) {
+        PeriodMode.MONTH -> R.string.stats_last_6_weeks
+        PeriodMode.YEAR -> R.string.stats_recent_months
+        PeriodMode.ALL -> R.string.stats_last_6_years
+    }
+    val rangeLabel = when (periodMode) {
+        PeriodMode.MONTH -> stringResource(R.string.stats_period_month)
+        PeriodMode.YEAR -> stats.trendRangeLabel
+        PeriodMode.ALL -> stringResource(R.string.stats_period_all)
+    }
+    StatCard(palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(titleRes),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = rangeLabel,
+                fontSize = 11.sp,
+                color = palette.subText,
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        val trend = stats.trend
+        val maxCount = (trend.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp),
+        ) {
+            val pad = 8.dp.toPx()
+            val bottom = 8.dp.toPx()
+            val chartHeight = size.height - bottom
+            val usableWidth = size.width - pad * 2
+            val step = if (trend.size > 1) usableWidth / (trend.size - 1) else 0f
+            val topInset = 10.dp.toPx()
+            val points = trend.mapIndexed { index, point ->
+                Offset(
+                    x = pad + step * index,
+                    y = chartHeight - topInset - (point.count.toFloat() / maxCount) * (chartHeight - topInset) * 0.86f,
+                )
+            }
+            if (points.isNotEmpty()) {
+                val fillPath = Path().apply {
+                    moveTo(points.first().x, chartHeight)
+                    points.forEach { lineTo(it.x, it.y) }
+                    lineTo(points.last().x, chartHeight)
+                    close()
                 }
-            } else {
-                val accent = SaltTheme.colors.highlight
-                val grid = SaltTheme.colors.subText.copy(alpha = 0.25f)
-                val maxVal = (stat.days.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
-                val avg = stat.averageNotes
-                Canvas(
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(palette.softGreen.copy(alpha = 0.45f), palette.softGreen.copy(alpha = 0.02f)),
+                        startY = 0f,
+                        endY = chartHeight,
+                    ),
+                )
+                val linePath = Path().apply {
+                    moveTo(points.first().x, points.first().y)
+                    points.drop(1).forEach { lineTo(it.x, it.y) }
+                }
+                drawPath(
+                    path = linePath,
+                    color = palette.brand,
+                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                points.forEachIndexed { index, point ->
+                    if (index == points.lastIndex) {
+                        drawCircle(color = palette.brand, radius = 4.dp.toPx(), center = point)
+                    } else {
+                        drawCircle(color = palette.surface, radius = 3.5.dp.toPx(), center = point)
+                        drawCircle(color = palette.brand, radius = 2.dp.toPx(), center = point)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            trend.forEach { point ->
+                Text(
+                    text = point.label,
+                    fontSize = 11.sp,
+                    color = palette.subText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagDistributionCard(topTags: List<Pair<String, Int>>, palette: StatsPalette) {
+    StatCard(palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.stats_tag_distribution),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.stats_top_n, 5),
+                fontSize = 11.sp,
+                color = palette.subText,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        val displayTags = topTags.take(5)
+        if (displayTags.isEmpty()) {
+            Text(text = "--", fontSize = 12.sp, color = palette.subText)
+        } else {
+            val maxCount = displayTags.first().second.coerceAtLeast(1)
+            displayTags.forEach { (tag, count) ->
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(140.dp)
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val leftPadding = 4.dp.toPx()
-                    val bottomPadding = 18.dp.toPx()
-                    val chartHeight = size.height - bottomPadding
-                    val n = stat.days.size
-                    val slot = (size.width - leftPadding * 2) / n
-                    val barWidth = (slot * 0.55f).coerceAtMost(14.dp.toPx())
-
-                    // 横向网格线
-                    for (i in 0..3) {
-                        val y = chartHeight * i / 3f
-                        drawLine(
-                            color = grid,
-                            start = Offset(leftPadding, y),
-                            end = Offset(size.width - leftPadding, y),
-                            strokeWidth = 1f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))
-                        )
-                    }
-                    // 柱状
-                    stat.days.forEachIndexed { index, dc ->
-                        val x = leftPadding + slot * index + (slot - barWidth) / 2f
-                        val barH = if (dc.count > 0) (dc.count.toFloat() / maxVal) * chartHeight * 0.88f else 2f
-                        drawLine(
-                            color = if (dc.count > 0) accent else grid,
-                            start = Offset(x + barWidth / 2f, chartHeight),
-                            end = Offset(x + barWidth / 2f, chartHeight - barH),
-                            strokeWidth = barWidth,
-                            cap = StrokeCap.Round
-                        )
-                    }
-                    // 均值虚线
-                    if (avg > 0f) {
-                        val avgY = chartHeight - (avg / maxVal) * chartHeight * 0.88f
-                        drawLine(
-                            color = accent,
-                            start = Offset(leftPadding, avgY),
-                            end = Offset(size.width - leftPadding, avgY),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    listOf(1, 5, 10, 15, 20, 25, stat.days.size).distinct().forEach { d ->
-                        Text(text = d.toString(), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.stats_average) + ": " + String.format(Locale.getDefault(), "%.1f", avg),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp, color = SaltTheme.colors.highlight)
-                )
-            }
-        }
-    }
-}
-
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun HeatmapCard() {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 8.dp).fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.stats_heatmap),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            )
-        }
-        // 复用侧边栏的 GitHub 风格热力图（kizitonwose/calendar）
-        HeatContent()
-    }
-}
-
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun YearlyWordTrendCard(monthlyChars: List<Int>) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = stringResource(R.string.stats_yearly_word_trend),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = Calendar.getInstance().get(Calendar.YEAR).toString(),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            val accent = SaltTheme.colors.highlight
-            val grid = SaltTheme.colors.subText.copy(alpha = 0.2f)
-            val maxVal = (monthlyChars.maxOrNull() ?: 0).coerceAtLeast(1)
-            Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
-                val pad = 6.dp.toPx()
-                val bottom = 20.dp.toPx()
-                val h = size.height - bottom
-                val w = size.width - pad * 2
-                // 网格
-                for (i in 0..3) {
-                    val y = h * i / 3f
-                    drawLine(grid, Offset(pad, y), Offset(size.width - pad, y), strokeWidth = 1f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f)))
-                }
-                val step = if (monthlyChars.size > 1) w / (monthlyChars.size - 1) else 0f
-                val points = monthlyChars.mapIndexed { i, v ->
-                    Offset(pad + step * i, h - (v.toFloat() / maxVal) * h * 0.9f)
-                }
-                if (points.isNotEmpty()) {
-                    // 渐变填充
-                    val fill = Path().apply {
-                        moveTo(points.first().x, h)
-                        points.forEach { lineTo(it.x, it.y) }
-                        lineTo(points.last().x, h)
-                        close()
-                    }
-                    drawPath(
-                        path = fill,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0f)),
-                            startY = 0f, endY = h
-                        )
+                    Text(
+                        text = TopicUtils.displayTag(tag),
+                        modifier = Modifier.width(84.dp),
+                        fontSize = 12.sp,
+                        color = palette.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    // 折线
-                    val line = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        points.drop(1).forEach { lineTo(it.x, it.y) }
-                    }
-                    drawPath(path = line, color = accent, style = Stroke(width = 2.dp.toPx()))
-                    // 数据点
-                    points.forEach { p ->
-                        drawCircle(color = accent, radius = 3.dp.toPx(), center = p)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                (1..12).forEach { m ->
-                    Text(text = m.toString(), style = SaltTheme.textStyles.sub.copy(fontSize = 9.sp))
-                }
-            }
-        }
-    }
-}
-
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun InsightsCard(insights: Insights) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.stats_insights),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            val items = listOf(
-                stringResource(R.string.stats_current_streak) to insights.currentStreak.toString(),
-                stringResource(R.string.stats_total_active_days) to insights.totalActiveDays.toString(),
-                stringResource(R.string.stats_daily_avg_chars) to formatCount(insights.dailyAvgChars),
-                stringResource(R.string.stats_longest_streak) to insights.longestStreak.toString(),
-                stringResource(R.string.stats_record_count) to formatCount(insights.totalNotes),
-                stringResource(R.string.stats_word_count) to formatCount(insights.totalChars),
-                stringResource(R.string.stats_common_time) to insights.commonTime,
-                stringResource(R.string.stats_active_weekday) to insights.activeWeekday
-            )
-            items.chunked(2).forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { (label, value) ->
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(4.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(SaltTheme.colors.subBackground)
-                                .padding(horizontal = 12.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = label,
-                                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp, color = SaltTheme.colors.subText)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = value,
-                                style = SaltTheme.textStyles.main.copy(
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SaltTheme.colors.highlight
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun TagDistributionSection(topTags: List<Pair<String, Int>>) {
-    RoundedColumn {
-        Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.all_tag),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            if (topTags.isEmpty()) {
-                Text(text = "--", style = SaltTheme.textStyles.sub)
-            } else {
-                val maxCount = topTags.first().second.coerceAtLeast(1)
-                topTags.forEach { (tag, count) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    val ratio = count.toFloat() / maxCount
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(palette.track),
                     ) {
-                        Text(
-                            text = "#${tag.removePrefix("#")}",
-                            modifier = Modifier.width(88.dp),
-                            maxLines = 1,
-                            style = SaltTheme.textStyles.main.copy(fontSize = 13.sp)
-                        )
                         Box(
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth(ratio)
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(SaltTheme.colors.subBackground)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(count.toFloat() / maxCount)
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(SaltTheme.colors.highlight)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = count.toString(),
-                            modifier = Modifier.width(28.dp),
-                            style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-                            textAlign = TextAlign.End
+                                .clip(RoundedCornerShape(50))
+                                .background(palette.brand.copy(alpha = 0.38f + 0.62f * ratio)),
                         )
                     }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = count.toString(),
+                        modifier = Modifier.width(28.dp),
+                        fontSize = 12.sp,
+                        color = palette.subText,
+                        textAlign = TextAlign.End,
+                    )
                 }
             }
         }
+    }
+}
+
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun HeatmapCard(range: ClosedRange<LocalDate>?, periodMode: PeriodMode, palette: StatsPalette) {
+    StatCard(palette) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.stats_heatmap),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = stringResource(
+                    when (periodMode) {
+                        PeriodMode.MONTH -> R.string.stats_period_month
+                        PeriodMode.YEAR -> R.string.stats_period_year
+                        PeriodMode.ALL -> R.string.stats_period_all
+                    }
+                ),
+                fontSize = 11.sp,
+                color = palette.subText,
+            )
+        }
+        HeatContent(activeRange = range)
     }
 }

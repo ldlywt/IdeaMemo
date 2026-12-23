@@ -124,8 +124,14 @@
     <string name="share_app">分享應用</string>
     <string name="android_12_and_above_only">僅支援Android 12及以上系統</string>
     <string name="user_interface">用戶界面</string>
-    <string name="dynamic_color_switcher_text">動態顏色</string>
-    <string name="dynamic_color_switcher_sub">應用來自於壁紙的顏色</string>
+    <string name="accent_color_title">主題顏色</string>
+    <string name="accent_color_sub">點擊色塊切換全 App 配色</string>
+    <string name="accent_green">森林綠</string>
+    <string name="accent_blue">海洋藍</string>
+    <string name="accent_orange">活力橙</string>
+    <string name="accent_purple">優雅紫</string>
+    <string name="accent_rose">玫瑰粉</string>
+    <string name="accent_teal">青碧色</string>
     <string name="theme_mode_switcher_text">主題模式</string>
     <string name="light_mode">淺色</string>
     <string name="dark_mode">深色</string>
@@ -180,7 +186,7 @@
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>
     <string name="picture">圖片</string>
-    <string name="statistics">統計分析</string>
+    <string name="statistics">統計</string>
 
     <string name="stats_recorded_days">已記錄 %1$s 天的時光</string>
     <string name="stats_started_on">始於 %1$s</string>
@@ -397,4 +403,28 @@
     <string name="walk_note_count">%1$d 篇</string>
     <string name="walk_unit_note">篇</string>
     <string name="walk_records">記錄</string>
+    <string name="stats_period_month">本月</string>
+    <string name="stats_period_year">本年</string>
+    <string name="stats_period_all">全部</string>
+    <string name="stats_total_notes">累計筆記</string>
+    <string name="stats_month_added">本月新增</string>
+    <string name="stats_year_added">本年新增</string>
+    <string name="stats_active_days_label">活躍天數</string>
+    <string name="stats_tag_total">標籤總數</string>
+    <string name="stats_vs_last_month">本月較上月 %1$s</string>
+    <string name="stats_vs_last_year">本年較去年 %1$s</string>
+    <string name="stats_active_day_avg">日均 %1$s 篇</string>
+    <string name="stats_updated_at">更新於 %1$s</string>
+    <string name="stats_week_record">本週記錄</string>
+    <string name="stats_week_summary">共 %1$d 篇 · 日均 %2$.1f 篇</string>
+    <string name="stats_recent_months">近 6 個月趨勢</string>
+    <string name="stats_tag_distribution">標籤分佈</string>
+    <string name="stats_top_n">Top %1$d</string>
+    <string name="stats_since">始於 %1$s</string>
+    <string name="stats_year_months">本年每月</string>
+    <string name="stats_all_years">歷年分佈</string>
+    <string name="stats_year_summary">共 %1$d 篇 · 月均 %2$.1f 篇</string>
+    <string name="stats_all_summary">共 %1$d 篇 · 年均 %2$.1f 篇</string>
+    <string name="stats_last_6_weeks">近 6 週趨勢</string>
+    <string name="stats_last_6_years">近 6 年趨勢</string>
 </resources>

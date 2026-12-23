@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -34,7 +35,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
+import com.ldlywt.note.component.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.YesNoDialog
 
@@ -51,7 +52,7 @@ fun LocationListPage(navHostController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(color = SaltTheme.colors.background)
-            .padding(top = 30.dp)
+            .statusBarsPadding()
     ) {
         TitleBar(
             onBack = {

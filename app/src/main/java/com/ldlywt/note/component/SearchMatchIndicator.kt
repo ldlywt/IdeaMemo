@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ldlywt.note.ui.theme.LocalAppPalette
 
 /**
  * 搜索命中位置指示器。
@@ -30,7 +31,7 @@ fun SearchMatchIndicator(
     text: String,
     keyword: String,
     modifier: Modifier = Modifier,
-    markerColor: Color = Color(0xFFFF9800),
+    markerColor: Color = Color.Unspecified,
     markerHeight: Dp = 12.dp,
     markerWidth: Dp = 4.dp,
 ) {
@@ -54,6 +55,8 @@ fun SearchMatchIndicator(
     // 仅命中 2 次及以上才显示，避免短文章标记条占满整屏
     if (ratios.size < 2) return
 
+    val accent = if (markerColor == Color.Unspecified) LocalAppPalette.current.strong else markerColor
+
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = markerWidth.toPx()
         val h = markerHeight.toPx()
@@ -62,7 +65,7 @@ fun SearchMatchIndicator(
 
         // 浅色轨道，模拟滚动条
         drawRoundRect(
-            color = markerColor.copy(alpha = 0.15f),
+            color = accent.copy(alpha = 0.15f),
             topLeft = Offset(size.width - w, 0f),
             size = Size(w, totalHeight),
             cornerRadius = radius,
@@ -72,7 +75,7 @@ fun SearchMatchIndicator(
         ratios.forEach { ratio ->
             val y = (totalHeight * ratio - h / 2f).coerceIn(0f, (totalHeight - h).coerceAtLeast(0f))
             drawRoundRect(
-                color = markerColor,
+                color = accent,
                 topLeft = Offset(size.width - w, y),
                 size = Size(w, h),
                 cornerRadius = radius,

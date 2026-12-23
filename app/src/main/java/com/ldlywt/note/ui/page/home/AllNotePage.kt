@@ -50,7 +50,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Update
@@ -102,6 +101,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.DrawerMenuButton
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
@@ -227,23 +227,7 @@ fun AllNotePage(
             navController = null,
             topBarVisible = showChrome,
             navigationIcon = {
-                // 圆形浅色背景的菜单按钮，贴合参考图风格
-                Box(
-                    modifier = Modifier
-                        .padding(start = 2.dp)
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground)
-                        .clickable(onClick = onOpenDrawer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Menu,
-                        contentDescription = "Menu",
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                DrawerMenuButton(onClick = onOpenDrawer)
             },
             titleContent = {
                 if (selectionMode) {

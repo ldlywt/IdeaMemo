@@ -17,14 +17,18 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.ImageView
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.main.MainActivity
+import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -40,7 +44,9 @@ class FloatingBallService : Service() {
     private lateinit var prefs: SharedPreferences
     private lateinit var layoutParams: WindowManager.LayoutParams
     private var ballView: ImageView? = null
+    private var ballBackground: GradientDrawable? = null
     private var ballSize = 0
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate() {
         super.onCreate()
@@ -51,6 +57,16 @@ class FloatingBallService : Service() {
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         ballSize = (dp(56) * BALL_SCALE).toInt()
         addBall()
+        serviceScope.launch {
+            SettingsPreferences.accentColor.collect { accent ->
+                applyBallColor(accent)
+            }
+        }
+    }
+
+    private fun applyBallColor(accent: AccentColor) {
+        val dark = SettingsPreferences.isSystemDarkNow(this)
+        ballBackground?.setColor(paletteFor(accent, dark).strong.toArgb())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -72,6 +88,8 @@ class FloatingBallService : Service() {
             runCatching { windowManager.removeView(view) }
         }
         ballView = null
+        ballBackground = null
+        serviceScope.cancel()
         super.onDestroy()
     }
 
@@ -90,9 +108,9 @@ class FloatingBallService : Service() {
             setPadding(padding, padding, padding, padding)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(BALL_COLOR)
+                setColor(paletteFor(AccentColor.GREEN, false).strong.toArgb())
                 setStroke((1.5f * density * BALL_SCALE).toInt().coerceAtLeast(1), 0x40FFFFFF)
-            }
+            }.also { ballBackground = it }
         }
 
         layoutParams = WindowManager.LayoutParams(
@@ -270,7 +288,5 @@ class FloatingBallService : Service() {
         private const val BALL_ALPHA = 0.85f
         /** 悬浮球相对原始 56dp 的缩放比例（2/3）。 */
         const val BALL_SCALE = 2f / 3f
-        /** 与 App 主题高亮色一致的绿色，替代原蓝色。 */
-        private const val BALL_COLOR = 0xFF0ECF66.toInt()
     }
 }

@@ -126,8 +126,14 @@
     <string name="android_12_and_above_only">Only supports Android 12 and above</string>
 
     <string name="user_interface">Theme And Style</string>
-    <string name="dynamic_color_switcher_text">Dynamic Color</string>
-    <string name="dynamic_color_switcher_sub">Android 12+ Dynamic Color</string>
+    <string name="accent_color_title">Theme Color</string>
+    <string name="accent_color_sub">Tap a swatch to change the app color</string>
+    <string name="accent_green">Forest Green</string>
+    <string name="accent_blue">Ocean Blue</string>
+    <string name="accent_orange">Vibrant Orange</string>
+    <string name="accent_purple">Royal Purple</string>
+    <string name="accent_rose">Rose Pink</string>
+    <string name="accent_teal">Teal</string>
     <string name="theme_mode_switcher_text">Theme</string>
     <string name="light_mode">Light</string>
     <string name="dark_mode">Dark</string>
@@ -434,4 +440,28 @@
     <string name="walk_note_count">%1$d notes</string>
     <string name="walk_unit_note">notes</string>
     <string name="walk_records">Records</string>
+    <string name="stats_period_month">Month</string>
+    <string name="stats_period_year">Year</string>
+    <string name="stats_period_all">All</string>
+    <string name="stats_total_notes">Total Notes</string>
+    <string name="stats_month_added">This Month</string>
+    <string name="stats_year_added">This Year</string>
+    <string name="stats_active_days_label">Active Days</string>
+    <string name="stats_tag_total">Tags</string>
+    <string name="stats_vs_last_month">vs. last month %1$s</string>
+    <string name="stats_vs_last_year">vs. last year %1$s</string>
+    <string name="stats_active_day_avg">%1$s notes / day</string>
+    <string name="stats_updated_at">Updated %1$s</string>
+    <string name="stats_week_record">This Week</string>
+    <string name="stats_week_summary">%1$d notes · %2$.1f / day</string>
+    <string name="stats_recent_months">Last 6 Months</string>
+    <string name="stats_tag_distribution">Tag Distribution</string>
+    <string name="stats_top_n">Top %1$d</string>
+    <string name="stats_since">Since %1$s</string>
+    <string name="stats_year_months">Monthly This Year</string>
+    <string name="stats_all_years">By Year</string>
+    <string name="stats_year_summary">%1$d notes · %2$.1f / mo</string>
+    <string name="stats_all_summary">%1$d notes · %2$.1f / yr</string>
+    <string name="stats_last_6_weeks">Last 6 Weeks</string>
+    <string name="stats_last_6_years">Last 6 Years</string>
 </resources>

@@ -32,10 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 
-/** 侧边栏导航高亮色：IdeaMemo 品牌绿，区别于参考图的纯黑，保持自身辨识度。 */
-internal val DrawerBrandGreen = Color(0xFF0B8A5B)
+/** 侧边栏导航高亮色：跟随用户选择的全 App 主题主色。 */
+internal val DrawerBrandGreen: Color
+    @Composable get() = LocalAppPalette.current.primary
 
 /** 白色圆角分组卡片容器：浅灰页面底 + 白色卡片，对应参考图的分组卡片视觉。 */
 @Composable

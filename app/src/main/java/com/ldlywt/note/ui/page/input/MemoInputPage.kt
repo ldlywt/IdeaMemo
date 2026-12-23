@@ -18,12 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -469,12 +470,13 @@ private fun EditActionBar(
             }
         },
         navigationIcon = {
-            IconButton(onClick = {
-                navBack()
-            }) {
+            IconButton(
+                onClick = { navBack() },
+                modifier = Modifier.size(40.dp)
+            ) {
                 Icon(
-                    Icons.Default.Close,
-                    contentDescription = R.string.close.str,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
                     tint = SaltTheme.colors.text
                 )
             }

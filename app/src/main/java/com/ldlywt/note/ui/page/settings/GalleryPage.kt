@@ -2,30 +2,24 @@
 
 package com.ldlywt.note.ui.page.settings
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,10 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -47,12 +43,13 @@ import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
-import com.ldlywt.note.ui.page.router.Screen
-import com.ldlywt.note.ui.page.home.clickable
+import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosState
+import com.ldlywt.note.ui.page.home.clickable
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.time.Instant
 import java.time.LocalDate
@@ -60,17 +57,60 @@ import java.time.ZoneId
 
 data class GalleryItem(val note: NoteShowBean, val path: String, val localDate: LocalDate)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+private data class GalleryPalette(
+    val card: Color,
+    val brand: Color,
+    val shadow: Color,
+    val placeholder: Color,
+    val text: Color,
+    val subText: Color,
+)
+
+@Composable
+private fun rememberGalleryPalette(): GalleryPalette {
+    val appPalette = LocalAppPalette.current
+    val dark = appPalette.isDark
+    return if (dark) {
+        GalleryPalette(
+            card = SaltTheme.colors.subBackground,
+            brand = appPalette.primary,
+            shadow = Color.Transparent,
+            placeholder = SaltTheme.colors.subBackground,
+            text = SaltTheme.colors.text,
+            subText = SaltTheme.colors.subText,
+        )
+    } else {
+        GalleryPalette(
+            card = Color.White,
+            brand = appPalette.primary,
+            shadow = Color(0x0D1F2329),
+            placeholder = Color(0xFFE8E6E1),
+            text = SaltTheme.colors.text,
+            subText = Color(0xFF6B7280),
+        )
+    }
+}
+
+private fun formatGalleryMonth(month: String): String {
+    val parts = month.split("-")
+    return if (parts.size == 2) {
+        "${parts[0]} 年 ${parts[1].toIntOrNull() ?: parts[1]} 月"
+    } else {
+        month
+    }
+}
+
 @Composable
 fun GalleryPage(
     navHostController: NavHostController
 ) {
     val noteState = LocalMemosState.current
     val memos = remember { mutableStateMapOf<String, List<GalleryItem>>() }
+    val palette = rememberGalleryPalette()
 
     LaunchedEffect(Unit) {
         val galleryList = mutableListOf<GalleryItem>()
-        noteState.notes.forEachIndexed { index, noteShowBean ->
+        noteState.notes.forEach { noteShowBean ->
             val localDate =
                 Instant.ofEpochMilli(noteShowBean.note.createTime).atZone(ZoneId.systemDefault())
                     .toLocalDate()
@@ -92,6 +132,7 @@ fun GalleryPage(
             .background(SaltTheme.colors.background)
             .statusBarsPadding(),
     ) {
+        // 全 App 统一的二级页返回栏（与统计页一致）
         TitleBar(
             onBack = {
                 navHostController.debouncedPopBackStack()
@@ -100,94 +141,180 @@ fun GalleryPage(
         )
 
         if (memos.isEmpty()) {
-            // 空状态处理
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .navigationBarsPadding(),
             ) {
-                Text(
-                    text = "🖼️",
-                    style = SaltTheme.textStyles.main.copy(fontSize = 64.sp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "暂无图片",
-                    style = SaltTheme.textStyles.main.copy(fontSize = 16.sp),
-                    color = SaltTheme.colors.text
-                )
-                Text(
-                    text = "添加笔记时上传图片即可在画廊中查看",
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 14.sp),
-                    color = SaltTheme.colors.text,
-                    modifier = Modifier.padding(top = 8.dp),
-                    textAlign = TextAlign.Center
-                )
+                GalleryCard(palette = palette) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "🖼️",
+                            style = SaltTheme.textStyles.main.copy(fontSize = 56.sp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "暂无图片",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.text
+                        )
+                        Text(
+                            text = "添加笔记时上传图片即可在画廊中查看",
+                            fontSize = 13.sp,
+                            color = palette.subText,
+                            modifier = Modifier.padding(top = 6.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         } else {
-            LazyVerticalGrid(
+            val sortedMonths = memos.toSortedMap(compareByDescending { it })
+            val totalPhotos = sortedMonths.values.sumOf { it.size }
+            val latestDate = sortedMonths.values.flatten().maxByOrNull { it.localDate }?.localDate
+            val latestText = latestDate?.let { "${it.monthValue} 月 ${it.dayOfMonth} 日" } ?: "—"
+
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 4.dp),
-                columns = GridCells.Fixed(4),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                content = {
-                    memos.toSortedMap(compareByDescending { it }).forEach { (month, list) ->
-                        item(span = { GridItemSpan(this.maxLineSpan) }, content = {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 16.dp, bottom = 8.dp, start = 8.dp, end = 8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(4.dp)
-                                            .height(16.dp)
-                                            .background(SaltTheme.colors.text, shape = RoundedCornerShape(2.dp))
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = month,
-                                        style = SaltTheme.textStyles.main.copy(
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = SaltTheme.colors.text
-                                    )
-                                }
-                            }
-                        })
-                        items(list.size) { index ->
-                            val item = list[index]
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clickable {
-                                        val monthImageList = list.map { it.path }
-                                        val timestamps = list.map { it.note.note.createTime }
-                                        val currentIndex = index
-                                        navHostController.navigate(route = Screen.PictureDisplay(monthImageList, currentIndex, timestamps))
-                                    }
-                            ) {
-                                AsyncImage(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop,
-                                    model = item.path,
-                                    contentDescription = null
-                                )
-                            }
+                    .padding(horizontal = 16.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            ) {
+                item(key = "overview") {
+                    GalleryCard(palette = palette) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = "记忆速览",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.brand
+                            )
+                            Text(
+                                text = "$totalPhotos 张照片",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = palette.text
+                            )
+                            Text(
+                                text = "跨越 ${sortedMonths.size} 个月 · 最近更新 $latestText",
+                                fontSize = 12.sp,
+                                color = palette.subText
+                            )
                         }
                     }
                 }
+
+                items(sortedMonths.toList(), key = { it.first }) { (month, list) ->
+                    GalleryMonthCard(
+                        month = formatGalleryMonth(month),
+                        items = list,
+                        palette = palette,
+                        onPhotoClick = { index ->
+                            val monthImageList = list.map { it.path }
+                            val timestamps = list.map { it.note.note.createTime }
+                            navHostController.navigate(
+                                route = Screen.PictureDisplay(monthImageList, index, timestamps)
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalleryCard(
+    palette: GalleryPalette,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 4.dp,
+                shape = RoundedCornerShape(16.dp),
+                spotColor = palette.shadow,
+                ambientColor = palette.shadow,
             )
+            .background(palette.card, RoundedCornerShape(16.dp)),
+        content = content,
+    )
+}
+
+@Composable
+private fun GalleryMonthCard(
+    month: String,
+    items: List<GalleryItem>,
+    palette: GalleryPalette,
+    onPhotoClick: (Int) -> Unit,
+) {
+    GalleryCard(palette = palette) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = month,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.text,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${items.size} 张",
+                    fontSize = 12.sp,
+                    color = palette.subText,
+                )
+            }
+            items.chunked(3).forEachIndexed { rowIndex, rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowItems.forEachIndexed { columnIndex, photo ->
+                        val absoluteIndex = rowIndex * 3 + columnIndex
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.placeholder)
+                                .clickable { onPhotoClick(absoluteIndex) },
+                        ) {
+                            AsyncImage(
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                model = photo.path,
+                                contentDescription = null
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

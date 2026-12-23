@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
@@ -32,7 +33,7 @@ import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
+import com.ldlywt.note.component.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -62,33 +63,26 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
         modifier = Modifier
             .fillMaxSize()
             .background(color = SaltTheme.colors.background)
+            .statusBarsPadding()
     ) {
-
-        Spacer(modifier = Modifier.height(30.dp))
-
-        Box {
-            TitleBar(
-                onBack = {
-                    navController.debouncedPopBackStack()
-                },
-                text = titleText
-            )
+        TitleBar(
+            onBack = {
+                navController.debouncedPopBackStack()
+            },
+            text = titleText,
             // 「无标签」「收藏」不是真实标签，不提供重命名入口
-            if (!isNoTag && !isCollected) {
-                IconButton(
-                    onClick = { showRenameDialog = true },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = stringResource(R.string.tag_rename),
-                        tint = SaltTheme.colors.text
-                    )
+            actions = {
+                if (!isNoTag && !isCollected) {
+                    IconButton(onClick = { showRenameDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.tag_rename),
+                            tint = SaltTheme.colors.text
+                        )
+                    }
                 }
             }
-        }
+        )
 
         LazyColumn {
             items(count = tagList.size, key = { it }) { index ->

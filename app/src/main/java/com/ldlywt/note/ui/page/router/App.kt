@@ -1,10 +1,7 @@
 package com.ldlywt.note.ui.page.router
 
 import android.annotation.SuppressLint
-import android.os.Build
 import android.util.Log
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -12,7 +9,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -43,13 +39,15 @@ import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
+import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
 import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltColorsByColorScheme
 import com.moriafly.salt.ui.saltConfigs
 
 fun NavHostController.debouncedPopBackStack() {
@@ -68,9 +66,8 @@ fun NavHostController.debouncedPopBackStack() {
 @Composable
 fun App() {
     val navController = rememberNavController()
-    val context = LocalContext.current
     val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
@@ -81,29 +78,12 @@ fun App() {
         else -> false
     }
 
-    val colors = when (themeModeState) {
-        SettingsPreferences.ThemeMode.LIGHT -> if (dynamicColor) if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            saltColorsByColorScheme(
-                dynamicLightColorScheme(context)
-            )
-        } else {
-            TODO("VERSION.SDK_INT < S")
-        } else lightSaltColors()
-
-        SettingsPreferences.ThemeMode.DARK -> if (dynamicColor) saltColorsByColorScheme(dynamicDarkColorScheme(context)) else darkSaltColors()
-
-        SettingsPreferences.ThemeMode.SYSTEM -> {
-            if (systemDark)
-                if (dynamicColor) saltColorsByColorScheme(
-                    dynamicDarkColorScheme(context)
-                ) else darkSaltColors()
-            else
-                if (dynamicColor) saltColorsByColorScheme(
-                    dynamicLightColorScheme(context)
-                ) else lightSaltColors()
-        }
+    val palette = paletteFor(accentColor, darkTheme)
+    val colors = if (darkTheme) {
+        darkSaltColors(highlight = palette.primary)
+    } else {
+        lightSaltColors(highlight = palette.primary)
     }
-
 
     val scaledDensity = Density(
         density = currentDensity.density,
@@ -112,7 +92,8 @@ fun App() {
 
     CompositionLocalProvider(
         LocalRootNavController provides navController,
-        LocalDensity provides scaledDensity
+        LocalDensity provides scaledDensity,
+        LocalAppPalette provides palette,
     ) {
         SaltTheme(
             colors = colors,

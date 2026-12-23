@@ -49,7 +49,7 @@ import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
+import com.ldlywt.note.component.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 

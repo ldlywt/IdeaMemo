@@ -32,8 +32,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Home
@@ -81,6 +79,7 @@ import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
@@ -183,38 +182,31 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；设置入口已在头部齿轮，此处不再重复）
+                    // 3. 主导航卡片（全部笔记 / 标签 / 日历 / 收藏；设置入口已在头部齿轮，此处不再重复）
                     item {
                         DrawerCard {
-                            DrawerNavGroup(
-                                items = destinations.withIndex()
-                                    .filter { it.value != NavigationBarPath.Settings }
-                                    .map { (index, destination) ->
-                                        DrawerNavItem(
-                                            label = destination.route,
-                                            icon = destination.selectedIcon,
-                                            count = noteCount.takeIf { index == 0 },
-                                            selected = destination.route == currentDestination,
-                                            onClick = {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                currentDestination = destinations[index].route
-                                                scope.launch {
-                                                    pagerState.scrollToPage(index)
-                                                    drawerState.close()
-                                                }
-                                            },
-                                        )
-                                    }
-                            )
-                        }
-                    }
-
-                    // 4. 发现与工具卡片（AI / 随机漫步 / 相册 / 统计 / 回收站）
-                    item {
-                        DrawerCard {
-                            DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
+                                    destinations.withIndex()
+                                        .filter { it.value != NavigationBarPath.Settings }
+                                        .forEach { (index, destination) ->
+                                            add(
+                                                DrawerNavItem(
+                                                    label = destination.route,
+                                                    icon = destination.selectedIcon,
+                                                    count = noteCount.takeIf { index == 0 },
+                                                    selected = destination.route == currentDestination,
+                                                    onClick = {
+                                                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                        currentDestination = destinations[index].route
+                                                        scope.launch {
+                                                            pagerState.scrollToPage(index)
+                                                            drawerState.close()
+                                                        }
+                                                    },
+                                                )
+                                            )
+                                        }
                                     // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
                                     add(
                                         DrawerNavItem(
@@ -230,26 +222,21 @@ fun MainScreen(navController: NavHostController) {
                                             },
                                         )
                                     )
-                                    if (proActivated) {
-                                        add(
-                                            DrawerNavItem(
-                                                label = stringResource(R.string.ai_summary),
-                                                icon = Icons.Rounded.AutoAwesome,
-                                                onClick = {
-                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                    scope.launch {
-                                                        drawerState.close()
-                                                        navController.navigate(Screen.AiSummary)
-                                                    }
-                                                },
-                                            )
-                                        )
-                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // 4. 发现与工具卡片（回收站 / 随机漫步 / 相册）
+                    item {
+                        DrawerCard {
+                            DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
+                            DrawerNavGroup(
+                                items = buildList {
                                     listOf(
+                                        Triple(R.string.recycle_bin, Icons.Rounded.Delete, Screen.RecycleBin),
                                         Triple(R.string.random_walk, Icons.Rounded.Explore, Screen.RandomWalk),
                                         Triple(R.string.gallery, Icons.Rounded.Photo, Screen.Gallery),
-                                        Triple(R.string.statistics, Icons.Rounded.BarChart, Screen.Statistics),
-                                        Triple(R.string.recycle_bin, Icons.Rounded.Delete, Screen.RecycleBin)
                                     ).forEach { (titleRes, icon, screen) ->
                                         add(
                                             DrawerNavItem(
@@ -337,7 +324,7 @@ private fun DrawerNavDestination(
         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
         shape = RoundedCornerShape(4.dp),
         colors = NavigationDrawerItemDefaults.colors(
-            selectedContainerColor = Color(0xFF0ECF66),
+            selectedContainerColor = LocalAppPalette.current.strong,
             selectedIconColor = Color.White,
             selectedTextColor = Color.White,
             unselectedContainerColor = Color.Transparent,

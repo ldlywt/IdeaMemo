@@ -54,9 +54,10 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
+import com.ldlywt.note.component.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -90,15 +91,9 @@ fun TagListPage(
             .statusBarsPadding()
     ) {
         TitleBar(
-            onBack = {
-                if (onOpenDrawer != null) {
-                    onOpenDrawer()
-                } else {
-                    navController.debouncedPopBackStack()
-                }
-            },
+            onBack = { navController.debouncedPopBackStack() },
             text = stringResource(R.string.tag),
-            showBackBtn = true
+            menuOnClick = onOpenDrawer,
         )
 
         LazyColumn(
@@ -155,14 +150,15 @@ fun TagListPage(
 
 @Composable
 fun StatsHeader(totalTags: Int, totalCategories: Int) {
+    val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp), // 左右对齐，移除垂直padding由LazyColumn spacedBy接管
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        StatItem(Modifier.weight(1f), totalTags.toString(), stringResource(R.string.tag), Icons.Outlined.Label, Color(0xFF4D84F7))
-        StatItem(Modifier.weight(1f), totalCategories.toString(), stringResource(R.string.tag_category), Icons.Outlined.Style, Color(0xFFF7844D))
+        StatItem(Modifier.weight(1f), totalTags.toString(), stringResource(R.string.tag), Icons.Outlined.Label, palette.primary)
+        StatItem(Modifier.weight(1f), totalCategories.toString(), stringResource(R.string.tag_category), Icons.Outlined.Style, palette.muted)
     }
 }
 
@@ -205,7 +201,7 @@ fun TagCategoryCard(
     RoundedColumn {
         Column(modifier = Modifier.padding(12.dp)) { // 内部边距微调
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(4.dp, 16.dp).background(Color(0xFF4D84F7), RoundedCornerShape(2.dp)))
+                Box(modifier = Modifier.size(4.dp, 16.dp).background(LocalAppPalette.current.primary, RoundedCornerShape(2.dp)))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = parentTag,

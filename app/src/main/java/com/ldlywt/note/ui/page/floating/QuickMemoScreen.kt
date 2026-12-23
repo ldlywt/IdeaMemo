@@ -1,6 +1,5 @@
 package com.ldlywt.note.ui.page.floating
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,9 +23,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,12 +44,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
 import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltColorsByColorScheme
 import com.moriafly.salt.ui.saltConfigs
 import kotlinx.coroutines.delay
 
@@ -60,23 +59,23 @@ import kotlinx.coroutines.delay
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
-    val context = LocalContext.current
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val dynamicColor by SettingsPreferences.dynamicColor.collectAsState(false)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
     val darkTheme = when (themeMode) {
         SettingsPreferences.ThemeMode.LIGHT -> false
         SettingsPreferences.ThemeMode.DARK -> true
         SettingsPreferences.ThemeMode.SYSTEM -> systemDark
     }
-    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        saltColorsByColorScheme(
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        )
+    val palette = paletteFor(accentColor, darkTheme)
+    val colors = if (darkTheme) {
+        darkSaltColors(highlight = palette.primary)
     } else {
-        if (darkTheme) darkSaltColors() else lightSaltColors()
+        lightSaltColors(highlight = palette.primary)
     }
-    SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    CompositionLocalProvider(LocalAppPalette provides palette) {
+        SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    }
 }
 
 @Composable

@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.AccentColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,7 @@ object SettingsPreferences {
 
     private object PreferencesKeys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val FONT_SCALE = intPreferencesKey("font_scale")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
@@ -46,7 +47,7 @@ object SettingsPreferences {
     private val themePreferences = App.instance.themePreferences
 
     val themeMode = themePreferences.getEnum(PreferencesKeys.THEME_MODE, ThemeMode.SYSTEM)
-    val dynamicColor = themePreferences.getBoolean(PreferencesKeys.DYNAMIC_COLOR, false)
+    val accentColor = themePreferences.getEnum(PreferencesKeys.ACCENT_COLOR, AccentColor.GREEN)
     val firstLaunch = themePreferences.getBoolean(PreferencesKeys.FIRST_LAUNCH, true)
 
     /** Text scale in percent, e.g. 100 means the system font scale. */
@@ -97,8 +98,8 @@ object SettingsPreferences {
     }
 
 
-    suspend fun changeDynamicColor(dynamicTheme: Boolean) {
-        updatePreference(PreferencesKeys.DYNAMIC_COLOR, dynamicTheme)
+    suspend fun changeAccentColor(accent: AccentColor) {
+        updatePreference(PreferencesKeys.ACCENT_COLOR, accent.name)
     }
 
     suspend fun changeFirstLaunch(isFirst: Boolean) {

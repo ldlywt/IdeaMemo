@@ -39,21 +39,30 @@ import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 
-enum class Level(val color: Color) {
-    Zero(Color(0xFFEBEDF0)),
-    One(Color(0xFF9BE9A8)),
-    Two(Color(0xFF40C463)),
-    Three(Color(0xFF30A14E)),
-    Four(Color(0xFF216E3A)),
+enum class Level {
+    Zero, One, Two, Three, Four
 }
 
 @Composable
-fun HeatContent() {
+private fun Level.color(): Color {
+    val palette = LocalAppPalette.current
+    return when (this) {
+        Level.Zero -> Color(0xFFEBEDF0)
+        Level.One -> palette.heat[0]
+        Level.Two -> palette.heat[1]
+        Level.Three -> palette.heat[2]
+        Level.Four -> palette.heat[3]
+    }
+}
+
+@Composable
+fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
     val noteViewModel = LocalMemosViewModel.current
 
     val endDate = remember { LocalDate.now() }
@@ -77,12 +86,14 @@ fun HeatContent() {
             state = state,
             contentPadding = PaddingValues(end = 6.dp),
             dayContent = { day, week ->
+                val inRange = activeRange == null || day.date in activeRange
+                val level = if (inRange) (noteViewModel.levelMemosMap[day.date] ?: Level.Zero) else Level.Zero
                 Day(
                     day = day,
                     startDate = startDate,
                     endDate = endDate,
                     week = week,
-                    level = noteViewModel.levelMemosMap[day.date] ?: Level.Zero,
+                    level = level,
                 ) { clicked ->
                     selection = Pair(clicked, noteViewModel.levelMemosMap[clicked] ?: Level.Zero)
                 }
@@ -107,7 +118,7 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
     ) {
         Text(text = "Less", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
-            LevelBox(level.color)
+            LevelBox(level.color())
         }
         Text(text = "More", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
@@ -126,7 +137,7 @@ private fun Day(
 ) {
     val weekDates = week.days.map { it.date }
     if (day.date in startDate..endDate) {
-        LevelBox(level.color) { onClick(day.date) }
+        LevelBox(level.color()) { onClick(day.date) }
     } else if (weekDates.contains(startDate)) {
         LevelBox(Color.Transparent)
     }
