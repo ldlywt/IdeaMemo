@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Fingerprint
@@ -75,6 +76,7 @@ import com.ldlywt.note.utils.LanguageUtils
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
@@ -134,6 +136,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
+    val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     var showDefaultTagDialog by remember { mutableStateOf(false) }
@@ -321,7 +324,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         sub = if (defaultTag.isBlank()) {
                             stringResource(R.string.default_tag_sub)
                         } else {
-                            "#$defaultTag"
+                            TopicUtils.displayTag(defaultTag)
                         },
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
                         iconColor = SaltTheme.colors.text,
@@ -367,6 +370,19 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.floating_ball),
                         sub = stringResource(R.string.floating_ball_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.TouchApp),
+                        iconColor = SaltTheme.colors.text,
+                    )
+
+                    ItemSwitcher(
+                        state = showCommentCard,
+                        onChange = { checked ->
+                            scope.launch {
+                                SettingsPreferences.changeShowCommentCard(checked)
+                            }
+                        },
+                        text = stringResource(R.string.show_comment_card),
+                        sub = stringResource(R.string.show_comment_card_sub),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
                         iconColor = SaltTheme.colors.text,
                     )
                 }

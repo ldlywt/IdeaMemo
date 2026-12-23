@@ -253,6 +253,11 @@ class TagNoteRepo(
         return tagNoteDao.getNotesWithoutTag()
     }
 
+    /** 已收藏的笔记（侧边栏「收藏」入口使用）。 */
+    fun getCollectedNotes(): Flow<List<NoteShowBean>> {
+        return tagNoteDao.getCollectedNotes()
+    }
+
     fun getTagListByNoteId(noteId: Long): Flow<List<Tag>> {
         return tagNoteDao.getTagListByNoteId(noteId)
     }

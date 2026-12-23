@@ -26,18 +26,20 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Photo
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
@@ -69,13 +71,14 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
+import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.settings.HeatContent
-import com.ldlywt.note.ui.page.settings.SettingsHeadLayout
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -141,132 +144,133 @@ fun MainScreen(navController: NavHostController) {
                 drawerContainerColor = SaltTheme.colors.background,
                 drawerContentColor = SaltTheme.colors.text
             ) {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    item { Spacer(Modifier.height(24.dp)) }
-
-                    // IdeaMemo Pro 入口挪到侧边栏最上面，做成带背景的圆角卡片
+                val noteCount = LocalMemosState.current.notes.size
+                val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 12.dp, vertical = 12.dp
+                    ),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(SaltTheme.colors.subBackground)
-                                .clickable {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    scope.launch {
-                                        drawerState.close()
-                                        navController.navigate(Screen.DonatePage)
-                                    }
-                                }
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
-                                contentDescription = null,
-                                tint = SaltTheme.colors.highlight,
-                                modifier = Modifier.size(30.dp)
-                            )
-                            Spacer(Modifier.width(14.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.pro_title),
-                                    fontSize = 16.sp,
-                                    color = SaltTheme.colors.text
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = stringResource(R.string.pro_subtitle),
-                                    fontSize = 12.sp,
-                                    color = SaltTheme.colors.subText
-                                )
-                            }
-                        }
-                    }
-                    item { Spacer(Modifier.height(12.dp)) }
-
-                    item { SettingsHeadLayout() }
-                    item { Spacer(Modifier.height(12.dp)) }
-                    item { HeatContent() }
-                    item { Spacer(Modifier.height(12.dp)) }
-
-                    // 第一个主入口
-                    item {
-                        DrawerNavDestination(
-                            destination = destinations[0],
-                            selected = destinations[0].route == currentDestination,
-                            onClick = {
+                        DrawerProfileCard(
+                            noteCount = noteCount,
+                            proActivated = proActivated,
+                            onOpenSettings = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                currentDestination = destinations[0].route
                                 scope.launch {
-                                    pagerState.scrollToPage(0)
+                                    currentDestination = NavigationBarPath.Settings.route
+                                    pagerState.scrollToPage(3)
                                     drawerState.close()
+                                }
+                            },
+                            onOpenPro = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    navController.navigate(Screen.DonatePage)
                                 }
                             },
                         )
                     }
 
-                    // AI 入口固定在侧边栏第二个位置，仅 Plus 激活后显示
-                    if (proActivated) {
-                        item {
-                            DrawerLinkItem(
-                                title = stringResource(R.string.ai_summary),
-                                icon = Icons.Outlined.AutoAwesome,
-                                onClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    scope.launch {
-                                        drawerState.close()
-                                        navController.navigate(Screen.AiSummary)
+                    // 2. 热力图卡片
+                    item {
+                        DrawerCard {
+                            HeatContent()
+                        }
+                    }
+
+                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；设置入口已在头部齿轮，此处不再重复）
+                    item {
+                        DrawerCard {
+                            DrawerNavGroup(
+                                items = destinations.withIndex()
+                                    .filter { it.value != NavigationBarPath.Settings }
+                                    .map { (index, destination) ->
+                                        DrawerNavItem(
+                                            label = destination.route,
+                                            icon = destination.selectedIcon,
+                                            count = noteCount.takeIf { index == 0 },
+                                            selected = destination.route == currentDestination,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                currentDestination = destinations[index].route
+                                                scope.launch {
+                                                    pagerState.scrollToPage(index)
+                                                    drawerState.close()
+                                                }
+                                            },
+                                        )
                                     }
-                                },
                             )
                         }
                     }
 
-                    // 其余主入口，pager 页面从 1 开始
-                    itemsIndexed(destinations.drop(1)) { offset, destination ->
-                        val index = offset + 1
-                        DrawerNavDestination(
-                            destination = destination,
-                            selected = destination.route == currentDestination,
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                currentDestination = destinations[index].route
-                                scope.launch {
-                                    pagerState.scrollToPage(index)
-                                    drawerState.close()
+                    // 4. 发现与工具卡片（AI / 随机漫步 / 相册 / 统计 / 回收站）
+                    item {
+                        DrawerCard {
+                            DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
+                            DrawerNavGroup(
+                                items = buildList {
+                                    // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
+                                    add(
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.nav_favorite),
+                                            icon = Icons.Outlined.Star,
+                                            count = collectedCount,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                scope.launch {
+                                                    drawerState.close()
+                                                    navController.navigate(Screen.TagDetail(COLLECTED_KEY))
+                                                }
+                                            },
+                                        )
+                                    )
+                                    if (proActivated) {
+                                        add(
+                                            DrawerNavItem(
+                                                label = stringResource(R.string.ai_summary),
+                                                icon = Icons.Rounded.AutoAwesome,
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    scope.launch {
+                                                        drawerState.close()
+                                                        navController.navigate(Screen.AiSummary)
+                                                    }
+                                                },
+                                            )
+                                        )
+                                    }
+                                    listOf(
+                                        Triple(R.string.random_walk, Icons.Rounded.Explore, Screen.RandomWalk),
+                                        Triple(R.string.gallery, Icons.Rounded.Photo, Screen.Gallery),
+                                        Triple(R.string.statistics, Icons.Rounded.BarChart, Screen.Statistics),
+                                        Triple(R.string.recycle_bin, Icons.Rounded.Delete, Screen.RecycleBin)
+                                    ).forEach { (titleRes, icon, screen) ->
+                                        add(
+                                            DrawerNavItem(
+                                                label = titleRes.str,
+                                                icon = icon,
+                                                onClick = {
+                                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                    scope.launch {
+                                                        drawerState.close()
+                                                        navController.navigate(screen)
+                                                    }
+                                                },
+                                            )
+                                        )
+                                    }
                                 }
-                            },
-                        )
+                            )
+                        }
                     }
 
-                    item { Spacer(Modifier.height(12.dp)) }
-
-                    val extraItems = listOf(
-                        Triple(R.string.random_walk, Icons.Outlined.Explore, Screen.RandomWalk),
-                        Triple(R.string.gallery, Icons.Outlined.Photo, Screen.Gallery),
-                        Triple(R.string.statistics, Icons.Outlined.BarChart, Screen.Statistics),
-                        Triple(R.string.recycle_bin, Icons.Outlined.DeleteOutline, Screen.RecycleBin)
-                    )
-
-                    items(extraItems) { (titleRes, icon, screen) ->
-                        DrawerLinkItem(
-                            title = titleRes.str,
-                            icon = icon,
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                scope.launch {
-                                    drawerState.close()
-                                    navController.navigate(screen)
-                                }
-                            },
-                        )
-                    }
-
-                    item { Spacer(Modifier.height(8.dp)) }
-
-                    // 标签 / 二级标签（flomo 风格）放在侧边栏最下面，点击进入标签详情页
+                    // 5. 标签胶囊卡片
                     item {
                         DrawerTagSection(
                             onTagClick = { tag ->
@@ -286,7 +290,7 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(16.dp)) }
                 }
             }
         }

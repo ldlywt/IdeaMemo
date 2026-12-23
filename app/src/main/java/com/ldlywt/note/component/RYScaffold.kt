@@ -1,5 +1,11 @@
 package com.ldlywt.note.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -36,12 +42,19 @@ fun RYScaffold(
     snackBarHostState: SnackbarHostState? = null,
     titleContent: @Composable (() -> Unit)? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
+    /** 控制顶部标题栏是否显示（首页随滚动方向渐隐/渐显时传入）。 */
+    topBarVisible: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
     Scaffold(
         containerColor = containerColor,
         topBar = {
             if (title != null || titleContent != null) {
+                AnimatedVisibility(
+                    visible = topBarVisible,
+                    enter = fadeIn(tween(220)) + expandVertically(expandFrom = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
+                    exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
+                ) {
                 TopAppBar(
                     title = {
                         if (titleContent != null) {
@@ -71,6 +84,7 @@ fun RYScaffold(
                         containerColor = Color.Transparent,
                     ),
                 )
+                }
             }
         },
         content = { paddingValues ->

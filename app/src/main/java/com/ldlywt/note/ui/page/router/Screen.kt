@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 /** 侧边栏「无标签」入口使用的特殊 tag 标识，复用 TagDetail 页面展示所有无标签笔记。 */
 const val NO_TAG_KEY = "__ideamemo_no_tag__"
 
+/** 侧边栏「收藏」入口使用的特殊 tag 标识，复用 TagDetail 页面展示所有已收藏笔记。 */
+const val COLLECTED_KEY = "__ideamemo_collected__"
+
 @Serializable
 sealed class Screen {
 
@@ -43,6 +46,10 @@ sealed class Screen {
 
     @Serializable
     data class Share(val id: Long) : Screen()
+
+    /** AI 摘要结果分享：文本由 AiShareHolder 内存暂存，无需在路由中传递。 */
+    @Serializable
+    data object ShareAi : Screen()
 
     @Serializable
     object DataManager : Screen()

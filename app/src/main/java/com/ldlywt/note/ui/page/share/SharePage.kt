@@ -78,6 +78,7 @@ import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.lunchMain
@@ -197,7 +198,11 @@ private fun datePartsOf(timeMillis: Long): DateParts {
 
 @ExperimentalComposeUiApi
 @Composable
-fun SharePage(noteId: Long, navController: NavHostController) {
+fun SharePage(
+    noteId: Long,
+    navController: NavHostController,
+    aiContent: AiShareHolder.Content? = null,
+) {
     val context = LocalContext.current
     val noteViewModel = LocalMemosViewModel.current
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -237,19 +242,36 @@ fun SharePage(noteId: Long, navController: NavHostController) {
         }
     }
 
-    // 加载笔记，并在 IO 线程把图片同步解码为软件位图，避免截图时异步竞态
-    LaunchedEffect(noteId) {
+    // 加载笔记，并在 IO 线程把图片同步解码为软件位图，避免截图时异步竞态。
+    // 若传入 AI 摘要文本，则构造一条不落库的「虚拟笔记」，复用同一套长图样式与保存/分享逻辑。
+    LaunchedEffect(noteId, aiContent) {
         lunchIo {
-            val bean = noteViewModel.getNoteShowBeanById(noteId)
-            val paths = bean?.note?.attachments
-                ?.filter { it.type == Attachment.Type.IMAGE }
-                ?.map { it.path }
-                ?: emptyList()
-            val bitmaps = paths.mapNotNull { path -> decodeBitmap(context, path) }
-            lunchMain {
-                noteShowBean.value = bean
-                imageBitmaps.value = bitmaps
-                imagesReady.value = true
+            if (aiContent != null) {
+                val virtualNote = Note(
+                    noteId = -1L,
+                    noteTitle = aiContent.title,
+                    content = aiContent.markdown,
+                    createTime = System.currentTimeMillis(),
+                    updateTime = System.currentTimeMillis(),
+                )
+                val bean = NoteShowBean(note = virtualNote, tagList = emptyList())
+                lunchMain {
+                    noteShowBean.value = bean
+                    imageBitmaps.value = emptyList()
+                    imagesReady.value = true
+                }
+            } else {
+                val bean = noteViewModel.getNoteShowBeanById(noteId)
+                val paths = bean?.note?.attachments
+                    ?.filter { it.type == Attachment.Type.IMAGE }
+                    ?.map { it.path }
+                    ?: emptyList()
+                val bitmaps = paths.mapNotNull { path -> decodeBitmap(context, path) }
+                lunchMain {
+                    noteShowBean.value = bean
+                    imageBitmaps.value = bitmaps
+                    imagesReady.value = true
+                }
             }
         }
     }
@@ -834,7 +856,7 @@ private fun ShareTags(tags: List<String>, p: SharePalette, font: FontFamily, onA
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         tags.take(4).forEach { tag ->
             Text(
-                text = "#$tag",
+                text = TopicUtils.displayTag(tag),
                 color = if (onAccent) Color.White else p.accent,
                 fontSize = 11.sp,
                 fontFamily = font,

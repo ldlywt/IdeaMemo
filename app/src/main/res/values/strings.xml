@@ -86,7 +86,7 @@
     <string name="dyas">Days</string>
     <string name="characters">Characters</string>
     <string name="gallery">Gallery</string>
-    <string name="random_walk">Random</string>
+    <string name="random_walk">Random Walk</string>
     <string name="tos_tips">Before doing so, please read and agree to the Terms of Service and Privacy Policy.</string>
     <string name="browse_tos_tips_service">Terms of Service</string>
     <string name="browse_tos_tips_privacy">Privacy Policy</string>
@@ -322,6 +322,8 @@
     <!-- Floating quick memo -->
     <string name="floating_ball">Floating quick memo</string>
     <string name="floating_ball_sub">Show a floating ball over other apps; tap it to jot down a note without switching apps</string>
+    <string name="show_comment_card">Show comment cards on home</string>
+    <string name="show_comment_card_sub">When on, comments appear as separate cards on the home list</string>
     <string name="floating_ball_channel_name">Floating quick memo</string>
     <string name="floating_ball_notification_title">Floating quick memo is on</string>
     <string name="floating_ball_notification_text">Tap to open IdeaMemo, or turn the floating ball off in Settings</string>
@@ -351,6 +353,8 @@
     <string name="ai_range_month_1">1 month</string>
     <string name="ai_range_months_3">3 months</string>
     <string name="ai_range_half_year">Half year</string>
+    <string name="ai_range_year_1">1 year</string>
+    <string name="ai_range_all">All</string>
     <string name="ai_generate">Generate Summary</string>
     <string name="ai_generating">Generating…</string>
     <string name="ai_generating_hint">Reading your notes and thinking…</string>
@@ -393,4 +397,41 @@
     <string name="stats_word_count">Words</string>
     <string name="stats_weekdays">Sun Mon Tue Wed Thu Fri Sat</string>
     <string name="no_tag">No Tag</string>
+    <string name="nav_favorite">Favorites</string>
+    <string name="drawer_recorded_notes">%1$d notes recorded</string>
+    <string name="drawer_discover">Discover &amp; Tools</string>
+    <string name="home_all_notes">All Notes</string>
+    <string name="home_view_style">View</string>
+    <string name="home_view_list">List view</string>
+    <string name="home_view_gallery">Gallery view</string>
+    <string name="home_sort">Sort by</string>
+    <string name="home_top_bar">Top bar</string>
+    <string name="more">More</string>
+    <string name="note_collect">Favorite</string>
+    <string name="note_uncollect">Unfavorite</string>
+    <string name="note_word_count">Word count: %1$d</string>
+    <string name="note_created_at">Created: %1$s</string>
+    <string name="note_last_edited">Last edited: %1$s</string>
+
+    <!-- 随机漫步 / 回望 -->
+    <string name="walk_look_back">Look Back</string>
+    <string name="walk_this_month">This month</string>
+    <string name="walk_days_recorded">days logged</string>
+    <string name="walk_most_written">most written</string>
+    <string name="walk_more_than_last_month">%1$d more than last month</string>
+    <string name="walk_less_than_last_month">%1$d fewer than last month</string>
+    <string name="walk_same_as_last_month">Same as last month</string>
+    <string name="walk_past_year">Past year · %1$d notes</string>
+    <string name="walk_often_think">On your mind</string>
+    <string name="walk_write_thought">Add a thought</string>
+    <string name="walk_shuffle">Shuffle</string>
+    <string name="walk_years_ago">%1$d yr ago</string>
+    <string name="walk_months_ago">%1$d mo ago</string>
+    <string name="walk_days_ago">%1$d d ago</string>
+    <string name="walk_today">Today</string>
+    <string name="walk_inbox">Inbox</string>
+    <string name="walk_words">%1$d chars</string>
+    <string name="walk_note_count">%1$d notes</string>
+    <string name="walk_unit_note">notes</string>
+    <string name="walk_records">Records</string>
 </resources>

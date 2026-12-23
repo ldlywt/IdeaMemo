@@ -35,6 +35,7 @@ import com.ldlywt.note.ui.page.settings.GalleryPage
 import com.ldlywt.note.ui.page.settings.MoreInfoPage
 import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
+import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.share.SharePage
 import com.ldlywt.note.ui.page.tag.DateRangePage
@@ -236,6 +237,11 @@ fun NavHostContainer(
         composable<Screen.Share> { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.Share>()
             SharePage(args.id, navController)
+        }
+
+        composable<Screen.ShareAi> {
+            val aiContent by AiShareHolder.pending.collectAsState()
+            SharePage(noteId = -1L, navController = navController, aiContent = aiContent)
         }
 
         composable<Screen.DonatePage> {

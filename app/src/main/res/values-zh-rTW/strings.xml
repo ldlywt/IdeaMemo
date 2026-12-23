@@ -285,6 +285,8 @@
     <!-- 懸浮球快速記錄 -->
     <string name="floating_ball">懸浮球快速記錄</string>
     <string name="floating_ball_sub">在其他應用程式上層顯示懸浮球，點一下即可記錄，不必來回切換應用程式</string>
+    <string name="show_comment_card">首页單獨展示評論卡片</string>
+    <string name="show_comment_card_sub">開啟後評論會作為獨立卡片顯示在首页列表中</string>
     <string name="floating_ball_channel_name">懸浮球快速記錄</string>
     <string name="floating_ball_notification_title">懸浮球快速記錄已開啟</string>
     <string name="floating_ball_notification_text">點擊進入 IdeaMemo，或在設定中關閉懸浮球</string>
@@ -314,6 +316,8 @@
     <string name="ai_range_month_1">最近一個月</string>
     <string name="ai_range_months_3">最近三個月</string>
     <string name="ai_range_half_year">最近半年</string>
+    <string name="ai_range_year_1">最近一年</string>
+    <string name="ai_range_all">全部</string>
     <string name="ai_generate">產生總結</string>
     <string name="ai_generating">正在產生…</string>
     <string name="ai_generating_hint">正在閱讀你的筆記並思考…</string>
@@ -356,4 +360,41 @@
     <string name="stats_word_count">字數</string>
     <string name="stats_weekdays">日一二三四五六</string>
     <string name="no_tag">無標籤</string>
+    <string name="nav_favorite">收藏</string>
+    <string name="drawer_recorded_notes">已記錄筆記 %1$d 篇</string>
+    <string name="drawer_discover">發現與工具</string>
+    <string name="home_all_notes">全部筆記</string>
+    <string name="home_view_style">視圖</string>
+    <string name="home_view_list">列表視圖</string>
+    <string name="home_view_gallery">瀑布視圖</string>
+    <string name="home_sort">排序方式</string>
+    <string name="home_top_bar">頂部欄</string>
+    <string name="more">更多</string>
+    <string name="note_collect">收藏</string>
+    <string name="note_uncollect">取消收藏</string>
+    <string name="note_word_count">字數統計：%1$d</string>
+    <string name="note_created_at">建立時間：%1$s</string>
+    <string name="note_last_edited">最後編輯：%1$s</string>
+
+    <!-- 隨機漫步 / 回望 -->
+    <string name="walk_look_back">回望</string>
+    <string name="walk_this_month">本月</string>
+    <string name="walk_days_recorded">天有記錄</string>
+    <string name="walk_most_written">最常寫</string>
+    <string name="walk_more_than_last_month">比上月同期多 %1$d 篇</string>
+    <string name="walk_less_than_last_month">比上月同期少 %1$d 篇</string>
+    <string name="walk_same_as_last_month">與上月同期持平</string>
+    <string name="walk_past_year">近 1 年 · %1$d 篇</string>
+    <string name="walk_often_think">常想的</string>
+    <string name="walk_write_thought">寫感想</string>
+    <string name="walk_shuffle">換一批</string>
+    <string name="walk_years_ago">%1$d 年前</string>
+    <string name="walk_months_ago">%1$d 個月前</string>
+    <string name="walk_days_ago">%1$d 天前</string>
+    <string name="walk_today">今天</string>
+    <string name="walk_inbox">收集箱</string>
+    <string name="walk_words">%1$d 字</string>
+    <string name="walk_note_count">%1$d 篇</string>
+    <string name="walk_unit_note">篇</string>
+    <string name="walk_records">記錄</string>
 </resources>

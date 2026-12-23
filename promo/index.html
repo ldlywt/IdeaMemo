@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 2080px; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(158deg, #eefaf2 0%, #e6f3fb 42%, #efeafb 100%);
+    color: #16283a;
+  }
+  .glow { position: absolute; border-radius: 50%; filter: blur(2px); }
+  .g1 { width: 620px; height: 620px; top: -180px; left: -160px;
+        background: radial-gradient(circle, rgba(41,214,128,.30), rgba(41,214,128,0) 70%); }
+  .g2 { width: 700px; height: 700px; top: 620px; right: -260px;
+        background: radial-gradient(circle, rgba(86,155,247,.22), rgba(86,155,247,0) 70%); }
+  .g3 { width: 560px; height: 560px; bottom: -160px; left: -140px;
+        background: radial-gradient(circle, rgba(168,120,247,.20), rgba(168,120,247,0) 70%); }
+
+  .wrap { position: relative; width: 100%; height: 100%; padding: 62px 62px 0; }
+
+  /* ---------- header ---------- */
+  header { display: flex; flex-direction: column; align-items: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 10px 26px 10px 14px; border-radius: 999px;
+    background: rgba(255,255,255,.72);
+    box-shadow: 0 6px 22px rgba(30,90,70,.10);
+    font-size: 20px; font-weight: 600; color: #0a9d57; letter-spacing: 1px;
+  }
+  .badge .dot {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg,#1fd27a,#0aa3c8);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 20px;
+  }
+  h1 {
+    margin-top: 22px; font-size: 76px; line-height: 1; letter-spacing: -2px;
+    font-weight: 800;
+    background: linear-gradient(100deg,#127a4c 0%,#0aa3c8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .slogan { margin-top: 16px; font-size: 27px; letter-spacing: 3px; color: #43586b; font-weight: 500; }
+  .subdots { margin-top: 18px; display:flex; gap:10px; }
+  .subdots span { width: 7px; height:7px; border-radius:50%; background:#b9c9d6; }
+  .subdots span.on { width: 22px; border-radius:6px; background:#12b26a; }
+
+  /* ---------- phone rows ---------- */
+  .rows { margin-top: 34px; }
+  .row { display: flex; justify-content: center; gap: 22px; }
+  .row + .row { margin-top: 26px; }
+  .cell { width: 300px; text-align: center; }
+  .phone {
+    width: 300px; height: 667px; border-radius: 36px; overflow: hidden;
+    position: relative; background: #fff;
+    box-shadow: 0 18px 40px rgba(24,60,90,.20), 0 3px 10px rgba(24,60,90,.12);
+    border: 3px solid rgba(255,255,255,.9);
+  }
+  .phone img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top; }
+  .tag {
+    margin: 14px auto 0; display: inline-block;
+    padding: 8px 20px; border-radius: 999px;
+    background: rgba(255,255,255,.82);
+    box-shadow: 0 4px 14px rgba(30,90,70,.08);
+    font-size: 21px; font-weight: 700; color: #16344a;
+  }
+  .tag small { display:block; font-size:15px; font-weight:400; color:#7c8d9b; margin-top:3px; letter-spacing:.5px; }
+  .lift { transform: translateY(-10px); }
+
+  /* ---------- footer ---------- */
+  footer { margin-top: 34px; text-align: center; }
+  .features { display:flex; justify-content:center; gap: 54px; }
+  .feature { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .feature .ic {
+    width: 62px; height:62px; border-radius:18px; background:#fff;
+    box-shadow:0 6px 16px rgba(30,90,70,.10);
+    display:flex; align-items:center; justify-content:center; font-size:30px;
+  }
+  .feature .lb { font-size:20px; font-weight:600; color:#2b4456; letter-spacing:1px; }
+  .cta {
+    margin: 30px auto 0; width: 620px; padding: 20px 0; border-radius: 999px;
+    background: linear-gradient(100deg,#12b96b,#0a9fc4);
+    color:#fff; font-size:26px; font-weight:700; letter-spacing:3px;
+    box-shadow:0 12px 28px rgba(12,160,110,.30);
+  }
+  .footline { margin-top: 18px; font-size:18px; color:#8a9aa8; letter-spacing:2px; }
+</style>
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="wrap">
+    <header>
+      <div class="badge"><span class="dot">✦</span> 你的随身灵感笔记</div>
+      <h1>IdeaMemo</h1>
+      <div class="slogan">随手记录，让每个灵感都有归处</div>
+      <div class="subdots"><span class="on"></span><span></span><span></span></div>
+    </header>
+
+    <div class="rows">
+      <div class="row">
+        <div class="cell lift">
+          <div class="phone"><img src="images/s1_list.jpg"></div>
+          <div class="tag">灵感列表<small>图文混排 · 标签管理</small></div>
+        </div>
+        <div class="cell">
+          <div class="phone"><img src="images/s4_waterfall.jpg"></div>
+          <div class="tag">瀑布相册<small>美好瞬间 · 一目了然</small></div>
+        </div>
+        <div class="cell lift">
+          <div class="phone"><img src="images/s5_detail.jpg"></div>
+          <div class="tag">笔记详情<small>沉浸阅读 · 评论互动</small></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="cell">
+          <div class="phone"><img src="images/s3_ai.jpg"></div>
+          <div class="tag">AI 摘要<small>DeepSeek 智能总结</small></div>
+        </div>
+        <div class="cell lift">
+          <div class="phone"><img src="images/s2_drawer.jpg"></div>
+          <div class="tag">数据统计<small>记录成长 · 清晰可见</small></div>
+        </div>
+        <div class="cell">
+          <div class="phone"><img src="images/s6_settings.jpg"></div>
+          <div class="tag">个性设置<small>主题 · 语言 · 隐私</small></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="features">
+        <div class="feature"><div class="ic">✎</div><div class="lb">随手记录</div></div>
+        <div class="feature"><div class="ic">✦</div><div class="lb">AI 赋能</div></div>
+        <div class="feature"><div class="ic">♥</div><div class="lb">隐私安全</div></div>
+      </div>
+      <div class="cta">立即下载 · IdeaMemo</div>
+      <div class="footline">应用商店搜索 IdeaMemo ，开始你的记录之旅</div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -36,6 +36,7 @@ object SettingsPreferences {
         val FONT_SCALE = intPreferencesKey("font_scale")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
         val FLOATING_BALL = booleanPreferencesKey("floating_ball")
+        val SHOW_COMMENT_CARD = booleanPreferencesKey("show_comment_card")
     }
 
     /** Available text scale percentages applied to the whole app. */
@@ -54,6 +55,9 @@ object SettingsPreferences {
 
     /** 是否开启悬浮球快速记录。 */
     val floatingBallEnabled = themePreferences.getBoolean(PreferencesKeys.FLOATING_BALL, false)
+
+    /** 是否在首页把评论作为独立卡片单独展示（默认开启，与历史行为一致）。 */
+    val showCommentCard = themePreferences.getBoolean(PreferencesKeys.SHOW_COMMENT_CARD, true)
 
     // ---- 系统深色模式实时状态 ----
     // 部分国产 ROM 上 AppCompatDelegate / isSystemInDarkTheme() 无法感知运行时的 uiMode 变化，
@@ -111,6 +115,10 @@ object SettingsPreferences {
 
     suspend fun changeFloatingBallEnabled(enabled: Boolean) {
         updatePreference(PreferencesKeys.FLOATING_BALL, enabled)
+    }
+
+    suspend fun changeShowCommentCard(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SHOW_COMMENT_CARD, enabled)
     }
 }
 

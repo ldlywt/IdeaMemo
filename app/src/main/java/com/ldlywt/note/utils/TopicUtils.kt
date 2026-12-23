@@ -18,6 +18,9 @@ object TopicUtils {
      * 2. #深圳/海边
      * 这样在数据库中，这条笔记会同时关联到“深圳”和“深圳/海边”两个标签。
      */
+    /** 标签统一展示格式：始终只有一个前导 #（数据层有的带 #、有的不带）。 */
+    fun displayTag(tag: String): String = if (tag.startsWith("#")) tag else "#$tag"
+
     fun getTopicListByString(text: String): List<Tag> {
         val tagSet = mutableSetOf<String>()
         val matcher: Matcher = pattern.matcher(text)
