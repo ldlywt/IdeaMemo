@@ -53,10 +53,9 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
 import kotlinx.coroutines.launch
 
 /**
@@ -171,7 +170,7 @@ fun DrawerTagSection(
 private const val INITIAL_TAG_COUNT = 12
 
 /** 胶囊标签展示：#标签 (数量)，置顶标签用品牌绿强调；长按胶囊弹出操作菜单。 */
-@OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TagPillChip(
     label: String,
@@ -200,7 +199,7 @@ private fun TagPillChip(
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
                     contentDescription = null,
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                     modifier = Modifier.size(12.dp),
                 )
                 Spacer(Modifier.width(4.dp))
@@ -211,14 +210,14 @@ private fun TagPillChip(
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 12.5.sp,
                 fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
             )
             if (count > 0) {
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = "($count)",
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 )
             }
         }
@@ -239,7 +238,6 @@ private fun TagPillChip(
 /** 标签名：去掉 # 前缀，一级标签显示名称，二级标签显示 父/子。 */
 private fun displayTagName(tag: Tag): String = tag.tag.removePrefix("#").let { "#$it" }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun TagActionsMenu(
     expanded: Boolean,
@@ -273,7 +271,7 @@ private fun TagActionsMenu(
             onClick = { onExpandChange(false); onDelete?.invoke() },
             text = stringResource(R.string.tag_delete),
             iconPainter = rememberVectorPainter(Icons.Rounded.DeleteOutline),
-            iconColor = SaltTheme.colors.text,
+            iconColor = GlassTheme.colors.text,
         )
     }
 }

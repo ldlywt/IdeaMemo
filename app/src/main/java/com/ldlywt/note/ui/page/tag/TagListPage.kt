@@ -54,13 +54,12 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.RoundedColumn
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TitleBar
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagListPage(
     navController: NavHostController,
@@ -86,7 +85,7 @@ fun TagListPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -170,7 +169,7 @@ fun StatsHeader(totalTags: Int, totalCategories: Int) {
 fun StatItem(modifier: Modifier, value: String, label: String, icon: ImageVector, color: Color) {
     Surface(
         modifier = modifier,
-        color = SaltTheme.colors.subBackground,
+        color = GlassTheme.colors.subBackground,
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(
@@ -187,14 +186,14 @@ fun StatItem(modifier: Modifier, value: String, label: String, icon: ImageVector
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column {
-                Text(value, style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp))
-                Text(label, style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp))
+                Text(value, style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp))
+                Text(label, style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp))
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagCategoryCard(
     parentTag: String,
@@ -209,7 +208,7 @@ fun TagCategoryCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = parentTag,
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -239,7 +238,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
 
     Surface(
         modifier = Modifier.clip(CircleShape).combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        color = SaltTheme.colors.background,
+        color = GlassTheme.colors.background,
         shape = CircleShape
     ) {
         Row(
@@ -248,7 +247,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
         ) {
             Text(
                 text = displayLabel,
-                style = SaltTheme.textStyles.main.copy(fontSize = 13.sp)
+                style = GlassTheme.textStyles.main.copy(fontSize = 13.sp)
             )
             if (tag.count > 0) {
                 Spacer(modifier = Modifier.width(4.dp))
@@ -259,7 +258,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
                 ) {
                     Text(
                         tag.count.toString(),
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        style = GlassTheme.textStyles.sub.copy(fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     )
                 }
             }
@@ -267,7 +266,7 @@ fun TagPill(tag: Tag, parentTag: String, onClick: () -> Unit, onLongClick: () ->
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
     RoundedColumn(
@@ -275,11 +274,11 @@ fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
     ) {
         Column(modifier = Modifier.padding(12.dp)) { // 内部边距微调，与TagCategoryCard一致
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp), tint = SaltTheme.colors.text)
+                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp), tint = GlassTheme.colors.text)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.year),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -290,13 +289,13 @@ fun YearCategoryCard(years: List<String>, onYearClick: (String) -> Unit) {
                 years.forEach { year ->
                     Surface(
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onYearClick(year) },
-                        color = SaltTheme.colors.background,
+                        color = GlassTheme.colors.background,
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             text = year,
-                            style = SaltTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            style = GlassTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         )
                     }
                 }

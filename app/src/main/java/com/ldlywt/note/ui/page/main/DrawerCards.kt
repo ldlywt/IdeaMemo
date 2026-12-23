@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.component.glassSurface
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import java.util.Locale
 
 /**
@@ -43,7 +43,7 @@ import java.util.Locale
  * 与设置页的大标题 + 细线分组保持同一套视觉语言，深浅色模式自动反转。
  */
 @Composable
-private fun drawerHairline(): Color = SaltTheme.colors.subText.copy(alpha = 0.22f)
+private fun drawerHairline(): Color = GlassTheme.colors.subText.copy(alpha = 0.22f)
 
 /** 细线分组容器：1px 中性灰描边，不填充色块。 */
 @Composable
@@ -88,7 +88,7 @@ internal fun DrawerHeroHeader(
                         fontSize = 25.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.6).sp,
-                        color = SaltTheme.colors.text,
+                        color = GlassTheme.colors.text,
                     )
                     if (proActivated) {
                         ProBadge(onClick = onOpenPro)
@@ -98,7 +98,7 @@ internal fun DrawerHeroHeader(
                 Text(
                     text = stringResource(R.string.drawer_recorded_notes, noteCount),
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 )
             }
             Box(
@@ -112,7 +112,7 @@ internal fun DrawerHeroHeader(
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = stringResource(R.string.nav_settings),
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -153,10 +153,10 @@ private fun DrawerStatCell(value: String, label: String, modifier: Modifier = Mo
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-0.5).sp,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
         )
         Spacer(Modifier.height(3.dp))
-        Text(text = label, fontSize = 10.sp, color = SaltTheme.colors.subText)
+        Text(text = label, fontSize = 10.sp, color = GlassTheme.colors.subText)
     }
 }
 
@@ -174,7 +174,7 @@ private fun ProBadge(onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Filled.Star,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
+            tint = GlassTheme.colors.subText,
             modifier = Modifier.size(10.dp),
         )
         Spacer(Modifier.width(3.dp))
@@ -183,7 +183,7 @@ private fun ProBadge(onClick: () -> Unit) {
             fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 0.8.sp,
-            color = SaltTheme.colors.subText,
+            color = GlassTheme.colors.subText,
         )
     }
 }
@@ -207,14 +207,14 @@ internal fun DrawerSectionLabel(
             fontSize = 10.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.8.sp,
-            color = SaltTheme.colors.subText,
+            color = GlassTheme.colors.subText,
         )
         if (trailing != null) {
             Spacer(Modifier.weight(1f))
             Text(
                 text = trailing,
                 fontSize = 10.sp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.72f),
+                color = GlassTheme.colors.subText.copy(alpha = 0.72f),
                 modifier = if (onTrailingClick != null) Modifier.clickable(onClick = onTrailingClick) else Modifier,
             )
         }
@@ -261,7 +261,7 @@ private fun DrawerNavRow(item: DrawerNavItem) {
         Icon(
             imageVector = item.icon,
             contentDescription = null,
-            tint = if (item.selected) SaltTheme.colors.text else SaltTheme.colors.subText,
+            tint = if (item.selected) GlassTheme.colors.text else GlassTheme.colors.subText,
             modifier = Modifier.size(19.dp),
         )
         Spacer(Modifier.width(11.dp))
@@ -270,13 +270,13 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             modifier = Modifier.weight(1f),
             fontSize = 14.sp,
             fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Medium,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
         )
         if (item.count != null && item.count > 0) {
             Text(
                 text = item.count.toString(),
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
         }
     }
@@ -315,7 +315,7 @@ private fun DrawerToolTile(item: DrawerNavItem, modifier: Modifier = Modifier) {
         Icon(
             imageVector = item.icon,
             contentDescription = null,
-            tint = if (item.highlight) SaltTheme.colors.text else SaltTheme.colors.subText,
+            tint = if (item.highlight) GlassTheme.colors.text else GlassTheme.colors.subText,
             modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(9.dp))
@@ -323,7 +323,7 @@ private fun DrawerToolTile(item: DrawerNavItem, modifier: Modifier = Modifier) {
             text = item.label,
             fontSize = 12.5.sp,
             fontWeight = if (item.highlight) FontWeight.Bold else FontWeight.Medium,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -348,18 +348,18 @@ internal fun DrawerGroupTitle(
             text = title,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.subText,
+            color = GlassTheme.colors.subText,
         )
         if (count != null) {
             Spacer(Modifier.width(6.dp))
-            Text(text = count.toString(), fontSize = 12.sp, color = SaltTheme.colors.subText)
+            Text(text = count.toString(), fontSize = 12.sp, color = GlassTheme.colors.subText)
         }
         Spacer(Modifier.weight(1f))
         if (trailingIcon != null && onTrailingClick != null) {
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText,
+                tint = GlassTheme.colors.subText,
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)

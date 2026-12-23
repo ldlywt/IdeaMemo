@@ -48,14 +48,13 @@ import com.ldlywt.note.utils.openMail
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.shareApp
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.ItemArrowType
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
+import com.ldlywt.note.ui.glass.kit.Item
+import com.ldlywt.note.ui.glass.kit.ItemArrowType
+import com.ldlywt.note.ui.glass.kit.RoundedColumn
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TitleBar
+import com.ldlywt.note.ui.glass.kit.BasicDialog
 
 @Composable
 fun ContactDialog(block: () -> Unit) {
@@ -64,20 +63,20 @@ fun ContactDialog(block: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = GlassTheme.dimens.outerHorizontalPadding,
+                    vertical = GlassTheme.dimens.outerVerticalPadding
                 )
         ) {
             Text(
                 text = stringResource(R.string.contact),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+            Spacer(modifier = Modifier.height(GlassTheme.dimens.innerVerticalPadding))
             AboutComposeScreen()
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
-            com.moriafly.salt.ui.TextButton(
+            Spacer(modifier = Modifier.height(GlassTheme.dimens.innerVerticalPadding))
+            com.ldlywt.note.ui.glass.kit.TextButton(
                 onClick = block,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.ok)
@@ -86,7 +85,7 @@ fun ContactDialog(block: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, UnstableSaltApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreInfoPage(
     navController: NavHostController
@@ -116,7 +115,7 @@ fun MoreInfoPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassTheme.colors.background)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -130,7 +129,7 @@ fun MoreInfoPage(
 
         Column(
             modifier = Modifier
-                .background(color = SaltTheme.colors.background)
+                .background(color = GlassTheme.colors.background)
                 .verticalScroll(rememberScrollState())
         ) {
             Column(
@@ -155,14 +154,14 @@ fun MoreInfoPage(
                 Text(
                     text = stringResource(
                         id = R.string.app_name
-                    ), fontSize = 19.sp, color = SaltTheme.colors.text
+                    ), fontSize = 19.sp, color = GlassTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = context.packageManager.getPackageInfo(
                         context.packageName,
                         0
-                    ).versionName!!, color = SaltTheme.colors.text
+                    ).versionName!!, color = GlassTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }

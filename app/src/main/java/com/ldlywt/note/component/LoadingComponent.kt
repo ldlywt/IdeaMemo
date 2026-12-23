@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text as SaltText
 import kotlinx.coroutines.delay
 
 @Composable
@@ -77,8 +77,8 @@ fun LoadingComponent(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(SaltTheme.dimens.corner))
-                        .background(SaltTheme.colors.popup)
+                        .clip(RoundedCornerShape(GlassTheme.dimens.corner))
+                        .background(GlassTheme.colors.popup)
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -93,7 +93,7 @@ fun LoadingComponent(
                             modifier = Modifier
                                 .size(64.dp)
                                 .scale(scale),
-                            tint = SaltTheme.colors.highlight
+                            tint = GlassTheme.colors.highlight
                         )
                     } else if (progress != null) {
                         val value = progress.coerceIn(0f, 1f)
@@ -103,22 +103,22 @@ fun LoadingComponent(
                                 modifier = Modifier
                                     .width(200.dp)
                                     .height(8.dp),
-                                color = SaltTheme.colors.highlight,
-                                trackColor = SaltTheme.colors.subBackground,
+                                color = GlassTheme.colors.highlight,
+                                trackColor = GlassTheme.colors.subBackground,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             SaltText(
                                 text = "${(value * 100).toInt()}%",
                                 fontSize = 14.sp,
-                                color = SaltTheme.colors.subText
+                                color = GlassTheme.colors.subText
                             )
                         }
                     } else {
                         CircularProgressIndicator(
                             modifier = Modifier.size(64.dp),
-                            color = SaltTheme.colors.highlight,
+                            color = GlassTheme.colors.highlight,
                             strokeWidth = 6.dp,
-                            trackColor = SaltTheme.colors.subBackground
+                            trackColor = GlassTheme.colors.subBackground
                         )
                     }
                 }

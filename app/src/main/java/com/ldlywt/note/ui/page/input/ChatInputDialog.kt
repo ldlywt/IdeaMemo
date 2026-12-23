@@ -77,6 +77,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.component.glassPanel
 import com.ldlywt.note.component.PIconButton
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.RecordingBar
@@ -90,10 +91,9 @@ import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.withDefaultTag
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -245,8 +245,6 @@ fun ChatInputDialog(
         softwareKeyboardController?.hide()
         dismiss()
     }
-
-    @OptIn(UnstableSaltApi::class)
     @Composable
     fun TagButton(tagList: List<Tag>) {
         val filteredTags = remember(tagList, tagSearchQuery) {
@@ -311,9 +309,7 @@ fun ChatInputDialog(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(elevation = 24.dp) // 增加上边缘阴影
-            .background(color = SaltTheme.colors.background) // 移除背景圆角以贴合边缘
-            .border(width = 1.dp, color = SaltTheme.colors.subText.copy(alpha = 0.05f))
+            .glassPanel(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), strength = 1.05f)
             .imePadding() // 核心：移除 animateContentSize 动画，实现零延迟随键盘升起
             .navigationBarsPadding()
     ) {
@@ -323,15 +319,15 @@ fun ChatInputDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 8.dp)
-                    .background(SaltTheme.colors.subBackground, RoundedCornerShape(6.dp))
-                    .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
+                    .background(GlassTheme.colors.subBackground, RoundedCornerShape(6.dp))
+                    .border(1.dp, GlassTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
                     .padding(8.dp)
             ) {
                 Text(
                     text = parentNote.note.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = SaltTheme.textStyles.paragraph.copy(fontSize = 12.sp, color = SaltTheme.colors.subText)
+                    style = GlassTheme.textStyles.paragraph.copy(fontSize = 12.sp, color = GlassTheme.colors.subText)
                 )
             }
         }
@@ -385,17 +381,17 @@ fun ChatInputDialog(
                                 } else false
                             } else false
                         },
-                    textStyle = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp),
-                    placeholder = { Text(stringResource(R.string.any_thoughts), color = SaltTheme.colors.subText, fontSize = 15.sp) },
+                    textStyle = GlassTheme.textStyles.paragraph.copy(fontSize = 15.sp),
+                    placeholder = { Text(stringResource(R.string.any_thoughts), color = GlassTheme.colors.subText, fontSize = 15.sp) },
                     shape = RoundedCornerShape(6.dp), // 修改圆角为 6dp
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = SaltTheme.colors.subBackground,
-                        unfocusedContainerColor = SaltTheme.colors.subBackground,
+                        focusedContainerColor = GlassTheme.colors.subBackground,
+                        unfocusedContainerColor = GlassTheme.colors.subBackground,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
-                        cursorColor = SaltTheme.colors.highlight,
-                        focusedTextColor = SaltTheme.colors.text,
-                        unfocusedTextColor = SaltTheme.colors.text
+                        cursorColor = GlassTheme.colors.highlight,
+                        focusedTextColor = GlassTheme.colors.text,
+                        unfocusedTextColor = GlassTheme.colors.text
                     ),
                     maxLines = 10,
                     keyboardOptions = keyboardOptions
@@ -457,7 +453,7 @@ fun ChatInputDialog(
                 PIconButton(
                     imageVector = Icons.Outlined.Send,
                     contentDescription = stringResource(R.string.send),
-                    tint = if (text.text.isNotEmpty() || memoInputViewModel.uploadAttachments.isNotEmpty()) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                    tint = if (text.text.isNotEmpty() || memoInputViewModel.uploadAttachments.isNotEmpty()) GlassTheme.colors.highlight else GlassTheme.colors.subText,
                     onClick = { if (text.text.isNotEmpty() || memoInputViewModel.uploadAttachments.isNotEmpty()) submit() else focusRequester.requestFocus() }
                 )
             }

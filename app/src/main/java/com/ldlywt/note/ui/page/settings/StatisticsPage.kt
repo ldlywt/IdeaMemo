@@ -44,12 +44,11 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.LocalMemosState
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
+import com.ldlywt.note.ui.glass.kit.RoundedColumn
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TitleBar
 import java.text.DateFormatSymbols
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -57,7 +56,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun StatisticsPage(navController: NavHostController) {
     val noteState = LocalMemosState.current
@@ -76,7 +74,7 @@ fun StatisticsPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -322,7 +320,6 @@ private fun buildStats(memos: List<com.ldlywt.note.bean.NoteShowBean>): Dashboar
 /* 页面区块                                                                     */
 /* -------------------------------------------------------------------------- */
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
     RoundedColumn {
@@ -333,7 +330,7 @@ private fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
                 text = buildAnnotatedString {
                     if (startIndex != -1) {
                         append(recordedDaysText.substring(0, startIndex))
-                        withStyle(SpanStyle(color = SaltTheme.colors.highlight, fontWeight = FontWeight.Bold, fontSize = 20.sp)) {
+                        withStyle(SpanStyle(color = GlassTheme.colors.highlight, fontWeight = FontWeight.Bold, fontSize = 20.sp)) {
                             append(daysPassed.toString())
                         }
                         append(recordedDaysText.substring(startIndex + daysPassed.toString().length))
@@ -341,19 +338,19 @@ private fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
                         append(recordedDaysText)
                     }
                 },
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
+                style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
             )
             Text(
                 text = stringResource(id = R.string.stats_started_on, firstNoteDateStr),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp)
+                style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(id = R.string.stats_poetic_content),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 13.sp,
                     lineHeight = 21.sp,
-                    color = SaltTheme.colors.text.copy(alpha = 0.65f),
+                    color = GlassTheme.colors.text.copy(alpha = 0.65f),
                     fontStyle = FontStyle.Italic
                 ),
                 maxLines = 3
@@ -362,7 +359,6 @@ private fun PoeticHeader(firstNoteDateStr: String, daysPassed: Int) {
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun OverviewCard(
     stat: MonthStat,
@@ -379,14 +375,14 @@ private fun OverviewCard(
             ) {
                 Text(
                     text = stringResource(R.string.stats_overview),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 )
                 var expanded by remember { mutableStateOf(false) }
                 Box {
                     androidx.compose.material3.TextButton(onClick = { expanded = true }) {
                         Text(
                             text = String.format(Locale.getDefault(), "%d-%02d", stat.year, stat.month),
-                            style = SaltTheme.textStyles.sub.copy(color = SaltTheme.colors.highlight)
+                            style = GlassTheme.textStyles.sub.copy(color = GlassTheme.colors.highlight)
                         )
                     }
                     PopupMenu(
@@ -440,15 +436,15 @@ private fun BigStat(value: String, label: String, modifier: Modifier = Modifier)
     Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
         Text(
             text = value,
-            style = SaltTheme.textStyles.main.copy(
+            style = GlassTheme.textStyles.main.copy(
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.highlight
+                color = GlassTheme.colors.highlight
             )
         )
         Text(
             text = label,
-            style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, color = SaltTheme.colors.subText)
+            style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp, color = GlassTheme.colors.subText)
         )
     }
 }
@@ -456,7 +452,6 @@ private fun BigStat(value: String, label: String, modifier: Modifier = Modifier)
 private fun formatCount(n: Int): String =
     if (n >= 10000) String.format(Locale.getDefault(), "%.1fk", n / 1000f) else n.toString()
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun DailyTrendCard(stat: MonthStat) {
     RoundedColumn {
@@ -464,12 +459,12 @@ private fun DailyTrendCard(stat: MonthStat) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = stringResource(R.string.stats_daily_trend),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = String.format(Locale.getDefault(), "%d/%02d", stat.year, stat.month),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp)
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp)
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -478,11 +473,11 @@ private fun DailyTrendCard(stat: MonthStat) {
                     modifier = Modifier.height(140.dp).fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "--", style = SaltTheme.textStyles.sub)
+                    Text(text = "--", style = GlassTheme.textStyles.sub)
                 }
             } else {
-                val accent = SaltTheme.colors.highlight
-                val grid = SaltTheme.colors.subText.copy(alpha = 0.25f)
+                val accent = GlassTheme.colors.highlight
+                val grid = GlassTheme.colors.subText.copy(alpha = 0.25f)
                 val maxVal = (stat.days.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
                 val avg = stat.averageNotes
                 Canvas(
@@ -538,27 +533,26 @@ private fun DailyTrendCard(stat: MonthStat) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     listOf(1, 5, 10, 15, 20, 25, stat.days.size).distinct().forEach { d ->
-                        Text(text = d.toString(), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+                        Text(text = d.toString(), style = GlassTheme.textStyles.sub.copy(fontSize = 10.sp))
                     }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.stats_average) + ": " + String.format(Locale.getDefault(), "%.1f", avg),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp, color = SaltTheme.colors.highlight)
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp, color = GlassTheme.colors.highlight)
                 )
             }
         }
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun HeatmapCard() {
     RoundedColumn {
         Column(modifier = Modifier.padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 8.dp).fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.stats_heatmap),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
             )
         }
         // 复用侧边栏的 GitHub 风格热力图（kizitonwose/calendar）
@@ -566,7 +560,6 @@ private fun HeatmapCard() {
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun YearlyWordTrendCard(monthlyChars: List<Int>) {
     RoundedColumn {
@@ -574,17 +567,17 @@ private fun YearlyWordTrendCard(monthlyChars: List<Int>) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = stringResource(R.string.stats_yearly_word_trend),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = Calendar.getInstance().get(Calendar.YEAR).toString(),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp)
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp)
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            val accent = SaltTheme.colors.highlight
-            val grid = SaltTheme.colors.subText.copy(alpha = 0.2f)
+            val accent = GlassTheme.colors.highlight
+            val grid = GlassTheme.colors.subText.copy(alpha = 0.2f)
             val maxVal = (monthlyChars.maxOrNull() ?: 0).coerceAtLeast(1)
             Canvas(modifier = Modifier.fillMaxWidth().height(150.dp)) {
                 val pad = 6.dp.toPx()
@@ -631,21 +624,20 @@ private fun YearlyWordTrendCard(monthlyChars: List<Int>) {
             Spacer(modifier = Modifier.height(2.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 (1..12).forEach { m ->
-                    Text(text = m.toString(), style = SaltTheme.textStyles.sub.copy(fontSize = 9.sp))
+                    Text(text = m.toString(), style = GlassTheme.textStyles.sub.copy(fontSize = 9.sp))
                 }
             }
         }
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun InsightsCard(insights: Insights) {
     RoundedColumn {
         Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.stats_insights),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             val items = listOf(
@@ -666,20 +658,20 @@ private fun InsightsCard(insights: Insights) {
                                 .weight(1f)
                                 .padding(4.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(SaltTheme.colors.subBackground)
+                                .background(GlassTheme.colors.subBackground)
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Text(
                                 text = label,
-                                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp, color = SaltTheme.colors.subText)
+                                style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp, color = GlassTheme.colors.subText)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = value,
-                                style = SaltTheme.textStyles.main.copy(
+                                style = GlassTheme.textStyles.main.copy(
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SaltTheme.colors.highlight
+                                    color = GlassTheme.colors.highlight
                                 )
                             )
                         }
@@ -690,18 +682,17 @@ private fun InsightsCard(insights: Insights) {
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun TagDistributionSection(topTags: List<Pair<String, Int>>) {
     RoundedColumn {
         Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.all_tag),
-                style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             if (topTags.isEmpty()) {
-                Text(text = "--", style = SaltTheme.textStyles.sub)
+                Text(text = "--", style = GlassTheme.textStyles.sub)
             } else {
                 val maxCount = topTags.first().second.coerceAtLeast(1)
                 topTags.forEach { (tag, count) ->
@@ -713,28 +704,28 @@ private fun TagDistributionSection(topTags: List<Pair<String, Int>>) {
                             text = "#${tag.removePrefix("#")}",
                             modifier = Modifier.width(88.dp),
                             maxLines = 1,
-                            style = SaltTheme.textStyles.main.copy(fontSize = 13.sp)
+                            style = GlassTheme.textStyles.main.copy(fontSize = 13.sp)
                         )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(SaltTheme.colors.subBackground)
+                                .background(GlassTheme.colors.subBackground)
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(count.toFloat() / maxCount)
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(SaltTheme.colors.highlight)
+                                    .background(GlassTheme.colors.highlight)
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = count.toString(),
                             modifier = Modifier.width(28.dp),
-                            style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
+                            style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp),
                             textAlign = TextAlign.End
                         )
                     }

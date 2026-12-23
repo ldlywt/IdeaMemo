@@ -15,7 +15,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 
 /**
  * 输入页里的录音附件条目，可播放/暂停，也可以删除。
@@ -43,7 +43,7 @@ fun InputAudio(
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.delete),
-                        tint = SaltTheme.colors.subText,
+                        tint = GlassTheme.colors.subText,
                         modifier = Modifier.size(18.dp)
                     )
                 }

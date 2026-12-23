@@ -60,6 +60,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.glassSurface
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -69,7 +70,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 /**
@@ -105,14 +106,14 @@ fun MemoPreviewPage(memoId: Long) {
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = GlassTheme.colors.background),
                 title = {
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(
                             text = title,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text,
+                            color = GlassTheme.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -123,16 +124,16 @@ fun MemoPreviewPage(memoId: Long) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.back),
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
                 },
                 actions = {
                     IconButton(onClick = { navController.navigate(Screen.Share(memoId)) }) {
-                        Icon(Icons.Outlined.Share, contentDescription = R.string.share.str, tint = SaltTheme.colors.text)
+                        Icon(Icons.Outlined.Share, contentDescription = R.string.share.str, tint = GlassTheme.colors.text)
                     }
                     IconButton(onClick = { navController.navigate(Screen.InputDetail(memoId)) }) {
-                        Icon(Icons.Outlined.Edit, contentDescription = R.string.edit.str, tint = SaltTheme.colors.text)
+                        Icon(Icons.Outlined.Edit, contentDescription = R.string.edit.str, tint = GlassTheme.colors.text)
                     }
                 }
             )
@@ -142,7 +143,7 @@ fun MemoPreviewPage(memoId: Long) {
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
+                .background(GlassTheme.colors.background)
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -170,7 +171,7 @@ fun MemoPreviewPage(memoId: Long) {
                             text = stringResource(R.string.comment_count, commentList.size),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text
+                            color = GlassTheme.colors.text
                         )
                     }
                 }
@@ -187,7 +188,7 @@ fun MemoPreviewPage(memoId: Long) {
                             Text(
                                 text = stringResource(R.string.no_comments),
                                 fontSize = 14.sp,
-                                color = SaltTheme.colors.subText
+                                color = GlassTheme.colors.subText
                             )
                         }
                     }
@@ -224,7 +225,7 @@ fun MemoPreviewPage(memoId: Long) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SaltTheme.colors.background)
+                        .background(GlassTheme.colors.background)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .clickable {
                             showCommentInput = true
@@ -236,15 +237,14 @@ fun MemoPreviewPage(memoId: Long) {
                         modifier = Modifier
                             .weight(1f)
                             .height(42.dp)
-                            .clip(RoundedCornerShape(21.dp))
-                            .background(SaltTheme.colors.subBackground)
+                            .glassSurface(RoundedCornerShape(21.dp))
                             .padding(horizontal = 16.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
                             text = stringResource(R.string.comment_hint),
                             fontSize = 14.sp,
-                            color = SaltTheme.colors.subText
+                            color = GlassTheme.colors.subText
                         )
                     }
                 }
@@ -342,10 +342,10 @@ private fun BodyContent(
             if (!memo.note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = memo.note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
+                    style = GlassTheme.textStyles.paragraph.copy(
                         fontSize = 22.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text
+                        color = GlassTheme.colors.text
                     )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -353,19 +353,19 @@ private fun BodyContent(
             if (memo.note.updateTime > memo.note.createTime) {
                 Text(
                     text = stringResource(R.string.updated_at, memo.note.updateTime.toTime()),
-                    style = SaltTheme.textStyles.paragraph.copy(
+                    style = GlassTheme.textStyles.paragraph.copy(
                         fontSize = 11.sp,
-                        color = SaltTheme.colors.subText
+                        color = GlassTheme.colors.subText
                     )
                 )
                 Spacer(modifier = Modifier.height(10.dp))
             }
             MarkdownText(
                 markdown = memo.note.content,
-                style = SaltTheme.textStyles.paragraph.copy(
+                style = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
                     lineHeight = 26.sp,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 ),
                 isTextSelectable = true,
                 autoLink = autoLinkEnabled,
@@ -380,9 +380,9 @@ private fun BodyContent(
             }
             Text(
                 text = meta,
-                style = SaltTheme.textStyles.paragraph.copy(
+                style = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText
+                    color = GlassTheme.colors.subText
                 )
             )
         }
@@ -400,7 +400,7 @@ private fun CommentInputBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -408,8 +408,7 @@ private fun CommentInputBar(
             modifier = Modifier
                 .weight(1f)
                 .height(42.dp)
-                .clip(RoundedCornerShape(21.dp))
-                .background(SaltTheme.colors.subBackground)
+                .glassSurface(RoundedCornerShape(21.dp))
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -417,7 +416,7 @@ private fun CommentInputBar(
                 Text(
                     text = stringResource(R.string.comment_hint),
                     fontSize = 14.sp,
-                    color = SaltTheme.colors.subText
+                    color = GlassTheme.colors.subText
                 )
             }
             BasicTextField(
@@ -427,7 +426,7 @@ private fun CommentInputBar(
                 singleLine = true,
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontSize = 14.sp,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 )
             )
         }
@@ -442,12 +441,12 @@ private fun CommentInputBar(
             modifier = Modifier
                 .size(42.dp)
                 .clip(CircleShape)
-                .background(SaltTheme.colors.text)
+                .background(GlassTheme.colors.text)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Send,
                 contentDescription = stringResource(R.string.send),
-                tint = SaltTheme.colors.background,
+                tint = GlassTheme.colors.background,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -465,14 +464,13 @@ private fun CommentItem(comment: NoteShowBean) {
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(SaltTheme.colors.subBackground),
+                .glassSurface(CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = stringResource(R.string.tab_comments).take(1),
                 fontSize = 14.sp,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         }
         Spacer(modifier = Modifier.width(10.dp))
@@ -481,19 +479,19 @@ private fun CommentItem(comment: NoteShowBean) {
                 text = stringResource(R.string.me),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = comment.note.content,
                 fontSize = 15.sp,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = comment.note.createTime.toTime(),
                 fontSize = 11.sp,
-                color = SaltTheme.colors.subText
+                color = GlassTheme.colors.subText
             )
         }
     }

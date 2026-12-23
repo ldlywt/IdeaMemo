@@ -3,10 +3,14 @@ package com.ldlywt.note.ui.page.router
 import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Log
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -22,6 +26,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ldlywt.note.component.GlassBackdrop
+import com.ldlywt.note.component.GlassOffsetSpring
+import com.ldlywt.note.component.GlassSpring
 import com.ldlywt.note.ui.page.PictureDisplayPage
 import com.ldlywt.note.ui.page.WelcomePage
 import com.ldlywt.note.ui.page.data.DataManagerPage
@@ -46,13 +52,13 @@ import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
-import com.moriafly.salt.ui.SaltColors
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltColorsByColorScheme
-import com.moriafly.salt.ui.saltConfigs
+import com.ldlywt.note.ui.glass.darkGlassColors
+import com.ldlywt.note.ui.glass.lightGlassColors
+import com.ldlywt.note.ui.glass.glassColorsByColorScheme
+import com.ldlywt.note.ui.glass.glassConfigs
+import com.ldlywt.note.ui.glass.ProvideGlassTheme
+import com.ldlywt.note.ui.glass.rememberGlassQuality
+import dev.chrisbanes.haze.HazeState
 
 fun NavHostController.debouncedPopBackStack() {
     val currentRoute = this.currentBackStackEntry?.destination?.route
@@ -66,7 +72,6 @@ fun NavHostController.debouncedPopBackStack() {
 }
 
 @SuppressLint("UnrememberedMutableState")
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun App() {
     val navController = rememberNavController()
@@ -85,39 +90,26 @@ fun App() {
 
     val colors = when (themeModeState) {
         SettingsPreferences.ThemeMode.LIGHT -> if (dynamicColor) if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            saltColorsByColorScheme(
-                dynamicLightColorScheme(context)
-            )
+            glassColorsByColorScheme(dynamicLightColorScheme(context), false)
         } else {
             TODO("VERSION.SDK_INT < S")
-        } else lightSaltColors()
+        } else lightGlassColors()
 
-        SettingsPreferences.ThemeMode.DARK -> if (dynamicColor) saltColorsByColorScheme(dynamicDarkColorScheme(context)) else darkSaltColors()
+        SettingsPreferences.ThemeMode.DARK -> if (dynamicColor) glassColorsByColorScheme(dynamicDarkColorScheme(context), true) else darkGlassColors()
 
         SettingsPreferences.ThemeMode.SYSTEM -> {
             if (systemDark)
-                if (dynamicColor) saltColorsByColorScheme(
-                    dynamicDarkColorScheme(context)
-                ) else darkSaltColors()
+                if (dynamicColor) glassColorsByColorScheme(dynamicDarkColorScheme(context), true) else darkGlassColors()
             else
-                if (dynamicColor) saltColorsByColorScheme(
-                    dynamicLightColorScheme(context)
-                ) else lightSaltColors()
+                if (dynamicColor) glassColorsByColorScheme(dynamicLightColorScheme(context), false) else lightGlassColors()
         }
     }
 
 
-    // 液态玻璃：把全局次背景与弹窗底色调为半透明，
-    // 使所有 SaltUI 分组/卡片/弹窗自动获得玻璃质感（无需逐页改代码）。
-    val glassColors = SaltColors(
-        highlight = colors.highlight,
-        text = colors.text,
-        subText = colors.subText,
-        background = colors.background,
-        subBackground = colors.subBackground.copy(alpha = 0.55f),
-        popup = colors.popup.copy(alpha = 0.90f),
-        stroke = colors.stroke,
-    )
+    // 全局唯一的 Haze 采样源；GlassBackdrop 会把它作为 hazeSource，
+    // 顶栏/浮层/弹窗共享同一个 state，避免多层重复采样。
+    val hazeState = remember { HazeState() }
+    val glassQuality = rememberGlassQuality()
 
     val scaledDensity = Density(
         density = currentDensity.density,
@@ -128,9 +120,11 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity
     ) {
-        SaltTheme(
-            colors = glassColors,
-            configs = saltConfigs(isDarkTheme = darkTheme),
+        ProvideGlassTheme(
+            colors = colors,
+            configs = glassConfigs(isDarkTheme = darkTheme),
+            hazeState = hazeState,
+            quality = glassQuality,
         ) {
             GlassBackdrop {
                 NavHostContainer(navController = navController)
@@ -167,6 +161,22 @@ fun NavHostContainer(
     NavHost(
         navController,
         startDestination = if (firstLaunch == true) Screen.Welcome else Screen.Main,
+        // 物理弹簧驱动的克制位移 + 淡入淡出；navigation-compose 类型安全路由下
+        // 不做真正的 SharedTransitionLayout，用 spring 过渡保持一致的连续手感。
+        enterTransition = {
+            fadeIn(GlassSpring) + slideIntoContainer(
+                AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = GlassOffsetSpring,
+            ) { it / 8 }
+        },
+        exitTransition = { fadeOut(GlassSpring) },
+        popEnterTransition = { fadeIn(GlassSpring) },
+        popExitTransition = {
+            fadeOut(GlassSpring) + slideOutOfContainer(
+                AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = GlassOffsetSpring,
+            ) { it / 8 }
+        },
     ) {
         composable<Screen.Welcome> {
             WelcomePage(onAgree = {

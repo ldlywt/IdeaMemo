@@ -16,10 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.dialog.BasicDialog
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
+import com.ldlywt.note.ui.glass.kit.BasicDialog
 
 /**
  * 项目统一风格的弹框：基于 SaltUI [BasicDialog]，与设置页、欢迎页等保持一致。
@@ -45,25 +45,25 @@ fun RYDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = GlassTheme.dimens.outerHorizontalPadding,
+                    vertical = GlassTheme.dimens.outerVerticalPadding
                 )
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.contentPadding))
+                Spacer(modifier = Modifier.height(GlassTheme.dimens.contentPadding))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(GlassTheme.dimens.innerVerticalPadding))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(GlassTheme.dimens.innerVerticalPadding))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SaltTheme.dimens.contentPadding)
+                horizontalArrangement = Arrangement.spacedBy(GlassTheme.dimens.contentPadding)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }
@@ -89,14 +89,14 @@ fun ConfirmDialog(
                 text = title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         },
         text = {
             Text(
                 text = content,
-                style = SaltTheme.textStyles.paragraph,
-                color = SaltTheme.colors.subText
+                style = GlassTheme.textStyles.paragraph,
+                color = GlassTheme.colors.subText
             )
         },
         confirmButton = {
@@ -111,8 +111,8 @@ fun ConfirmDialog(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = GlassTheme.colors.subText,
+                backgroundColor = GlassTheme.colors.subBackground
             )
         },
     )

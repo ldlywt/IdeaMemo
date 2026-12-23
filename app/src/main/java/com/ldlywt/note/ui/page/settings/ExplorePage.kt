@@ -57,8 +57,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.TopicUtils
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.GlassTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -78,7 +77,7 @@ import kotlin.math.roundToInt
 /** 随机漫步页沿用品牌绿；侧栏与设置页已改为黑白极简。 */
 private val WalkBrandGreen = Color(0xFF0B8A5B)
 
-@OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExplorePage(
     navHostController: NavHostController,
@@ -109,7 +108,7 @@ fun ExplorePage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .statusBarsPadding()
     ) {
         // 顶部栏：返回 + 页面标题/日期 + 换一批
@@ -124,7 +123,7 @@ fun ExplorePage(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.back),
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                 )
             }
             Column(modifier = Modifier.padding(start = 2.dp)) {
@@ -132,12 +131,12 @@ fun ExplorePage(
                     text = stringResource(R.string.random_walk),
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
+                    color = GlassTheme.colors.text,
                 )
                 Text(
                     text = today.format(DateTimeFormatter.ofPattern("M月d日", Locale.getDefault())),
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -152,7 +151,7 @@ fun ExplorePage(
                 Icon(
                     imageVector = Icons.Outlined.Shuffle,
                     contentDescription = stringResource(R.string.walk_shuffle),
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                 )
             }
         }
@@ -219,13 +218,13 @@ fun ExplorePage(
                         text = stringResource(R.string.walk_look_back),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text,
+                        color = GlassTheme.colors.text,
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
                         text = today.format(DateTimeFormatter.ofPattern("yyyy", Locale.getDefault())),
                         fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
+                        color = GlassTheme.colors.subText,
                     )
                 }
             }
@@ -282,7 +281,7 @@ private fun WalkNoteCard(
                 Brush.verticalGradient(
                     colors = listOf(
                         WalkBrandGreen.copy(alpha = 0.08f),
-                        SaltTheme.colors.subBackground,
+                        GlassTheme.colors.subBackground,
                     ),
                 ),
             )
@@ -295,13 +294,13 @@ private fun WalkNoteCard(
                 text = dateText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = "· $relativeText",
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.85f),
+                color = GlassTheme.colors.subText.copy(alpha = 0.85f),
             )
         }
 
@@ -314,7 +313,7 @@ private fun WalkNoteCard(
                     text = note.noteTitle!!,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = GlassTheme.colors.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -323,10 +322,10 @@ private fun WalkNoteCard(
             MarkdownText(
                 markdown = plainContent,
                 maxLines = 10,
-                style = SaltTheme.textStyles.paragraph.copy(
+                style = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
-                    color = SaltTheme.colors.text,
+                    color = GlassTheme.colors.text,
                 ),
                 onTagClick = { navHostController.navigate(Screen.TagDetail(it)) },
                 autoLink = autoLink,
@@ -350,10 +349,10 @@ private fun WalkNoteCard(
                         Text(
                             text = "图片",
                             fontSize = 12.sp,
-                            color = SaltTheme.colors.subText,
+                            color = GlassTheme.colors.subText,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(SaltTheme.colors.background)
+                                .background(GlassTheme.colors.background)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
@@ -361,10 +360,10 @@ private fun WalkNoteCard(
                         Text(
                             text = "录音 $audioCount",
                             fontSize = 12.sp,
-                            color = SaltTheme.colors.subText,
+                            color = GlassTheme.colors.subText,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(SaltTheme.colors.background)
+                                .background(GlassTheme.colors.background)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
@@ -379,7 +378,7 @@ private fun WalkNoteCard(
             Text(
                 text = "${stringResource(R.string.walk_inbox)} · ${stringResource(R.string.walk_words, charCount)}",
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -427,7 +426,7 @@ private fun WalkPageDots(
                     .clip(RoundedCornerShape(50))
                     .height(6.dp)
                     .width(if (active) 18.dp else 6.dp)
-                    .background(if (active) WalkBrandGreen else SaltTheme.colors.subText.copy(alpha = 0.28f))
+                    .background(if (active) WalkBrandGreen else GlassTheme.colors.subText.copy(alpha = 0.28f))
                     .clickable(enabled = !active) { onSelect(index) },
             )
         }
@@ -446,7 +445,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                    listOf(GlassTheme.colors.subBackground, GlassTheme.colors.background),
                 ),
             )
             .padding(18.dp),
@@ -456,13 +455,13 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                 text = stringResource(R.string.walk_this_month),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = "${today.monthValue}月",
                 fontSize = 13.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
         }
 
@@ -473,14 +472,14 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                 text = stats.thisMonthCount.toString(),
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
                 lineHeight = 42.sp,
             )
             Spacer(Modifier.width(4.dp))
             Text(
                 text = stringResource(R.string.walk_unit_note),
                 fontSize = 14.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
             Spacer(Modifier.weight(1f))
@@ -519,7 +518,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                         .weight(1f)
                         .height(h)
                         .clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp))
-                        .background(if (count > 0) WalkBrandGreen.copy(alpha = 0.75f) else SaltTheme.colors.subText.copy(alpha = 0.16f))
+                        .background(if (count > 0) WalkBrandGreen.copy(alpha = 0.75f) else GlassTheme.colors.subText.copy(alpha = 0.16f))
                 )
             }
         }
@@ -527,8 +526,8 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = "1", fontSize = 10.sp, color = SaltTheme.colors.subText)
-            Text(text = "${today.lengthOfMonth()}", fontSize = 10.sp, color = SaltTheme.colors.subText)
+            Text(text = "1", fontSize = 10.sp, color = GlassTheme.colors.subText)
+            Text(text = "${today.lengthOfMonth()}", fontSize = 10.sp, color = GlassTheme.colors.subText)
         }
 
         Spacer(Modifier.height(14.dp))
@@ -554,12 +553,12 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                         text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(R.string.walk_days_recorded)}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SaltTheme.colors.text,
+                        color = GlassTheme.colors.text,
                     )
                     Text(
                         text = stringResource(R.string.walk_words, stats.thisMonthChars),
                         fontSize = 11.sp,
-                        color = SaltTheme.colors.subText,
+                        color = GlassTheme.colors.subText,
                     )
                 }
                 stats.topTag?.let { tag ->
@@ -575,7 +574,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                         Text(
                             text = stringResource(R.string.walk_most_written),
                             fontSize = 11.sp,
-                            color = SaltTheme.colors.subText,
+                            color = GlassTheme.colors.subText,
                         )
                     }
                 }
@@ -586,7 +585,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                     .fillMaxWidth()
                     .height(5.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.12f)),
+                    .background(GlassTheme.colors.subText.copy(alpha = 0.12f)),
             ) {
                 Box(
                     modifier = Modifier
@@ -616,7 +615,7 @@ private fun WalkHeatmapCard(stats: WalkStats) {
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                    listOf(GlassTheme.colors.subBackground, GlassTheme.colors.background),
                 ),
             )
             .padding(vertical = 14.dp),
@@ -629,13 +628,13 @@ private fun WalkHeatmapCard(stats: WalkStats) {
                 text = stringResource(R.string.walk_records),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
             )
             Spacer(Modifier.weight(1f))
             Text(
                 text = stringResource(R.string.walk_past_year, stats.pastYearCount),
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
         }
         HeatContent()
@@ -658,7 +657,7 @@ private fun WalkMindCloudCard(
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
+                    listOf(GlassTheme.colors.subBackground, GlassTheme.colors.background),
                 ),
             )
             .padding(18.dp),
@@ -667,14 +666,14 @@ private fun WalkMindCloudCard(
             text = stringResource(R.string.walk_often_think),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
         )
         if (tags.isEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.no_tag),
                 fontSize = 13.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
             )
         } else {
             val maxCount = tags.first().second
@@ -692,7 +691,7 @@ private fun WalkMindCloudCard(
                             .clip(RoundedCornerShape(16.dp))
                             .background(
                                 if (isPrimary) WalkBrandGreen
-                                else SaltTheme.colors.subBackground,
+                                else GlassTheme.colors.subBackground,
                             )
                             .border(
                                 1.dp,
@@ -708,7 +707,7 @@ private fun WalkMindCloudCard(
                             text = TopicUtils.displayTag(tag),
                             fontSize = if (isPrimary) 13.sp else 12.sp,
                             fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isPrimary) Color.White else SaltTheme.colors.text,
+                            color = if (isPrimary) Color.White else GlassTheme.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -716,7 +715,7 @@ private fun WalkMindCloudCard(
                         Text(
                             text = count.toString(),
                             fontSize = 11.sp,
-                            color = if (isPrimary) Color.White.copy(alpha = 0.85f) else SaltTheme.colors.subText,
+                            color = if (isPrimary) Color.White.copy(alpha = 0.85f) else GlassTheme.colors.subText,
                         )
                     }
                 }

@@ -48,16 +48,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.utils.SettingsPreferences
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltColorsByColorScheme
-import com.moriafly.salt.ui.saltConfigs
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.ProvideGlassTheme
+import com.ldlywt.note.ui.glass.rememberGlassQuality
+import com.ldlywt.note.ui.glass.darkGlassColors
+import com.ldlywt.note.ui.glass.lightGlassColors
+import com.ldlywt.note.ui.glass.glassColorsByColorScheme
+import com.ldlywt.note.ui.glass.glassConfigs
 import kotlinx.coroutines.delay
 
 /** 与应用内一致的 Salt 主题，供快速记录卡片单独使用。 */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -70,13 +70,14 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
         SettingsPreferences.ThemeMode.SYSTEM -> systemDark
     }
     val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        saltColorsByColorScheme(
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        glassColorsByColorScheme(
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
+            darkTheme,
         )
     } else {
-        if (darkTheme) darkSaltColors() else lightSaltColors()
+        if (darkTheme) darkGlassColors() else lightGlassColors()
     }
-    SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+    ProvideGlassTheme(colors = colors, configs = glassConfigs(isDarkTheme = darkTheme), quality = rememberGlassQuality(), content = content)
 }
 
 @Composable
@@ -124,15 +125,15 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(20.dp))
+                .background(GlassTheme.colors.background, RoundedCornerShape(20.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.quick_memo_title),
-                    style = SaltTheme.textStyles.main.copy(
+                    style = GlassTheme.textStyles.main.copy(
                         fontSize = 17.sp,
-                        color = SaltTheme.colors.text,
+                        color = GlassTheme.colors.text,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -141,7 +142,7 @@ fun QuickMemoScreen(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.close),
-                        tint = SaltTheme.colors.subText
+                        tint = GlassTheme.colors.subText
                     )
                 }
             }
@@ -156,23 +157,23 @@ fun QuickMemoScreen(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.quick_memo_hint),
-                        color = SaltTheme.colors.subText,
+                        color = GlassTheme.colors.subText,
                         fontSize = 15.sp
                     )
                 },
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 ),
                 shape = RoundedCornerShape(12.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SaltTheme.colors.subBackground,
-                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedContainerColor = GlassTheme.colors.subBackground,
+                    unfocusedContainerColor = GlassTheme.colors.subBackground,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = SaltTheme.colors.highlight,
-                    focusedTextColor = SaltTheme.colors.text,
-                    unfocusedTextColor = SaltTheme.colors.text
+                    cursorColor = GlassTheme.colors.highlight,
+                    focusedTextColor = GlassTheme.colors.text,
+                    unfocusedTextColor = GlassTheme.colors.text
                 ),
                 maxLines = 12
             )
@@ -182,9 +183,9 @@ fun QuickMemoScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.quick_memo_supports_tags),
-                    style = SaltTheme.textStyles.sub.copy(
+                    style = GlassTheme.textStyles.sub.copy(
                         fontSize = 12.sp,
-                        color = SaltTheme.colors.subText
+                        color = GlassTheme.colors.subText
                     )
                 )
                 Spacer(Modifier.weight(1f))
@@ -194,7 +195,7 @@ fun QuickMemoScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.quick_memo_save),
-                        color = if (canSave) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                        color = if (canSave) GlassTheme.colors.highlight else GlassTheme.colors.subText,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

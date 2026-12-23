@@ -1,4 +1,3 @@
-@file:OptIn(UnstableSaltApi::class)
 
 package com.ldlywt.note.ui.page.settings
 
@@ -51,9 +50,8 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TitleBar
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -89,7 +87,7 @@ fun GalleryPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .statusBarsPadding(),
     ) {
         TitleBar(
@@ -110,18 +108,18 @@ fun GalleryPage(
             ) {
                 Text(
                     text = "🖼️",
-                    style = SaltTheme.textStyles.main.copy(fontSize = 64.sp)
+                    style = GlassTheme.textStyles.main.copy(fontSize = 64.sp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "暂无图片",
-                    style = SaltTheme.textStyles.main.copy(fontSize = 16.sp),
-                    color = SaltTheme.colors.text
+                    style = GlassTheme.textStyles.main.copy(fontSize = 16.sp),
+                    color = GlassTheme.colors.text
                 )
                 Text(
                     text = "添加笔记时上传图片即可在画廊中查看",
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 14.sp),
-                    color = SaltTheme.colors.text,
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 14.sp),
+                    color = GlassTheme.colors.text,
                     modifier = Modifier.padding(top = 8.dp),
                     textAlign = TextAlign.Center
                 )
@@ -150,16 +148,16 @@ fun GalleryPage(
                                         modifier = Modifier
                                             .width(4.dp)
                                             .height(16.dp)
-                                            .background(SaltTheme.colors.text, shape = RoundedCornerShape(2.dp))
+                                            .background(GlassTheme.colors.text, shape = RoundedCornerShape(2.dp))
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = month,
-                                        style = SaltTheme.textStyles.main.copy(
+                                        style = GlassTheme.textStyles.main.copy(
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = SaltTheme.colors.text
+                                        color = GlassTheme.colors.text
                                     )
                                 }
                             }

@@ -24,11 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.component.RYDialog
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.ItemEdit
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
 import kotlinx.coroutines.delay
 
 private val segmentPattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+$")
@@ -42,7 +41,6 @@ private val segmentPattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+$")
  *
  * 确认后由调用方执行全局批量调整，所有笔记中的该标签及子标签都会同步更新。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagHierarchyDialog(
     tagName: String,
@@ -98,22 +96,22 @@ fun TagHierarchyDialog(
                 text = stringResource(R.string.tag_hierarchy),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.tag_hierarchy_hint),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = GlassTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = stringResource(R.string.tag_hierarchy_parent),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = GlassTheme.colors.subText
                 )
                 ItemEdit(
                     text = parent,
@@ -129,8 +127,8 @@ fun TagHierarchyDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.tag_hierarchy_child),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = GlassTheme.colors.subText
                 )
                 ItemEdit(
                     text = child,
@@ -148,28 +146,28 @@ fun TagHierarchyDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.tag_hierarchy_preview),
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                        color = SaltTheme.colors.subText
+                        style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        color = GlassTheme.colors.subText
                     )
                     Text(
                         text = if (finalPath.isBlank()) "#" else "#$finalPath",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isValid) SaltTheme.colors.highlight else Color(0xFFD34242)
+                        color = if (isValid) GlassTheme.colors.highlight else Color(0xFFD34242)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.tag_hierarchy_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = GlassTheme.colors.subText
                 )
                 if (touched && errorText != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = errorText,
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
                         color = Color(0xFFD34242)
                     )
                 }
@@ -188,8 +186,8 @@ fun TagHierarchyDialog(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = GlassTheme.colors.subText,
+                backgroundColor = GlassTheme.colors.subBackground
             )
         },
     )

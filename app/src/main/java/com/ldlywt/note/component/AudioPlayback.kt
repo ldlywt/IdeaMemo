@@ -38,7 +38,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.utils.getAudioDurationMs
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import java.io.File
 
 /**
@@ -141,7 +141,7 @@ fun AudioPlayerCard(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(GlassTheme.colors.subBackground)
             .clickable { AudioPlayback.toggle(attachment.path) }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -150,7 +150,7 @@ fun AudioPlayerCard(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.14f)),
+                .background(GlassTheme.colors.highlight.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -158,7 +158,7 @@ fun AudioPlayerCard(
                 contentDescription = stringResource(
                     if (isCurrent) R.string.pause_audio else R.string.play_audio
                 ),
-                tint = SaltTheme.colors.highlight,
+                tint = GlassTheme.colors.highlight,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -167,7 +167,7 @@ fun AudioPlayerCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.voice_note),
-                    color = SaltTheme.colors.text,
+                    color = GlassTheme.colors.text,
                     fontSize = 13.sp,
                     maxLines = 1
                 )
@@ -178,7 +178,7 @@ fun AudioPlayerCard(
                     } else {
                         formatDuration(duration)
                     },
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                     fontSize = 11.sp
                 )
             }
@@ -189,8 +189,8 @@ fun AudioPlayerCard(
                     .fillMaxWidth()
                     .height(3.dp)
                     .clip(RoundedCornerShape(2.dp)),
-                color = SaltTheme.colors.highlight,
-                trackColor = SaltTheme.colors.subText.copy(alpha = 0.18f)
+                color = GlassTheme.colors.highlight,
+                trackColor = GlassTheme.colors.subText.copy(alpha = 0.18f)
             )
         }
         if (trailing != null) {

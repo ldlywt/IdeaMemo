@@ -60,26 +60,24 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.ItemEditPassword
-import com.moriafly.salt.ui.ItemOutHalfSpacer
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.ItemSwitcher
-import com.moriafly.salt.ui.ItemTitle
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
-import com.moriafly.salt.ui.TextButton as SaltTextButton
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
+import com.ldlywt.note.ui.glass.kit.Item
+import com.ldlywt.note.ui.glass.kit.ItemEdit
+import com.ldlywt.note.ui.glass.kit.ItemEditPassword
+import com.ldlywt.note.ui.glass.kit.ItemOutHalfSpacer
+import com.ldlywt.note.ui.glass.kit.ItemOutSpacer
+import com.ldlywt.note.ui.glass.kit.ItemSwitcher
+import com.ldlywt.note.ui.glass.kit.ItemTitle
+import com.ldlywt.note.ui.glass.kit.RoundedColumn
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text as SaltText
+import com.ldlywt.note.ui.glass.kit.TextButton as SaltTextButton
+import com.ldlywt.note.ui.glass.kit.TitleBar
+import com.ldlywt.note.ui.glass.kit.BasicDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun DataManagerPage(
     navController: NavHostController, viewModel: DataManagerViewModel = hiltViewModel()
@@ -321,7 +319,7 @@ fun DataManagerPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassTheme.colors.background)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -442,14 +440,14 @@ fun DataManagerPage(
                     text = stringResource(R.string.data_help_title),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 )
             },
             text = {
                 SaltText(
                     text = stringResource(R.string.data_help_message),
-                    style = SaltTheme.textStyles.paragraph,
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.paragraph,
+                    color = GlassTheme.colors.subText
                 )
             },
             confirmButton = {
@@ -477,14 +475,14 @@ fun ChoseFolderDialog(
                 text = stringResource(R.string.choose_folder),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         },
         text = {
             SaltText(
                 text = stringResource(R.string.notes_will_be),
-                style = SaltTheme.textStyles.paragraph,
-                color = SaltTheme.colors.subText
+                style = GlassTheme.textStyles.paragraph,
+                color = GlassTheme.colors.subText
             )
         },
         confirmButton = {
@@ -499,8 +497,8 @@ fun ChoseFolderDialog(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = GlassTheme.colors.subText,
+                backgroundColor = GlassTheme.colors.subBackground
             )
         },
     )
@@ -518,7 +516,7 @@ fun WebRestoreBottomSheet(
     if (show) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            containerColor = SaltTheme.colors.background,
+            containerColor = GlassTheme.colors.background,
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
@@ -528,8 +526,8 @@ fun WebRestoreBottomSheet(
                             .fillMaxWidth()
                             .clickable { onConfirmRequest(list[it]) }
                             .padding(
-                                horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                                vertical = SaltTheme.dimens.innerVerticalPadding
+                                horizontal = GlassTheme.dimens.outerHorizontalPadding,
+                                vertical = GlassTheme.dimens.innerVerticalPadding
                             )
                     ) {
                         SaltText(text = list[it].displayName)
@@ -542,7 +540,6 @@ fun WebRestoreBottomSheet(
 }
 
 
-@UnstableSaltApi
 @Composable
 fun AccountInputDialog(
     onDismissRequest: () -> Unit,
@@ -597,7 +594,7 @@ fun AccountInputDialog(
 //            focusRequester.requestFocus()
         }
         ItemOutHalfSpacer()
-        com.moriafly.salt.ui.TextButton(
+        com.ldlywt.note.ui.glass.kit.TextButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),

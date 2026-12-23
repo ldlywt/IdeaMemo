@@ -59,7 +59,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.CardCalender
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,7 +119,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .statusBarsPadding()
     ) {
         CalendarTopBar(
@@ -206,23 +206,23 @@ private fun CalendarTopBar(
             Icon(
                 imageVector = Icons.Rounded.Menu,
                 contentDescription = "Menu",
-                tint = SaltTheme.colors.text,
+                tint = GlassTheme.colors.text,
             )
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.calendar),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )
             Text(
                 text = date.fullDateText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 ),
             )
         }
@@ -230,7 +230,7 @@ private fun CalendarTopBar(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(SaltTheme.colors.subBackground)
+                .background(GlassTheme.colors.subBackground)
                 .clickable(onClick = onToday)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -238,16 +238,16 @@ private fun CalendarTopBar(
             Icon(
                 imageVector = Icons.Rounded.CalendarToday,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = GlassTheme.colors.highlight,
                 modifier = Modifier.size(15.dp),
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = stringResource(R.string.calendar_today),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.highlight,
+                    color = GlassTheme.colors.highlight,
                 ),
             )
         }
@@ -272,7 +272,7 @@ private fun CalendarCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(GlassTheme.colors.subBackground)
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Row(
@@ -283,7 +283,7 @@ private fun CalendarCard(
         ) {
             Text(
                 text = visibleMonth.calendarMonthText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -298,7 +298,7 @@ private fun CalendarCard(
                 Icon(
                     imageVector = Icons.Rounded.ChevronLeft,
                     contentDescription = "Previous month",
-                    tint = SaltTheme.colors.subText,
+                    tint = GlassTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -311,7 +311,7 @@ private fun CalendarCard(
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = "Next month",
-                    tint = SaltTheme.colors.subText,
+                    tint = GlassTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -350,14 +350,14 @@ private fun SelectedDateHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = date.dateHeaderText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -368,9 +368,9 @@ private fun SelectedDateHeader(
                     noteCount == 0 -> stringResource(R.string.calendar_empty_day)
                     else -> stringResource(R.string.calendar_note_count, noteCount)
                 },
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 ),
             )
         }
@@ -387,7 +387,7 @@ private fun SelectedDateHeader(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowUp,
                     contentDescription = stringResource(R.string.calendar),
-                    tint = SaltTheme.colors.subText,
+                    tint = GlassTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }

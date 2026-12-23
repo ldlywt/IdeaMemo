@@ -83,10 +83,9 @@ import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -96,7 +95,6 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun MemoInputPage(
     memoId: Long,
@@ -217,7 +215,7 @@ fun MemoInputPage(
                 }
             )
         }, bottomBar = {
-            BottomAppBar(containerColor = SaltTheme.colors.background) {
+            BottomAppBar(containerColor = GlassTheme.colors.background) {
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -235,11 +233,11 @@ fun MemoInputPage(
                             Icon(
                                 Icons.Outlined.Tag,
                                 contentDescription = R.string.tag.str,
-                                tint = SaltTheme.colors.text
+                                tint = GlassTheme.colors.text
                             )
                         }
                     } else {
-                        Box(modifier = Modifier.background(SaltTheme.colors.background)) {
+                        Box(modifier = Modifier.background(GlassTheme.colors.background)) {
                             PopupMenu(
                                 expanded = tagMenuExpanded,
                                 onDismissRequest = { tagMenuExpanded = false },
@@ -264,7 +262,7 @@ fun MemoInputPage(
                                 Icon(
                                     Icons.Outlined.Tag,
                                     contentDescription = R.string.tag.str,
-                                    tint = SaltTheme.colors.text
+                                    tint = GlassTheme.colors.text
                                 )
                             }
                         }
@@ -276,7 +274,7 @@ fun MemoInputPage(
                         Icon(
                             Icons.Outlined.Image,
                             contentDescription = R.string.add_image.str,
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
 
@@ -305,7 +303,7 @@ fun MemoInputPage(
                         Icon(
                             Icons.Outlined.PhotoCamera,
                             contentDescription = R.string.take_photo.str,
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
 
@@ -313,7 +311,7 @@ fun MemoInputPage(
                         Icon(
                             Icons.Outlined.Mic,
                             contentDescription = R.string.record_audio.str,
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
 
@@ -321,8 +319,8 @@ fun MemoInputPage(
 
                     Text(
                         text = stringResource(R.string.stats_chars_unit, text.text.length),
-                        style = SaltTheme.textStyles.sub,
-                        color = SaltTheme.colors.subText,
+                        style = GlassTheme.textStyles.sub,
+                        color = GlassTheme.colors.subText,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(end = 8.dp)
                     )
@@ -334,7 +332,7 @@ fun MemoInputPage(
                         Icon(
                             Icons.AutoMirrored.Filled.Send,
                             contentDescription = R.string.send.str,
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
                 }
@@ -346,24 +344,24 @@ fun MemoInputPage(
             Modifier
                 .padding(innerPadding)
                 .fillMaxHeight()
-                .background(SaltTheme.colors.background)
+                .background(GlassTheme.colors.background)
         ) {
             val customTextFieldColors = TextFieldDefaults.colors(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
-                focusedTextColor = SaltTheme.colors.text,
-                unfocusedTextColor = SaltTheme.colors.text
+                focusedTextColor = GlassTheme.colors.text,
+                unfocusedTextColor = GlassTheme.colors.text
             )
             OutlinedTextField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 ),
                 value = title,
                 colors = customTextFieldColors,
@@ -371,7 +369,7 @@ fun MemoInputPage(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.title_hint),
-                        color = SaltTheme.colors.subText,
+                        color = GlassTheme.colors.subText,
                         fontSize = 18.sp
                     )
                 },
@@ -383,10 +381,10 @@ fun MemoInputPage(
                     .fillMaxWidth()
                     .weight(1f)
                     .focusRequester(focusRequester),
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = GlassTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
                     lineHeight = 26.sp,
-                    color = SaltTheme.colors.text
+                    color = GlassTheme.colors.text
                 ),
                 value = text,
                 colors = customTextFieldColors,
@@ -438,13 +436,13 @@ private fun EditActionBar(
     navBack: () -> Unit
 ) {
     TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = GlassTheme.colors.background),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = localDate.dayOfMonth.toString(),
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold)
-                        .copy(color = SaltTheme.colors.text)
+                        .copy(color = GlassTheme.colors.text)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Column {
@@ -452,7 +450,7 @@ private fun EditActionBar(
                         text = localDate.dayOfWeek.getDisplayName(
                             TextStyle.SHORT, Locale.getDefault()
                         ),
-                        style = MaterialTheme.typography.bodySmall.copy(color = SaltTheme.colors.text),
+                        style = MaterialTheme.typography.bodySmall.copy(color = GlassTheme.colors.text),
                         fontSize = 11.sp
                     )
 
@@ -461,7 +459,7 @@ private fun EditActionBar(
                             text = localDate.year.toString() + "/" + localDate.month.getDisplayName(
                                 TextStyle.SHORT, Locale.getDefault()
                             ),
-                            style = MaterialTheme.typography.bodySmall.copy(color = SaltTheme.colors.text),
+                            style = MaterialTheme.typography.bodySmall.copy(color = GlassTheme.colors.text),
                             fontSize = 10.sp
                         )
                     }
@@ -475,15 +473,15 @@ private fun EditActionBar(
                 Icon(
                     Icons.Default.Close,
                     contentDescription = R.string.close.str,
-                    tint = SaltTheme.colors.text
+                    tint = GlassTheme.colors.text
                 )
             }
         },
         actions = {
             Text(
                 text = stringResource(R.string.stats_chars_unit, wordCount),
-                style = SaltTheme.textStyles.sub,
-                color = SaltTheme.colors.subText,
+                style = GlassTheme.textStyles.sub,
+                color = GlassTheme.colors.subText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(end = 16.dp)
             )

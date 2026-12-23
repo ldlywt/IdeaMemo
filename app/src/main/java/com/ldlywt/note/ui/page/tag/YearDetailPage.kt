@@ -40,9 +40,9 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.utils.toMM
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.utils.SettingsPreferences
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,7 +71,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
         if (show) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
-                containerColor = SaltTheme.colors.background,
+                containerColor = GlassTheme.colors.background,
                 dragHandle = { SaltDragHandle() }
             ) {
                 TextButton(
@@ -83,25 +83,25 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = GlassTheme.dimens.outerHorizontalPadding),
                     text = year
                 )
 
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = GlassTheme.dimens.outerHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     repeat(monthList.size) { index ->
                         Text(
                             text = monthList[index],
-                            color = SaltTheme.colors.text,
+                            color = GlassTheme.colors.text,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(SaltTheme.colors.subBackground)
+                                .background(GlassTheme.colors.subBackground)
                                 .clickable {
                                     val filteredList = yearList.filter { it.note.createTime.toMM() == monthList[index] }
                                     filterYearList.clear()

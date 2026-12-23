@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -22,9 +22,9 @@ fun PIconButton(
     containerModifier: Modifier = Modifier,
     imageVector: ImageVector,
     contentDescription: String?,
-    tint: Color = SaltTheme.colors.text,
+    tint: Color = GlassTheme.colors.text,
     showBadge: Boolean = false,
-    badgeColor: Color = SaltTheme.colors.stroke,
+    badgeColor: Color = GlassTheme.colors.stroke,
     isHaptic: Boolean? = false,
     isSound: Boolean? = false,
     onClick: () -> Unit = {},

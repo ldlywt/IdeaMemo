@@ -39,7 +39,7 @@ import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -105,11 +105,11 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "Less", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = "Less", style = GlassTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
             LevelBox(level.color)
         }
-        Text(text = "More", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = "More", style = GlassTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
 }
 
@@ -154,7 +154,7 @@ private fun WeekHeader(dayOfWeek: DayOfWeek) {
         Text(
             text = dayOfWeek.displayText(),
             modifier = Modifier.align(Alignment.Center),
-            color = SaltTheme.colors.subText,
+            color = GlassTheme.colors.subText,
             fontSize = 8.sp,
         )
     }
@@ -183,7 +183,7 @@ private fun MonthHeader(
                 .fillMaxWidth()
                 .padding(bottom = 1.dp, start = 2.dp),
         ) {
-            Text(text = title, fontSize = 10.sp, color = SaltTheme.colors.subText)
+            Text(text = title, fontSize = 10.sp, color = GlassTheme.colors.subText)
         }
     }
 }

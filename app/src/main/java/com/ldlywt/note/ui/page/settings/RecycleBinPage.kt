@@ -42,12 +42,10 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TitleBar
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun RecycleBinPage(navController: NavHostController) {
     val viewModel = LocalMemosViewModel.current
@@ -60,7 +58,7 @@ fun RecycleBinPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -80,7 +78,7 @@ fun RecycleBinPage(navController: NavHostController) {
                 TextButton(onClick = { showEmptyConfirm = true }) {
                     Text(
                         text = stringResource(R.string.empty_recycle_bin),
-                        color = SaltTheme.colors.subText
+                        color = GlassTheme.colors.subText
                     )
                 }
             }
@@ -150,13 +148,13 @@ private fun RecycleBinItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground)
+        colors = CardDefaults.cardColors(containerColor = GlassTheme.colors.subBackground)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
+                    style = GlassTheme.textStyles.paragraph.copy(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -167,7 +165,7 @@ private fun RecycleBinItem(
             }
             Text(
                 text = note.content,
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp),
+                style = GlassTheme.textStyles.paragraph.copy(fontSize = 15.sp),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
@@ -183,10 +181,10 @@ private fun RecycleBinItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onRestore) {
-                    Text(text = stringResource(R.string.restore), color = SaltTheme.colors.highlight)
+                    Text(text = stringResource(R.string.restore), color = GlassTheme.colors.highlight)
                 }
                 TextButton(onClick = onDeletePermanently) {
-                    Text(text = stringResource(R.string.delete_permanently), color = SaltTheme.colors.subText)
+                    Text(text = stringResource(R.string.delete_permanently), color = GlassTheme.colors.subText)
                 }
             }
         }

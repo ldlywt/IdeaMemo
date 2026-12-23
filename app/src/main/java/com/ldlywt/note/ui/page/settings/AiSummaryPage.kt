@@ -61,11 +61,10 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.moriafly.salt.ui.ItemEditPassword
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.ItemEditPassword
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -74,7 +73,6 @@ import kotlinx.coroutines.launch
  * AI 笔记总结页：选择时间范围后，把该范围内的笔记交给 DeepSeek 总结与思考。
  * 页面精简为「范围 → 提问 → 结果」，API Key 配置收进右上角弹框，减少页面占用。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun AiSummaryPage(navController: NavHostController) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
@@ -101,7 +99,7 @@ fun AiSummaryPage(navController: NavHostController) {
                 Icon(
                     imageVector = Icons.Outlined.VpnKey,
                     contentDescription = stringResource(R.string.ai_key_title),
-                    tint = if (isConfigured) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                    tint = if (isConfigured) GlassTheme.colors.highlight else GlassTheme.colors.subText,
                 )
             }
         },
@@ -109,7 +107,7 @@ fun AiSummaryPage(navController: NavHostController) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background),
+                .background(GlassTheme.colors.background),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -218,7 +216,7 @@ private fun SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(GlassTheme.colors.subBackground)
             .padding(16.dp),
         content = content,
     )
@@ -236,13 +234,13 @@ private fun SectionHeader(
             modifier = Modifier
                 .size(32.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.12f)),
+                .background(GlassTheme.colors.highlight.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = GlassTheme.colors.highlight,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -250,18 +248,18 @@ private fun SectionHeader(
         Column {
             Text(
                 text = title,
-                style = SaltTheme.textStyles.main,
+                style = GlassTheme.textStyles.main,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    style = SaltTheme.textStyles.sub,
+                    style = GlassTheme.textStyles.sub,
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 )
             }
         }
@@ -272,7 +270,6 @@ private fun SectionHeader(
  * DeepSeek API Key 配置弹框：从右上角 Key 按钮触发，保存/替换/移除 Key 并测试连通性。
  * 用 Dialog 承载，减少主页面常驻占用。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun ApiKeyDialog(
     viewModel: AiSettingsViewModel,
@@ -292,7 +289,7 @@ private fun ApiKeyDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(SaltTheme.colors.subBackground)
+                .background(GlassTheme.colors.subBackground)
                 .padding(18.dp),
         ) {
             // 标题行 + 右上角关闭按钮
@@ -307,7 +304,7 @@ private fun ApiKeyDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = GlassTheme.colors.subText,
                     )
                 }
             }
@@ -348,8 +345,8 @@ private fun ApiKeyDialog(
                         },
                         modifier = Modifier.weight(1f),
                         text = stringResource(R.string.ai_key_remove),
-                        textColor = SaltTheme.colors.subText,
-                        backgroundColor = SaltTheme.colors.background,
+                        textColor = GlassTheme.colors.subText,
+                        backgroundColor = GlassTheme.colors.background,
                     )
                 }
             }
@@ -367,13 +364,13 @@ private fun ApiKeyDialog(
             when (val result = testState) {
                 is AiConnectionTest.Success -> Text(
                     text = stringResource(R.string.ai_key_test_success),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.highlight,
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = GlassTheme.colors.highlight,
                     modifier = Modifier.padding(top = 10.dp),
                 )
                 is AiConnectionTest.Failure -> Text(
                     text = stringResource(R.string.ai_key_test_failure, result.message),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
                     color = Color(0xFFD34242),
                     modifier = Modifier.padding(top = 10.dp),
                 )
@@ -383,8 +380,8 @@ private fun ApiKeyDialog(
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.ai_key_privacy),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-                color = SaltTheme.colors.subText,
+                style = GlassTheme.textStyles.sub.copy(fontSize = 11.sp),
+                color = GlassTheme.colors.subText,
             )
         }
     }
@@ -403,9 +400,9 @@ private fun RangeChip(
             .clip(RoundedCornerShape(12.dp))
             .background(
                 if (selected) {
-                    SaltTheme.colors.highlight
+                    GlassTheme.colors.highlight
                 } else {
-                    SaltTheme.colors.background
+                    GlassTheme.colors.background
                 }
             )
             .clickable(onClick = onClick),
@@ -414,9 +411,9 @@ private fun RangeChip(
         Text(
             text = label,
             color = if (selected) {
-                SaltTheme.colors.background
+                GlassTheme.colors.background
             } else {
-                SaltTheme.colors.text
+                GlassTheme.colors.text
             },
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -441,14 +438,14 @@ private fun SummaryResult(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(28.dp),
-                            color = SaltTheme.colors.highlight,
+                            color = GlassTheme.colors.highlight,
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.ai_generating_hint),
-                            style = SaltTheme.textStyles.sub,
-                            color = SaltTheme.colors.subText,
+                            style = GlassTheme.textStyles.sub,
+                            color = GlassTheme.colors.subText,
                         )
                     }
                 }
@@ -463,8 +460,8 @@ private fun SummaryResult(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = state.error.orEmpty(),
-                        style = SaltTheme.textStyles.paragraph,
-                        color = SaltTheme.colors.subText,
+                        style = GlassTheme.textStyles.paragraph,
+                        color = GlassTheme.colors.subText,
                     )
                 }
             }
@@ -490,14 +487,14 @@ private fun SummaryResult(
                             Icon(
                                 imageVector = Icons.Outlined.Share,
                                 contentDescription = stringResource(R.string.share),
-                                tint = SaltTheme.colors.highlight,
+                                tint = GlassTheme.colors.highlight,
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     MarkdownText(
                         markdown = summaryText,
-                        style = SaltTheme.textStyles.paragraph.copy(fontSize = 14.sp, lineHeight = 22.sp),
+                        style = GlassTheme.textStyles.paragraph.copy(fontSize = 14.sp, lineHeight = 22.sp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -514,14 +511,14 @@ private fun SummaryResult(
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
-                            tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                            tint = GlassTheme.colors.subText.copy(alpha = 0.6f),
                             modifier = Modifier.size(26.dp),
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = stringResource(R.string.ai_summary_placeholder),
-                            style = SaltTheme.textStyles.sub,
-                            color = SaltTheme.colors.subText,
+                            style = GlassTheme.textStyles.sub,
+                            color = GlassTheme.colors.subText,
                         )
                     }
                 }

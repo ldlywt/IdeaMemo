@@ -23,11 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.component.RYDialog
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.ItemEdit
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
 import kotlinx.coroutines.delay
 
 private val tagNamePattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+(?:/[\\u4e00-\\u9fa5a-zA-Z0-9]+)*$")
@@ -36,7 +35,6 @@ private val tagNamePattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+(?:/[\\u4e00-\\u
  * 标签重命名弹框。确认后由调用方执行全局批量重命名。
  * 输入框使用 SaltUI 的 [ItemEdit]，与项目其它弹框保持统一风格。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagRenameDialog(
     tagName: String,
@@ -81,15 +79,15 @@ fun TagRenameDialog(
                 text = stringResource(R.string.tag_rename),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.tag_rename_hint),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = GlassTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 ItemEdit(
@@ -108,14 +106,14 @@ fun TagRenameDialog(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.tag_rename_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = GlassTheme.colors.subText
                 )
                 if (touched && errorText != null) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = errorText,
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
                         color = Color(0xFFD34242)
                     )
                 }
@@ -134,8 +132,8 @@ fun TagRenameDialog(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = GlassTheme.colors.subText,
+                backgroundColor = GlassTheme.colors.subBackground
             )
         },
     )

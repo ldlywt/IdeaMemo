@@ -85,7 +85,7 @@ import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -291,7 +291,7 @@ fun SharePage(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.Download,
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                     contentDescription = R.string.save_image.str
                 )
             }
@@ -310,7 +310,7 @@ fun SharePage(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.Share,
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                     contentDescription = R.string.share.str
                 )
             }
@@ -369,12 +369,12 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(GlassTheme.colors.background)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Text(
             text = R.string.share_style_title.str,
-            color = SaltTheme.colors.subText,
+            color = GlassTheme.colors.subText,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -391,10 +391,10 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else SaltTheme.colors.subBackground)
+                        .background(if (selected) GlassTheme.colors.highlight.copy(alpha = 0.12f) else GlassTheme.colors.subBackground)
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.stroke,
+                            color = if (selected) GlassTheme.colors.highlight else GlassTheme.colors.stroke,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { onSelect(style) }
@@ -446,7 +446,7 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = style.labelRes.str,
-                        color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+                        color = if (selected) GlassTheme.colors.highlight else GlassTheme.colors.text,
                         fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                     )

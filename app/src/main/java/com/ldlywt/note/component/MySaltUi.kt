@@ -42,17 +42,15 @@ import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
 import com.ldlywt.note.utils.Tools
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupState
+import com.ldlywt.note.ui.glass.kit.ItemOutSpacer
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
+import com.ldlywt.note.ui.glass.kit.BasicDialog
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupState
 
 
-@UnstableSaltApi
 @Composable
 fun ItemPopup(  //TODO 根据文字长度自动调整宽度
     state: PopupState,
@@ -94,8 +92,8 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     boxWidth.floatValue = layoutCoordinates.size.width.toFloat()
                 }
                 .padding(
-                    horizontal = SaltTheme.dimens.innerHorizontalPadding,
-                    vertical = SaltTheme.dimens.innerVerticalPadding
+                    horizontal = GlassTheme.dimens.innerHorizontalPadding,
+                    vertical = GlassTheme.dimens.innerVerticalPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         )
@@ -109,7 +107,7 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     contentDescription = null,
                     colorFilter = iconColor?.let { ColorFilter.tint(iconColor) }
                 )
-                Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding))
+                Spacer(modifier = Modifier.width(GlassTheme.dimens.contentPadding))
             }
             Column(
                 modifier = Modifier
@@ -118,22 +116,22 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
             ) {
                 Text(
                     text = text,
-                    color = if (enabled) SaltTheme.colors.text else SaltTheme.colors.subText
+                    color = if (enabled) GlassTheme.colors.text else GlassTheme.colors.subText
                 )
                 if (sub != null) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = sub,
-                        style = SaltTheme.textStyles.sub
+                        style = GlassTheme.textStyles.sub
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding))
+            Spacer(modifier = Modifier.width(GlassTheme.dimens.contentPadding))
             Text(
                 modifier = Modifier
                     .weight(if (selectedItem.isEmpty()) 0.001f else rightSubWeight),
                 text = selectedItem,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 fontSize = 14.sp,
                 textAlign = TextAlign.End
             )
@@ -142,7 +140,7 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     .size(20.dp),
                 painter = painterResource(id = R.drawable.ic_arrow_drop_down),
                 contentDescription = null,
-                tint = SaltTheme.colors.subText
+                tint = GlassTheme.colors.subText
             )
         }
         PopupMenu(
@@ -181,7 +179,7 @@ fun SaltDragHandle() {
         Box(
             modifier = Modifier
                 .size(width = 32.dp, height = 4.dp)
-                .background(SaltTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
+                .background(GlassTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
         )
     }
 }
@@ -201,14 +199,14 @@ fun ConfirmDialog(
         title?.let {
             Text(
                 text = title,
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                modifier = Modifier.padding(horizontal = GlassTheme.dimens.outerHorizontalPadding),
                 fontSize = 18.sp,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         }
         ItemOutSpacer()
-        Box(modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding)) {
+        Box(modifier = Modifier.padding(horizontal = GlassTheme.dimens.outerHorizontalPadding)) {
             content()
         }
         ItemOutSpacer()
@@ -217,7 +215,7 @@ fun ConfirmDialog(
                 onDismissRequest()
             },
             modifier = Modifier
-                .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                .padding(horizontal = GlassTheme.dimens.outerHorizontalPadding),
             text = confirmText
         )
         ItemOutSpacer()

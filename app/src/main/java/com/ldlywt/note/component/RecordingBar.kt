@@ -55,7 +55,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.AudioRecorder
 import com.ldlywt.note.utils.formatDuration
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -192,7 +192,7 @@ fun RecordingBar(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = formatDuration(elapsedMs),
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             fontSize = 15.sp,
             fontFamily = FontFamily.Monospace
         )
@@ -207,14 +207,14 @@ fun RecordingBar(
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.record_cancel),
-                tint = SaltTheme.colors.subText
+                tint = GlassTheme.colors.subText
             )
         }
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(SaltTheme.colors.highlight)
+                .background(GlassTheme.colors.highlight)
                 .clickable(onClick = onFinish),
             contentAlignment = Alignment.Center
         ) {
@@ -240,7 +240,7 @@ private fun RecordingWaveform(modifier: Modifier = Modifier) {
         ),
         label = "wave_phase"
     )
-    val color = SaltTheme.colors.highlight
+    val color = GlassTheme.colors.highlight
 
     Canvas(modifier = modifier) {
         val barCount = 22

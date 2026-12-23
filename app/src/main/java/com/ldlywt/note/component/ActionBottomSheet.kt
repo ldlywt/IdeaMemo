@@ -26,8 +26,8 @@ import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.kit.Item
+import com.ldlywt.note.ui.glass.GlassTheme
 import kotlinx.coroutines.launch
 
 
@@ -76,7 +76,7 @@ fun ActionBottomSheet(
     // Sheet content
     if (show) {
         ModalBottomSheet(
-            containerColor = SaltTheme.colors.popup,
+            containerColor = GlassTheme.colors.popup,
             onDismissRequest = onDismissRequest,
             sheetState = bottomSheetState,
             dragHandle = { SaltDragHandle() }

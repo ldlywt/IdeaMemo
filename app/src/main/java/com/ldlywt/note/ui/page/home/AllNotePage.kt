@@ -2,6 +2,7 @@ package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +13,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +83,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -105,6 +108,10 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.glassSurface
 import com.ldlywt.note.component.NoteCard
+import com.ldlywt.note.component.GlassBouncySpring
+import com.ldlywt.note.component.GlassOffsetSpring
+import com.ldlywt.note.component.GlassSizeSpring
+import com.ldlywt.note.component.GlassSpring
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.state.NoteState
@@ -116,11 +123,10 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TextButton
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -196,6 +202,8 @@ fun AllNotePage(
     // 手指向上滑（available.y < 0）渐隐隐藏，手指向下滑（available.y > 0）渐显恢复。
     val chromeVisibleState = remember { mutableStateOf(true) }
     val scrollAccumulator = remember { mutableFloatStateOf(0f) }
+    // 0..1 连续进度：上滑收缩玻璃栏、下滑展开，交给 spring 平滑
+    val chromeProgress = remember { mutableFloatStateOf(1f) }
     val scrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -205,8 +213,11 @@ fun AllNotePage(
                 if (isInputActive || selectionMode) {
                     chromeVisibleState.value = true
                     scrollAccumulator.floatValue = 0f
+                    chromeProgress.floatValue = 1f
                     return Offset.Zero
                 }
+                chromeProgress.floatValue =
+                    (chromeProgress.floatValue - dy / 320f).coerceIn(0f, 1f)
                 val acc = scrollAccumulator.floatValue + dy
                 scrollAccumulator.floatValue = acc
                 val threshold = 16f
@@ -222,11 +233,17 @@ fun AllNotePage(
         }
     }
     val showChrome = chromeVisibleState.value || isInputActive || selectionMode
+    val animatedChromeProgress by animateFloatAsState(
+        targetValue = if (showChrome) chromeProgress.floatValue else 0f,
+        animationSpec = GlassSpring,
+        label = "chromeGlassProgress",
+    )
 
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
             navController = null,
             topBarVisible = showChrome,
+            glassProgress = animatedChromeProgress,
             navigationIcon = {
                 // 圆形浅色背景的菜单按钮，贴合参考图风格
                 Box(
@@ -240,7 +257,7 @@ fun AllNotePage(
                     Icon(
                         imageVector = Icons.Rounded.Menu,
                         contentDescription = "Menu",
-                        tint = SaltTheme.colors.text,
+                        tint = GlassTheme.colors.text,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -249,7 +266,7 @@ fun AllNotePage(
                 if (selectionMode) {
                     Text(
                         text = stringResource(R.string.selected_count, selectedIds.size),
-                        style = SaltTheme.textStyles.main.copy(
+                        style = GlassTheme.textStyles.main.copy(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -257,7 +274,7 @@ fun AllNotePage(
                 } else {
                     Text(
                         text = stringResource(R.string.home_all_notes),
-                        style = SaltTheme.textStyles.main.copy(
+                        style = GlassTheme.textStyles.main.copy(
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -277,7 +294,7 @@ fun AllNotePage(
                         Icon(
                             imageVector = Icons.Rounded.DoneAll,
                             contentDescription = stringResource(R.string.select_all),
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
                     IconButton(
@@ -287,14 +304,14 @@ fun AllNotePage(
                         Icon(
                             imageVector = Icons.Outlined.Delete,
                             contentDescription = stringResource(R.string.delete),
-                            tint = if (selectedIds.isNotEmpty()) SaltTheme.colors.text else SaltTheme.colors.subText
+                            tint = if (selectedIds.isNotEmpty()) GlassTheme.colors.text else GlassTheme.colors.subText
                         )
                     }
                     IconButton(onClick = { exitSelectionMode() }) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.cancel),
-                            tint = SaltTheme.colors.text
+                            tint = GlassTheme.colors.text
                         )
                     }
                 } else {
@@ -313,7 +330,7 @@ fun AllNotePage(
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = stringResource(R.string.search_hint),
-                            tint = SaltTheme.colors.text,
+                            tint = GlassTheme.colors.text,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -344,8 +361,8 @@ fun AllNotePage(
                     Column(modifier = Modifier.fillMaxSize()) {
                         AnimatedVisibility(
                             visible = showChrome,
-                            enter = fadeIn(tween(220)) + expandVertically(expandFrom = Alignment.Top, animationSpec = tween(220)),
-                            exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(220)),
+                            enter = fadeIn(GlassSpring) + expandVertically(expandFrom = Alignment.Top, animationSpec = GlassSizeSpring),
+                            exit = fadeOut(GlassSpring) + shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = GlassSizeSpring),
                         ) {
                             HomeQuickTabs(
                                 onStatistics = {
@@ -403,6 +420,14 @@ fun AllNotePage(
                                         key = { index -> displayNotes[index].note.noteId }
                                     ) { index ->
                                         val noteBean = displayNotes[index]
+
+                                        Box(
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = GlassSpring,
+                                                placementSpec = GlassOffsetSpring,
+                                                fadeOutSpec = GlassSpring,
+                                            )
+                                        ) {
                                         NoteCard(
                                             noteShowBean = noteBean,
                                             navHostController = navController,
@@ -424,6 +449,7 @@ fun AllNotePage(
                                             },
                                             autoLink = autoLink
                                         )
+                                        }
                                     }
                                     item {
                                         Spacer(modifier = Modifier.height(100.dp))
@@ -461,8 +487,8 @@ fun AllNotePage(
         AnimatedVisibility(
             visible = showChrome,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = fadeIn(tween(220)) + slideInVertically(animationSpec = tween(220)) { it / 2 },
-            exit = fadeOut(tween(220)) + slideOutVertically(animationSpec = tween(220)) { it / 2 },
+            enter = fadeIn(GlassSpring) + slideInVertically(animationSpec = GlassOffsetSpring) { it / 4 },
+            exit = fadeOut(GlassSpring) + slideOutVertically(animationSpec = GlassOffsetSpring) { it / 4 },
         ) {
             ChatInputDialog(
                 isShow = externalShowInputDialog,
@@ -512,7 +538,6 @@ fun AllNotePage(
 }
 
 /** 右上角黑色「更多」圆形按钮，点击弹出浮动菜单（视图 / 排序 / 时间 / 批量删除）。 */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun HomeMoreMenu(
     isGalleryMode: Boolean,
@@ -607,7 +632,7 @@ private fun MoreMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else Color.Unspecified)
+            .background(if (selected) GlassTheme.colors.highlight.copy(alpha = 0.12f) else Color.Unspecified)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -616,22 +641,22 @@ private fun MoreMenuItem(
                 .size(28.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(
-                    if (selected) SaltTheme.colors.highlight.copy(alpha = 0.20f)
-                    else SaltTheme.colors.subText.copy(alpha = 0.10f)
+                    if (selected) GlassTheme.colors.highlight.copy(alpha = 0.20f)
+                    else GlassTheme.colors.subText.copy(alpha = 0.10f)
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+                tint = if (selected) GlassTheme.colors.highlight else GlassTheme.colors.text,
                 modifier = Modifier.size(17.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+            color = if (selected) GlassTheme.colors.highlight else GlassTheme.colors.text,
             fontSize = 14.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
         )
@@ -712,10 +737,18 @@ private fun QuickPill(
     modifier: Modifier = Modifier,
     vectorIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = GlassBouncySpring,
+        label = "quickPillPress",
+    )
     Row(
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .glassSurface(RoundedCornerShape(50), strength = 0.9f)
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -724,21 +757,21 @@ private fun QuickPill(
             Icon(
                 imageVector = vectorIcon,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = GlassTheme.colors.highlight,
                 modifier = Modifier.size(20.dp)
             )
         } else if (icon != null) {
             Icon(
                 painter = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = GlassTheme.colors.highlight,
                 modifier = Modifier.size(20.dp)
             )
         }
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -773,7 +806,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             }
             Text(
                 text = noteBean.note.content,
-                style = SaltTheme.textStyles.main.copy(
+                style = GlassTheme.textStyles.main.copy(
                     fontSize = 14.sp,
                     lineHeight = 18.sp
                 ),
@@ -795,7 +828,6 @@ private fun scrollToTop(
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun Toolbar(
     navController: NavHostController,
@@ -812,7 +844,7 @@ private fun Toolbar(
             Icon(
                 imageVector = Icons.Outlined.FilterList,
                 contentDescription = stringResource(R.string.date_range),
-                tint = SaltTheme.colors.text
+                tint = GlassTheme.colors.text
             )
         }
         PopupMenu(
@@ -890,7 +922,6 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
     )
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun SortMenuItem(text: String, selected: Boolean, onClick: () -> Unit) {
     PopupMenuItem(
@@ -921,7 +952,7 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.background,
+        containerColor = GlassTheme.colors.background,
         dragHandle = { SaltDragHandle() }
     ) {
         Column(
@@ -940,7 +971,7 @@ fun ModernDateRangePicker(
             ) {
                 Text(
                     text = stringResource(R.string.date_range),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
+                    style = GlassTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
                 )
                 TextButton(
                     onClick = {
@@ -951,7 +982,7 @@ fun ModernDateRangePicker(
                         onConfirm(start, end)
                     },
                     text = stringResource(R.string.confirm),
-                    textColor = SaltTheme.colors.highlight,
+                    textColor = GlassTheme.colors.highlight,
                     backgroundColor = Color.Transparent
                 )
             }
@@ -973,13 +1004,13 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (selectingStartDate) Modifier.background(GlassTheme.colors.background) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "$startYear-$startMonth-$startDay",
-                        style = SaltTheme.textStyles.main.copy(
+                        style = GlassTheme.textStyles.main.copy(
                             fontSize = 14.sp,
                             fontWeight = if (selectingStartDate) FontWeight.Bold else FontWeight.Normal
                         )
@@ -988,13 +1019,13 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (!selectingStartDate) Modifier.background(GlassTheme.colors.background) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "$endYear-$endMonth-$endDay",
-                        style = SaltTheme.textStyles.main.copy(
+                        style = GlassTheme.textStyles.main.copy(
                             fontSize = 14.sp,
                             fontWeight = if (!selectingStartDate) FontWeight.Bold else FontWeight.Normal
                         )
@@ -1091,7 +1122,7 @@ fun <T> WheelPicker(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(40.dp)
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                .background(GlassTheme.colors.highlight.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
         )
 
         LazyColumn(
@@ -1111,10 +1142,10 @@ fun <T> WheelPicker(
                         .fillMaxWidth()
                         .height(40.dp),
                     textAlign = TextAlign.Center,
-                    style = SaltTheme.textStyles.main.copy(
+                    style = GlassTheme.textStyles.main.copy(
                         fontSize = 18.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText
+                        color = if (isSelected) GlassTheme.colors.text else GlassTheme.colors.subText
                     )
                 )
             }

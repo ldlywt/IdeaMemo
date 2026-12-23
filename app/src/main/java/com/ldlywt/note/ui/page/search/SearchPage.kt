@@ -54,7 +54,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import kotlinx.coroutines.delay
 
 /** 搜索历史最多展示的行数。 */
@@ -75,7 +75,7 @@ fun SearchPage(
     val focusRequester = remember { FocusRequester() }
     val filterList by searchViewModel.dataFlow.collectAsState(initial = emptyList())
 
-    Box(Modifier.fillMaxSize().background(SaltTheme.colors.background)) {
+    Box(Modifier.fillMaxSize().background(GlassTheme.colors.background)) {
         SearchBar(
             inputField = {
                 SearchBarDefaults.InputField(
@@ -95,7 +95,7 @@ fun SearchPage(
                     placeholder = {
                         Text(
                             text = stringResource(id = R.string.search_hint),
-                            color = SaltTheme.colors.subText
+                            color = GlassTheme.colors.subText
                         )
                     },
                     leadingIcon = {
@@ -103,7 +103,7 @@ fun SearchPage(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(id = R.string.back),
-                                tint = SaltTheme.colors.text
+                                tint = GlassTheme.colors.text
                             )
                         }
                     },
@@ -115,17 +115,17 @@ fun SearchPage(
                                 Icon(
                                     imageVector = Icons.Rounded.Clear,
                                     contentDescription = "",
-                                    tint = SaltTheme.colors.text
+                                    tint = GlassTheme.colors.text
                                 )
                             }
                         }
                     },
                     colors = TextFieldDefaults.colors(
-                        focusedTextColor = SaltTheme.colors.text,
-                        unfocusedTextColor = SaltTheme.colors.text,
-                        cursorColor = SaltTheme.colors.text,
-                        focusedContainerColor = SaltTheme.colors.subBackground,
-                        unfocusedContainerColor = SaltTheme.colors.subBackground
+                        focusedTextColor = GlassTheme.colors.text,
+                        unfocusedTextColor = GlassTheme.colors.text,
+                        cursorColor = GlassTheme.colors.text,
+                        focusedContainerColor = GlassTheme.colors.subBackground,
+                        unfocusedContainerColor = GlassTheme.colors.subBackground
                     )
                 )
             },
@@ -135,13 +135,13 @@ fun SearchPage(
             expanded = searchBarExpanded,
             onExpandedChange = { if (!it) navController.debouncedPopBackStack() },
             colors = SearchBarDefaults.colors(
-                containerColor = SaltTheme.colors.subBackground,
-                dividerColor = SaltTheme.colors.stroke
+                containerColor = GlassTheme.colors.subBackground,
+                dividerColor = GlassTheme.colors.stroke
             )
         ) {
             LazyColumn(
                 Modifier
-                    .background(SaltTheme.colors.background)
+                    .background(GlassTheme.colors.background)
                     .fillMaxSize()
                     .padding()
             ) {
@@ -201,13 +201,13 @@ private fun SearchHistorySection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(id = R.string.search_history),
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 fontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = stringResource(id = R.string.clear),
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 fontSize = 13.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -237,7 +237,7 @@ private fun SearchHistoryChips(
         val density = LocalDensity.current
         val textMeasurer = rememberTextMeasurer()
         // 测量用的文字样式需要和胶囊里的 Text 保持一致，保证行数计算准确
-        val chipTextStyle = SaltTheme.textStyles.main.copy(fontSize = 14.sp)
+        val chipTextStyle = GlassTheme.textStyles.main.copy(fontSize = 14.sp)
         val maxWidthPx = with(density) { maxWidth.toPx() }
         val rows = remember(history, maxWidthPx, chipTextStyle) {
             val chipHorizontalPadding = with(density) { 10.dp.roundToPx() } * 2
@@ -291,14 +291,14 @@ private fun SearchHistoryChip(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
+            .background(GlassTheme.colors.subBackground)
             .clickable { onSearch(keyword) }
             .padding(start = 10.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = keyword,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -307,7 +307,7 @@ private fun SearchHistoryChip(
         Icon(
             imageVector = Icons.Rounded.Close,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
+            tint = GlassTheme.colors.subText,
             modifier = Modifier
                 .size(14.dp)
                 .clickable { onRemove(keyword) }

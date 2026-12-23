@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.glassPanel
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.AllNotePage
@@ -85,7 +86,7 @@ import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -172,9 +173,11 @@ fun MainScreen(navController: NavHostController) {
             val configuration = LocalConfiguration.current
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
-                modifier = Modifier.width(drawerWidth),
+                modifier = Modifier
+                    .width(drawerWidth)
+                    .glassPanel(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp), strength = 1.1f),
                 drawerContainerColor = Color.Transparent,
-                drawerContentColor = SaltTheme.colors.text
+                drawerContentColor = GlassTheme.colors.text
             ) {
                 val notes = LocalMemosState.current.notes
                 val noteCount = notes.size
@@ -384,8 +387,8 @@ private fun DrawerNavDestination(
             selectedIconColor = Color.White,
             selectedTextColor = Color.White,
             unselectedContainerColor = Color.Transparent,
-            unselectedIconColor = SaltTheme.colors.text,
-            unselectedTextColor = SaltTheme.colors.text
+            unselectedIconColor = GlassTheme.colors.text,
+            unselectedTextColor = GlassTheme.colors.text
         )
     )
 }
@@ -398,7 +401,7 @@ private fun DrawerLinkItem(
     onClick: () -> Unit,
 ) {
     NavigationDrawerItem(
-        label = { Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = SaltTheme.colors.text) },
+        label = { Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = GlassTheme.colors.text) },
         selected = false,
         onClick = onClick,
         icon = { Icon(imageVector = icon, contentDescription = null) },
@@ -406,8 +409,8 @@ private fun DrawerLinkItem(
         shape = RoundedCornerShape(4.dp),
         colors = NavigationDrawerItemDefaults.colors(
             unselectedContainerColor = Color.Transparent,
-            unselectedIconColor = SaltTheme.colors.text,
-            unselectedTextColor = SaltTheme.colors.text
+            unselectedIconColor = GlassTheme.colors.text,
+            unselectedTextColor = GlassTheme.colors.text
         )
     )
 }

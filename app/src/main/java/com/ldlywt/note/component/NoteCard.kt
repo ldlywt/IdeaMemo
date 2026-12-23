@@ -1,9 +1,12 @@
 package com.ldlywt.note.component
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,12 +32,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -47,7 +52,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.toTime
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 enum class NoteCardFrom {
@@ -77,14 +82,24 @@ fun NoteCard(
     // 搜索结果默认展开全文，便于右侧位置指示器按全文定位命中位置
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
+    val pressInteraction = remember { MutableInteractionSource() }
+    val pressed by pressInteraction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = GlassBouncySpring,
+        label = "noteCardPress",
+    )
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 6.dp)
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .glassSurface(RoundedCornerShape(20.dp))
             .combinedClickable(
+                interactionSource = pressInteraction,
+                indication = null,
                 enabled = selectionMode || isCanNavigate,
                 onClick = {
                     if (selectionMode) {
@@ -112,10 +127,10 @@ fun NoteCard(
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
+                    style = GlassTheme.textStyles.paragraph.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text
+                        color = GlassTheme.colors.text
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -126,10 +141,10 @@ fun NoteCard(
                 MarkdownText(
                     markdown = note.content,
                     maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
-                    style = SaltTheme.textStyles.paragraph.copy(
+                    style = GlassTheme.textStyles.paragraph.copy(
                         fontSize = 16.sp,
                         lineHeight = 26.sp,
-                        color = SaltTheme.colors.text
+                        color = GlassTheme.colors.text
                     ), onTagClick = {
                         if (from == NoteCardFrom.COMMON && isCanNavigate) {
                             navHostController.navigate(Screen.TagDetail(it))
@@ -170,7 +185,7 @@ fun NoteCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.Gray.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-//                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+//                        .border(1.dp, GlassTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
 //                        }
@@ -180,9 +195,9 @@ fun NoteCard(
                         text = noteShowBean.parentNote.content,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
-                        style = SaltTheme.textStyles.paragraph.copy(
+                        style = GlassTheme.textStyles.paragraph.copy(
                             fontSize = 13.sp,
-                            color = SaltTheme.colors.subText
+                            color = GlassTheme.colors.subText
                         )
                     )
                 }
@@ -236,14 +251,14 @@ fun NoteCard(
                             Icon(
                                 imageVector = Icons.Outlined.Comment,
                                 contentDescription = null,
-                                tint = SaltTheme.colors.highlight,
+                                tint = GlassTheme.colors.highlight,
                                 modifier = Modifier.size(12.dp),
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = stringResource(R.string.comment_count, commentCount),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = SaltTheme.colors.highlight,
+                                color = GlassTheme.colors.highlight,
                             )
                         }
                     }
@@ -252,7 +267,7 @@ fun NoteCard(
                     Icon(
                         imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
-                        tint = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                        tint = if (selected) GlassTheme.colors.highlight else GlassTheme.colors.subText,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(2.dp))
@@ -279,7 +294,7 @@ fun NoteCard(
                         Icon(
                             imageVector = Icons.Rounded.MoreHoriz,
                             contentDescription = stringResource(com.ldlywt.note.R.string.more),
-                            tint = SaltTheme.colors.subText,
+                            tint = GlassTheme.colors.subText,
                             modifier = Modifier.size(20.dp)
                         )
                     }

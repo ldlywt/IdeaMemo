@@ -204,7 +204,8 @@ dependencies {
     implementation("com.github.thegrizzlylabs:sardine-android:0.8")
 
     implementation("com.kizitonwose.calendar:compose:2.6.0")
-    implementation("io.github.moriafly:salt-ui:2.0.0")
+    // 液态玻璃：Haze 1.5.4 是 1.x 中最后一条兼容 Compose 1.7 / Kotlin 2.1 的稳定分支
+    implementation("dev.chrisbanes.haze:haze-android:1.5.4")
     // Kotlin
     implementation("androidx.biometric:biometric:1.4.0-alpha02")
     // Kotlin

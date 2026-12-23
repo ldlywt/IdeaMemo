@@ -38,7 +38,7 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -61,7 +61,7 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
                 textAlign = TextAlign.Center,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 text = dayOfWeek.displayText(),
                 fontWeight = FontWeight.Medium,
             )
@@ -84,8 +84,8 @@ fun Day(
 
     val shape = RoundedCornerShape(12.dp)
     val containerColor = when {
-        isSelected -> SaltTheme.colors.highlight
-        isToday -> SaltTheme.colors.highlight.copy(alpha = 0.10f)
+        isSelected -> GlassTheme.colors.highlight
+        isToday -> GlassTheme.colors.highlight.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
 
@@ -100,7 +100,7 @@ fun Day(
                 if (isToday && !isSelected) {
                     Modifier.border(
                         width = 1.dp,
-                        color = SaltTheme.colors.highlight.copy(alpha = 0.35f),
+                        color = GlassTheme.colors.highlight.copy(alpha = 0.35f),
                         shape = shape,
                     )
                 } else {
@@ -136,10 +136,10 @@ fun Day(
 
         val textColor = when {
             isSelected -> Color.White
-            !isCurrentMonth -> SaltTheme.colors.subText.copy(alpha = 0.45f)
+            !isCurrentMonth -> GlassTheme.colors.subText.copy(alpha = 0.45f)
             firstImagePath != null -> Color.White
-            isToday -> SaltTheme.colors.highlight
-            else -> SaltTheme.colors.text
+            isToday -> GlassTheme.colors.highlight
+            else -> GlassTheme.colors.text
         }
 
         Text(
@@ -162,7 +162,7 @@ fun Day(
         if (level != null && level != Level.Zero) {
             val dotColor = when {
                 isSelected || firstImagePath != null -> Color.White
-                else -> SaltTheme.colors.highlight
+                else -> GlassTheme.colors.highlight
             }
             Box(
                 modifier = Modifier

@@ -24,12 +24,10 @@ import coil.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
+import com.ldlywt.note.ui.glass.kit.PopupMenu
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun InputImage(
     attachment: Attachment,

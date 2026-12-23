@@ -31,12 +31,10 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TitleBar
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.TitleBar
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagDetailPage(tag: String, navController: NavHostController) {
     val noteViewModel = LocalMemosViewModel.current
@@ -61,7 +59,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = GlassTheme.colors.background)
     ) {
 
         Spacer(modifier = Modifier.height(30.dp))
@@ -84,7 +82,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = stringResource(R.string.tag_rename),
-                        tint = SaltTheme.colors.text
+                        tint = GlassTheme.colors.text
                     )
                 }
             }

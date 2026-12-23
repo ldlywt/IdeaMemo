@@ -39,11 +39,10 @@ import com.ldlywt.note.App
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
-import com.moriafly.salt.ui.ItemOutHalfSpacer
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
+import com.ldlywt.note.ui.glass.kit.ItemOutHalfSpacer
+import com.ldlywt.note.ui.glass.kit.ItemOutSpacer
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.BasicDialog
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -81,7 +80,6 @@ class FirstTimeManager @Inject constructor() {
 
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun FirstTimeWarmDialog(block: () -> Unit) {
     val context = LocalContext.current
@@ -97,8 +95,8 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
             ItemOutSpacer()
             Text(
                 text = stringResource(R.string.welcome),
-                style = SaltTheme.textStyles.main.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                style = GlassTheme.textStyles.main.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                color = GlassTheme.colors.text
             )
 
             ItemOutSpacer()
@@ -129,19 +127,19 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(GlassTheme.colors.subBackground)
                     .padding(16.dp)
             ) {
                 Text(
                     text = stringResource(R.string.usage_title),
-                    style = SaltTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                    color = SaltTheme.colors.text
+                    style = GlassTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    color = GlassTheme.colors.text
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.warm_reminder_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 20.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                    color = GlassTheme.colors.subText
                 )
             }
 
@@ -155,20 +153,20 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.browse_tos_tips_service),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
-                    color = SaltTheme.colors.highlight,
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
+                    color = GlassTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) }
                 )
                 Text(
                     text = " & ",
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText,
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = GlassTheme.colors.subText,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Text(
                     text = stringResource(R.string.browse_tos_tips_privacy),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
-                    color = SaltTheme.colors.highlight,
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
+                    color = GlassTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startPrivacyUrl(context) }
                 )
             }
@@ -180,12 +178,12 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                com.moriafly.salt.ui.TextButton(
+                com.ldlywt.note.ui.glass.kit.TextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.exit),
                     onClick = { if (context is Activity) context.finish() }
                 )
-                com.moriafly.salt.ui.TextButton(
+                com.ldlywt.note.ui.glass.kit.TextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(R.string.agree),
                     onClick = block
@@ -203,20 +201,20 @@ private fun FeatureItem(title: String, desc: String, icon: ImageVector) {
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(24.dp).padding(top = 2.dp),
-            tint = SaltTheme.colors.highlight
+            tint = GlassTheme.colors.highlight
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
                 text = title,
-                style = SaltTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                style = GlassTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                color = GlassTheme.colors.text
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = desc,
-                style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = SaltTheme.colors.subText
+                style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = GlassTheme.colors.subText
             )
         }
     }
@@ -232,15 +230,15 @@ fun TipsDialog(block: () -> Unit) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.warm_reminder),
-                style = SaltTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                style = GlassTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
             )
             ItemOutHalfSpacer()
             Text(
                 text = stringResource(id = R.string.warm_reminder_desc),
-                style = SaltTheme.textStyles.sub
+                style = GlassTheme.textStyles.sub
             )
             ItemOutSpacer()
-            com.moriafly.salt.ui.TextButton(
+            com.ldlywt.note.ui.glass.kit.TextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(id = R.string.ok),
                 onClick = block

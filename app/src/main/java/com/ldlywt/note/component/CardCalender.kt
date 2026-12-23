@@ -32,7 +32,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toMinute
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 
@@ -50,7 +50,7 @@ fun CardCalender(
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        colors = CardDefaults.cardColors(containerColor = GlassTheme.colors.subBackground),
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .fillMaxWidth()
@@ -69,7 +69,7 @@ fun CardCalender(
         ) {
             Text(
                 text = note.createTime.toMinute(),
-                style = SaltTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
+                style = GlassTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
             )
             Spacer(modifier = Modifier.height(10.dp))
             if (!note.noteTitle.isNullOrEmpty()) {
@@ -83,7 +83,7 @@ fun CardCalender(
             
             MarkdownText(
                 markdown = note.content, 
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
+                style = GlassTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
                 maxLines = 5, 
                 onTagClick = {
                     navHostController.navigate(Screen.TagDetail(it))

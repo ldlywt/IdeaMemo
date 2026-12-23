@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -70,7 +70,7 @@ internal fun SettingsHeroHeader(
     proActivated: Boolean,
     onOpenPro: () -> Unit,
 ) {
-    val lineColor = SaltTheme.colors.subText.copy(alpha = 0.20f)
+    val lineColor = GlassTheme.colors.subText.copy(alpha = 0.20f)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -84,13 +84,13 @@ internal fun SettingsHeroHeader(
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.6).sp,
-                    color = SaltTheme.colors.text,
+                    color = GlassTheme.colors.text,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.settings_subtitle),
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = GlassTheme.colors.subText,
                 )
             }
             if (proActivated) {
@@ -107,7 +107,7 @@ internal fun SettingsHeroHeader(
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp,
-                        color = SaltTheme.colors.subText,
+                        color = GlassTheme.colors.subText,
                     )
                 }
             }
@@ -121,7 +121,7 @@ internal fun SettingsHeroHeader(
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = null,
-                    tint = SaltTheme.colors.text,
+                    tint = GlassTheme.colors.text,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -156,10 +156,10 @@ private fun SettingsStatCell(value: String, label: String, modifier: Modifier = 
             fontSize = 21.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-0.5).sp,
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
         )
         Spacer(Modifier.height(3.dp))
-        Text(text = label, fontSize = 10.sp, color = SaltTheme.colors.subText)
+        Text(text = label, fontSize = 10.sp, color = GlassTheme.colors.subText)
     }
 }
 
@@ -171,7 +171,7 @@ internal fun SettingsSectionLabel(label: String, modifier: Modifier = Modifier) 
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
         letterSpacing = 2.sp,
-        color = SaltTheme.colors.subText,
+        color = GlassTheme.colors.subText,
         modifier = modifier.padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -196,8 +196,8 @@ internal fun SettingsSwitchRow(
             .heightIn(min = 56.dp)
             .clickable { onChange(!state) }
             .padding(
-                horizontal = SaltTheme.dimens.innerHorizontalPadding,
-                vertical = SaltTheme.dimens.innerVerticalPadding
+                horizontal = GlassTheme.dimens.innerHorizontalPadding,
+                vertical = GlassTheme.dimens.innerVerticalPadding
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -208,23 +208,23 @@ internal fun SettingsSwitchRow(
                     .padding(iconPaddingValues),
                 painter = iconPainter,
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(iconColor ?: SaltTheme.colors.subText),
+                colorFilter = ColorFilter.tint(iconColor ?: GlassTheme.colors.subText),
             )
-            Spacer(Modifier.width(SaltTheme.dimens.contentPadding))
+            Spacer(Modifier.width(GlassTheme.dimens.contentPadding))
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = text, color = SaltTheme.colors.text)
+            Text(text = text, color = GlassTheme.colors.text)
             if (sub != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(text = sub, style = SaltTheme.textStyles.sub)
+                Text(text = sub, style = GlassTheme.textStyles.sub)
             }
         }
-        Spacer(Modifier.width(SaltTheme.dimens.contentPadding))
+        Spacer(Modifier.width(GlassTheme.dimens.contentPadding))
         Box(
             modifier = Modifier
                 .size(width = 34.dp, height = 20.dp)
                 .clip(CircleShape)
-                .background(if (state) SaltTheme.colors.text else SaltTheme.colors.subText.copy(alpha = 0.32f))
+                .background(if (state) GlassTheme.colors.text else GlassTheme.colors.subText.copy(alpha = 0.32f))
                 .padding(horizontal = 2.dp),
             contentAlignment = if (state) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
@@ -232,7 +232,7 @@ internal fun SettingsSwitchRow(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(CircleShape)
-                    .background(SaltTheme.colors.subBackground)
+                    .background(GlassTheme.colors.subBackground)
             )
         }
     }
@@ -247,7 +247,7 @@ internal fun SettingsVersionFooter() {
         text = "${stringResource(R.string.app_name).uppercase()} · $version",
         fontSize = 10.sp,
         letterSpacing = 0.6.sp,
-        color = SaltTheme.colors.subText.copy(alpha = 0.75f),
+        color = GlassTheme.colors.subText.copy(alpha = 0.75f),
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()

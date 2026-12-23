@@ -16,17 +16,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
+import com.ldlywt.note.ui.glass.kit.ItemEdit
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.Text
+import com.ldlywt.note.ui.glass.kit.TextButton
 import kotlinx.coroutines.delay
 
 /**
  * 设置默认标签的输入弹框。用户可输入例如 inbox，留空表示关闭自动添加。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun DefaultTagDialog(
     current: String,
@@ -51,15 +49,15 @@ fun DefaultTagDialog(
                 text = stringResource(R.string.default_tag),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = GlassTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.default_tag_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = GlassTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = GlassTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ItemEdit(
@@ -85,8 +83,8 @@ fun DefaultTagDialog(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(R.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = GlassTheme.colors.subText,
+                backgroundColor = GlassTheme.colors.subBackground
             )
         },
     )

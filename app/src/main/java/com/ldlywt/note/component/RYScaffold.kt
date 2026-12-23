@@ -1,11 +1,6 @@
 package com.ldlywt.note.component
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -21,14 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,18 +42,32 @@ fun RYScaffold(
     navigationIcon: @Composable (() -> Unit)? = null,
     /** 控制顶部标题栏是否显示（首页随滚动方向渐隐/渐显时传入）。 */
     topBarVisible: Boolean = true,
+    /** 滚动进度 0..1：驱动玻璃顶栏的收缩、透明度与模糊强度连续变化。 */
+    glassProgress: Float = 1f,
     content: @Composable () -> Unit = {},
 ) {
     Scaffold(
         containerColor = containerColor,
         topBar = {
             if (title != null || titleContent != null) {
-                AnimatedVisibility(
-                    visible = topBarVisible,
-                    enter = fadeIn(tween(220)) + expandVertically(expandFrom = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
-                    exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
+                val progress by animateFloatAsState(
+                    targetValue = if (topBarVisible) glassProgress.coerceIn(0f, 1f) else 0f,
+                    animationSpec = GlassSpring,
+                    label = "topBarGlassProgress",
+                )
+                Box(
+                    modifier = Modifier
+                        .glassTopBar(progress)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val measuredHeight = (placeable.height * progress).toInt()
+                            layout(placeable.width, measuredHeight) { placeable.placeRelative(0, 0) }
+                        }
+                        .graphicsLayer {
+                            alpha = progress
+                            translationY = -size.height * (1f - progress) * 0.35f
+                        }
                 ) {
-                Box(modifier = Modifier.glassTopBar()) {
                 TopAppBar(
                     title = {
                         if (titleContent != null) {
@@ -63,7 +75,7 @@ fun RYScaffold(
                         } else if (title != null) {
                             Text(
                                 text = title,
-                                style = SaltTheme.textStyles.main.copy(fontSize = 24.sp)
+                                style = GlassTheme.textStyles.main.copy(fontSize = 24.sp)
                             )
                         }
                     },
@@ -75,7 +87,7 @@ fun RYScaffold(
                                 Icon(
                                     imageVector = Icons.Sharp.ArrowBackIosNew,
                                     contentDescription = stringResource(R.string.back),
-                                    tint = SaltTheme.colors.text,
+                                    tint = GlassTheme.colors.text,
                                 )
                             }
                         }
@@ -85,7 +97,6 @@ fun RYScaffold(
                         containerColor = Color.Transparent,
                     ),
                 )
-                }
                 }
             }
         },

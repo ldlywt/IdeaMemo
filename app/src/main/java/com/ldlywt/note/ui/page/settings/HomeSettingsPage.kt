@@ -82,11 +82,10 @@ import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.popup.rememberPopupState
+import com.ldlywt.note.ui.glass.kit.Item
+import com.ldlywt.note.ui.glass.GlassTheme
+import com.ldlywt.note.ui.glass.kit.PopupMenuItem
+import com.ldlywt.note.ui.glass.kit.rememberPopupState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -104,7 +103,7 @@ fun SettingsPage(
                 Icon(
                     imageVector = Icons.Rounded.Menu,
                     contentDescription = "Menu",
-                    tint = SaltTheme.colors.text
+                    tint = GlassTheme.colors.text
                 )
             }
         },
@@ -117,7 +116,6 @@ fun SettingsPage(
 data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun SettingsPreferenceScreen(navController: NavHostController) {
     val noteState = LocalMemosState.current
@@ -211,14 +209,14 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             sub = stringResource(R.string.dynamic_color_switcher_sub),
                             iconPainter = painterResource(id = R.drawable.color),
                             iconPaddingValues = PaddingValues(all = 1.7.dp),
-                            iconColor = SaltTheme.colors.text,
+                            iconColor = GlassTheme.colors.text,
                         )
                     }
                     ItemPopup(
                         state = themeModePopupMenuState,
                         iconPainter = painterResource(id = R.drawable.app_theme),
                         iconPaddingValues = PaddingValues(all = 1.8.dp),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         text = stringResource(R.string.theme_mode_switcher_text),
                         selectedItem = stringResource(id = themeMode.resId),
                         popupWidth = 140
@@ -238,7 +236,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = selectedIndex == index,
                                 text = label,
-                                iconColor = SaltTheme.colors.text
+                                iconColor = GlassTheme.colors.text
                             )
                         }
                     }
@@ -260,7 +258,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     ItemPopup(
                         state = languagePopupMenuState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Translate),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         text = stringResource(R.string.language_switcher_text),
                         selectedItem = currentLanguageName,
                         popupWidth = 160
@@ -274,7 +272,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 selected = currentLocale.language == locale.language &&
                                         (if (locale.language == "zh") currentLocale.country == locale.country else true),
                                 text = name,
-                                iconColor = SaltTheme.colors.text
+                                iconColor = GlassTheme.colors.text
                             )
                         }
                     }
@@ -282,7 +280,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     ItemPopup(
                         state = fontScalePopupMenuState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.FormatSize),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         text = stringResource(R.string.font_scale),
                         selectedItem = fontScaleLabel(fontScale),
                         popupWidth = 160
@@ -297,7 +295,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = fontScale == option,
                                 text = fontScaleLabel(option),
-                                iconColor = SaltTheme.colors.text
+                                iconColor = GlassTheme.colors.text
                             )
                         }
                     }
@@ -305,7 +303,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     ItemPopup(
                         state = tagSortPopupMenuState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         text = stringResource(R.string.tag_sort),
                         sub = stringResource(R.string.tag_sort_sub),
                         selectedItem = stringResource(
@@ -328,7 +326,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = mode == tagSortMode,
                                 text = label,
-                                iconColor = SaltTheme.colors.text
+                                iconColor = GlassTheme.colors.text
                             )
                         }
                     }
@@ -342,7 +340,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             TopicUtils.displayTag(defaultTag)
                         },
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                     )
 
                     SettingsSwitchRow(
@@ -355,7 +353,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.auto_link_switcher_text),
                         sub = stringResource(R.string.auto_link_switcher_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.Link),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                     )
 
                     SettingsSwitchRow(
@@ -385,7 +383,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.floating_ball),
                         sub = stringResource(R.string.floating_ball_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.TouchApp),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                     )
 
                     SettingsSwitchRow(
@@ -398,7 +396,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         text = stringResource(R.string.show_comment_card),
                         sub = stringResource(R.string.show_comment_card_sub),
                         iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                     )
                     }
                 }
@@ -412,7 +410,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     SettingsSwitchRow(
                         state = biometricAuthState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Fingerprint),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         onChange = {
                             settingsViewModel.showBiometricPrompt(context as MainActivity)
                         },
@@ -461,7 +459,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         sub = if (isHttpServerRunning) "http://$serverIp:8080" else R.string.lan_share_sub.str,
                         state = isHttpServerRunning,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Wifi),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         onChange = {
                             if (it) {
                                 HttpServer.start(noteState.notes)
@@ -504,7 +502,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         },
                         text = stringResource(id = R.string.other),
                         iconPainter = rememberVectorPainter(image = Icons.Outlined.Info),
-                        iconColor = SaltTheme.colors.text,
+                        iconColor = GlassTheme.colors.text,
                         iconPaddingValues = PaddingValues(all = 1.5.dp)
                     )
                     }
@@ -544,7 +542,7 @@ fun SettingsHeadLayout() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .background(SaltTheme.colors.subBackground, RoundedCornerShape(16.dp))
+            .background(GlassTheme.colors.subBackground, RoundedCornerShape(16.dp))
             .padding(vertical = 16.dp)
     ) {
         Row(
@@ -590,18 +588,18 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
     ) {
         Text(
             text = label,
-            style = SaltTheme.textStyles.sub.copy(
+            style = GlassTheme.textStyles.sub.copy(
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = GlassTheme.colors.subText,
                 fontWeight = FontWeight.Normal
             )
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
-            style = SaltTheme.textStyles.main.copy(
+            style = GlassTheme.textStyles.main.copy(
                 fontSize = 18.sp,
-                color = SaltTheme.colors.text,
+                color = GlassTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         )

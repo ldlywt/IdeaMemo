@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
-import com.moriafly.salt.ui.SaltTheme
+import com.ldlywt.note.ui.glass.GlassTheme
 
 @Composable
 fun AboutComposeScreen() {
@@ -21,46 +21,46 @@ fun AboutComposeScreen() {
         verticalArrangement = Arrangement.Top,
     ) {
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = stringResource(id = R.string.author),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = stringResource(id = R.string.email),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = stringResource(id = R.string.about_icon),
             modifier = Modifier.padding(top = 24.dp),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = "https://www.iconfont.cn/",
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = "https://www.flaticon.com/",
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = "https://iconpark.oceanengine.com/",
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = "UI",
             modifier = Modifier.padding(top = 24.dp),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            color = SaltTheme.colors.text,
+            color = GlassTheme.colors.text,
             text = "https://github.com/Moriafly/SaltUI",
             modifier = Modifier.padding(top = 8.dp),
         )
