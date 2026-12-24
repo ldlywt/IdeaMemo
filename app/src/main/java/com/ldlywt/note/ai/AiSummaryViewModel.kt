@@ -16,9 +16,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
-/** 可选的总结时间范围。days 为自然天数（-1 表示全部），label 用于发给模型的提示词。 */
+/** 可选的参考时间范围。days 为自然天数（-1 表示全部），labelRes 用于界面显示。 */
+@Serializable
 enum class SummaryRange(val days: Long, val labelRes: Int) {
     DAYS_7(7, com.ldlywt.note.R.string.ai_range_7_days),
     MONTH_1(30, com.ldlywt.note.R.string.ai_range_month_1),
@@ -28,18 +31,29 @@ enum class SummaryRange(val days: Long, val labelRes: Int) {
     ALL(-1, com.ldlywt.note.R.string.ai_range_all),
 }
 
-data class AiSummaryUiState(
-    val summary: String? = null,
-    val isGenerating: Boolean = false,
-    val error: String? = null,
+/** 对话流中的一条消息：用户输入与 AI 回复都会持续保留。 */
+@Serializable
+data class ChatMessage(
+    val id: Long,
+    val isUser: Boolean,
+    val content: String,
+    /** 发送这条消息时参考的时间范围标签 */
+    val rangeLabel: String? = null,
     val noteCount: Int = 0,
+    val isError: Boolean = false,
+)
+
+data class AiSummaryUiState(
+    val messages: List<ChatMessage> = emptyList(),
+    val isGenerating: Boolean = false,
     val range: SummaryRange = SummaryRange.DAYS_7,
-    /** 用户自己输入的问题，会结合所选时间范围内的笔记一起发给 AI */
     val userInput: String = "",
-    /** 当前结果来自用户提问而不是笔记总结 */
-    val isUserAsk: Boolean = false,
-    /** 所选时间范围内可用于总结的笔记数 */
+    /** 当前所选时间范围内可用于回答的笔记数 */
     val rangeNoteCount: Int = 0,
+    /** 本地持久化的全部对话会话，按最后更新时间倒序 */
+    val sessions: List<ChatSession> = emptyList(),
+    /** 当前正在进行的会话；为空表示尚未发送任何消息的新对话 */
+    val currentSessionId: Long? = null,
 )
 
 @HiltViewModel
@@ -55,8 +69,43 @@ class AiSummaryViewModel @Inject constructor(
         .map { !it.isNullOrBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    private val messageId = AtomicLong(1L)
+    private var restored = false
+
     init {
         refreshRangeNoteCount()
+        viewModelScope.launch {
+            AiChatHistoryStore.sessions.collect { stored ->
+                val state = _uiState.value
+                if (!restored) {
+                    restored = true
+                    val latest = stored.firstOrNull()
+                    if (latest != null) {
+                        syncMessageId(latest.messages)
+                        _uiState.value = state.copy(
+                            sessions = stored,
+                            currentSessionId = latest.id,
+                            messages = latest.messages,
+                            range = latest.range,
+                        )
+                        refreshRangeNoteCount()
+                    } else {
+                        _uiState.value = state.copy(sessions = stored)
+                    }
+                } else {
+                    val stillExists = state.currentSessionId != null &&
+                        stored.any { it.id == state.currentSessionId }
+                    _uiState.value = if (stillExists) {
+                        state.copy(sessions = stored)
+                    } else if (state.currentSessionId != null) {
+                        // 当前会话被删除，切回空对话
+                        state.copy(sessions = stored, currentSessionId = null, messages = emptyList())
+                    } else {
+                        state.copy(sessions = stored)
+                    }
+                }
+            }
+        }
     }
 
     fun setRange(range: SummaryRange) {
@@ -65,9 +114,12 @@ class AiSummaryViewModel @Inject constructor(
     }
 
     private fun refreshRangeNoteCount() {
+        val requested = _uiState.value.range
         viewModelScope.launch {
-            val count = withContext(Dispatchers.IO) { loadNotes(_uiState.value.range).size }
-            _uiState.value = _uiState.value.copy(rangeNoteCount = count)
+            val count = withContext(Dispatchers.IO) { loadNotes(requested).size }
+            if (_uiState.value.range == requested) {
+                _uiState.value = _uiState.value.copy(rangeNoteCount = count)
+            }
         }
     }
 
@@ -75,79 +127,154 @@ class AiSummaryViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(userInput = input)
     }
 
-    /** 按时间范围总结笔记。 */
-    fun generate() {
+    /** 开启一段新对话：保留全部历史，直到发出第一条消息才会创建新会话。 */
+    fun newChat() {
         if (_uiState.value.isGenerating) return
+        _uiState.value = _uiState.value.copy(
+            messages = emptyList(),
+            currentSessionId = null,
+            userInput = "",
+        )
+    }
+
+    /** 打开历史中的某段对话并继续提问。 */
+    fun selectSession(sessionId: Long) {
+        if (_uiState.value.isGenerating) return
+        val session = _uiState.value.sessions.firstOrNull { it.id == sessionId } ?: return
+        syncMessageId(session.messages)
+        _uiState.value = _uiState.value.copy(
+            messages = session.messages,
+            currentSessionId = session.id,
+            range = session.range,
+            userInput = "",
+        )
+        refreshRangeNoteCount()
+    }
+
+    /** 删除指定历史会话；若删除的是当前会话则回到新对话。 */
+    fun deleteSession(sessionId: Long) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isGenerating = true, error = null, isUserAsk = false)
-            try {
-                val range = _uiState.value.range
-                val notes = loadNotes(range)
-                if (notes.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        isGenerating = false,
-                        summary = null,
-                        noteCount = 0,
-                        error = "该时间段内没有可总结的笔记",
-                        isUserAsk = false,
-                    )
-                    return@launch
-                }
-                val source = buildNotesSource(notes)
-                val summary = repository.summarize(source, rangeLabel(range))
+            val remaining = _uiState.value.sessions.filterNot { it.id == sessionId }
+            AiChatHistoryStore.save(remaining)
+            if (_uiState.value.currentSessionId == sessionId) {
                 _uiState.value = _uiState.value.copy(
-                    isGenerating = false,
-                    summary = summary,
-                    noteCount = notes.size,
-                    error = null,
-                    isUserAsk = false,
+                    sessions = remaining,
+                    currentSessionId = null,
+                    messages = emptyList(),
                 )
+            } else {
+                _uiState.value = _uiState.value.copy(sessions = remaining)
+            }
+        }
+    }
+
+    /** 清空全部对话历史并回到新对话。 */
+    fun clearAllSessions() {
+        viewModelScope.launch {
+            AiChatHistoryStore.save(emptyList())
+            _uiState.value = _uiState.value.copy(
+                sessions = emptyList(),
+                currentSessionId = null,
+                messages = emptyList(),
+            )
+        }
+    }
+
+    /** 发送一条用户消息：保存历史并仅依据当前所选时间范围的笔记连续对话。 */
+    fun send(text: String) {
+        val input = text.trim()
+        if (input.isBlank() || _uiState.value.isGenerating) return
+        val currentRange = _uiState.value.range
+        val label = rangeLabel(currentRange)
+        val previous = _uiState.value.messages
+        val userMessage = ChatMessage(
+            id = messageId.getAndIncrement(),
+            isUser = true,
+            content = input,
+            rangeLabel = label,
+            noteCount = _uiState.value.rangeNoteCount,
+        )
+        val updatedMessages = previous + userMessage
+        val sessionId = _uiState.value.currentSessionId
+        _uiState.value = _uiState.value.copy(
+            messages = updatedMessages,
+            userInput = "",
+            isGenerating = true,
+        )
+        viewModelScope.launch {
+            val savedId = persist(updatedMessages, currentRange, sessionId)
+            _uiState.value = _uiState.value.copy(currentSessionId = savedId)
+            if (!isConfigured.value) {
+                appendAssistant("请先在右上角配置 DeepSeek API Key，之后即可结合所选时间段的笔记持续对话。")
+                return@launch
+            }
+            try {
+                val notes = loadNotes(currentRange)
+                val answer = if (notes.isEmpty()) {
+                    "该时间段内没有可参考的笔记，请点击输入框上方的时间范围切换后再试。"
+                } else {
+                    val turns = previous.filter { !it.isError }.takeLast(MAX_HISTORY_TURNS)
+                        .map { DeepSeekSummaryRepository.ChatTurn(it.isUser, it.content) }
+                    repository.chatWithContext(turns, input, buildNotesSource(notes), label)
+                }
+                appendAssistant(answer, rangeLabel = label, noteCount = notes.size)
             } catch (t: Throwable) {
-                _uiState.value = _uiState.value.copy(
-                    isGenerating = false,
-                    error = t.message?.takeIf { it.isNotBlank() } ?: "生成失败，请稍后重试",
+                appendAssistant(
+                    t.message?.takeIf { it.isNotBlank() } ?: "请求失败，请稍后重试",
+                    isError = true,
                 )
             }
         }
     }
 
-    /** 用户自己输入问题：结合所选时间范围内的笔记一起交给 AI 回答。 */
-    fun ask() {
-        if (_uiState.value.isGenerating) return
-        val input = _uiState.value.userInput.trim()
-        if (input.isBlank()) return
+    private fun appendAssistant(content: String, rangeLabel: String? = null, noteCount: Int = 0, isError: Boolean = false) {
+        val updated = _uiState.value.messages + ChatMessage(
+            id = messageId.getAndIncrement(),
+            isUser = false,
+            content = content,
+            rangeLabel = rangeLabel,
+            noteCount = noteCount,
+            isError = isError,
+        )
+        _uiState.value = _uiState.value.copy(isGenerating = false, messages = updated)
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isGenerating = true, error = null, isUserAsk = true)
-            try {
-                val range = _uiState.value.range
-                val notes = loadNotes(range)
-                if (notes.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(
-                        isGenerating = false,
-                        summary = null,
-                        noteCount = 0,
-                        error = "该时间段内没有可供参考的笔记",
-                        isUserAsk = true,
-                    )
-                    return@launch
-                }
-                val source = buildNotesSource(notes)
-                val answer = repository.ask(input, source, rangeLabel(range))
-                _uiState.value = _uiState.value.copy(
-                    isGenerating = false,
-                    summary = answer,
-                    noteCount = notes.size,
-                    error = null,
-                    isUserAsk = true,
-                )
-            } catch (t: Throwable) {
-                _uiState.value = _uiState.value.copy(
-                    isGenerating = false,
-                    error = t.message?.takeIf { it.isNotBlank() } ?: "请求失败，请稍后重试",
-                    isUserAsk = true,
-                )
-            }
+            persist(updated, _uiState.value.range, _uiState.value.currentSessionId)
         }
+    }
+
+    /** 将当前消息写入会话列表并持久化；返回会话 id。 */
+    private suspend fun persist(
+        messages: List<ChatMessage>,
+        range: SummaryRange,
+        sessionId: Long?,
+    ): Long = withContext(Dispatchers.IO) {
+        val current = _uiState.value.sessions.toMutableList()
+        val existingIndex = if (sessionId != null) current.indexOfFirst { it.id == sessionId } else -1
+        val id = if (existingIndex >= 0) {
+            sessionId!!
+        } else {
+            maxOf(System.currentTimeMillis(), (current.maxOfOrNull { it.id } ?: 0L) + 1L)
+        }
+        val title = messages.firstOrNull { it.isUser }?.content?.take(42) ?: "新对话"
+        val session = ChatSession(
+            id = id,
+            title = title,
+            updatedAt = System.currentTimeMillis(),
+            range = range,
+            messages = messages,
+        )
+        if (existingIndex >= 0) current[existingIndex] = session else current.add(0, session)
+        val sorted = current.sortedByDescending { it.updatedAt }
+        AiChatHistoryStore.save(sorted)
+        withContext(Dispatchers.Main) {
+            _uiState.value = _uiState.value.copy(sessions = sorted, currentSessionId = id)
+        }
+        id
+    }
+
+    private fun syncMessageId(messages: List<ChatMessage>) {
+        val maxId = messages.maxOfOrNull { it.id } ?: 0L
+        messageId.set(maxOf(messageId.get(), maxId + 1L))
     }
 
     /** 读取所选时间范围内未删除、有正文的笔记，按时间倒序，最多 MAX_NOTES 条。 */
@@ -187,5 +314,6 @@ class AiSummaryViewModel @Inject constructor(
     private companion object {
         const val MAX_NOTES = 120
         const val MAX_NOTE_CHARS = 800
+        const val MAX_HISTORY_TURNS = 16
     }
 }

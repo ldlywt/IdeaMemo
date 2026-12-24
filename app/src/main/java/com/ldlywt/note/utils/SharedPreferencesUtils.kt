@@ -38,6 +38,7 @@ object SharedPreferencesUtils {
         val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
+        val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
     }
 
     private object DeepSeekKeys {
@@ -53,6 +54,13 @@ object SharedPreferencesUtils {
 
     /** IdeaMemo Plus 是否已激活；未激活时全局隐藏 AI 功能入口。 */
     val proActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
+
+    /** AI 功能开关：保存笔记时是否按内容自动生成标签。 */
+    val aiAutoTag: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.AI_AUTO_TAG, false)
+
+    suspend fun updateAiAutoTag(enabled: Boolean) {
+        updatePreference(PreferencesKeys.AI_AUTO_TAG, enabled)
+    }
 
     suspend fun updatePlusActivated(activated: Boolean) {
         updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)

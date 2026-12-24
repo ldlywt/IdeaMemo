@@ -2,6 +2,7 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,15 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,23 +32,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import coil.compose.AsyncImage
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
-import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
-import com.ldlywt.note.component.TitleBar
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -53,6 +65,7 @@ fun RecycleBinPage(navController: NavHostController) {
     val viewModel = LocalMemosViewModel.current
     val deletedNotes by viewModel.deletedNotes.collectAsState()
     val scope = rememberCoroutineScope()
+    val palette = LocalAppPalette.current
 
     var permanentDeleteTarget by remember { mutableStateOf<NoteShowBean?>(null) }
     var showEmptyConfirm by remember { mutableStateOf(false) }
@@ -69,24 +82,53 @@ fun RecycleBinPage(navController: NavHostController) {
         )
 
         if (deletedNotes.isEmpty()) {
-            EmptyComponent(text = stringResource(R.string.recycle_bin_empty))
-        } else {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.End
+                    .fillMaxSize()
+                    .padding(bottom = 80.dp),
+                contentAlignment = Alignment.Center
             ) {
-                TextButton(onClick = { showEmptyConfirm = true }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(palette.soft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = stringResource(R.string.empty_recycle_bin),
-                        color = SaltTheme.colors.subText
+                        text = stringResource(R.string.recycle_bin_empty),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SaltTheme.colors.text
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.recycle_bin_empty_hint),
+                        fontSize = 12.5.sp,
+                        color = SaltTheme.colors.subText,
+                        modifier = Modifier.padding(horizontal = 40.dp)
                     )
                 }
             }
+        } else {
+            // 概览头卡：数量 + 清空入口
+            RecycleBinHeader(
+                count = deletedNotes.size,
+                onEmpty = { showEmptyConfirm = true }
+            )
+
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(deletedNotes, key = { it.note.noteId }) { bean ->
                     RecycleBinItem(
@@ -139,56 +181,205 @@ fun RecycleBinPage(navController: NavHostController) {
 }
 
 @Composable
+private fun RecycleBinHeader(
+    count: Int,
+    onEmpty: () -> Unit
+) {
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardColor())
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(50))
+                .background(palette.soft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.DeleteOutline,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.recycle_bin_header),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.recycle_bin_count, count),
+                fontSize = 11.5.sp,
+                color = palette.primary
+            )
+        }
+        HeaderPillAction(
+            icon = Icons.Outlined.DeleteSweep,
+            text = stringResource(R.string.empty_recycle_bin),
+            onClick = onEmpty
+        )
+    }
+}
+
+@Composable
+private fun HeaderPillAction(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(SaltTheme.colors.background)
+            .clickable(showRipple = false, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = SaltTheme.colors.subText,
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            color = SaltTheme.colors.subText
+        )
+    }
+}
+
+@Composable
 private fun RecycleBinItem(
     bean: NoteShowBean,
     onRestore: () -> Unit,
     onDeletePermanently: () -> Unit
 ) {
+    val palette = LocalAppPalette.current
     val note = bean.note
-    Card(
+    val cover = remember(bean.note.noteId) {
+        note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }?.path
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground)
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardColor())
+            .padding(14.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            if (!note.noteTitle.isNullOrBlank()) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (!note.noteTitle.isNullOrBlank()) {
+                    Text(
+                        text = note.noteTitle!!,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SaltTheme.colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
                 Text(
-                    text = note.noteTitle!!,
-                    style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    maxLines = 1,
+                    text = note.content,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
             }
-            Text(
-                text = note.content,
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = note.updateTime.toTime(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.outline
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onRestore) {
-                    Text(text = stringResource(R.string.restore), color = SaltTheme.colors.highlight)
-                }
-                TextButton(onClick = onDeletePermanently) {
-                    Text(text = stringResource(R.string.delete_permanently), color = SaltTheme.colors.subText)
-                }
+            if (cover != null) {
+                Spacer(modifier = Modifier.width(10.dp))
+                AsyncImage(
+                    model = cover,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                )
             }
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = note.updateTime.toTime(),
+                fontSize = 11.sp,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.weight(1f)
+            )
+            ItemPillAction(
+                icon = Icons.Outlined.DeleteForever,
+                text = stringResource(R.string.delete_permanently),
+                container = SaltTheme.colors.background,
+                content = SaltTheme.colors.subText,
+                onClick = onDeletePermanently
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            ItemPillAction(
+                icon = Icons.Outlined.Restore,
+                text = stringResource(R.string.restore),
+                container = palette.soft,
+                content = palette.primary,
+                onClick = onRestore
+            )
+        }
     }
+}
+
+@Composable
+private fun ItemPillAction(
+    icon: ImageVector,
+    text: String,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(container)
+            .clickable(showRipple = false, onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(13.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = text,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = content
+        )
+    }
+}
+
+@Composable
+private fun cardColor(): Color {
+    val palette = LocalAppPalette.current
+    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
 }

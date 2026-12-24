@@ -13,10 +13,18 @@ import com.ldlywt.note.db.dao.NoteTagCrossRefDao
 import com.ldlywt.note.db.dao.TagDao
 import com.ldlywt.note.db.dao.TagNoteDao
 import com.ldlywt.note.utils.CityRegexUtils
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.deleteAttachmentFile
 import com.ldlywt.note.ui.page.SortTime
+import com.ldlywt.note.ai.DeepSeekSummaryRepository
+import com.ldlywt.note.ai.LocalTagOptimizer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import org.zeroturnaround.zip.FileSource.pair
 import java.util.regex.Matcher
 
@@ -27,6 +35,10 @@ class TagNoteRepo(
     private val tagDao: TagDao,
     private val noteTagCrossRefDao: NoteTagCrossRefDao
 ) {
+
+    /** 自动补标签使用的 AI 能力（无状态、无注入依赖，直接创建）。 */
+    private val autoTagAi by lazy { DeepSeekSummaryRepository() }
+    private val autoTagScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun queryAllNoteList(): List<Note> {
         return noteDao.queryAllData()
@@ -208,6 +220,26 @@ class TagNoteRepo(
         }
         recountAndCleanupTags(touchedTags + normalized.values.map { "#$it" })
         onProgress(1f)
+    }
+
+    /**
+     * 兜底迁移关联表里残留的旧标签（历史数据中正文可能没有对应 #标签 token）。
+     * 先就地改名，再删除未能迁移的旧关联，保证精简后不再残留旧标签。
+     */
+    @Query("")
+    @Transaction
+    fun remapOrphanTagCrossRefs(mapping: Map<String, String>) {
+        mapping.forEach { (oldBase, newBase) ->
+            val oldName = if (oldBase.startsWith("#")) oldBase else "#$oldBase"
+            val newName = if (newBase.startsWith("#")) newBase else "#$newBase"
+            noteTagCrossRefDao.updateCrossRefTag(oldName, newName)
+            tagDao.queryAllTagList()
+                .filter { it.tag.startsWith("$oldName/") }
+                .forEach { child ->
+                    noteTagCrossRefDao.updateCrossRefTag(child.tag, newName + child.tag.removePrefix(oldName))
+                }
+            noteTagCrossRefDao.deleteCrossRefsByTag(oldName)
+        }
     }
 
     /** 单遍按映射替换正文中的 #标签 token，并迁移命中的子标签路径。 */
@@ -393,6 +425,7 @@ class TagNoteRepo(
             val tempTag = Tag(tag = "")
             tagDao.insertOrUpdate(tempTag)
             noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
+            autoTagIfNeeded(noteId)
         } else {
             tagList.forEach {
                 tagDao.insertOrUpdate(it)
@@ -400,6 +433,36 @@ class TagNoteRepo(
             }
         }
         recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
+    }
+
+    /**
+     * 「根据内容自动生成标签」开关打开时：保存的无标签笔记异步补一个
+     * 不超过 4 字、贴合内容、优先复用现有标签的标签。配置了 DeepSeek Key
+     * 时由 AI 生成，否则用本地内容规则引擎。不阻塞保存主流程。
+     */
+    private fun autoTagIfNeeded(noteId: Long) {
+        autoTagScope.launch {
+            runCatching {
+                if (!SharedPreferencesUtils.aiAutoTag.first()) return@launch
+                val fresh = noteDao.queryAnyById(noteId) ?: return@launch
+                if (fresh.isDeleted) return@launch
+                if (TopicUtils.getTopicListByString(fresh.content).isNotEmpty()) return@launch
+                val body = LocalTagOptimizer.stripTags(fresh.content)
+                if (body.isBlank()) return@launch
+                val existing = queryAllTagList().map { it.tag.removePrefix("#").trim() }.filter { it.isNotBlank() }
+                val aiKey = SharedPreferencesUtils.deepSeekApiKey.first()
+                val tag = (if (!aiKey.isNullOrBlank()) {
+                    runCatching { autoTagAi.suggestTag(body, existing) }.getOrNull()
+                } else {
+                    null
+                }) ?: LocalTagOptimizer.generateFromBody(body, existing).first
+                val short = tag.trim().removePrefix("#").trim('/').take(4)
+                if (short.isBlank()) return@launch
+                val latest = noteDao.queryAnyById(noteId) ?: return@launch
+                if (TopicUtils.getTopicListByString(latest.content).isNotEmpty()) return@launch
+                updateNoteContent(latest, "#$short ${latest.content.trim()}")
+            }
+        }
     }
 
     /**

@@ -38,12 +38,6 @@ private data class ChatResponse(
     @Serializable data class ApiError(val message: String? = null)
 }
 
-/** 某个现有标签及其对应的笔记摘录，供 AI 判断标签是否贴合内容。 */
-data class TagSample(
-    val tag: String,
-    val excerpts: List<String>,
-)
-
 /**
  * 基于 DeepSeek Chat Completions API 的笔记摘要服务。
  *
@@ -106,6 +100,39 @@ class DeepSeekSummaryRepository @Inject constructor() {
         ),
     )
 
+    /** 多轮对话中的一条历史消息。 */
+    data class ChatTurn(val isUser: Boolean, val text: String)
+
+    /**
+     * 持续对话：携带此前的问答历史，并只以当前所选时间范围内的笔记为依据回答新问题。
+     * 参考笔记随每次提问一起提供，历史对话仅用于理解上下文与指代，不会把旧笔记当成事实来源。
+     */
+    suspend fun chatWithContext(
+        history: List<ChatTurn>,
+        userInput: String,
+        notesText: String,
+        rangeLabel: String,
+    ): String = chat(
+        messages = buildList {
+            add(ChatRequest.Message(role = "system", content = CHAT_SYSTEM_PROMPT.trimIndent()))
+            history.forEach { turn ->
+                add(ChatRequest.Message(role = if (turn.isUser) "user" else "assistant", content = turn.text))
+            }
+            add(
+                ChatRequest.Message(
+                    role = "user",
+                    content = buildString {
+                        append("【参考笔记 · 所选时间范围：$rangeLabel】\n")
+                        append(notesText)
+                        append("\n\n请结合以上笔记和此前的对话，回答我的问题：")
+                        append(userInput)
+                    },
+                ),
+            )
+        },
+        maxTokens = 1200,
+    )
+
     /**
      * 为单条笔记生成 1 个简短标签（不含 #）。
      *
@@ -121,7 +148,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
                 ChatRequest.Message(
                     role = "user",
                     content = buildString {
-                        append("现有标签（请优先从中复用）：\n")
+                        append("现有标签（优先复用与正文核心主题一致的）：\n")
                         append(if (existingTags.isEmpty()) "（暂无）" else existingTags.take(120).joinToString("、"))
                         append("\n\n笔记内容：\n")
                         append(clean)
@@ -131,52 +158,6 @@ class DeepSeekSummaryRepository @Inject constructor() {
             maxTokens = 80,
         )
         return sanitizeTagToken(reply) ?: error("AI 未返回有效标签，请重试")
-    }
-
-    /**
-     * 对全库现有标签做归一化优化，返回「旧标签 -> 新标签」映射（均不含 #）。
-     *
-     * - 多个旧标签可映射到同一个新标签，从而实现合并与复用；
-     * - 未出现在映射中的标签保持不变；
-     * - 传入每个标签的笔记摘录，让模型按实际内容贴合地重命名。
-     */
-    suspend fun optimizeTagMapping(samples: List<TagSample>): Map<String, String> {
-        if (samples.isEmpty()) return emptyMap()
-        val payload = buildString {
-            samples.forEachIndexed { index, sample ->
-                if (index > 0) append("\n")
-                append("旧标签：").append(sample.tag.removePrefix("#"))
-                val excerpt = sample.excerpts.joinToString(" / ") { sanitizeTags(it) }
-                if (excerpt.isNotBlank()) append(" ｜ 笔记摘录：").append(excerpt.take(220))
-            }
-        }
-        val reply = chat(
-            messages = listOf(
-                ChatRequest.Message(role = "system", content = TAG_OPTIMIZE_PROMPT.trimIndent()),
-                ChatRequest.Message(
-                    role = "user",
-                    content = "以下是现有标签及其笔记摘录，请输出标签映射 JSON：\n\n$payload",
-                ),
-            ),
-            maxTokens = 2000,
-        )
-        val raw = parseTagMapping(reply)
-        val known = samples.map { it.tag.removePrefix("#").trim().trim('/') }.toSet()
-        return raw.mapNotNull { (old, new) ->
-            val oldKey = old.removePrefix("#").trim().trim('/')
-            val newKey = sanitizeTagToken(new)
-            if (oldKey in known && newKey != null && oldKey != newKey) oldKey to newKey else null
-        }.toMap()
-    }
-
-    /** 容错解析模型返回的 JSON 映射，容忍 Markdown 代码块围栏与多余说明文字。 */
-    private fun parseTagMapping(text: String): Map<String, String> {
-        val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        if (start < 0 || end <= start) return emptyMap()
-        val jsonText = text.substring(start, end + 1)
-        return runCatching { responseJson.decodeFromString<Map<String, String>>(jsonText) }.getOrNull()
-            ?: emptyMap()
     }
 
     /** 规范化单个标签 token：去 #、去空白与换行、只保留符合 TopicUtils 正则的字符、限制长度。 */
@@ -270,25 +251,19 @@ class DeepSeekSummaryRepository @Inject constructor() {
             ## 思考与洞察
             基于笔记内容归纳反复出现的关注点、情绪或倾向，并给出温和、可执行的建议；若笔记较少或信息不足，如实说明，不要编造。
         """
+        const val CHAT_SYSTEM_PROMPT = """
+            你是 IdeaMemo 私人笔记聊天助手，以对话方式陪用户回顾和分析自己的笔记。
+            只依据用户随本次提问提供的「参考笔记」回答，不补充外部事实，不臆测笔记未写明的意图；
+            对话历史仅用于理解上下文、追问与指代（如「它」「上面那条」）。
+            使用简体中文，准确、简洁、有条理，可用简短 Markdown 分点；笔记不足时如实说明，不要编造。
+        """
         const val TAG_SUGGEST_PROMPT = """
             你是 IdeaMemo 的标签助手。根据一条笔记内容，生成 1 个最贴切的简短标签。
             规则（按优先级）：
-            1. 尽量复用：优先从「现有标签」中原样挑一个最合适的；只有确实没有合适的才新建；
-            2. 尽量简短：标签只用 1~6 个汉字（或简短英文），不要 #、空格、标点、斜杠、日期或句子；
-            3. 尽量贴合笔记内容：只依据笔记正文归纳主题，不臆测、不补充外部事实。
+            1. 以内容为主：只依据正文里记录的核心活动与主题归纳标签。公司名、单位、地名、小区楼盘、人名这类背景信息，除非整条笔记就是围绕它展开（如求职入职、谈业务、买房、深度游记），否则不要选它当标签；
+            2. 尽量复用：从「现有标签」中挑一个与正文核心主题一致的；现有标签里没有贴合内容主题的，才新建；
+            3. 尽量简短：标签不超过 4 个字（1~4 个汉字，或简短英文），不要 #、空格、标点、斜杠、日期或句子。
             只输出标签本身这一行文字，不要解释、不要引号、不要 Markdown、不要 # 号。
-        """
-        const val TAG_OPTIMIZE_PROMPT = """
-            你是 IdeaMemo 的标签整理助手。用户会给出一批现有标签及各自对应的笔记摘录。
-            请按以下规则为每个需要调整的旧标签指定一个新标签，输出一个 JSON 对象：{"旧标签":"新标签", ...}
-            规则（按优先级）：
-            1. 尽量复用：把含义相近、重复、碎片化的旧标签合并到同一个新标签；已简短贴切的标签可省略不写（表示保持不变）；
-            2. 尽量简短：新标签 1~6 个汉字（或简短英文），不要 #、空格、标点、斜杠、日期或句子；
-            3. 尽量贴合笔记内容：依据摘录归纳共同主题，不要臆测。
-            约束：
-            - JSON 的 key 必须逐一来自输入的「旧标签」原文，不要自造 key；
-            - JSON 的 value 只写标签文字本身，不含 #；
-            - 只输出纯 JSON 对象，不要任何解释、注释或 Markdown 代码块。
         """
     }
 }
