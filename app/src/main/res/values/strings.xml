@@ -384,6 +384,16 @@
     <string name="ai_key_testing">Testing…</string>
     <string name="ai_key_test_success">Connected. The API Key works.</string>
     <string name="ai_key_test_failure">Connection failed: %1$s</string>
+    <string name="ai_tag_title">AI Tag Optimization</string>
+    <string name="ai_tag_desc">Short, reusable, content-fit tags. Notes that already have #tags are skipped.</string>
+    <string name="ai_tag_generate_missing">Generate tags for untagged notes</string>
+    <string name="ai_tag_optimize_all">Optimize all existing tags</string>
+    <string name="ai_tag_progress">%1$d / %2$d</string>
+    <string name="ai_tag_mapping_preview">Tag changes (%1$d)</string>
+    <string name="ai_tag_item">AI generate tag</string>
+    <string name="ai_tag_item_done">Tag added: #%1$s</string>
+    <string name="ai_tag_item_skip">Already has a tag</string>
+    <string name="ai_tag_item_failed">Tag generation failed: %1$s</string>
     <!-- Statistics dashboard -->
     <string name="stats_overview">Monthly Overview</string>
     <string name="stats_daily_trend">Daily Note Trend</string>
@@ -464,4 +474,20 @@
     <string name="stats_all_summary">%1$d notes · %2$.1f / yr</string>
     <string name="stats_last_6_weeks">Last 6 Weeks</string>
     <string name="stats_last_6_years">Last 6 Years</string>
+    <string name="ai_tab_summary">Summary</string>
+    <string name="ai_tab_tag">Tags</string>
+    <string name="ai_range_note_count">%1$d notes</string>
+    <string name="ai_tag_overview_sub">Batch tidy up all tags without touching other note data</string>
+    <string name="ai_tag_rule_short">Keep it short</string>
+    <string name="ai_tag_rule_reuse">Reuse existing</string>
+    <string name="ai_tag_rule_relevant">Match content</string>
+    <string name="ai_tag_stat_untagged">Untagged</string>
+    <string name="ai_tag_stat_total">Tags</string>
+    <string name="ai_tag_stat_long">Long tags</string>
+    <string name="ai_tag_generate_desc">Only notes without #tags are processed; existing ones are skipped</string>
+    <string name="ai_tag_optimize_desc">Unify all tags by short / reuse / relevance, review the mapping first</string>
+    <string name="ai_tag_generate_start">Generate tags</string>
+    <string name="ai_tag_generate_again">Regenerate</string>
+    <string name="ai_tag_optimize_start">Analyze &amp; optimize tags</string>
+    <string name="ai_tag_optimize_again">Re-analyze</string>
 </resources>

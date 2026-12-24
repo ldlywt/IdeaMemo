@@ -31,4 +31,8 @@ interface NoteTagCrossRefDao {
 
     @Query("DELETE FROM NoteTagCrossRef WHERE tag = :tag")
     fun deleteCrossRefsByTag(tag: String)
+
+    /** 删除某条笔记的全部标签关联，用于按新正文重建关联（不触发 Note 行替换）。 */
+    @Query("DELETE FROM NoteTagCrossRef WHERE note_id = :noteId")
+    fun deleteCrossRefsByNoteId(noteId: Long)
 }

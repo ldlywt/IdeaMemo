@@ -347,6 +347,16 @@
     <string name="ai_key_testing">測試中…</string>
     <string name="ai_key_test_success">連線成功，API Key 可用</string>
     <string name="ai_key_test_failure">連線失敗：%1$s</string>
+    <string name="ai_tag_title">AI 標籤優化</string>
+    <string name="ai_tag_desc">標籤盡量簡短、重用、貼合內容；已有 #標籤 的筆記不會被改動。</string>
+    <string name="ai_tag_generate_missing">為無標籤筆記產生標籤</string>
+    <string name="ai_tag_optimize_all">優化所有現有標籤</string>
+    <string name="ai_tag_progress">%1$d / %2$d</string>
+    <string name="ai_tag_mapping_preview">標籤調整（%1$d 項）</string>
+    <string name="ai_tag_item">AI 產生標籤</string>
+    <string name="ai_tag_item_done">已產生標籤 #%1$s</string>
+    <string name="ai_tag_item_skip">已有標籤，無需優化</string>
+    <string name="ai_tag_item_failed">產生標籤失敗：%1$s</string>
     <!-- 統計儀表板 -->
     <string name="stats_overview">月度概覽</string>
     <string name="stats_daily_trend">每日記錄趨勢</string>
@@ -427,4 +437,20 @@
     <string name="stats_all_summary">共 %1$d 篇 · 年均 %2$.1f 篇</string>
     <string name="stats_last_6_weeks">近 6 週趨勢</string>
     <string name="stats_last_6_years">近 6 年趨勢</string>
+    <string name="ai_tab_summary">筆記總結</string>
+    <string name="ai_tab_tag">標籤優化</string>
+    <string name="ai_range_note_count">共 %1$d 筆筆記</string>
+    <string name="ai_tag_overview_sub">批次整理全庫標籤，不影響筆記其他資料</string>
+    <string name="ai_tag_rule_short">盡量簡短</string>
+    <string name="ai_tag_rule_reuse">盡量複用</string>
+    <string name="ai_tag_rule_relevant">貼合內容</string>
+    <string name="ai_tag_stat_untagged">無標籤筆記</string>
+    <string name="ai_tag_stat_total">現有標籤</string>
+    <string name="ai_tag_stat_long">偏長標籤</string>
+    <string name="ai_tag_generate_desc">只處理沒有 #標籤 的筆記，已有標籤會被跳過</string>
+    <string name="ai_tag_optimize_desc">按「簡短 / 複用 / 貼合內容」統一全庫標籤，先看對應再套用</string>
+    <string name="ai_tag_generate_start">開始產生標籤</string>
+    <string name="ai_tag_generate_again">重新產生</string>
+    <string name="ai_tag_optimize_start">分析並優化現有標籤</string>
+    <string name="ai_tag_optimize_again">重新分析</string>
 </resources>

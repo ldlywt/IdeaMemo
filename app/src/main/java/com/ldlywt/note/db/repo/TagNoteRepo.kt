@@ -123,6 +123,119 @@ class TagNoteRepo(
     }
 
     /**
+     * 仅更新单条笔记正文并按新正文重建标签关联与计数。
+     * 用 noteDao.update 而非 insert(REPLACE)，避免级联删除该笔记的评论/提醒等关联数据。
+     */
+    @Query("")
+    @Transaction
+    fun updateNoteContent(note: Note, newContent: String) {
+        val oldTagNames = noteTagCrossRefDao.queryTagNamesByNoteId(note.noteId)
+        note.content = newContent
+        note.updateTime = System.currentTimeMillis()
+        noteDao.update(note)
+        noteTagCrossRefDao.deleteCrossRefsByNoteId(note.noteId)
+        val newTags = TopicUtils.getTopicListByString(newContent)
+        if (newTags.isEmpty()) {
+            val tempTag = Tag(tag = "")
+            tagDao.insertOrUpdate(tempTag)
+            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = note.noteId, tag = ""))
+            recountAndCleanupTags(oldTagNames + "")
+        } else {
+            newTags.forEach {
+                tagDao.insertOrUpdate(it)
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = note.noteId, tag = it.tag))
+            }
+            recountAndCleanupTags(oldTagNames + newTags.map { it.tag })
+        }
+    }
+
+    /**
+     * 批量应用「旧标签 -> 新标签」映射，供 AI 优化全库标签使用。
+     *
+     * - 单遍扫描正文 token 做替换，天然规避 A→B、B→C 同时存在时的链式误替换；
+     * - 支持多个旧标签合并到同一个新标签；父标签映射时子标签路径一并迁移（旧/子 → 新/子）；
+     * - 事务内改写正文（含回收站）、重建受影响笔记的关联，最后统一重算计数并清理空标签；
+     * - 用 noteDao.update 而非 insert(REPLACE)，不触碰评论/提醒等关联数据。
+     */
+    @Query("")
+    @Transaction
+    fun applyTagMapping(mapping: Map<String, String>, onProgress: (Float) -> Unit = {}) {
+        val normalized = mapping.mapNotNull { (k, v) ->
+            val oldBase = k.removePrefix("#").trim().trim('/')
+            val newBase = v.removePrefix("#").trim().trim('/')
+            if (oldBase.isBlank() || newBase.isBlank() || oldBase == newBase) null else oldBase to newBase
+        }.toMap()
+        if (normalized.isEmpty()) {
+            onProgress(1f)
+            return
+        }
+
+        // 通过关联表 + 正文粗筛收集所有可能受影响的笔记（含回收站，与 renameTag 保持一致）
+        val affectedIds = normalized.keys
+            .flatMap { base ->
+                noteTagCrossRefDao.queryNoteIdsByTag("#$base") +
+                    noteDao.queryNotesContaining(base).map { it.noteId }
+            }
+            .toMutableSet()
+
+        val total = affectedIds.size.coerceAtLeast(1)
+        val touchedTags = mutableSetOf<String>()
+        affectedIds.forEachIndexed { index, noteId ->
+            val note = noteDao.queryAnyById(noteId) ?: return@forEachIndexed
+            val oldTagNames = noteTagCrossRefDao.queryTagNamesByNoteId(noteId)
+            val newContent = replaceTagTokensByMap(note.content, normalized)
+            if (newContent != note.content) {
+                note.content = newContent
+                note.updateTime = System.currentTimeMillis()
+                noteDao.update(note)
+                noteTagCrossRefDao.deleteCrossRefsByNoteId(noteId)
+                val newTags = TopicUtils.getTopicListByString(newContent)
+                if (newTags.isEmpty()) {
+                    val tempTag = Tag(tag = "")
+                    tagDao.insertOrUpdate(tempTag)
+                    noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = ""))
+                    touchedTags += ""
+                } else {
+                    newTags.forEach { t ->
+                        tagDao.insertOrUpdate(t)
+                        noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = t.tag))
+                        touchedTags += t.tag
+                    }
+                }
+                touchedTags += oldTagNames
+            }
+            onProgress((index + 1).toFloat() / total * 0.9f)
+        }
+        recountAndCleanupTags(touchedTags + normalized.values.map { "#$it" })
+        onProgress(1f)
+    }
+
+    /** 单遍按映射替换正文中的 #标签 token，并迁移命中的子标签路径。 */
+    private fun replaceTagTokensByMap(text: String, mapping: Map<String, String>): String {
+        val matcher = TopicUtils.pattern.matcher(text)
+        val builder = StringBuffer()
+        var changed = false
+        while (matcher.find()) {
+            val token = matcher.group()
+            val stripped = token.removePrefix("#")
+            val replacement = when {
+                mapping.containsKey(stripped) -> "#${mapping[stripped]}"
+                else -> mapping.entries.firstOrNull { (old, _) -> stripped.startsWith("$old/") }
+                    ?.let { (old, new) -> "#$new${stripped.removePrefix(old)}" }
+            }
+            if (replacement != null && replacement != token) {
+                changed = true
+                matcher.appendReplacement(builder, Matcher.quoteReplacement(replacement))
+            } else {
+                matcher.appendReplacement(builder, Matcher.quoteReplacement(token))
+            }
+        }
+        if (!changed) return text
+        matcher.appendTail(builder)
+        return builder.toString()
+    }
+
+    /**
      * 删除标签（含子标签）：从所有笔记正文中移除对应标签，笔记本身保留。
      */
     fun deleteTag(tagName: String) {

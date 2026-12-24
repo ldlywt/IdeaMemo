@@ -373,7 +373,7 @@
     <string name="ai_summary_placeholder">选择时间范围并点击「生成总结」，即可查看总结与思考。</string>
     <string name="ai_summary_result">已总结 %1$d 条笔记</string>
 
-    <!-- AI: 自定义输入 & 连通性测试 -->
+    <!-- AI: 自定义输入与连通性测试 -->
     <string name="ai_ask_title">自己输入内容</string>
     <string name="ai_ask_hint">输入你的问题，AI 会结合所选时间范围内的笔记回答…</string>
     <string name="ai_ask_send">发送给 AI</string>
@@ -382,6 +382,16 @@
     <string name="ai_key_testing">测试中…</string>
     <string name="ai_key_test_success">连接成功，API Key 可用</string>
     <string name="ai_key_test_failure">连接失败：%1$s</string>
+    <string name="ai_tag_title">AI 标签优化</string>
+    <string name="ai_tag_desc">标签尽量简短、复用、贴合内容；已有 #标签 的笔记不会被改动。</string>
+    <string name="ai_tag_generate_missing">为无标签笔记生成标签</string>
+    <string name="ai_tag_optimize_all">优化所有现有标签</string>
+    <string name="ai_tag_progress">%1$d / %2$d</string>
+    <string name="ai_tag_mapping_preview">标签调整（%1$d 项）</string>
+    <string name="ai_tag_item">AI 生成标签</string>
+    <string name="ai_tag_item_done">已生成标签 #%1$s</string>
+    <string name="ai_tag_item_skip">已有标签，无需优化</string>
+    <string name="ai_tag_item_failed">生成标签失败：%1$s</string>
     <!-- 统计仪表盘 -->
     <string name="stats_overview">月度概览</string>
     <string name="stats_daily_trend">每日记录趋势</string>
@@ -462,4 +472,20 @@
     <string name="stats_all_summary">共 %1$d 篇 · 年均 %2$.1f 篇</string>
     <string name="stats_last_6_weeks">近 6 周趋势</string>
     <string name="stats_last_6_years">近 6 年趋势</string>
+    <string name="ai_tab_summary">笔记总结</string>
+    <string name="ai_tab_tag">标签优化</string>
+    <string name="ai_range_note_count">共 %1$d 条笔记</string>
+    <string name="ai_tag_overview_sub">批量整理全库标签，不影响笔记其他数据</string>
+    <string name="ai_tag_rule_short">尽量简短</string>
+    <string name="ai_tag_rule_reuse">尽量复用</string>
+    <string name="ai_tag_rule_relevant">贴合内容</string>
+    <string name="ai_tag_stat_untagged">无标签笔记</string>
+    <string name="ai_tag_stat_total">现有标签</string>
+    <string name="ai_tag_stat_long">偏长标签</string>
+    <string name="ai_tag_generate_desc">只处理没有 #标签 的笔记，已有标签会被跳过</string>
+    <string name="ai_tag_optimize_desc">按「简短 / 复用 / 贴合内容」统一全库标签，先看映射再应用</string>
+    <string name="ai_tag_generate_start">开始生成标签</string>
+    <string name="ai_tag_generate_again">重新生成</string>
+    <string name="ai_tag_optimize_start">分析并优化现有标签</string>
+    <string name="ai_tag_optimize_again">重新分析</string>
 </resources>

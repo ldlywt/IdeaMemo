@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -32,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,8 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.ExportMarkDownContract
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.copy
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
@@ -59,6 +63,7 @@ import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
 import com.moriafly.salt.ui.SaltTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -79,9 +84,12 @@ fun NoteActionMenu(
 ) {
     val viewModel = LocalMemosViewModel.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var aiTagBusy by remember { mutableStateOf(false) }
     val note = noteShowBean.note
     val isCollected = note.isCollected
+    val hasTag = TopicUtils.pattern.matcher(note.content).find()
     val fileName = if (note.content.length > 4) note.content.take(4) else note.content
 
     val exportLauncher = rememberLauncherForActivityResult(ExportMarkDownContract(fileName)) { uri ->
@@ -167,6 +175,36 @@ fun NoteActionMenu(
                         toast(collectLabel)
                     }
                 )
+                // AI 生成标签：仅对尚无 #标签 的笔记显示；已有标签则跳过，不改动原内容
+                if (!hasTag) {
+                    MenuRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        text = stringResource(if (aiTagBusy) R.string.ai_generating else R.string.ai_tag_item),
+                        onClick = {
+                            onDismissRequest()
+                            if (aiTagBusy) return@MenuRow
+                            scope.launch {
+                                val key = SharedPreferencesUtils.deepSeekApiKey.first()
+                                if (key.isNullOrBlank()) {
+                                    toast(R.string.ai_key_missing_hint.str)
+                                    return@launch
+                                }
+                                aiTagBusy = true
+                                val result = runCatching { viewModel.generateAiTag(note) }
+                                aiTagBusy = false
+                                result.onSuccess { tag ->
+                                    if (tag != null) {
+                                        toast(context.getString(R.string.ai_tag_item_done, tag))
+                                    } else {
+                                        toast(R.string.ai_tag_item_skip.str)
+                                    }
+                                }.onFailure { t ->
+                                    toast(context.getString(R.string.ai_tag_item_failed, t.message ?: ""))
+                                }
+                            }
+                        }
+                    )
+                }
                 if (NoteSheetAction.Comment in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Edit,

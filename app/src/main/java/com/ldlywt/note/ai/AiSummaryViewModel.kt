@@ -38,6 +38,8 @@ data class AiSummaryUiState(
     val userInput: String = "",
     /** 当前结果来自用户提问而不是笔记总结 */
     val isUserAsk: Boolean = false,
+    /** 所选时间范围内可用于总结的笔记数 */
+    val rangeNoteCount: Int = 0,
 )
 
 @HiltViewModel
@@ -53,8 +55,20 @@ class AiSummaryViewModel @Inject constructor(
         .map { !it.isNullOrBlank() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    init {
+        refreshRangeNoteCount()
+    }
+
     fun setRange(range: SummaryRange) {
         _uiState.value = _uiState.value.copy(range = range)
+        refreshRangeNoteCount()
+    }
+
+    private fun refreshRangeNoteCount() {
+        viewModelScope.launch {
+            val count = withContext(Dispatchers.IO) { loadNotes(_uiState.value.range).size }
+            _uiState.value = _uiState.value.copy(rangeNoteCount = count)
+        }
     }
 
     fun setUserInput(input: String) {

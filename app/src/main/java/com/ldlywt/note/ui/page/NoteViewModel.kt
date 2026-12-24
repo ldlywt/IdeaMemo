@@ -4,6 +4,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ldlywt.note.ai.DeepSeekSummaryRepository
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
@@ -12,6 +13,7 @@ import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TopicUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +38,10 @@ enum class SortTime {
 }
 
 @HiltViewModel
-class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
+class NoteViewModel @Inject constructor(
+    private val tagNoteRepo: TagNoteRepo,
+    private val deepSeekRepo: DeepSeekSummaryRepository,
+) : ViewModel() {
 
     val sortTime = SharedPreferencesUtils.sortTime
 
@@ -158,6 +163,25 @@ class NoteViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : 
 
     suspend fun deleteNote(card: Note, tags: List<Tag>) = withContext(Dispatchers.IO) {
         tagNoteRepo.deleteNote(card, tags)
+    }
+
+    /**
+     * 单条笔记 AI 生成简短标签并写回；正文已存在 #标签 时直接跳过返回 null。
+     * 供笔记卡片操作菜单调用，复用已有标签列表保证简短、复用、贴合内容。
+     */
+    suspend fun generateAiTag(note: Note): String? = withContext(Dispatchers.IO) {
+        if (TopicUtils.pattern.matcher(note.content).find()) return@withContext null
+        val content = note.content.trim()
+        if (content.isBlank()) return@withContext null
+        val existing = tagNoteRepo.queryAllTagList()
+            .filter { !it.isCityTag }
+            .map { it.tag.removePrefix("#").trim().trim('/') }
+            .filter { it.isNotBlank() }
+        val suggested = deepSeekRepo.suggestTag(content, existing)
+        val clean = suggested.removePrefix("#").trim().trim('/')
+        if (clean.isBlank()) error("AI 未返回有效标签")
+        tagNoteRepo.updateNoteContent(note, "#$clean ${note.content}")
+        clean
     }
 
     /** 全局重命名标签，所有笔记中的该标签及子标签会同步更新。 */
