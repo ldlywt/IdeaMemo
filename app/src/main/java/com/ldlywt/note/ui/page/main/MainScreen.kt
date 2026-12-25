@@ -325,8 +325,8 @@ private fun DrawerNavDestination(
         shape = RoundedCornerShape(4.dp),
         colors = NavigationDrawerItemDefaults.colors(
             selectedContainerColor = LocalAppPalette.current.strong,
-            selectedIconColor = Color.White,
-            selectedTextColor = Color.White,
+            selectedIconColor = LocalAppPalette.current.onStrong,
+            selectedTextColor = LocalAppPalette.current.onStrong,
             unselectedContainerColor = Color.Transparent,
             unselectedIconColor = SaltTheme.colors.text,
             unselectedTextColor = SaltTheme.colors.text

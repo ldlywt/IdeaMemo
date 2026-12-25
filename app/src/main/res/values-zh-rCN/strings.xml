@@ -128,6 +128,14 @@
     <string name="android_12_and_above_only">仅支持Android 12及以上系统</string>
     <string name="user_interface">用户界面</string>
     <string name="accent_color_title">主题颜色</string>
+    <string name="style_theme_title">风格主题</string>
+    <string name="style_theme_default">默认</string>
+    <string name="style_theme_night_glow">暗夜萤光</string>
+    <string name="style_theme_deep_sea">深海极光</string>
+    <string name="style_theme_soft_mist">柔雾晨光</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_general">通用</string>
+    <string name="settings_section_capture">快捷记录</string>
     <string name="accent_color_sub">点击色块切换全 App 配色</string>
     <string name="accent_green">森林绿</string>
     <string name="accent_blue">海洋蓝</string>

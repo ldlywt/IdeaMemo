@@ -46,8 +46,11 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.StyleTheme
 import com.ldlywt.note.ui.theme.paletteFor
+import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
+import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
@@ -61,14 +64,26 @@ import kotlinx.coroutines.delay
 fun QuickMemoTheme(content: @Composable () -> Unit) {
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
+    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
-    val darkTheme = when (themeMode) {
+    val styleColors = styleColorsFor(styleTheme)
+    val darkTheme = styleColors?.palette?.isDark ?: when (themeMode) {
         SettingsPreferences.ThemeMode.LIGHT -> false
         SettingsPreferences.ThemeMode.DARK -> true
         SettingsPreferences.ThemeMode.SYSTEM -> systemDark
     }
-    val palette = paletteFor(accentColor, darkTheme)
-    val colors = if (darkTheme) {
+    val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    val colors = if (styleColors != null) {
+        SaltColors(
+            highlight = palette.primary,
+            text = styleColors.text,
+            subText = styleColors.subText,
+            background = styleColors.background,
+            subBackground = styleColors.subBackground,
+            popup = styleColors.popup,
+            stroke = styleColors.stroke,
+        )
+    } else if (darkTheme) {
         darkSaltColors(highlight = palette.primary)
     } else {
         lightSaltColors(highlight = palette.primary)

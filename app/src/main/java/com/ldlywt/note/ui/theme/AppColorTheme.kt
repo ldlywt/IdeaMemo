@@ -36,6 +36,8 @@ data class AppPalette(
     /** 热力图 4 级由浅到深色阶 */
     val heat: List<Color>,
     val isDark: Boolean,
+    /** 强调色底（主按钮/选中导航）之上的文字与图标颜色，默认白色 */
+    val onStrong: Color = Color.White,
 )
 
 fun paletteFor(accent: AccentColor, dark: Boolean): AppPalette = when (accent) {

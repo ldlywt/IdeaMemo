@@ -14,6 +14,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.StyleTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ object SettingsPreferences {
     private object PreferencesKeys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
+        val STYLE_THEME = stringPreferencesKey("style_theme")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val FONT_SCALE = intPreferencesKey("font_scale")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
@@ -48,6 +50,9 @@ object SettingsPreferences {
 
     val themeMode = themePreferences.getEnum(PreferencesKeys.THEME_MODE, ThemeMode.SYSTEM)
     val accentColor = themePreferences.getEnum(PreferencesKeys.ACCENT_COLOR, AccentColor.GREEN)
+
+    /** 全局风格主题（默认 / 暗夜萤光 / 深海极光 / 柔雾晨光）。 */
+    val styleTheme = themePreferences.getEnum(PreferencesKeys.STYLE_THEME, StyleTheme.DEFAULT)
     val firstLaunch = themePreferences.getBoolean(PreferencesKeys.FIRST_LAUNCH, true)
 
     /** Text scale in percent, e.g. 100 means the system font scale. */
@@ -100,6 +105,10 @@ object SettingsPreferences {
 
     suspend fun changeAccentColor(accent: AccentColor) {
         updatePreference(PreferencesKeys.ACCENT_COLOR, accent.name)
+    }
+
+    suspend fun changeStyleTheme(theme: StyleTheme) {
+        updatePreference(PreferencesKeys.STYLE_THEME, theme.name)
     }
 
     suspend fun changeFirstLaunch(isFirst: Boolean) {

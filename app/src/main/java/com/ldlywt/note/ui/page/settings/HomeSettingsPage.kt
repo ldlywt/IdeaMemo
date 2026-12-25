@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,8 @@ import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.StyleTheme
+import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
@@ -90,7 +93,6 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.ItemSwitcher
-import com.moriafly.salt.ui.ItemTitle
 import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -204,6 +206,101 @@ private fun AccentColorPicker(
     }
 }
 
+/** 4 套全局风格主题选择：默认 / 暗夜萤光 / 深海极光 / 柔雾晨光，点击即切换整包配色。 */
+@Composable
+private fun StyleThemePicker(
+    selected: StyleTheme,
+    onSelect: (StyleTheme) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.app_theme),
+                contentDescription = null,
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.size(10.dp))
+            Text(
+                text = stringResource(R.string.style_theme_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                color = SaltTheme.colors.text,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(selected.labelRes),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = styleColorsFor(selected)?.palette?.primary ?: LocalAppPalette.current.primary,
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            StyleTheme.entries.forEach { theme ->
+                val colors = styleColorsFor(theme)
+                val bg = colors?.background ?: theme.swatchBackground
+                val accent = colors?.palette?.primary ?: theme.swatch
+                val isSelected = theme == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 3.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) accent.copy(alpha = 0.10f) else Color.Transparent)
+                        .border(
+                            width = if (isSelected) 1.5.dp else 0.dp,
+                            color = if (isSelected) accent else Color.Transparent,
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .clickable { onSelect(theme) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // 迷你预览：主题底色 + 强调色圆点
+                    Box(
+                        modifier = Modifier
+                            .size(width = 52.dp, height = 34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(bg)
+                            .border(
+                                width = 1.dp,
+                                color = if (isSelected) accent else SaltTheme.colors.stroke,
+                                shape = RoundedCornerShape(10.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(accent),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(theme.labelRes),
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSelected) accent else SaltTheme.colors.subText,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
 data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
@@ -221,6 +318,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
+    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -271,44 +369,84 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             // IdeaMemo Pro 入口已挪到侧边栏最上面
 
             item {
+                SectionHeader(text = stringResource(R.string.settings_section_appearance))
                 RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.user_interface))
-                    AccentColorPicker(
-                        selected = accentColor,
-                        onSelect = { color ->
+                    StyleThemePicker(
+                        selected = styleTheme,
+                        onSelect = { theme ->
                             scope.launch {
-                                SettingsPreferences.changeAccentColor(color)
+                                SettingsPreferences.changeStyleTheme(theme)
                             }
                         },
                     )
+                    // 风格主题接管整包配色时，强调色与深浅模式不再生效，隐藏避免误导
+                    if (styleTheme == StyleTheme.DEFAULT) {
+                        AccentColorPicker(
+                            selected = accentColor,
+                            onSelect = { color ->
+                                scope.launch {
+                                    SettingsPreferences.changeAccentColor(color)
+                                }
+                            },
+                        )
+                        ItemPopup(
+                            state = themeModePopupMenuState,
+                            iconPainter = painterResource(id = R.drawable.app_theme),
+                            iconPaddingValues = PaddingValues(all = 1.8.dp),
+                            iconColor = SaltTheme.colors.text,
+                            text = stringResource(R.string.theme_mode_switcher_text),
+                            selectedItem = stringResource(id = themeMode.resId),
+                            popupWidth = 140
+                        ) {
+
+                            val options =
+                                SettingsPreferences.ThemeMode.entries.map { stringResource(id = it.resId) }
+                            val selectedIndex = SettingsPreferences.ThemeMode.entries.indexOf(themeMode)
+
+                            options.forEachIndexed { index, label ->
+                                PopupMenuItem(
+                                    onClick = {
+                                        scope.launch {
+                                            SettingsPreferences.changeThemeMode(SettingsPreferences.ThemeMode.entries[index])
+                                        }
+                                        themeModePopupMenuState.dismiss()
+                                    },
+                                    selected = selectedIndex == index,
+                                    text = label,
+                                    iconColor = SaltTheme.colors.text
+                                )
+                            }
+                        }
+                    }
+
                     ItemPopup(
-                        state = themeModePopupMenuState,
-                        iconPainter = painterResource(id = R.drawable.app_theme),
-                        iconPaddingValues = PaddingValues(all = 1.8.dp),
+                        state = fontScalePopupMenuState,
+                        iconPainter = rememberVectorPainter(Icons.Outlined.FormatSize),
                         iconColor = SaltTheme.colors.text,
-                        text = stringResource(R.string.theme_mode_switcher_text),
-                        selectedItem = stringResource(id = themeMode.resId),
-                        popupWidth = 140
+                        text = stringResource(R.string.font_scale),
+                        selectedItem = fontScaleLabel(fontScale),
+                        popupWidth = 160
                     ) {
-
-                        val options =
-                            SettingsPreferences.ThemeMode.entries.map { stringResource(id = it.resId) }
-                        val selectedIndex = SettingsPreferences.ThemeMode.entries.indexOf(themeMode)
-
-                        options.forEachIndexed { index, label ->
+                        SettingsPreferences.fontScaleOptions.forEach { option ->
                             PopupMenuItem(
                                 onClick = {
                                     scope.launch {
-                                        SettingsPreferences.changeThemeMode(SettingsPreferences.ThemeMode.entries[index])
+                                        SettingsPreferences.changeFontScale(option)
                                     }
-                                    themeModePopupMenuState.dismiss()
+                                    fontScalePopupMenuState.dismiss()
                                 },
-                                selected = selectedIndex == index,
-                                text = label,
+                                selected = fontScale == option,
+                                text = fontScaleLabel(option),
                                 iconColor = SaltTheme.colors.text
                             )
                         }
                     }
+                }
+            }
+
+            item {
+                SectionHeader(text = stringResource(R.string.settings_section_general))
+                RoundedColumn {
 
                     // 语言切换 Item
                     val currentLocale = LanguageUtils.getAppLocale(context)
@@ -347,29 +485,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     }
 
                     ItemPopup(
-                        state = fontScalePopupMenuState,
-                        iconPainter = rememberVectorPainter(Icons.Outlined.FormatSize),
-                        iconColor = SaltTheme.colors.text,
-                        text = stringResource(R.string.font_scale),
-                        selectedItem = fontScaleLabel(fontScale),
-                        popupWidth = 160
-                    ) {
-                        SettingsPreferences.fontScaleOptions.forEach { option ->
-                            PopupMenuItem(
-                                onClick = {
-                                    scope.launch {
-                                        SettingsPreferences.changeFontScale(option)
-                                    }
-                                    fontScalePopupMenuState.dismiss()
-                                },
-                                selected = fontScale == option,
-                                text = fontScaleLabel(option),
-                                iconColor = SaltTheme.colors.text
-                            )
-                        }
-                    }
-
-                    ItemPopup(
                         state = tagSortPopupMenuState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Label),
                         iconColor = SaltTheme.colors.text,
@@ -400,18 +515,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         }
                     }
 
-                    Item(
-                        onClick = { showDefaultTagDialog = true },
-                        text = stringResource(R.string.default_tag),
-                        sub = if (defaultTag.isBlank()) {
-                            stringResource(R.string.default_tag_sub)
-                        } else {
-                            TopicUtils.displayTag(defaultTag)
-                        },
-                        iconPainter = rememberVectorPainter(Icons.Outlined.Label),
-                        iconColor = SaltTheme.colors.text,
-                    )
-
                     ItemSwitcher(
                         state = autoLinkEnabled,
                         onChange = { checked ->
@@ -425,6 +528,24 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                     )
 
+                    ItemSwitcher(
+                        state = showCommentCard,
+                        onChange = { checked ->
+                            scope.launch {
+                                SettingsPreferences.changeShowCommentCard(checked)
+                            }
+                        },
+                        text = stringResource(R.string.show_comment_card),
+                        sub = stringResource(R.string.show_comment_card_sub),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
+                        iconColor = SaltTheme.colors.text,
+                    )
+                }
+            }
+
+            item {
+                SectionHeader(text = stringResource(R.string.settings_section_capture))
+                RoundedColumn {
                     ItemSwitcher(
                         state = floatingBallEnabled,
                         onChange = { checked ->
@@ -455,24 +576,23 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         iconColor = SaltTheme.colors.text,
                     )
 
-                    ItemSwitcher(
-                        state = showCommentCard,
-                        onChange = { checked ->
-                            scope.launch {
-                                SettingsPreferences.changeShowCommentCard(checked)
-                            }
+                    Item(
+                        onClick = { showDefaultTagDialog = true },
+                        text = stringResource(R.string.default_tag),
+                        sub = if (defaultTag.isBlank()) {
+                            stringResource(R.string.default_tag_sub)
+                        } else {
+                            TopicUtils.displayTag(defaultTag)
                         },
-                        text = stringResource(R.string.show_comment_card),
-                        sub = stringResource(R.string.show_comment_card_sub),
-                        iconPainter = rememberVectorPainter(Icons.Outlined.Comment),
+                        iconPainter = rememberVectorPainter(Icons.Outlined.Label),
                         iconColor = SaltTheme.colors.text,
                     )
                 }
             }
 
             item {
+                SectionHeader(text = stringResource(R.string.safe))
                 RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.safe))
                     ItemSwitcher(
                         state = biometricAuthState,
                         iconPainter = rememberVectorPainter(Icons.Outlined.Fingerprint),
@@ -541,8 +661,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             }
 
             item {
+                SectionHeader(text = stringResource(R.string.other))
                 RoundedColumn {
-                    ItemTitle(text = stringResource(R.string.other))
                     Item(
                         onClick = {
                             DonateUtils.openGooglePlay(
@@ -592,6 +712,31 @@ private fun fontScaleLabel(percent: Int): String = when (percent) {
     115 -> stringResource(R.string.font_scale_large)
     130 -> stringResource(R.string.font_scale_extra_large)
     else -> stringResource(R.string.font_scale_standard)
+}
+
+/** 设置分组标题：强调色圆点 + 灰色小字，放在卡片外部，层次更清晰。 */
+@Composable
+private fun SectionHeader(text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(LocalAppPalette.current.primary)
+        )
+        Spacer(modifier = Modifier.size(7.dp))
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = SaltTheme.colors.subText,
+        )
+    }
 }
 
 @Composable

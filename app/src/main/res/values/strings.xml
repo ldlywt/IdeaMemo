@@ -127,6 +127,14 @@
 
     <string name="user_interface">Theme And Style</string>
     <string name="accent_color_title">Theme Color</string>
+    <string name="style_theme_title">Style Theme</string>
+    <string name="style_theme_default">Default</string>
+    <string name="style_theme_night_glow">Night Glow</string>
+    <string name="style_theme_deep_sea">Deep Sea</string>
+    <string name="style_theme_soft_mist">Soft Mist</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_capture">Quick Capture</string>
     <string name="accent_color_sub">Tap a swatch to change the app color</string>
     <string name="accent_green">Forest Green</string>
     <string name="accent_blue">Ocean Blue</string>

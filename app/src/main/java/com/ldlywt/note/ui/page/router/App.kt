@@ -2,6 +2,11 @@ package com.ldlywt.note.ui.page.router
 
 import android.annotation.SuppressLint
 import android.util.Log
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -41,9 +47,13 @@ import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalStyleTheme
+import com.ldlywt.note.ui.theme.StyleTheme
 import com.ldlywt.note.ui.theme.paletteFor
+import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
+import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.darkSaltColors
@@ -68,18 +78,31 @@ fun App() {
     val navController = rememberNavController()
     val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
+    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
 
-    val darkTheme = when (themeModeState) {
+    // 风格主题自带固定背景与深浅设定；DEFAULT 走原有「深浅模式 + 强调色」管线
+    val styleColors = styleColorsFor(styleTheme)
+    val darkTheme = styleColors?.palette?.isDark ?: when (themeModeState) {
         SettingsPreferences.ThemeMode.SYSTEM -> systemDark
         SettingsPreferences.ThemeMode.DARK -> true
         else -> false
     }
 
-    val palette = paletteFor(accentColor, darkTheme)
-    val colors = if (darkTheme) {
+    val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    val colors = if (styleColors != null) {
+        SaltColors(
+            highlight = palette.primary,
+            text = styleColors.text,
+            subText = styleColors.subText,
+            background = styleColors.background,
+            subBackground = styleColors.subBackground,
+            popup = styleColors.popup,
+            stroke = styleColors.stroke,
+        )
+    } else if (darkTheme) {
         darkSaltColors(highlight = palette.primary)
     } else {
         lightSaltColors(highlight = palette.primary)
@@ -94,6 +117,7 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity,
         LocalAppPalette provides palette,
+        LocalStyleTheme provides styleTheme,
     ) {
         SaltTheme(
             colors = colors,
@@ -105,6 +129,21 @@ fun App() {
 }
 
 val LocalRootNavController = compositionLocalOf<NavHostController> { error("Not find") }
+
+// ---- 全局页面转场（详情弹出式） ----
+
+/** 模态转场时长（毫秒）。 */
+private const val MODAL_MS = 280
+/** 转场缓动曲线：标准缓出。 */
+private val EASE = androidx.compose.animation.core.FastOutSlowInEasing
+
+/** 页面进入：从底部整屏上滑。 */
+private fun modalEnter(): EnterTransition =
+    slideInVertically(tween(MODAL_MS, easing = EASE)) { it }
+
+/** 页面退出（返回）：向下滑走。 */
+private fun modalExit(): ExitTransition =
+    slideOutVertically(tween(MODAL_MS, easing = EASE)) { it }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -132,6 +171,12 @@ fun NavHostContainer(
     NavHost(
         navController,
         startDestination = if (firstLaunch == true) Screen.Welcome else Screen.Main,
+        // 全局页面转场：全部统一为「详情页弹出」效果 ——
+        // 新页从底部 280ms 上滑盖上来，底页原地不动；返回时当前页下滑关闭、底页露出。
+        enterTransition = { modalEnter() },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { modalExit() },
     ) {
         composable<Screen.Welcome> {
             WelcomePage(onAgree = {
