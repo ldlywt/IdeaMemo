@@ -131,6 +131,7 @@ object BackUp {
     suspend fun exportHtmlZip(
         list: List<NoteShowBean>,
         uri: Uri,
+        includeAttachments: Boolean = true,
         onProgress: (Float) -> Unit = {}
     ) = withContext(Dispatchers.IO) {
         val context = App.instance
@@ -148,6 +149,7 @@ object BackUp {
 
                 // 2. 导出图片和录音附件
                 list.forEachIndexed { index, noteShowBean ->
+                    if (includeAttachments) {
                     val dateDirName = SimpleDateFormat(
                         "yyyy-MM-dd",
                         Locale.ENGLISH
@@ -167,6 +169,7 @@ object BackUp {
                                 zipOut.closeEntry()
                             }
                         }
+                    }
                 onProgress(0.15f + 0.85f * (index + 1).toFloat() / total)
                 }
             } finally {

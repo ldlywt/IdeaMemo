@@ -1,35 +1,28 @@
 package com.ldlywt.note.ui.page.input
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
-import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
-import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
+/** 圆角方形缩略图 + 右上角半透明圆形删除角标（编辑态）。 */
 @Composable
 fun InputImage(
     attachment: Attachment,
@@ -37,9 +30,6 @@ fun InputImage(
     delete: (path: String) -> Unit,
     onclick: () -> Unit = {}
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
     Box {
         AsyncImage(
             model = attachment.path,
@@ -47,32 +37,26 @@ fun InputImage(
             modifier = Modifier
                 .fillMaxHeight()
                 .aspectRatio(1f)
-                .zIndex(1f)
-                .clip(RoundedCornerShape(2.dp))
-                .clickable {
-                    if (isEdit) {
-                        menuExpanded = true
-                    } else {
-                        onclick()
-                    }
-                },
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(enabled = !isEdit) { onclick() },
             contentScale = ContentScale.Crop
         )
         if (isEdit) {
-            PopupMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-                properties = PopupProperties(focusable = false)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { delete(attachment.path) },
+                contentAlignment = Alignment.Center
             ) {
-                PopupMenuItem(
-                    onClick = {
-                        scope.launch {
-                            delete(attachment.path)
-                            menuExpanded = false
-                        }
-                    },
-                    text = R.string.delete.str,
-                    iconPainter = rememberVectorPainter(Icons.Outlined.Delete)
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
                 )
             }
         }

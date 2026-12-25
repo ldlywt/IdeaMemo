@@ -54,6 +54,10 @@ sealed class Screen {
     @Serializable
     object DataManager : Screen()
 
+    /** S3 节点配置独立页面。 */
+    @Serializable
+    object S3Config : Screen()
+
     @Serializable
     object Statistics : Screen()
 

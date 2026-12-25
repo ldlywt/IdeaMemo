@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
@@ -39,6 +40,20 @@ object SharedPreferencesUtils {
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
         val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
+        // S3 对象存储
+        val S3_ENDPOINT = stringPreferencesKey("s3_endpoint")
+        val S3_REGION = stringPreferencesKey("s3_region")
+        val S3_BUCKET = stringPreferencesKey("s3_bucket")
+        val S3_PREFIX = stringPreferencesKey("s3_prefix")
+        val S3_ACCESS_KEY = stringPreferencesKey("s3_access_key")
+        val S3_SECRET_KEY = stringPreferencesKey("s3_secret_key")
+        val S3_PATH_STYLE = booleanPreferencesKey("s3_path_style")
+        val S3_CONFIGURED = booleanPreferencesKey("s3_configured")
+        val S3_AUTO_BACKUP = booleanPreferencesKey("s3_auto_backup")
+        val S3_DAILY_LIMIT = intPreferencesKey("s3_daily_limit")
+        val S3_BACKUP_ATTACHMENTS = booleanPreferencesKey("s3_backup_attachments")
+        val S3_AUTO_DATE = stringPreferencesKey("s3_auto_date")
+        val S3_AUTO_COUNT = intPreferencesKey("s3_auto_count")
     }
 
     private object DeepSeekKeys {
@@ -152,6 +167,85 @@ object SharedPreferencesUtils {
     }
     suspend fun updateDavPassword(password:String? ) {
         updatePreference(PreferencesKeys.DAV_PASSWORD, password)
+    }
+
+    // ---- S3 对象存储 ----
+    val s3Endpoint: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_ENDPOINT, "").map { it.orEmpty() }
+    val s3Region: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_REGION, "").map { it.orEmpty() }
+    val s3Bucket: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_BUCKET, "").map { it.orEmpty() }
+    val s3Prefix: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_PREFIX, "").map { it.orEmpty() }
+    val s3AccessKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_ACCESS_KEY, "").map { it.orEmpty() }
+    val s3SecretKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_SECRET_KEY, "").map { it.orEmpty() }
+    val s3PathStyle: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_PATH_STYLE, false)
+
+    /** S3 存储参数是否已配置成功（保存并测试通过后为 true）。 */
+    val s3Configured: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_CONFIGURED, false)
+
+    /** 自动备份：应用正常退出时上传一次。 */
+    val s3AutoBackup: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_AUTO_BACKUP, false)
+
+    /** 每日自动备份次数上限，-1 表示无限制。 */
+    val s3DailyLimit: Flow<Int> = sharedPreferences.getInt(PreferencesKeys.S3_DAILY_LIMIT, -1)
+
+    /** 备份附件：图片、音视频按文件增量上传，只传新增的。 */
+    val s3BackupAttachments: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_BACKUP_ATTACHMENTS, false)
+
+    suspend fun updateS3Config(endpoint: String, region: String, bucket: String, prefix: String, accessKey: String, secretKey: String, pathStyle: Boolean) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.S3_ENDPOINT] = endpoint
+            preferences[PreferencesKeys.S3_REGION] = region
+            preferences[PreferencesKeys.S3_BUCKET] = bucket
+            preferences[PreferencesKeys.S3_PREFIX] = prefix
+            preferences[PreferencesKeys.S3_ACCESS_KEY] = accessKey
+            preferences[PreferencesKeys.S3_SECRET_KEY] = secretKey
+            preferences[PreferencesKeys.S3_PATH_STYLE] = pathStyle
+            preferences[PreferencesKeys.S3_CONFIGURED] = true
+        }
+    }
+
+    suspend fun clearS3Config() {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.S3_CONFIGURED] = false
+        }
+    }
+
+    suspend fun updateS3AutoBackup(enabled: Boolean) {
+        updatePreference(PreferencesKeys.S3_AUTO_BACKUP, enabled)
+    }
+
+    suspend fun updateS3DailyLimit(limit: Int) {
+        updatePreference(PreferencesKeys.S3_DAILY_LIMIT, limit)
+    }
+
+    suspend fun updateS3BackupAttachments(enabled: Boolean) {
+        updatePreference(PreferencesKeys.S3_BACKUP_ATTACHMENTS, enabled)
+    }
+
+    /** 记录当天自动备份次数：key 为 yyyy-MM-dd，value 为已备份次数。 */
+    suspend fun recordS3AutoBackup() {
+        val today = java.time.LocalDate.now().toString()
+        sharedPreferences.edit { preferences ->
+            val current = preferences[PreferencesKeys.S3_AUTO_DATE]
+            val count = if (current == today) (preferences[PreferencesKeys.S3_AUTO_COUNT] ?: 0) else 0
+            preferences[PreferencesKeys.S3_AUTO_DATE] = today
+            preferences[PreferencesKeys.S3_AUTO_COUNT] = count + 1
+        }
+    }
+
+    /** 当天已自动备份的次数（跨天自动归零）。 */
+    suspend fun s3AutoBackupCountToday(): Int {
+        val today = java.time.LocalDate.now().toString()
+        var count = 0
+        sharedPreferences.edit { preferences ->
+            count = if (preferences[PreferencesKeys.S3_AUTO_DATE] == today) {
+                preferences[PreferencesKeys.S3_AUTO_COUNT] ?: 0
+            } else {
+                preferences[PreferencesKeys.S3_AUTO_DATE] = today
+                preferences[PreferencesKeys.S3_AUTO_COUNT] = 0
+                0
+            }
+        }
+        return count
     }
 
     suspend fun updateSortTime(sortTime: SortTime) {

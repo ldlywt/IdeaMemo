@@ -31,9 +31,13 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.FormatColorText
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Timelapse
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,11 +68,13 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.BackUp
@@ -117,6 +123,16 @@ fun DataManagerPage(
     var webInputDialog: Boolean by remember { mutableStateOf(false) }
     val autoBackSwitchState = SharedPreferencesUtils.localAutoBackup.collectAsState(false)
     val jianGuoCloudSwitchState = SharedPreferencesUtils.davLoginSuccess.collectAsState(false)
+    // ---- S3 对象存储 ----
+    val s3Configured = SharedPreferencesUtils.s3Configured.collectAsState(false)
+    val s3AutoBackup = SharedPreferencesUtils.s3AutoBackup.collectAsState(false)
+    val s3DailyLimit = SharedPreferencesUtils.s3DailyLimit.collectAsState(-1)
+    val s3BackupAttachments = SharedPreferencesUtils.s3BackupAttachments.collectAsState(false)
+    var s3RestoreConfirm by remember { mutableStateOf(false) }
+    var s3StatsDialog by remember { mutableStateOf(false) }
+    var s3ClearConfirm by remember { mutableStateOf(false) }
+    var s3DailyLimitDialog by remember { mutableStateOf(false) }
+    var s3Stats by remember { mutableStateOf<S3BackupManager.S3CloudStats?>(null) }
 
     fun exportToWebdav() {
         lunchMain {
@@ -142,6 +158,57 @@ fun DataManagerPage(
             isLoading = false
             isSuccess = true
             openBottomSheet = true
+        }
+    }
+
+    /** 增量同步：只上传新增或修改的笔记与附件。 */
+    fun s3SyncNow() {
+        lunchMain {
+            if (!s3Configured.value) {
+                toast(R.string.s3_need_config.str)
+                return@lunchMain
+            }
+            isLoading = true
+            progress = 0f
+            val result = viewModel.s3Sync { p -> progress = p }
+            progress = null
+            isLoading = false
+            isSuccess = result.isSuccess
+            result.onSuccess { toast(R.string.s3_sync_done.str.format(it)) }
+                .onFailure { toast(it.message ?: "Error") }
+        }
+    }
+
+    /** 确认后从云端全量拉取，按 updateTime 合并到本地。 */
+    fun s3RestoreCloud() {
+        lunchMain {
+            if (!s3Configured.value) {
+                toast(R.string.s3_need_config.str)
+                return@lunchMain
+            }
+            s3RestoreConfirm = false
+            isLoading = true
+            progress = 0f
+            val result = viewModel.s3RestoreCloud { p -> progress = p }
+            progress = null
+            isLoading = false
+            isSuccess = result.isSuccess
+            result.onSuccess {
+                if (it == 0) toast(R.string.s3_cloud_empty.str)
+                else toast(R.string.s3_restore_done.str.format(it))
+            }.onFailure { toast(it.message ?: "Error") }
+        }
+    }
+
+    /** 云端数据管理：加载统计后弹出管理弹窗。 */
+    fun s3ManageCloud() {
+        lunchMain {
+            if (!s3Configured.value) {
+                toast(R.string.s3_need_config.str)
+                return@lunchMain
+            }
+            s3Stats = viewModel.s3CloudStats()
+            if (s3Stats != null) s3StatsDialog = true
         }
     }
 
@@ -174,7 +241,7 @@ fun DataManagerPage(
             isLoading = true
             progress = 0f
             withContext(Dispatchers.IO) {
-                BackUp.exportHtmlZip(list = noteState.notes, uri, onProgress)
+                BackUp.exportHtmlZip(list = noteState.notes, uri, includeAttachments = true, onProgress = onProgress)
             }
             progress = null
             isLoading = false
@@ -411,6 +478,60 @@ fun DataManagerPage(
                 }
             }
 
+            item { DataSectionLabel(R.string.data_section_s3.str) }
+            item {
+                DataGroupCard {
+                    DataRow(
+                        icon = Icons.Outlined.Cloud,
+                        title = R.string.s3_config_title.str,
+                        desc = R.string.s3_config_desc.str,
+                        trailingText = if (s3Configured.value) R.string.s3_configured.str
+                        else R.string.s3_not_configured.str,
+                        onClick = { navController.navigate(Screen.S3Config) }
+                    )
+                    DataRow(
+                        icon = Icons.Outlined.Backup,
+                        title = R.string.s3_backup_now.str,
+                        desc = R.string.s3_backup_now_desc.str,
+                        onClick = { s3SyncNow() }
+                    )
+                    DataRow(
+                        icon = Icons.Outlined.Restore,
+                        title = R.string.s3_restore.str,
+                        desc = R.string.s3_restore_desc.str,
+                        onClick = { s3RestoreConfirm = true }
+                    )
+                    DataRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        title = R.string.s3_manage.str,
+                        desc = R.string.s3_manage_desc.str,
+                        onClick = { s3ManageCloud() }
+                    )
+                    DataRowSwitch(
+                        icon = Icons.Outlined.Schedule,
+                        title = R.string.s3_auto_backup.str,
+                        desc = R.string.s3_auto_backup_desc.str,
+                        enabled = s3AutoBackup.value,
+                        onChange = { checked -> scope.launch { SharedPreferencesUtils.updateS3AutoBackup(checked) } }
+                    )
+                    DataRow(
+                        icon = Icons.Outlined.Timelapse,
+                        title = R.string.s3_daily_limit.str,
+                        desc = R.string.s3_daily_limit_desc.str,
+                        trailingText = if (s3DailyLimit.value < 0) R.string.s3_daily_unlimited.str
+                        else R.string.s3_daily_times.str.format(s3DailyLimit.value),
+                        onClick = { s3DailyLimitDialog = true }
+                    )
+                    DataRowSwitch(
+                        icon = Icons.Outlined.Image,
+                        title = R.string.s3_backup_attachments.str,
+                        desc = R.string.s3_backup_attachments_desc.str,
+                        enabled = s3BackupAttachments.value,
+                        onChange = { checked -> scope.launch { SharedPreferencesUtils.updateS3BackupAttachments(checked) } }
+                    )
+                }
+            }
+
             item {
                 DataGroupCard {
                     DataRow(
@@ -423,20 +544,31 @@ fun DataManagerPage(
             }
         }
 
-        if (webInputDialog) {
-            AccountInputDialog(
-                onDismissRequest = {
-                    webInputDialog = false
-                },
-                onConfirm = {
-                    webInputDialog = false
-                    scope.launch {
-                        SharedPreferencesUtils.updateDavLoginSuccess(true)
-                    }
-                },
-            )
-        }
+    if (webInputDialog) {
+        AccountInputDialog(
+            onDismissRequest = {
+                webInputDialog = false
+            },
+            onConfirm = {
+                webInputDialog = false
+                scope.launch {
+                    SharedPreferencesUtils.updateDavLoginSuccess(true)
+                }
+            },
+        )
     }
+
+    if (s3DailyLimitDialog) {
+        S3DailyLimitDialog(
+            current = s3DailyLimit.value,
+            onSelect = { limit ->
+                s3DailyLimitDialog = false
+                scope.launch { SharedPreferencesUtils.updateS3DailyLimit(limit) }
+            },
+            onDismissRequest = { s3DailyLimitDialog = false }
+        )
+    }
+}
 
     LoadingComponent(
         isLoading = isLoading,
@@ -485,6 +617,153 @@ fun DataManagerPage(
             }
         }
     })
+
+    if (s3RestoreConfirm) {
+        RYDialog(
+            visible = true,
+            properties = DialogProperties(),
+            title = {
+                SaltText(
+                    text = R.string.s3_restore.str,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SaltTheme.colors.text
+                )
+            },
+            text = {
+                SaltText(
+                    text = R.string.s3_restore_confirm.str,
+                    style = SaltTheme.textStyles.paragraph,
+                    color = SaltTheme.colors.subText
+                )
+            },
+            confirmButton = {
+                SaltTextButton(
+                    onClick = { s3RestoreCloud() },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.confirm)
+                )
+            },
+            dismissButton = {
+                SaltTextButton(
+                    onClick = { s3RestoreConfirm = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.cancel),
+                    textColor = SaltTheme.colors.subText,
+                    backgroundColor = SaltTheme.colors.subBackground
+                )
+            }
+        )
+    }
+
+    if (s3StatsDialog) {
+        val stats = s3Stats
+        RYDialog(
+            visible = true,
+            properties = DialogProperties(),
+            title = {
+                SaltText(
+                    text = R.string.s3_manage.str,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SaltTheme.colors.text
+                )
+            },
+            text = {
+                Column {
+                    SaltText(
+                        text = R.string.s3_cloud_notes.str.format(stats?.noteCount ?: 0),
+                        style = SaltTheme.textStyles.paragraph,
+                        color = SaltTheme.colors.text
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SaltText(
+                        text = R.string.s3_cloud_attachments.str.format(stats?.attachmentCount ?: 0),
+                        style = SaltTheme.textStyles.paragraph,
+                        color = SaltTheme.colors.text
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SaltText(
+                        text = R.string.s3_cloud_size.str.format((stats?.totalBytes ?: 0L).formatFileSize()),
+                        style = SaltTheme.textStyles.paragraph,
+                        color = SaltTheme.colors.text
+                    )
+                }
+            },
+            confirmButton = {
+                Column {
+                    SaltTextButton(
+                        onClick = {
+                            s3StatsDialog = false
+                            s3ClearConfirm = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.s3_clear_cloud),
+                        textColor = Color.White,
+                        backgroundColor = Color(0xFFD34242)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SaltTextButton(
+                        onClick = { s3StatsDialog = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.cancel),
+                        textColor = SaltTheme.colors.subText,
+                        backgroundColor = SaltTheme.colors.subBackground
+                    )
+                }
+            }
+        )
+    }
+
+    if (s3ClearConfirm) {
+        RYDialog(
+            visible = true,
+            properties = DialogProperties(),
+            title = {
+                SaltText(
+                    text = R.string.s3_clear_cloud.str,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = SaltTheme.colors.text
+                )
+            },
+            text = {
+                SaltText(
+                    text = R.string.s3_clear_cloud_confirm.str,
+                    style = SaltTheme.textStyles.paragraph,
+                    color = SaltTheme.colors.subText
+                )
+            },
+            confirmButton = {
+                SaltTextButton(
+                    onClick = {
+                        s3ClearConfirm = false
+                        lunchMain {
+                            isLoading = true
+                            progress = 0f
+                            val ok = viewModel.s3ClearCloud { p -> progress = p }
+                            progress = null
+                            isLoading = false
+                            toast(if (ok) R.string.s3_cleared.str else "Clear failed")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.confirm),
+                    textColor = Color.White,
+                    backgroundColor = Color(0xFFD34242)
+                )
+            },
+            dismissButton = {
+                SaltTextButton(
+                    onClick = { s3ClearConfirm = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.cancel),
+                    textColor = SaltTheme.colors.subText,
+                    backgroundColor = SaltTheme.colors.subBackground
+                )
+            }
+        )
+    }
 
     if (showHelpDialog) {
         RYDialog(
@@ -545,7 +824,8 @@ private fun DataRow(
     icon: ImageVector,
     title: String,
     desc: String?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    trailingText: String? = null,
 ) {
     val palette = LocalAppPalette.current
     Row(
@@ -587,11 +867,78 @@ private fun DataRow(
                 )
             }
         }
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                fontSize = 12.sp,
+                color = SaltTheme.colors.subText
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+        }
         Icon(
             imageVector = Icons.Outlined.KeyboardArrowRight,
             contentDescription = null,
             tint = SaltTheme.colors.subText,
             modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun DataRowSwitch(
+    icon: ImageVector,
+    title: String,
+    desc: String?,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!enabled) }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(50))
+                .background(palette.soft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(11.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text
+            )
+            if (!desc.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = desc,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = SaltTheme.colors.subText
+                )
+            }
+        }
+        Switch(
+            checked = enabled,
+            onCheckedChange = { onChange(it) },
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = palette.strong,
+                checkedThumbColor = Color.White
+            )
         )
     }
 }
@@ -806,4 +1153,69 @@ fun AccountInputDialog(
         )
         ItemOutSpacer()
     }
+}
+
+/** 每日自动备份次数选择弹窗。 */
+@Composable
+fun S3DailyLimitDialog(
+    current: Int,
+    onSelect: (Int) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val options = listOf(
+        R.string.s3_daily_unlimited.str to -1,
+        R.string.s3_daily_times.str.format(1) to 1,
+        R.string.s3_daily_times.str.format(2) to 2,
+        R.string.s3_daily_times.str.format(3) to 3,
+        R.string.s3_daily_times.str.format(5) to 5,
+    )
+    RYDialog(
+        visible = true,
+        properties = DialogProperties(),
+        title = {
+            SaltText(
+                text = R.string.s3_daily_limit.str,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = SaltTheme.colors.text
+            )
+        },
+        text = {
+            Column {
+                options.forEach { (label, value) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(value) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 14.sp,
+                            fontWeight = if (current == value) FontWeight.Bold else FontWeight.Normal,
+                            color = if (current == value) LocalAppPalette.current.primary
+                            else SaltTheme.colors.text
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            SaltTextButton(
+                onClick = onDismissRequest,
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.cancel),
+                textColor = SaltTheme.colors.subText,
+                backgroundColor = SaltTheme.colors.subBackground
+            )
+        }
+    )
+}
+
+/** 字节数格式化为可读大小。 */
+private fun Long.formatFileSize(): String = when {
+    this >= 1024L * 1024L -> "%.1f MB".format(this / 1024f / 1024f)
+    this >= 1024L -> "%.1f KB".format(this / 1024f)
+    else -> "$this B"
 }

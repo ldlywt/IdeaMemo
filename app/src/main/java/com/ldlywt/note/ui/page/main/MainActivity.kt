@@ -43,6 +43,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var appBioMetricManager: AppBioMetricManager
 
+    @Inject
+    lateinit var s3BackupManager: com.ldlywt.note.backup.S3BackupManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 设置全局异常捕获处理
@@ -122,6 +125,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    /** 应用正常退出时触发一次 S3 自动备份（开关开启且未达每日上限时才执行）。 */
+    override fun onDestroy() {
+        if (isFinishing) {
+            (application as? com.ldlywt.note.App)?.applicationScope?.launch(Dispatchers.IO) {
+                s3BackupManager.autoBackupOnExit()
+            }
+        }
+        super.onDestroy()
+    }
 
     private fun showBiometricPrompt(success: (Boolean) -> Unit) {
         appBioMetricManager.initBiometricPrompt(activity = this, listener = object : BiometricAuthListener {

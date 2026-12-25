@@ -214,10 +214,19 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             color = foreground,
         )
         if (item.count != null && item.count > 0) {
+            // 右侧数量徽章：胶囊造型，选中态反白
             Text(
                 text = item.count.toString(),
-                fontSize = 13.sp,
-                color = if (item.selected) Color.White.copy(alpha = 0.9f) else SaltTheme.colors.subText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (item.selected) Color.White else SaltTheme.colors.subText,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (item.selected) Color.White.copy(alpha = 0.25f)
+                        else SaltTheme.colors.subText.copy(alpha = 0.10f)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
             )
         }
     }

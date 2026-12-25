@@ -50,6 +50,12 @@ data class AiSummaryUiState(
     val userInput: String = "",
     /** 当前所选时间范围内可用于回答的笔记数 */
     val rangeNoteCount: Int = 0,
+    /** 各档时间范围的笔记计数，用于范围弹框逐行展示 */
+    val rangeCounts: Map<SummaryRange, Int> = emptyMap(),
+    /** 本周（最近 7 天）新增笔记数，供仪表盘统计卡与洞察展示 */
+    val weeklyNoteCount: Int = 0,
+    /** 上一个完整 7 天的笔记数，供趋势洞察对比 */
+    val lastWeekNoteCount: Int = 0,
     /** 本地持久化的全部对话会话，按最后更新时间倒序 */
     val sessions: List<ChatSession> = emptyList(),
     /** 当前正在进行的会话；为空表示尚未发送任何消息的新对话 */
@@ -120,6 +126,40 @@ class AiSummaryViewModel @Inject constructor(
             if (_uiState.value.range == requested) {
                 _uiState.value = _uiState.value.copy(rangeNoteCount = count)
             }
+        }
+        refreshAllRangeCounts()
+    }
+
+    /** 一次加载笔记，按各档天数统计计数，并计算本周/上周新增，供仪表盘展示。 */
+    private fun refreshAllRangeCounts() {
+        viewModelScope.launch {
+            val counts = withContext(Dispatchers.IO) {
+                val notes = tagNoteRepo.queryAllNoteList()
+                    .asSequence()
+                    .filter { !it.isDeleted && !it.content.isBlank() }
+                    .toList()
+                val now = System.currentTimeMillis()
+                val day = 24 * 60 * 60 * 1000L
+                val weekCutoff = now - 7 * day
+                val lastWeekCutoff = now - 14 * day
+                val weekly = notes.count { it.createTime >= weekCutoff }
+                val lastWeek = notes.count { it.createTime >= lastWeekCutoff && it.createTime < weekCutoff }
+                val rangeCounts = SummaryRange.entries.associateWith { range ->
+                    if (range.days > 0) {
+                        val cutoff = now - range.days * day
+                        notes.count { it.createTime >= cutoff }
+                    } else {
+                        notes.size
+                    }
+                }
+                Triple(rangeCounts, weekly, lastWeek)
+            }
+            val (rangeCounts, weekly, lastWeek) = counts
+            _uiState.value = _uiState.value.copy(
+                rangeCounts = rangeCounts,
+                weeklyNoteCount = weekly,
+                lastWeekNoteCount = lastWeek,
+            )
         }
     }
 

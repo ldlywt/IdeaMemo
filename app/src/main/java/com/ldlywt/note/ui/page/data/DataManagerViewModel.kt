@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import com.ldlywt.note.App
+import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.SyncManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.bean.Note
@@ -23,8 +24,34 @@ import javax.inject.Inject
 @HiltViewModel
 class DataManagerViewModel @Inject constructor(
     private val tagNoteRepo: TagNoteRepo,
-    private val syncManager: SyncManager
+    private val syncManager: SyncManager,
+    private val s3BackupManager: S3BackupManager,
 ) : ViewModel() {
+
+    // ---- S3 对象存储 ----
+
+    suspend fun s3Test(
+        endpoint: String, region: String, bucket: String,
+        accessKey: String, secretKey: String, pathStyle: Boolean,
+    ) = s3BackupManager.test(endpoint, region, bucket, accessKey, secretKey, pathStyle)
+
+    suspend fun s3TestAndSave(
+        endpoint: String, region: String, bucket: String, prefix: String,
+        accessKey: String, secretKey: String, pathStyle: Boolean,
+    ) = s3BackupManager.testAndSave(endpoint, region, bucket, prefix, accessKey, secretKey, pathStyle)
+
+    suspend fun s3Sync(
+        notes: List<NoteShowBean>? = null,
+        onProgress: (Float) -> Unit = {},
+    ): Result<Int> = s3BackupManager.syncIncremental(notes, onProgress)
+
+    suspend fun s3RestoreCloud(onProgress: (Float) -> Unit = {}): Result<Int> =
+        s3BackupManager.restoreIncremental(onProgress)
+
+    suspend fun s3CloudStats(): S3BackupManager.S3CloudStats? = s3BackupManager.cloudStats()
+
+    suspend fun s3ClearCloud(onProgress: (Float) -> Unit = {}): Boolean =
+        s3BackupManager.clearCloud(onProgress)
 
     suspend fun restoreForWebdav(): List<DavData> = withIO {
         val dataList = syncManager.listAllFile(getAppName() + "/")
@@ -81,7 +108,7 @@ class DataManagerViewModel @Inject constructor(
         val file = File(context.cacheDir, fileName)
         val uri = FileProvider.getUriForFile(context, "com.ldlywt.note.provider", file)
         // 1. 先导出到私有目录
-        BackUp.exportHtmlZip(notes, uri, onProgress)
+        BackUp.exportHtmlZip(notes, uri, includeAttachments = true, onProgress = onProgress)
         file
     }
 

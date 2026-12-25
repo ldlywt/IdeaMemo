@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -45,20 +46,28 @@ fun RYScaffold(
     snackBarHostState: SnackbarHostState? = null,
     titleContent: @Composable (() -> Unit)? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
+    /** 完全自定义顶栏：传入后不再使用 TopAppBar，由调用方自行处理状态栏留白。 */
+    customTopBar: (@Composable () -> Unit)? = null,
     /** 控制顶部标题栏是否显示（首页随滚动方向渐隐/渐显时传入）。 */
     topBarVisible: Boolean = true,
+    /** 紧凑顶栏：56dp 高、小号标题，用于常驻顶栏且需要压缩纵向空间的首页。 */
+    compactTopBar: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
     Scaffold(
         containerColor = containerColor,
         topBar = {
-            if (title != null || titleContent != null) {
+            if (title != null || titleContent != null || customTopBar != null) {
                 AnimatedVisibility(
                     visible = topBarVisible,
                     enter = fadeIn(tween(220)) + expandVertically(expandFrom = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
                     exit = fadeOut(tween(220)) + shrinkVertically(shrinkTowards = androidx.compose.ui.Alignment.Top, animationSpec = tween(220)),
                 ) {
+                    if (customTopBar != null) {
+                        customTopBar()
+                    } else {
                 TopAppBar(
+                    modifier = if (compactTopBar) Modifier.height(56.dp) else Modifier,
                     title = {
                         if (titleContent != null) {
                             titleContent()
@@ -94,6 +103,7 @@ fun RYScaffold(
                         containerColor = Color.Transparent,
                     ),
                 )
+                    }
                 }
             }
         },
