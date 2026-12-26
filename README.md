@@ -3,7 +3,7 @@
     <p>A privacy-first, lightweight card-style note app built with Jetpack Compose.<br/>Organize inspiration with #tags — text, images, voice and Markdown, all kept on your own device by default.</p>
     <a target="_blank" href="https://github.com/ldlywt/IdeaMemo/blob/master/README-CN.md">简体中文</a>&nbsp;&nbsp;|&nbsp;&nbsp;  English&nbsp;&nbsp;</p>
     <br/>
-    <img src="screenshots/hero-showcase.jpg" alt="IdeaMemo interface overview" width="100%" />
+    <img src="screenshots/promo/en/overview.jpg" alt="IdeaMemo feature overview" width="100%" />
     <br/>
     <br/>
 </div>
@@ -23,6 +23,11 @@
 <div align="center">
     <img src="screenshots/5.jpg" width="32.2%" alt="Settings, floating memo & themes" />
 </div>
+
+
+| Capture ideas in a tap | Markdown editing | AI assistant | Stats & heatmap | Your data stays yours |
+|---|---|---|---|---|
+| ![Capture](screenshots/promo/en/1.jpg) | ![Markdown](screenshots/promo/en/2.jpg) | ![AI](screenshots/promo/en/3.jpg) | ![Stats](screenshots/promo/en/4.jpg) | ![Privacy](screenshots/promo/en/5.jpg) |
 
 ## ✨ Features
 

@@ -3,7 +3,7 @@
     <p>一款隐私优先、用 Jetpack Compose 编写的轻量级卡片笔记应用。<br/>以 #标签组织灵感，图文、语音、Markdown 自由记录 —— 数据默认只留在你自己的设备上。</p>
     <a target="_blank" href="https://github.com/ldlywt/IdeaMemo/blob/master/README.md">English</a>&nbsp;&nbsp;|&nbsp;&nbsp;  简体中文&nbsp;&nbsp;</p>
     <br/>
-    <img src="screenshots/hero-showcase.jpg" alt="IdeaMemo 全功能界面总览" width="100%" />
+    <img src="screenshots/promo/overview.jpg" alt="IdeaMemo 功能总览" width="100%" />
     <br/>
     <br/>
 </div>
@@ -23,6 +23,11 @@
 <div align="center">
     <img src="screenshots/5.jpg" width="32.2%" alt="设置 · 悬浮速记与主题" />
 </div>
+
+
+| 灵感随手记 | Markdown 编辑 | AI 助手 | 统计热力图 | 数据在自己手里 |
+|---|---|---|---|---|
+| ![随手记](screenshots/promo/1.jpg) | ![编辑](screenshots/promo/2.jpg) | ![AI](screenshots/promo/3.jpg) | ![统计](screenshots/promo/4.jpg) | ![隐私](screenshots/promo/5.jpg) |
 
 ## ✨ 功能特性
 
