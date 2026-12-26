@@ -579,11 +579,12 @@ fun ChatInputDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 50.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    // 多行时图标沉底对齐最后一行；底部 padding 与单行居中时一致
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     if (!hasAttachments) {
-                        TagButton()
-                        MicButton()
+                        Box(modifier = Modifier.padding(bottom = 4.dp)) { TagButton() }
+                        Box(modifier = Modifier.padding(bottom = 4.dp)) { MicButton() }
                     }
 
                     // 中间输入区（# 标签补全保留）
@@ -611,7 +612,7 @@ fun ChatInputDialog(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = if (hasAttachments) 16.dp else 0.dp, vertical = 12.dp)
-                            .heightIn(min = 26.dp, max = 180.dp)
+                            .heightIn(min = 26.dp, max = 140.dp)
                             .focusRequester(focusRequester)
                             .onFocusChanged { isFocused = it.isFocused }
                             .onPreviewKeyEvent {
@@ -646,9 +647,9 @@ fun ChatInputDialog(
 
                     // 无附件时：「＋」与发送按钮同行
                     if (!hasAttachments) {
-                        AttachButton()
+                        Box(modifier = Modifier.padding(bottom = 2.dp)) { AttachButton() }
                         if (hasContent) {
-                            Box(modifier = Modifier.padding(end = 8.dp)) {
+                            Box(modifier = Modifier.padding(end = 8.dp, bottom = 7.dp)) {
                                 SendButton()
                             }
                         }
