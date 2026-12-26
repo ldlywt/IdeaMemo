@@ -570,7 +570,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(memo.tagList, key = { it.tag }) { tag ->
                     Text(
-                        text = "#${tag.tag}",
+                        text = "#${tag.tag.removePrefix("#")}",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
