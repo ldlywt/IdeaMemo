@@ -178,3 +178,6 @@ expect fun appDataDirs(): List<String>
 
 /** 音频时长（毫秒），读取失败返回 0。 */
 expect fun getAudioDurationMs(path: String): Long
+
+/** 将 Compose ImageBitmap 编码为 PNG 字节（分享/保存图片用，失败返回 null）。 */
+expect fun encodeImageBitmapToPng(bitmap: androidx.compose.ui.graphics.ImageBitmap): ByteArray?

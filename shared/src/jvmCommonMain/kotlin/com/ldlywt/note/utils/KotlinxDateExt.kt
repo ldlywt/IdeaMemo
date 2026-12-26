@@ -1,7 +1,7 @@
 package com.ldlywt.note.utils
 
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
+import com.kizitonwose.calendar.core.YearMonth
 
 /**
  * java.time <-> kotlinx-datetime 桥接（阶段 5 日历库换 KMP 版）。

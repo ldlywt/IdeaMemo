@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.db.desktopDataDir
@@ -23,6 +24,7 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
 import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URI
 import java.util.Locale
@@ -373,11 +375,11 @@ actual fun isSystemDarkNow(): Boolean = false
  * 回退用系统默认播放器打开文件（保证能听，不假装内嵌播放）。
  */
 actual object AudioPlayback {
-    actual var playingPath: String? by mutableStateOf(null)
-        private set
+    private var _playingPath by mutableStateOf<String?>(null)
+    actual val playingPath: String? get() = _playingPath
 
-    actual var positionMs: Long by mutableLongStateOf(0L)
-        private set
+    private var _positionMs by mutableLongStateOf(0L)
+    actual val positionMs: Long get() = _positionMs
 
     private var clip: Clip? = null
     @Volatile
@@ -404,21 +406,21 @@ actual object AudioPlayback {
                 }
             }
             clip = newClip
-            playingPath = path
-            positionMs = 0L
+            _playingPath = path
+            _positionMs = 0L
             newClip.start()
             tickerRunning = true
             thread(isDaemon = true, name = "ideamemo-audio-ticker") {
                 while (tickerRunning && clip === newClip) {
-                    positionMs = newClip.microsecondPosition / 1000
+                    _positionMs = newClip.microsecondPosition / 1000
                     Thread.sleep(200L)
                 }
             }
         } catch (e: Exception) {
             // 格式不支持（如 m4a）：系统播放器兜底
             clip = null
-            playingPath = null
-            positionMs = 0L
+            _playingPath = null
+            _positionMs = 0L
             runCatching {
                 if (Desktop.isDesktopSupported() &&
                     Desktop.getDesktop().isSupported(Desktop.Action.OPEN)
@@ -440,8 +442,8 @@ actual object AudioPlayback {
         } catch (_: Exception) {
         }
         clip = null
-        playingPath = null
-        positionMs = 0L
+        _playingPath = null
+        _positionMs = 0L
     }
 
     actual fun stopIf(path: String) {
@@ -473,4 +475,13 @@ actual fun appDataDirs(): List<String> = listOf(desktopDataDir().absolutePath)
 @Composable
 actual fun rememberOverlayPermissionRequester(onResult: (Boolean) -> Unit): () -> Unit {
     return remember { { onResult(false) } }
+}
+
+actual fun encodeImageBitmapToPng(bitmap: ImageBitmap): ByteArray? = try {
+    ByteArrayOutputStream().use { out ->
+        ImageIO.write(bitmap.toAwtImage(), "png", out)
+        out.toByteArray()
+    }
+} catch (_: Exception) {
+    null
 }

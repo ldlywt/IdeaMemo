@@ -430,7 +430,7 @@ private fun SettingsPopupRow(
                         density.density,
                         clickOffsetX.floatValue,
                         popupWidth,
-                        maxWidth.value.toInt()
+                        this@BoxWithConstraints.maxWidth.value.toInt()
                     ).dp,
                     0.dp
                 ),

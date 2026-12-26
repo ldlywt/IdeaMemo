@@ -54,6 +54,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import kotlinx.coroutines.launch
 
 /**

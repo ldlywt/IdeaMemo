@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TagDao {
     @Transaction
-    fun insertOrUpdate(tag: Tag) {
+    suspend fun insertOrUpdate(tag: Tag) {
         val oldTag = getByName(tag.tag)
         if (oldTag == null) {
             tag.count = 1
@@ -25,7 +25,7 @@ interface TagDao {
     }
 
     @Transaction
-    fun deleteOrUpdate(tag: Tag) {
+    suspend fun deleteOrUpdate(tag: Tag) {
         tag.count = --tag.count
         if (tag.count <= 0) {
             delete(tag)
@@ -35,13 +35,13 @@ interface TagDao {
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(tag: Tag): Long
+    suspend fun insert(tag: Tag): Long
 
     @Delete
-    fun delete(note: Tag)
+    suspend fun delete(note: Tag)
 
     @Update
-    fun update(note: Tag)
+    suspend fun update(note: Tag)
 
     @Transaction
     @Query("SELECT * FROM Tag WHERE tag IS NOT NULL AND tag != '' AND is_city_tag IS 0 order by update_time desc")
@@ -49,15 +49,15 @@ interface TagDao {
 
     @Transaction
     @Query("SELECT * FROM Tag order by update_time desc")
-    fun queryAllTagList(): List<Tag>
+    suspend fun queryAllTagList(): List<Tag>
 
     @Query("SELECT * FROM Tag WHERE tag =:name LIMIT 1")
-    fun getByName(name: String): Tag?
+    suspend fun getByName(name: String): Tag?
 
     @Query("select count(*) from Tag")
-    fun getCount(): Int
+    suspend fun getCount(): Int
 
     @Query("delete from Tag")
-    fun deleteAll()
+    suspend fun deleteAll()
 }
 

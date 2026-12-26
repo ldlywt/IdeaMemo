@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 
 import com.ldlywt.note.component.AppText
@@ -137,7 +138,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
     ) {
         LazyColumn {
             items(count = filterYearList.size, key = { it }) { index ->
-                NoteCard(noteShowBean = filterYearList[index], navController, from = NoteCardFrom.TAG_DETAIL)
+                NoteCard(noteShowBean = filterYearList[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

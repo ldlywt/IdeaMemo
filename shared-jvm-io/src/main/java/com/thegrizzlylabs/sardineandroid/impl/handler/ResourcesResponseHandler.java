@@ -19,6 +19,7 @@ import okhttp3.Response;
 public class ResourcesResponseHandler implements ResponseHandler<List<DavResource>> {
 
     private static final String TAG = ResourcesResponseHandler.class.getSimpleName();
+    private static final Logger LOG = Logger.getLogger(TAG);
 
     @Override
     public List<DavResource> handleResponse(Response response) throws IOException {

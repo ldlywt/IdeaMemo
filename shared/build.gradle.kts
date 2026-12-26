@@ -17,11 +17,12 @@ kotlin {
 
     sourceSets {
         // 阶段 2：jvmCommonMain 是 Android 与桌面共用的 JVM 代码
-        // （WebDAV/S3/ZIP 导入导出、sardine Java 源码、jsoup/zt-zip）。
+        // （WebDAV/S3/ZIP 导入导出、jsoup/zt-zip）。
         // 注意 jvmMain 只属于桌面 target、Android 看不到，
         // 所以两端共用的 JVM 代码放 jvmCommonMain 并同时挂到
-        // androidMain 与 jvmMain 的 Kotlin 源目录；Java 源码在下方
-        // 分别挂到 Android main 与桌面 jvmMain 的 Java 源目录。
+        // androidMain 与 jvmMain 的 Kotlin 源目录；Java 源码统一放在
+        // src/jvmMain/java（KMP JVM target 默认源目录），Android 侧在下方
+        // 通过 android.sourceSets.main.java.srcDir 复用同一份。
         val jvmCommonKotlin = "src/jvmCommonMain/kotlin"
         androidMain {
             kotlin.srcDir(jvmCommonKotlin)
@@ -77,6 +78,7 @@ kotlin {
             implementation(libs.simple.xml)
             implementation(libs.jsoup)
             implementation(libs.zt.zip)
+            implementation(project(":shared-jvm-io"))
             // Android 专有：SAF 导入导出入口
             implementation(libs.androidx.documentfile)
             implementation(libs.androidx.annotation)
@@ -100,6 +102,7 @@ kotlin {
             implementation(libs.simple.xml)
             implementation(libs.jsoup)
             implementation(libs.zt.zip)
+            implementation(project(":shared-jvm-io"))
             // 局域网分享服务端（桌面同样可当服务端）
             implementation(libs.ktor.server.core)
             implementation(libs.ktor.server.cio)
@@ -116,19 +119,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    sourceSets {
-        getByName("main") {
-            // sardine 等 Java 源码两端共用（桌面侧见下方 jvmMain）
-            java.srcDir("src/jvmCommonMain/java")
-        }
-    }
-}
-
-// 桌面 JVM：把 jvmCommonMain 的 Java 源码挂进 jvmMain Java 源集
-extensions.configure<org.gradle.api.tasks.SourceSetContainer> {
-    named("jvmMain") {
-        java.srcDir("src/jvmCommonMain/java")
     }
 }
 

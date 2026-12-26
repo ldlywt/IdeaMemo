@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,7 +53,7 @@ fun DateRangePage(startTime: Long, endTime: Long, navController: NavHostControll
     ) {
         LazyColumn {
             items(count = filterYearList.size, key = { it }) { index ->
-                NoteCard(noteShowBean = filterYearList[index], navController, from = NoteCardFrom.TAG_DETAIL)
+                NoteCard(noteShowBean = filterYearList[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

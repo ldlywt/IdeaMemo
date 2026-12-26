@@ -323,7 +323,7 @@ fun AllNotePage(
                                         val noteBean = displayNotes[index]
                                         NoteCard(
                                             noteShowBean = noteBean,
-                                            navHostController = navController,
+                                            onNoteClick = { navController.navigate(Screen.MemoPreview(it)) },
                                             commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
                                             onCommentClick = {
                                                 parentNoteForComment = it

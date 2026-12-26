@@ -42,7 +42,7 @@ interface TagNoteDao {
 
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 order by update_time desc")
-    fun getAllNoteWithTagList(): List<NoteShowBean>
+    suspend fun getAllNoteWithTagList(): List<NoteShowBean>
 
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 ORDER BY RANDOM()")
@@ -56,7 +56,7 @@ interface TagNoteDao {
     @Query(
         "SELECT COUNT(*) FROM Note n1 join NoteTagCrossRef ncr on " + "n1.note_id=ncr.note_id where ncr.tag=:tagName AND n1.is_deleted = 0 order" + " by n1.update_time desc"
     )
-    fun countNoteListWithByTag(tagName: String): Int
+    suspend fun countNoteListWithByTag(tagName: String): Int
 
     @RewriteQueriesToDropUnusedColumns
     @Transaction
@@ -101,7 +101,7 @@ interface TagNoteDao {
 
     @Transaction
     @Query("SELECT * FROM Note WHERE note_id = :noteId AND is_deleted = 0")
-    fun getNoteShowBeanById(noteId: Long): NoteShowBean?
+    suspend fun getNoteShowBeanById(noteId: Long): NoteShowBean?
 
     @Transaction
     @Query("SELECT * FROM Note WHERE note_id = :noteId AND is_deleted = 0")
@@ -109,7 +109,7 @@ interface TagNoteDao {
 
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 AND date(create_time / 1000, 'unixepoch', 'localtime') = :selectedDate")
-    fun getNoteShowOnDate(selectedDate: String): List<NoteShowBean>
+    suspend fun getNoteShowOnDate(selectedDate: String): List<NoteShowBean>
 
     @Transaction
     @Query("SELECT DISTINCT strftime('%Y', datetime(create_time/1000, 'unixepoch', 'localtime')) AS year FROM Note WHERE is_deleted = 0 ORDER BY year DESC")

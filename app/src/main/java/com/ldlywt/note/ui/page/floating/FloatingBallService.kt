@@ -67,7 +67,7 @@ class FloatingBallService : Service() {
     }
 
     private fun applyBallColor(accent: AccentColor) {
-        val dark = SettingsPreferences.isSystemDarkNow(this)
+        val dark = SettingsPreferences.isSystemDarkNow()
         ballBackground?.setColor(paletteFor(accent, dark).strong.toArgb())
     }
 

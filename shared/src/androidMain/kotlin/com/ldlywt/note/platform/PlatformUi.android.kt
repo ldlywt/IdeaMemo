@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import androidx.core.os.LocaleListCompat
@@ -49,6 +51,7 @@ import com.ldlywt.note.utils.exportTXTFile
 import com.ldlywt.note.utils.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.lang.ref.WeakReference
 import java.util.Locale
@@ -492,11 +495,11 @@ actual fun isSystemDarkNow(): Boolean {
 }
 
 actual object AudioPlayback {
-    actual var playingPath: String? by mutableStateOf(null)
-        private set
+    private var _playingPath by mutableStateOf<String?>(null)
+    actual val playingPath: String? get() = _playingPath
 
-    actual var positionMs: Long by mutableLongStateOf(0L)
-        private set
+    private var _positionMs by mutableLongStateOf(0L)
+    actual val positionMs: Long get() = _positionMs
 
     private var player: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -504,7 +507,7 @@ actual object AudioPlayback {
     private val ticker = object : Runnable {
         override fun run() {
             val current = player ?: return
-            positionMs = try {
+            _positionMs = try {
                 current.currentPosition.toLong()
             } catch (_: Exception) {
                 0L
@@ -531,8 +534,8 @@ actual object AudioPlayback {
             }
             mediaPlayer.start()
             player = mediaPlayer
-            playingPath = path
-            positionMs = 0L
+            _playingPath = path
+            _positionMs = 0L
             handler.post(ticker)
         } catch (e: Exception) {
             e.printStackTrace()
@@ -551,8 +554,8 @@ actual object AudioPlayback {
         } catch (_: Exception) {
         }
         player = null
-        playingPath = null
-        positionMs = 0L
+        _playingPath = null
+        _positionMs = 0L
     }
 
     actual fun stopIf(path: String) {
@@ -600,4 +603,16 @@ actual fun rememberOverlayPermissionRequester(onResult: (Boolean) -> Unit): () -
             launcher.launch(intent)
         }
     }
+}
+
+actual fun encodeImageBitmapToPng(bitmap: ImageBitmap): ByteArray? = try {
+    ByteArrayOutputStream().use { out ->
+        if (bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)) {
+            out.toByteArray()
+        } else {
+            null
+        }
+    }
+} catch (_: Exception) {
+    null
 }

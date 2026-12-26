@@ -11,28 +11,28 @@ import com.ldlywt.note.bean.NoteTagCrossRef
 interface NoteTagCrossRefDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun insertNoteTagCrossRef(entity: NoteTagCrossRef)
+    suspend fun insertNoteTagCrossRef(entity: NoteTagCrossRef)
 
     @Delete
-    fun deleteCrossRef(entity: NoteTagCrossRef)
+    suspend fun deleteCrossRef(entity: NoteTagCrossRef)
 
     @Query("SELECT tag FROM NoteTagCrossRef WHERE note_id = :noteId")
-    fun queryTagNamesByNoteId(noteId: Long): List<String>
+    suspend fun queryTagNamesByNoteId(noteId: Long): List<String>
 
     @Query("SELECT note_id FROM NoteTagCrossRef WHERE tag = :tag")
-    fun queryNoteIdsByTag(tag: String): List<Long>
+    suspend fun queryNoteIdsByTag(tag: String): List<Long>
 
     /**
      * 原地把关联记录里的旧标签改成新标签。目标关联已存在时忽略，
      * 避免主键冲突；相比「先删后插」不会触发历史遗留的删除触发器。
      */
     @Query("UPDATE OR IGNORE NoteTagCrossRef SET tag = :newTag WHERE tag = :oldTag")
-    fun updateCrossRefTag(oldTag: String, newTag: String)
+    suspend fun updateCrossRefTag(oldTag: String, newTag: String)
 
     @Query("DELETE FROM NoteTagCrossRef WHERE tag = :tag")
-    fun deleteCrossRefsByTag(tag: String)
+    suspend fun deleteCrossRefsByTag(tag: String)
 
     /** 删除某条笔记的全部标签关联，用于按新正文重建关联（不触发 Note 行替换）。 */
     @Query("DELETE FROM NoteTagCrossRef WHERE note_id = :noteId")
-    fun deleteCrossRefsByNoteId(noteId: Long)
+    suspend fun deleteCrossRefsByNoteId(noteId: Long)
 }

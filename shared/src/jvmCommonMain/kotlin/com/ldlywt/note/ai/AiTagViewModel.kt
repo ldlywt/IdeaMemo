@@ -101,7 +101,7 @@ class AiTagViewModel constructor(
             _stats.value = withContext(Dispatchers.IO) {
                 val notes = tagNoteRepo.queryAllNoteList().filter { !it.isDeleted && it.content.isNotBlank() }
                 AiTagStats(
-                    untaggedNotes = notes.count { !TopicUtils.pattern.matcher(it.content).find() },
+                    untaggedNotes = notes.count { !TopicUtils.pattern.containsMatchIn(it.content) },
                     totalTags = tagNoteRepo.queryAllTagList()
                         .filter { it.tag.isNotBlank() && !it.isCityTag }
                         .map { it.tag.removePrefix("#").trim() }
@@ -124,7 +124,7 @@ class AiTagViewModel constructor(
                     _uiState.value = AiTagUiState(isRunning = true, lastAction = action, usingAi = useAi)
                     val notes = tagNoteRepo.queryAllNoteList()
                         .asSequence()
-                        .filter { !it.isDeleted && it.content.isNotBlank() && !TopicUtils.pattern.matcher(it.content).find() }
+                        .filter { !it.isDeleted && it.content.isNotBlank() && !TopicUtils.pattern.containsMatchIn(it.content) }
                         .sortedByDescending { it.createTime }
                         .take(if (useAi) MAX_AI_RUN else MAX_SINGLE_RUN)
                         .toList()

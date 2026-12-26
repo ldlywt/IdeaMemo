@@ -45,7 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.encodeToByteArray
+import com.ldlywt.note.platform.encodeImageBitmapToPng
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -202,7 +202,7 @@ fun SharePage(
     val isCapturing = remember { mutableStateOf(false) }
 
     suspend fun capturePngBytes(): ByteArray? = try {
-        graphicsLayer.toImageBitmap().encodeToByteArray()
+        encodeImageBitmapToPng(graphicsLayer.toImageBitmap())
     } catch (e: Exception) {
         null
     }

@@ -58,6 +58,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.utils.toKotlinxDate
 import com.ldlywt.note.shared.resources.*
 import java.text.DateFormatSymbols
 import java.text.SimpleDateFormat
@@ -1022,6 +1023,8 @@ private fun HeatmapCard(range: ClosedRange<LocalDate>?, periodMode: PeriodMode, 
                 palette = palette,
             )
         }
-        HeatContent(activeRange = range)
+        HeatContent(
+            activeRange = range?.let { it.start.toKotlinxDate()..it.endInclusive.toKotlinxDate() }
+        )
     }
 }

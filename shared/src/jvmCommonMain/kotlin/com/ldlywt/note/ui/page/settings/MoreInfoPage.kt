@@ -142,9 +142,8 @@ fun MoreInfoPage(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 AppText(
-                    text = stringResource(
-                        id = Res.string.app_name
-                    ), fontSize = 19.sp, color = AppTheme.colors.text
+                    text = stringResource(Res.string.app_name),
+                    fontSize = 19.sp, color = AppTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 AppText(

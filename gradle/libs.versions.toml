@@ -36,7 +36,9 @@ okio = "3.9.0"
 documentfile = "1.0.1"
 annotation = "1.9.1"
 ztZip = "1.15"
-calendar = "2.6.0"
+calendar = "2.7.0"
+navigationComposeKmp = "2.9.0-beta03"
+lifecycleKmp = "2.9.1"
 kotlinxDatetime = "0.6.1"
 appcompat = "1.7.0"
 biometric = "1.4.0-alpha02"
@@ -124,13 +126,14 @@ androidx-room-runtime-kmp = { module = "androidx.room:room-runtime", version.ref
 androidx-room-compiler-kmp = { module = "androidx.room:room-compiler", version.ref = "roomKmp" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil3" }
 coil3-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil3" }
-# 阶段 5：导航/生命周期/Koin ViewModel 的 KMP 构件（同版本换多平台坐标）
-androidx-navigation-compose-kmp = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
-androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
-androidx-lifecycle-runtime-compose-kmp = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntimeKtx" }
-# 日历 KMP 版（compose-multiplatform，kotlinx-datetime；2.6.0 与 Compose UI 1.7 对齐）
+# 阶段 5：导航/生命周期/Koin ViewModel 的 KMP 构件（JetBrains 多平台坐标）
+androidx-navigation-compose-kmp = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationComposeKmp" }
+androidx-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleKmp" }
+androidx-lifecycle-runtime-compose-kmp = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleKmp" }
+# 日历 KMP 版（compose-multiplatform，kotlinx-datetime）
 calendar-compose-multiplatform = { module = "com.kizitonwose.calendar:compose-multiplatform", version.ref = "calendar" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }

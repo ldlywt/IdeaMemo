@@ -49,7 +49,7 @@ import com.ldlywt.note.utils.todayKotlinxDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
+import com.kizitonwose.calendar.core.YearMonth
 import kotlinx.datetime.minus
 
 enum class Level {

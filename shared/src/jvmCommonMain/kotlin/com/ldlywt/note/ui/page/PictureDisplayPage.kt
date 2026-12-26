@@ -166,7 +166,7 @@ private fun DetailContent(
         AsyncImage(
             // 阶段 4 Coil 3：背景模糊由 RenderScript BlurTransformation 改
             // Compose Modifier.blur（视觉等价，跨平台可用）
-            model = coil3.request.ImageRequest.Builder(coil3.PlatformContext.INSTANCE)
+            model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
                 .data(imgUrl)
                 .crossfade(true)
                 .build(),
@@ -201,7 +201,7 @@ private fun ZoomableImage(
             .onSizeChanged { containerSize = it }
     ) {
         AsyncImage(
-            model = coil3.request.ImageRequest.Builder(coil3.PlatformContext.INSTANCE)
+            model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
                 .data(imgUrl)
                 .crossfade(true)
                 .build(),

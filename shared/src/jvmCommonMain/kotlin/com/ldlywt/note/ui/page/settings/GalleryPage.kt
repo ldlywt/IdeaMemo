@@ -180,7 +180,7 @@ fun GalleryPage(
             val sortedMonths = memos.toSortedMap(compareByDescending { it })
             val totalPhotos = sortedMonths.values.sumOf { it.size }
             val latestDate = sortedMonths.values.flatten().maxByOrNull { it.localDate }?.localDate
-            val latestText = latestDate?.let { "${it.monthValue} 月 ${it.dayOfMonth} 日" } ?: "—"
+            val latestText = latestDate?.let { "${it.monthNumber} 月 ${it.dayOfMonth} 日" } ?: "—"
 
             LazyColumn(
                 modifier = Modifier

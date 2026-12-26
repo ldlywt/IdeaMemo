@@ -16,6 +16,8 @@ dependencies {
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(libs.kotlinx.coroutines.core)
+    // 桌面 JVM 的 Dispatchers.Main 实现（Swing），与 coroutines-core 同版本
+    implementation(libs.kotlinx.coroutines.swing)
     // 阶段 2：Koin DI（sharedModule + desktopModule）
     implementation(libs.koin.core)
 }

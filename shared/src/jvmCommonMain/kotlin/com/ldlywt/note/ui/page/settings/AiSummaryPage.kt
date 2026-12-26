@@ -134,6 +134,10 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /** SummaryRange 已迁 shared（不带 R），界面文案在此映射，取值与原枚举一致。 */
 private val SummaryRange.labelRes: StringResource
@@ -145,10 +149,6 @@ private val SummaryRange.labelRes: StringResource
         SummaryRange.YEAR_1 -> Res.string.ai_range_year_1
         SummaryRange.ALL -> Res.string.ai_range_all
     }
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 /**
  * AI 页（架构二 · 智能仪表盘）：洞察优先的单页信息架构。
@@ -398,9 +398,7 @@ fun AiChatPage(
                             navController.navigate(Screen.ShareAi)
                         },
                         onOpenNote = { noteId ->
-                            if (detailHandler?.invoke(noteId) != true) {
-                                navController.navigate(Screen.MemoPreview(noteId))
-                            }
+                            navController.navigate(Screen.MemoPreview(noteId))
                         },
                         onSaveNote = { message ->
                             viewModel.saveAnswerAsNote(message) { saved ->
@@ -3165,8 +3163,8 @@ private fun TagActionFeedback(
     showChangeList: Boolean,
     onApply: () -> Unit,
     reasonLabel: (com.ldlywt.note.ai.TagChangeReason) -> String,
-    applyHintRes: Int = Res.string.ai_tag_apply_hint,
-    appliedRes: Int = Res.string.ai_tag_applied,
+    applyHintRes: StringResource = Res.string.ai_tag_apply_hint,
+    appliedRes: StringResource = Res.string.ai_tag_applied,
 ) {
     val palette = LocalAppPalette.current
     if (state.isRunning) {

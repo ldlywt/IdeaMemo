@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.search
 
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.foundation.background
@@ -164,7 +165,7 @@ fun SearchPage(
                     items(count = filterList.size, key = { index -> filterList[index].note.noteId }) { index ->
                         NoteCard(
                             noteShowBean = filterList[index],
-                            navHostController = navController,
+                            onNoteClick = { navController.navigate(Screen.MemoPreview(it)) },
                             from = NoteCardFrom.SEARCH,
                             highlightText = searchQuery // 传入搜索关键词以实现高亮
                         )

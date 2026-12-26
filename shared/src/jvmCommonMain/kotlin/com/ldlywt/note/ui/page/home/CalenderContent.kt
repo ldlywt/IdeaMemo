@@ -44,7 +44,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
-import kotlinx.datetime.YearMonth
+import com.kizitonwose.calendar.core.YearMonth
 import java.io.File
 import java.util.Locale
 
@@ -202,7 +202,7 @@ private fun Level.dotAlpha(): Float = when (this) {
 }
 
 fun DayOfWeek.displayText(uppercase: Boolean = false): String {
-    return java.time.DayOfWeek.of(isoDayNumber)
+    return java.time.DayOfWeek.of(ordinal + 1)
         .getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()).let { value ->
         if (uppercase) value.uppercase(Locale.getDefault()) else value
     }
@@ -214,7 +214,7 @@ fun YearMonth.displayText(short: Boolean = false): String {
 
 fun Month.displayText(short: Boolean = true): String {
     val style = if (short) java.time.format.TextStyle.SHORT else java.time.format.TextStyle.FULL
-    return java.time.Month.of(number).getDisplayName(style, Locale.getDefault())
+    return java.time.Month.of(ordinal + 1).getDisplayName(style, Locale.getDefault())
 }
 
 /** 日历卡片顶部使用的月份标题，例如「2026年11月」/「November 2026」。 */

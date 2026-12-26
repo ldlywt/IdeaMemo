@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.foundation.background
@@ -85,7 +86,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
 
         LazyColumn {
             items(count = tagList.size, key = { it }) { index ->
-                NoteCard(noteShowBean = tagList[index], navController, from = NoteCardFrom.TAG_DETAIL)
+                NoteCard(noteShowBean = tagList[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.animation.AnimatedVisibility
@@ -70,7 +71,9 @@ import kotlinx.coroutines.withContext
 import com.ldlywt.note.utils.currentKotlinxYearMonth
 import com.ldlywt.note.utils.todayKotlinxDate
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
+import com.kizitonwose.calendar.core.YearMonth
+import com.kizitonwose.calendar.core.minusMonths
+import com.kizitonwose.calendar.core.plusMonths
 import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -181,7 +184,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
                 ) { bean ->
                     CardCalender(
                         noteShowBean = bean,
-                        navHostController = navController,
+                        onNoteClick = { navController.navigate(Screen.MemoPreview(it)) },
                         onNoteDeleted = { deleted ->
                             // 已进入回收站，直接从当前日期列表中移除
                             filterList.removeAll { it.note.noteId == deleted.note.noteId }
@@ -432,7 +435,7 @@ private fun LocalDate.fullDateText(): String {
     } else {
         "${java.time.Month.of(monthNumber).getDisplayName(java.time.format.TextStyle.SHORT, locale)} $dayOfMonth, $year"
     }
-    return "$dateText · ${java.time.DayOfWeek.of(dayOfWeek.isoDayNumber).getDisplayName(java.time.format.TextStyle.FULL, locale)}"
+    return "$dateText · ${java.time.DayOfWeek.of(dayOfWeek.ordinal + 1).getDisplayName(java.time.format.TextStyle.FULL, locale)}"
 }
 
 private fun LocalDate.dateHeaderText(): String {
@@ -442,5 +445,5 @@ private fun LocalDate.dateHeaderText(): String {
     } else {
         "${java.time.Month.of(monthNumber).getDisplayName(java.time.format.TextStyle.SHORT, locale)} $dayOfMonth"
     }
-    return "$dateText · ${java.time.DayOfWeek.of(dayOfWeek.isoDayNumber).getDisplayName(java.time.format.TextStyle.SHORT, locale)}"
+    return "$dateText · ${java.time.DayOfWeek.of(dayOfWeek.ordinal + 1).getDisplayName(java.time.format.TextStyle.SHORT, locale)}"
 }
