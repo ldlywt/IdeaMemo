@@ -11,17 +11,17 @@
 ## 🖌️ 截图
 
 <div>
-    <img src="screenshots/01_home.jpg" width="32.2%" alt="图文卡片与 Markdown" />
-    <img src="screenshots/04_ai.jpg" width="32.2%" alt="AI 智能仪表盘" />
-    <img src="screenshots/02_detail.jpg" width="32.2%" alt="笔记详情 · 阅读视图" />
+    <img src="screenshots/1.jpg" width="32.2%" alt="图文卡片与 Markdown" />
+    <img src="screenshots/4.jpg" width="32.2%" alt="AI 智能仪表盘" />
+    <img src="screenshots/2.jpg" width="32.2%" alt="笔记详情 · 阅读视图" />
 </div>
 <div>
-    <img src="screenshots/03_edit.jpg" width="32.2%" alt="Markdown 编辑 · 图片墙" />
-    <img src="screenshots/06_stats.jpg" width="32.2%" alt="数据统计与趋势" />
-    <img src="screenshots/07_data.jpg" width="32.2%" alt="导入导出 · WebDAV · S3 同步" />
+    <img src="screenshots/3.jpg" width="32.2%" alt="Markdown 编辑 · 图片墙" />
+    <img src="screenshots/6.jpg" width="32.2%" alt="数据统计与趋势" />
+    <img src="screenshots/7.jpg" width="32.2%" alt="导入导出 · WebDAV · S3 同步" />
 </div>
 <div align="center">
-    <img src="screenshots/05_settings.jpg" width="32.2%" alt="设置 · 悬浮速记与主题" />
+    <img src="screenshots/5.jpg" width="32.2%" alt="设置 · 悬浮速记与主题" />
 </div>
 
 ## ✨ 功能特性
