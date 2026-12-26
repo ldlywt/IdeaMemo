@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toMinute
 import com.moriafly.salt.ui.SaltTheme
@@ -45,14 +47,19 @@ fun CardCalender(
     onNoteDeleted: (NoteShowBean) -> Unit = {},
 ) {
 
+    val palette = LocalAppPalette.current
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
     val note = noteShowBean.note
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+        ),
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 5.dp)
             .fillMaxWidth()
             .combinedClickable(
                 onClick = {
@@ -65,7 +72,7 @@ fun CardCalender(
     ) {
 
         Column(
-            modifier = Modifier.padding(12.dp)
+            modifier = Modifier.padding(14.dp)
         ) {
             Text(
                 text = note.createTime.toMinute(),
@@ -76,7 +83,7 @@ fun CardCalender(
                 Text(
                     text = note.noteTitle ?: "",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = palette.primary,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -141,7 +148,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
         Box(
             modifier = Modifier
                 .size(80.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .clickable {
                     navHostController?.navigate(Screen.PictureDisplay(arrayListOf(images[0].path), 0, listOf(note.createTime)))
                 }
@@ -165,7 +172,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             navHostController?.navigate(Screen.PictureDisplay(images.map { it.path }, index, listOf(note.createTime)))
                         },

@@ -260,6 +260,7 @@
     <string name="calendar_today">今天</string>
     <string name="calendar_empty_day">这一天还没有笔记</string>
     <string name="calendar_note_count">%1$d 条笔记</string>
+    <string name="calendar_month_recorded_days">%1$d 天有记录</string>
     <string name="nav_tag">标签</string>
     <string name="nav_settings">设置</string>
     <string name="save_image">保存图片</string>

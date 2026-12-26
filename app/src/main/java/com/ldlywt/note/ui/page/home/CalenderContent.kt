@@ -38,6 +38,7 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import java.time.DayOfWeek
@@ -49,6 +50,7 @@ import java.util.Locale
 
 @Composable
 fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
+    val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -61,7 +63,11 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
                 textAlign = TextAlign.Center,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = SaltTheme.colors.subText,
+                color = if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
+                    palette.primary.copy(alpha = 0.75f)
+                } else {
+                    SaltTheme.colors.subText
+                },
                 text = dayOfWeek.displayText(),
                 fontWeight = FontWeight.Medium,
             )
@@ -78,14 +84,16 @@ fun Day(
     onClick: (CalendarDay) -> Unit,
 ) {
     val noteViewModel = LocalMemosViewModel.current
+    val palette = LocalAppPalette.current
+    val accent = palette.primary
     val firstImagePath = noteViewModel.dateFirstImageMap[day.date]
     val isToday = day.date == today
     val isCurrentMonth = day.position == DayPosition.MonthDate
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(14.dp)
     val containerColor = when {
-        isSelected -> SaltTheme.colors.highlight
-        isToday -> SaltTheme.colors.highlight.copy(alpha = 0.10f)
+        isSelected -> accent
+        isToday -> accent.copy(alpha = 0.12f)
         else -> Color.Transparent
     }
 
@@ -93,14 +101,14 @@ fun Day(
         modifier = Modifier
             .aspectRatio(1f)
             .testTag("MonthDay")
-            .padding(horizontal = 3.dp, vertical = 2.dp)
+            .padding(horizontal = 2.5.dp, vertical = 2.dp)
             .clip(shape)
             .background(color = containerColor)
             .then(
                 if (isToday && !isSelected) {
                     Modifier.border(
                         width = 1.dp,
-                        color = SaltTheme.colors.highlight.copy(alpha = 0.35f),
+                        color = accent.copy(alpha = 0.45f),
                         shape = shape,
                     )
                 } else {
@@ -125,9 +133,10 @@ fun Day(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.35f),
+                            colorStops = arrayOf(
+                                0f to Color.Transparent,
+                                0.55f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.45f),
                             )
                         )
                     )
@@ -136,9 +145,9 @@ fun Day(
 
         val textColor = when {
             isSelected -> Color.White
-            !isCurrentMonth -> SaltTheme.colors.subText.copy(alpha = 0.45f)
+            !isCurrentMonth -> SaltTheme.colors.subText.copy(alpha = 0.32f)
             firstImagePath != null -> Color.White
-            isToday -> SaltTheme.colors.highlight
+            isToday -> accent
             else -> SaltTheme.colors.text
         }
 
@@ -162,18 +171,26 @@ fun Day(
         if (level != null && level != Level.Zero) {
             val dotColor = when {
                 isSelected || firstImagePath != null -> Color.White
-                else -> SaltTheme.colors.highlight
+                else -> accent
             }
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 5.dp)
-                    .size(4.dp)
+                    .size(level.dotSize())
                     .clip(CircleShape)
                     .background(dotColor.copy(alpha = level.dotAlpha())),
             )
         }
     }
+}
+
+private fun Level.dotSize() = when (this) {
+    Level.Zero -> 4.dp
+    Level.One -> 4.dp
+    Level.Two -> 4.5.dp
+    Level.Three -> 5.dp
+    Level.Four -> 5.5.dp
 }
 
 private fun Level.dotAlpha(): Float = when (this) {

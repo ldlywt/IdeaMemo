@@ -41,6 +41,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +61,8 @@ import com.ldlywt.note.component.CardCalender
 import com.ldlywt.note.component.DrawerMenuButton
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.settings.Level
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -146,6 +150,10 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
                 SelectedDateHeader(
                     date = currentLocalDate,
                     noteCount = filterList.size,
+                    monthRecordedDays = noteViewModel.levelMemosMap.count { (date, level) ->
+                        YearMonth.from(date) == YearMonth.from(currentLocalDate) &&
+                            level != Level.Zero
+                    },
                     isLoading = isLoading,
                     collapsed = isCalendarCollapsed,
                     onExpandCalendar = {
@@ -160,7 +168,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
                         EmptyComponent(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(300.dp),
+                                .height(220.dp),
                             text = stringResource(R.string.calendar_empty_day),
                         )
                     }
@@ -196,6 +204,7 @@ private fun CalendarTopBar(
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalAppPalette.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -226,7 +235,7 @@ private fun CalendarTopBar(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(SaltTheme.colors.subBackground)
+                .background(palette.primary.copy(alpha = 0.12f))
                 .clickable(onClick = onToday)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +243,7 @@ private fun CalendarTopBar(
             Icon(
                 imageVector = Icons.Rounded.CalendarToday,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = palette.primary,
                 modifier = Modifier.size(15.dp),
             )
             Spacer(modifier = Modifier.width(5.dp))
@@ -243,7 +252,7 @@ private fun CalendarTopBar(
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.highlight,
+                    color = palette.primary,
                 ),
             )
         }
@@ -260,16 +269,22 @@ private fun CalendarCard(
     modifier: Modifier = Modifier,
 ) {
     val noteViewModel = LocalMemosViewModel.current
+    val palette = LocalAppPalette.current
     val scope = rememberCoroutineScope()
     val visibleMonth = calendarState.firstVisibleMonth.yearMonth
+    val monthRecordedDays = noteViewModel.levelMemosMap.count { (date, level) ->
+        YearMonth.from(date) == visibleMonth &&
+            level != Level.Zero
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
+            .shadow(elevation = 6.dp, shape = RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
-            .background(SaltTheme.colors.subBackground)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .background(if (palette.isDark) SaltTheme.colors.subBackground else Color.White)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier
@@ -280,10 +295,25 @@ private fun CalendarCard(
             Text(
                 text = visibleMonth.calendarMonthText(),
                 style = SaltTheme.textStyles.main.copy(
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )
+            if (monthRecordedDays > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.calendar_month_recorded_days, monthRecordedDays),
+                    style = SaltTheme.textStyles.main.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.primary.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
             Spacer(modifier = Modifier.weight(1f))
             IconButton(
                 onClick = {
@@ -338,6 +368,7 @@ private fun CalendarCard(
 private fun SelectedDateHeader(
     date: LocalDate,
     noteCount: Int,
+    monthRecordedDays: Int,
     isLoading: Boolean,
     collapsed: Boolean,
     onExpandCalendar: () -> Unit,
@@ -361,7 +392,10 @@ private fun SelectedDateHeader(
             Text(
                 text = when {
                     isLoading -> "…"
-                    noteCount == 0 -> stringResource(R.string.calendar_empty_day)
+                    noteCount == 0 -> stringResource(
+                        R.string.calendar_month_recorded_days,
+                        monthRecordedDays,
+                    )
                     else -> stringResource(R.string.calendar_note_count, noteCount)
                 },
                 style = SaltTheme.textStyles.main.copy(
