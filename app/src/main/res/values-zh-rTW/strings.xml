@@ -562,6 +562,15 @@
     <string name="recycle_bin_empty_hint">刪除的筆記會暫存在這裡，可隨時恢復</string>
     <string name="data_section_export">導出</string>
     <string name="data_overview_attachments">附件</string>
+    <string name="data_overview_title">本地資料概覽</string>
+    <string name="data_overview_badge">本地優先 · 無帳號</string>
+    <string name="data_overview_notes">筆記</string>
+    <string name="data_overview_images">圖片</string>
+    <string name="data_overview_storage">佔用空間</string>
+    <string name="data_overview_last_backup">上次備份：%1$s</string>
+    <string name="data_overview_never_backup">尚未備份</string>
+    <string name="data_overview_yesterday">昨天</string>
+    <string name="data_overview_service_jianguoyun">堅果雲</string>
     <string name="data_section_import">匯入</string>
     <string name="data_section_cloud">雲同步 · WebDAV</string>
     <string name="txt_export_desc">純文字格式，每條筆記一個檔案</string>

@@ -617,6 +617,15 @@
     <string name="recycle_bin_empty_hint">删除的笔记会暂存在这里，可随时恢复</string>
     <string name="data_section_export">导出</string>
     <string name="data_overview_attachments">附件</string>
+    <string name="data_overview_title">本地数据概览</string>
+    <string name="data_overview_badge">本地优先 · 无账号</string>
+    <string name="data_overview_notes">笔记</string>
+    <string name="data_overview_images">图片</string>
+    <string name="data_overview_storage">占用空间</string>
+    <string name="data_overview_last_backup">上次备份：%1$s</string>
+    <string name="data_overview_never_backup">尚未备份</string>
+    <string name="data_overview_yesterday">昨天</string>
+    <string name="data_overview_service_jianguoyun">坚果云</string>
     <string name="data_section_import">导入</string>
     <string name="data_section_cloud">云同步 · WebDAV</string>
     <string name="txt_export_desc">纯文本格式，每条笔记一个文件</string>

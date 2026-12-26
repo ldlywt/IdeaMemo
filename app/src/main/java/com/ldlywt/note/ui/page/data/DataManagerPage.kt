@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +19,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Article
@@ -37,6 +40,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Timelapse
@@ -63,7 +67,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -74,6 +80,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.LoadingComponent
@@ -109,6 +116,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -130,6 +143,8 @@ fun DataManagerPage(
     val autoBackSwitchState = SharedPreferencesUtils.localAutoBackup.collectAsState(false)
     val jianGuoCloudSwitchState = SharedPreferencesUtils.davLoginSuccess.collectAsState(false)
     val davServerUrl = SharedPreferencesUtils.davServerUrl.collectAsState("")
+    val lastBackupTime = SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
+    val lastBackupService = SharedPreferencesUtils.lastBackupService.collectAsState("")
     // ---- S3 对象存储 ----
     val s3Configured = SharedPreferencesUtils.s3Configured.collectAsState(false)
     val s3AutoBackup = SharedPreferencesUtils.s3AutoBackup.collectAsState(false)
@@ -149,6 +164,14 @@ fun DataManagerPage(
             progress = null
             isLoading = false
             isSuccess = resultStr.startsWith("Success")
+            if (isSuccess) {
+                val service = if (davServerUrl.value.orEmpty().contains("jianguoyun")) {
+                    "webdav_jianguoyun"
+                } else {
+                    "webdav"
+                }
+                SharedPreferencesUtils.recordLastBackup(service)
+            }
             if (!isSuccess) {
                 toast(resultStr)
             }
@@ -181,7 +204,10 @@ fun DataManagerPage(
             progress = null
             isLoading = false
             isSuccess = result.isSuccess
-            result.onSuccess { toast(R.string.s3_sync_done.str.format(it)) }
+            result.onSuccess {
+                scope.launch { SharedPreferencesUtils.recordLastBackup("s3") }
+                toast(R.string.s3_sync_done.str.format(it))
+            }
                 .onFailure { toast(it.message ?: "Error") }
         }
     }
@@ -399,7 +425,11 @@ fun DataManagerPage(
             item {
                 DataOverviewCard(
                     noteCount = noteState.notes.size,
-                    attachmentCount = noteState.notes.sumOf { it.note.attachments.size }
+                    imageCount = noteState.notes.sumOf { bean ->
+                        bean.note.attachments.count { it.type == Attachment.Type.IMAGE }
+                    },
+                    lastBackupTime = lastBackupTime.value,
+                    lastBackupService = lastBackupService.value
                 )
             }
             item { DataSectionLabel(R.string.data_section_export.str) }
@@ -893,58 +923,221 @@ private fun DataGroupCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** 顶部数据概览：笔记数与附件数（取自现有 NoteState）。 */
+/**
+ * 顶部数据概览卡（设计稿样式）：主题色对角渐变 + 半透明圆装饰，
+ * 三列真实数据（笔记数 / 图片数 / 占用空间）+ 上次备份行。
+ */
 @Composable
-private fun DataOverviewCard(noteCount: Int, attachmentCount: Int) {
+private fun DataOverviewCard(
+    noteCount: Int,
+    imageCount: Int,
+    lastBackupTime: Long,
+    lastBackupService: String
+) {
     val palette = LocalAppPalette.current
-    Row(
+    val context = LocalContext.current
+    var storageBytes by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(Unit) {
+        storageBytes = withContext(Dispatchers.IO) {
+            // 笔记相关数据：内部 filesDir + Room 数据库目录 + 外部附件目录（不含缓存）
+            listOfNotNull(
+                context.filesDir,
+                context.getDatabasePath("ssndb").parentFile,
+                context.getExternalFilesDir(null)
+            ).distinctBy { it.absolutePath }.sumOf { dir ->
+                if (dir.exists()) {
+                    dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                } else {
+                    0L
+                }
+            }
+        }
+    }
+    val (storageValue, storageUnit) = formatStorageSize(storageBytes)
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(dataCardColor())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
+                )
+            )
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = noteCount.toString(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.primary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = R.string.stats_total_notes.str,
-                fontSize = 12.sp,
-                color = SaltTheme.colors.subText
-            )
-        }
+        // 半透明圆装饰（裁剪在卡内）
         Box(
             modifier = Modifier
-                .width(0.5.dp)
-                .height(36.dp)
-                .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
+                .align(Alignment.TopEnd)
+                .offset(x = 60.dp, y = (-80).dp)
+                .size(200.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
         )
-        Column(
+        Box(
             modifier = Modifier
-                .weight(1f)
-                .padding(start = 20.dp)
-        ) {
-            Text(
-                text = attachmentCount.toString(),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.primary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = R.string.data_overview_attachments.str,
-                fontSize = 12.sp,
-                color = SaltTheme.colors.subText
-            )
+                .align(Alignment.BottomEnd)
+                .offset(x = 30.dp, y = 90.dp)
+                .size(180.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+        )
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = R.string.data_overview_title.str,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Shield,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = R.string.data_overview_badge.str,
+                        fontSize = 12.sp,
+                        color = Color.White
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OverviewStat(
+                    value = formatOverviewCount(noteCount),
+                    unit = "",
+                    label = R.string.data_overview_notes.str,
+                    modifier = Modifier.weight(1f)
+                )
+                OverviewDivider()
+                OverviewStat(
+                    value = formatOverviewCount(imageCount),
+                    unit = "",
+                    label = R.string.data_overview_images.str,
+                    modifier = Modifier.weight(1f).padding(start = 16.dp)
+                )
+                OverviewDivider()
+                OverviewStat(
+                    value = storageValue,
+                    unit = storageUnit,
+                    label = R.string.data_overview_storage.str,
+                    modifier = Modifier.weight(1f).padding(start = 16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.Schedule,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.8f),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = lastBackupText(lastBackupTime, lastBackupService),
+                    fontSize = 13.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun OverviewStat(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (unit.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = unit,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.75f)
+        )
+    }
+}
+
+@Composable
+private fun OverviewDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(44.dp)
+            .background(Color.White.copy(alpha = 0.25f))
+    )
+}
+
+/** 千分位格式化，如 1,248。 */
+private fun formatOverviewCount(count: Int): String =
+    NumberFormat.getIntegerInstance(Locale.getDefault()).format(count)
+
+/** 字节数格式化为 (数值, 单位)，1 位小数；null 表示统计中。 */
+private fun formatStorageSize(bytes: Long?): Pair<String, String> {
+    if (bytes == null) return "--" to ""
+    val kb = bytes / 1024.0
+    val mb = kb / 1024.0
+    val gb = mb / 1024.0
+    return when {
+        gb >= 1 -> String.format(Locale.US, "%.1f", gb) to "GB"
+        mb >= 1 -> String.format(Locale.US, "%.1f", mb) to "MB"
+        kb >= 1 -> String.format(Locale.US, "%.1f", kb) to "KB"
+        else -> bytes.toString() to "B"
+    }
+}
+
+/** 上次备份文案：无记录显示「尚未备份」，有记录显示 今天/昨天/日期 + 时间 · 服务名。 */
+@Composable
+private fun lastBackupText(timeMillis: Long, service: String): String {
+    if (timeMillis <= 0L) return R.string.data_overview_never_backup.str
+    val dateTime = Instant.ofEpochMilli(timeMillis).atZone(ZoneId.systemDefault())
+    val today = LocalDate.now()
+    val dayText = when (dateTime.toLocalDate()) {
+        today -> R.string.calendar_today.str
+        today.minusDays(1) -> R.string.data_overview_yesterday.str
+        else -> dateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+    }
+    val timeText = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val serviceText = when (service) {
+        "webdav_jianguoyun" -> R.string.data_overview_service_jianguoyun.str
+        "webdav" -> "WebDAV"
+        "s3" -> "S3"
+        else -> ""
+    }
+    val detail = if (serviceText.isEmpty()) {
+        "$dayText $timeText"
+    } else {
+        "$dayText $timeText · $serviceText"
+    }
+    return stringResource(R.string.data_overview_last_backup, detail)
 }
 
 @Composable

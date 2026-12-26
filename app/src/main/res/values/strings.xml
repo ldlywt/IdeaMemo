@@ -619,6 +619,15 @@
     <string name="recycle_bin_empty_hint">Deleted notes are kept here and can be restored anytime</string>
     <string name="data_section_export">Export</string>
     <string name="data_overview_attachments">Attachments</string>
+    <string name="data_overview_title">Local Data Overview</string>
+    <string name="data_overview_badge">Local-first · No account</string>
+    <string name="data_overview_notes">Notes</string>
+    <string name="data_overview_images">Images</string>
+    <string name="data_overview_storage">Storage</string>
+    <string name="data_overview_last_backup">Last backup: %1$s</string>
+    <string name="data_overview_never_backup">No backup yet</string>
+    <string name="data_overview_yesterday">Yesterday</string>
+    <string name="data_overview_service_jianguoyun">Jianguoyun</string>
     <string name="data_section_import">Import</string>
     <string name="data_section_cloud">Cloud Sync · WebDAV</string>
     <string name="txt_export_desc">Plain text, one file per note</string>

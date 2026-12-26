@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
@@ -54,6 +55,8 @@ object SharedPreferencesUtils {
         val S3_BACKUP_ATTACHMENTS = booleanPreferencesKey("s3_backup_attachments")
         val S3_AUTO_DATE = stringPreferencesKey("s3_auto_date")
         val S3_AUTO_COUNT = intPreferencesKey("s3_auto_count")
+        val LAST_BACKUP_TIME = longPreferencesKey("last_backup_time")
+        val LAST_BACKUP_SERVICE = stringPreferencesKey("last_backup_service")
     }
 
     private object DeepSeekKeys {
@@ -99,6 +102,21 @@ object SharedPreferencesUtils {
     val davServerUrl: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_SERVER_URL, "https://dav.jianguoyun.com/dav/")
     val davUserName: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_USER_NAME, null)
     val davPassword: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_PASSWORD, null)
+
+    /** 上次成功备份的时间戳（毫秒），0 表示从未备份。 */
+    val lastBackupTime: Flow<Long> = sharedPreferences.data.map { it[PreferencesKeys.LAST_BACKUP_TIME] ?: 0L }
+
+    /** 上次成功备份的服务标识：webdav_jianguoyun / webdav / s3。 */
+    val lastBackupService: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.LAST_BACKUP_SERVICE, "").map { it.orEmpty() }
+
+    /** 备份成功后记录时间与服务，供数据管理页概览卡展示。 */
+    suspend fun recordLastBackup(service: String) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.LAST_BACKUP_TIME] = System.currentTimeMillis()
+            preferences[PreferencesKeys.LAST_BACKUP_SERVICE] = service
+        }
+    }
 
     /** Saved search keywords, newest first. */
     val searchHistory: Flow<List<String>> =
@@ -229,6 +247,8 @@ object SharedPreferencesUtils {
             val count = if (current == today) (preferences[PreferencesKeys.S3_AUTO_COUNT] ?: 0) else 0
             preferences[PreferencesKeys.S3_AUTO_DATE] = today
             preferences[PreferencesKeys.S3_AUTO_COUNT] = count + 1
+            preferences[PreferencesKeys.LAST_BACKUP_TIME] = System.currentTimeMillis()
+            preferences[PreferencesKeys.LAST_BACKUP_SERVICE] = "s3"
         }
     }
 
