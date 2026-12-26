@@ -741,4 +741,23 @@
     <string name="format_code">Code</string>
     <string name="format_link">Link</string>
     <string name="format_divider">Divider</string>
+    <string name="welcome2_title">Ideas fade fast.\nCards remember them.</string>
+    <string name="welcome2_sub">IdeaMemo is a lightweight card-note app. No account, no ads, no servers — just write.</string>
+    <string name="welcome2_demo_hint">Try it: tap a tag</string>
+    <string name="welcome2_tag_idea">#Ideas</string>
+    <string name="welcome2_tag_life">#Life</string>
+    <string name="welcome2_tag_work">#Work</string>
+    <string name="welcome2_tag_read">#Reading</string>
+    <string name="welcome2_ex_idea">#Ideas A pocket notebook that syncs itself</string>
+    <string name="welcome2_ex_life">#Life Less is more. Evening walk, orange sky</string>
+    <string name="welcome2_ex_work">#Work Ship 4.0 this week, then take a breath</string>
+    <string name="welcome2_ex_read">#Reading \u201cAttention is the rarest form of generosity.\u201d</string>
+    <string name="welcome2_demo_note">Write #tag in your note and it files itself. No folders to manage.</string>
+    <string name="welcome2_trust1_title">Your data stays yours</string>
+    <string name="welcome2_trust1_desc">Local-first. Notes live on your device, open source, export anytime.</string>
+    <string name="welcome2_trust2_title">Sync on your terms</string>
+    <string name="welcome2_trust2_desc">Back up and sync via your own WebDAV or S3 storage.</string>
+    <string name="welcome2_trust3_title">AI only if you want it</string>
+    <string name="welcome2_trust3_desc">Optional AI assistant with your own API key, stored only on this device.</string>
+    <string name="welcome2_footer">No ads · No account · No permissions · Export anytime</string>
 </resources>

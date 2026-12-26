@@ -739,4 +739,23 @@
     <string name="format_code">代码</string>
     <string name="format_link">链接</string>
     <string name="format_divider">分割线</string>
+    <string name="welcome2_title">想法稍纵即逝，\n卡片替你记住</string>
+    <string name="welcome2_sub">IdeaMemo 是轻量卡片笔记：无账号、无广告、无服务器，打开就能记。</string>
+    <string name="welcome2_demo_hint">试试看：点一个标签</string>
+    <string name="welcome2_tag_idea">#灵感</string>
+    <string name="welcome2_tag_life">#生活</string>
+    <string name="welcome2_tag_work">#工作</string>
+    <string name="welcome2_tag_read">#读书</string>
+    <string name="welcome2_ex_idea">#灵感 做一个会自己同步的口袋笔记本</string>
+    <string name="welcome2_ex_life">#生活 Less is more. 傍晚散步，晚霞很橙</string>
+    <string name="welcome2_ex_work">#工作 这周发 4.0，然后喘口气</string>
+    <string name="welcome2_ex_read">#读书 “注意力是最稀有的慷慨。”</string>
+    <string name="welcome2_demo_note">笔记里写 #标签 就自动归档，不用管文件夹。</string>
+    <string name="welcome2_trust1_title">数据在自己手里</string>
+    <string name="welcome2_trust1_desc">本地优先，笔记存在你的设备上；开源，随时导出。</string>
+    <string name="welcome2_trust2_title">同步自己做主</string>
+    <string name="welcome2_trust2_desc">用你自己的 WebDAV 或 S3 存储备份与同步。</string>
+    <string name="welcome2_trust3_title">AI 可选，不绑架</string>
+    <string name="welcome2_trust3_desc">可选 AI 助手，自带 API Key，Key 只存本机。</string>
+    <string name="welcome2_footer">无广告 · 无账号 · 免权限 · 随时导出</string>
 </resources>
