@@ -691,4 +691,34 @@
     <string name="settings_new_version_sub">Check for updates on Google Play</string>
     <string name="settings_xiaohongshu_sub">Follow IdeaMemo on RedBook</string>
     <string name="settings_more_sub">Share, review, agreements and open source</string>
+    <!-- AI chat page (redesign) -->
+    <string name="ai_chat_status_configured">DeepSeek · Key stored on this device</string>
+    <string name="ai_chat_status_unconfigured">DeepSeek · No API Key yet — set it in the menu</string>
+    <string name="ai_chat_context_ref">Referencing: %1$s notes · %2$d</string>
+    <string name="ai_chat_context_pinned"> · %1$d pinned</string>
+    <string name="ai_chat_context_title">Reference scope</string>
+    <string name="ai_chat_context_sub">AI answers using only notes in this scope</string>
+    <string name="ai_chat_tag_scope">Tag scope</string>
+    <string name="ai_chat_tag_all">All tags</string>
+    <string name="ai_chat_add_context">Add context</string>
+    <string name="ai_chat_add_context_title">Add reference context</string>
+    <string name="ai_chat_add_context_sub">Pick a tag scope or pin recent notes for the next message</string>
+    <string name="ai_chat_recent_notes">Recent notes</string>
+    <string name="ai_chat_pinned_selected">%1$d pinned</string>
+    <string name="ai_chat_done">Done</string>
+    <string name="ai_chat_references">Referenced notes</string>
+    <string name="ai_chat_save_note">Save as note</string>
+    <string name="ai_chat_saved_note">Saved as a note</string>
+    <string name="ai_chat_save_failed">Could not save as a note</string>
+    <string name="ai_chat_copied">Copied</string>
+    <string name="ai_chat_regenerate">Regenerate</string>
+    <string name="ai_chat_followup_expand">Tell me more about that</string>
+    <string name="ai_chat_followup_angle">Look at it from another angle</string>
+    <string name="ai_chat_followup_list">Turn that into a checklist</string>
+    <string name="ai_chat_stop">Stop</string>
+    <string name="ai_chat_stopped">Generation stopped.</string>
+    <string name="ai_chat_search_history">Search conversations</string>
+    <string name="ai_chat_history_no_result">No matching conversations</string>
+    <string name="ai_chat_insight_ask">Ask AI about this week</string>
+    <string name="ai_chat_untitled_note">Untitled note</string>
 </resources>

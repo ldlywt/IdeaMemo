@@ -689,4 +689,34 @@
     <string name="settings_new_version_sub">在 Google Play 检查更新</string>
     <string name="settings_xiaohongshu_sub">在小红书关注 IdeaMemo</string>
     <string name="settings_more_sub">分享、评价、协议与开源信息</string>
+    <!-- AI 聊天页（改版） -->
+    <string name="ai_chat_status_configured">DeepSeek · Key 存本机</string>
+    <string name="ai_chat_status_unconfigured">DeepSeek · 未配置 API Key，点右上角菜单设置</string>
+    <string name="ai_chat_context_ref">正在参考：%1$s笔记 · %2$d篇</string>
+    <string name="ai_chat_context_pinned"> · 手选%1$d篇</string>
+    <string name="ai_chat_context_title">参考范围</string>
+    <string name="ai_chat_context_sub">AI 只依据此范围内的笔记回答</string>
+    <string name="ai_chat_tag_scope">标签范围</string>
+    <string name="ai_chat_tag_all">全部标签</string>
+    <string name="ai_chat_add_context">选上下文</string>
+    <string name="ai_chat_add_context_title">添加参考上下文</string>
+    <string name="ai_chat_add_context_sub">选标签范围，或手选最近笔记纳入下一条发送</string>
+    <string name="ai_chat_recent_notes">最近笔记</string>
+    <string name="ai_chat_pinned_selected">已手选%1$d篇</string>
+    <string name="ai_chat_done">完成</string>
+    <string name="ai_chat_references">参考笔记</string>
+    <string name="ai_chat_save_note">存为笔记</string>
+    <string name="ai_chat_saved_note">已存为笔记</string>
+    <string name="ai_chat_save_failed">存为笔记失败，请重试</string>
+    <string name="ai_chat_copied">已复制</string>
+    <string name="ai_chat_regenerate">重新生成</string>
+    <string name="ai_chat_followup_expand">展开说说</string>
+    <string name="ai_chat_followup_angle">换个角度看看</string>
+    <string name="ai_chat_followup_list">整理成清单</string>
+    <string name="ai_chat_stop">停止生成</string>
+    <string name="ai_chat_stopped">已停止生成。</string>
+    <string name="ai_chat_search_history">搜索对话</string>
+    <string name="ai_chat_history_no_result">没有匹配的对话</string>
+    <string name="ai_chat_insight_ask">让 AI 分析本周</string>
+    <string name="ai_chat_untitled_note">无标题笔记</string>
 </resources>

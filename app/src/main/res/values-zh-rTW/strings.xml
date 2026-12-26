@@ -654,4 +654,34 @@
     <string name="settings_new_version_sub">在 Google Play 檢查更新</string>
     <string name="settings_xiaohongshu_sub">在小紅書關注 IdeaMemo</string>
     <string name="settings_more_sub">分享、評價、協議與開源資訊</string>
+    <!-- AI 聊天頁（改版） -->
+    <string name="ai_chat_status_configured">DeepSeek · Key 存本機</string>
+    <string name="ai_chat_status_unconfigured">DeepSeek · 未設定 API Key，點右上角選單設定</string>
+    <string name="ai_chat_context_ref">正在參考：%1$s筆記 · %2$d則</string>
+    <string name="ai_chat_context_pinned"> · 手選%1$d則</string>
+    <string name="ai_chat_context_title">參考範圍</string>
+    <string name="ai_chat_context_sub">AI 只依據此範圍內的筆記回答</string>
+    <string name="ai_chat_tag_scope">標籤範圍</string>
+    <string name="ai_chat_tag_all">全部標籤</string>
+    <string name="ai_chat_add_context">選上下文</string>
+    <string name="ai_chat_add_context_title">新增參考上下文</string>
+    <string name="ai_chat_add_context_sub">選標籤範圍，或手選最近筆記納入下一則傳送</string>
+    <string name="ai_chat_recent_notes">最近筆記</string>
+    <string name="ai_chat_pinned_selected">已手選%1$d則</string>
+    <string name="ai_chat_done">完成</string>
+    <string name="ai_chat_references">參考筆記</string>
+    <string name="ai_chat_save_note">存為筆記</string>
+    <string name="ai_chat_saved_note">已存為筆記</string>
+    <string name="ai_chat_save_failed">存為筆記失敗，請重試</string>
+    <string name="ai_chat_copied">已複製</string>
+    <string name="ai_chat_regenerate">重新產生</string>
+    <string name="ai_chat_followup_expand">展開說說</string>
+    <string name="ai_chat_followup_angle">換個角度看看</string>
+    <string name="ai_chat_followup_list">整理成清單</string>
+    <string name="ai_chat_stop">停止產生</string>
+    <string name="ai_chat_stopped">已停止產生。</string>
+    <string name="ai_chat_search_history">搜尋對話</string>
+    <string name="ai_chat_history_no_result">沒有符合的對話</string>
+    <string name="ai_chat_insight_ask">讓 AI 分析本週</string>
+    <string name="ai_chat_untitled_note">無標題筆記</string>
 </resources>

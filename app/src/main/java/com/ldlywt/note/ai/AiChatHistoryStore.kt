@@ -23,6 +23,8 @@ data class ChatSession(
     val title: String,
     val updatedAt: Long,
     val range: SummaryRange,
+    /** 该会话的标签范围（null = 全部标签）；旧版本历史无此字段，默认 null 兼容。 */
+    val tag: String? = null,
     val messages: List<ChatMessage> = emptyList(),
 )
 
