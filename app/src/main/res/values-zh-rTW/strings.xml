@@ -684,4 +684,11 @@
     <string name="ai_chat_history_no_result">沒有符合的對話</string>
     <string name="ai_chat_insight_ask">讓 AI 分析本週</string>
     <string name="ai_chat_untitled_note">無標題筆記</string>
+    <string name="detail_followups">追記</string>
+    <string name="detail_no_followup">還沒有追記，在下方補一條吧。</string>
+    <string name="detail_followup_hint">寫一條追記…</string>
+    <string name="detail_meta">%1$s · %2$d 字 · 約 %3$d 分鐘</string>
+    <string name="detail_related">相關筆記</string>
+    <string name="detail_prev">← 上一篇</string>
+    <string name="detail_next">下一篇 →</string>
 </resources>
