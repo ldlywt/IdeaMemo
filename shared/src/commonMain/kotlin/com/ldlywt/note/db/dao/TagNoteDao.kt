@@ -5,7 +5,7 @@ import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
-import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.room.RoomRawQuery
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.NoteTagCrossRef
@@ -24,11 +24,11 @@ interface TagNoteDao {
             NoteTagCrossRef::class,
         ]
     )
-    fun rawGetQueryFlow(query: SimpleSQLiteQuery): Flow<List<NoteShowBean>>
+    fun rawGetQueryFlow(query: RoomRawQuery): Flow<List<NoteShowBean>>
 
     fun getAll(sortTime: String, order: String): Flow<List<NoteShowBean>> {
         return rawGetQueryFlow(
-            SimpleSQLiteQuery("SELECT * FROM Note WHERE is_deleted = 0 order by $sortTime $order")
+            RoomRawQuery("SELECT * FROM Note WHERE is_deleted = 0 order by $sortTime $order")
         )
     }
 

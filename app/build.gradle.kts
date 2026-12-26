@@ -35,9 +35,6 @@ android {
             useSupportLibrary = true
         }
 
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-        }
     }
 
     buildFeatures {
@@ -163,10 +160,7 @@ dependencies {
     // coil
     implementation(libs.coil.compose)
 
-    // room
-    implementation(libs.androidx.room.runtime)
-    ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.room.ktx)
+    // room 已迁 shared（Room 2.7.2 KMP），app 经 :shared 传递依赖
 
 
     // splash screen

@@ -19,7 +19,7 @@ okhttp = "4.12.0"
 pagingVersion = "3.3.4"
 paletteKtx = "1.0.0"
 retrofit = "2.11.0"
-roomVersion = "2.6.1"
+roomVersion = "2.7.2"
 serialization = "1.7.3"
 ktor = "3.0.0"
 slf4j = "2.0.16"
@@ -33,6 +33,8 @@ composeMultiplatform = "1.8.0"
 koin = "4.0.2"
 roomKmp = "2.7.2"
 coil3 = "3.1.0"
+sqlite = "2.5.0"
+coroutines = "1.8.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -113,6 +115,9 @@ koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
 androidx-room-runtime-kmp = { module = "androidx.room:room-runtime", version.ref = "roomKmp" }
+androidx-room-compiler-kmp = { module = "androidx.room:room-compiler", version.ref = "roomKmp" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil3" }
 coil3-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil3" }
 

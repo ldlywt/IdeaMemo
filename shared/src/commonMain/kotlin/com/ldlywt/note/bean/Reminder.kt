@@ -1,11 +1,9 @@
 package com.ldlywt.note.bean
 
-import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
 @Entity(
@@ -20,7 +18,6 @@ import kotlinx.serialization.Serializable
     ]
 )
 @Serializable
-@Parcelize
 data class Reminder(
     val name: String,
     @ColumnInfo(index = true)
@@ -28,7 +25,7 @@ data class Reminder(
     val date: Long,
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
-) : Parcelable {
+) {
 
 //    fun hasExpired(): Boolean {
 //        val dateInstant = Instant.ofEpochSecond(date)
