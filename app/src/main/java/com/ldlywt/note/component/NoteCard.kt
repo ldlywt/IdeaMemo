@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,9 +46,15 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 enum class NoteCardFrom {
     SEARCH, TAG_DETAIL, COMMON,
@@ -77,13 +83,17 @@ fun NoteCard(
     // 搜索结果默认展开全文，便于右侧位置指示器按全文定位命中位置
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
+    val palette = LocalAppPalette.current
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(20.dp),
+        // 浅灰底白卡（与数据管理 / 日历页一致）；深色与风格主题走主题色
+        colors = CardDefaults.cardColors(
+            containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 enabled = selectionMode || isCanNavigate,
                 onClick = {
@@ -107,13 +117,14 @@ fun NoteCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = note.noteTitle!!,
                     style = SaltTheme.textStyles.paragraph.copy(
                         fontSize = 17.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text
                     ),
@@ -127,8 +138,8 @@ fun NoteCard(
                     markdown = note.content,
                     maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
                     style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 26.sp,
+                        fontSize = 15.sp,
+                        lineHeight = 24.sp,
                         color = SaltTheme.colors.text
                     ), onTagClick = {
                         if (from == NoteCardFrom.COMMON && isCanNavigate) {
@@ -153,12 +164,13 @@ fun NoteCard(
             }
             // 添加展开/收起按钮
             if (note.content.length > 200) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = if (isExpanded) stringResource(R.string.read_more) else stringResource(R.string.collapse),
                     modifier = Modifier
-                        .clickable { isExpanded = !isExpanded },
-                    color = Color.Blue.copy(alpha = 0.5f),
+                        .clickable { isExpanded = !isExpanded }
+                        .padding(vertical = 2.dp),
+                    color = palette.primary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -169,12 +181,12 @@ fun NoteCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.Gray.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                        .background(SaltTheme.colors.background, RoundedCornerShape(12.dp))
 //                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
 //                        }
-                        .padding(8.dp)
+                        .padding(12.dp)
                 ) {
                     Text(
                         text = noteShowBean.parentNote.content,
@@ -182,6 +194,7 @@ fun NoteCard(
                         overflow = TextOverflow.Ellipsis,
                         style = SaltTheme.textStyles.paragraph.copy(
                             fontSize = 13.sp,
+                            lineHeight = 19.sp,
                             color = SaltTheme.colors.subText
                         )
                     )
@@ -189,13 +202,13 @@ fun NoteCard(
             }
 
             if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 ImageCard(note, navHostController)
             }
 
             val audioAttachments = note.attachments.filter { it.type == Attachment.Type.AUDIO }
             if (audioAttachments.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     audioAttachments.forEach { attachment ->
                         AudioPlayerCard(
@@ -205,58 +218,73 @@ fun NoteCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            // 卡片底部一行：相对时间 + 标签胶囊（仅展示，正文内 #标签仍可点击跳转）+ 评论数 / 收藏标记 / 更多
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        modifier = Modifier.padding(start = 2.dp),
-                        text = note.createTime.toTime(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = MaterialTheme.colorScheme.outline,
-                    )
-                    if (note.updateTime - note.createTime > 1000) {
-                        Text(
-                            modifier = Modifier.padding(start = 2.dp),
-                            text = stringResource(
-                                R.string.updated_at,
-                                note.updateTime.toTime()
-                            ),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
-                    if (commentCount > 0) {
-                        Row(
-                            modifier = Modifier.padding(start = 2.dp, top = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Comment,
-                                contentDescription = null,
-                                tint = SaltTheme.colors.highlight,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = stringResource(R.string.comment_count, commentCount),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = SaltTheme.colors.highlight,
+                Text(
+                    text = relativeNoteTime(note.createTime),
+                    fontSize = 12.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 1
+                )
+                val displayTags = noteShowBean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
+                if (displayTags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        displayTags.take(2).forEach { tag ->
+                            NoteTagChip(
+                                text = "#${tag.tag.removePrefix("#")}",
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                         }
+                        if (displayTags.size > 2) {
+                            NoteTagChip(text = "+${displayTags.size - 2}")
+                        }
                     }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                if (commentCount > 0) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Icon(
+                        imageVector = Icons.Outlined.Comment,
+                        contentDescription = stringResource(R.string.comment_count, commentCount),
+                        tint = SaltTheme.colors.subText,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = commentCount.toString(),
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText
+                    )
+                }
+                if (note.isCollected) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = stringResource(R.string.note_collect),
+                        tint = palette.primary,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
                 if (selectionMode) {
+                    Spacer(modifier = Modifier.width(10.dp))
                     Icon(
                         imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
-                        tint = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                        tint = if (selected) palette.primary else SaltTheme.colors.subText,
                         modifier = Modifier.size(22.dp)
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
                 } else {
+                    Spacer(modifier = Modifier.width(6.dp))
                     // 卡片内「...」按钮：点击弹出带图标的浮动菜单
                     Box(
                         modifier = Modifier
@@ -278,12 +306,24 @@ fun NoteCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreHoriz,
-                            contentDescription = stringResource(com.ldlywt.note.R.string.more),
+                            contentDescription = stringResource(R.string.more),
                             tint = SaltTheme.colors.subText,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
+            }
+            if (note.updateTime - note.createTime > 1000) {
+                Text(
+                    modifier = Modifier.padding(top = 4.dp),
+                    text = stringResource(
+                        R.string.updated_at,
+                        relativeNoteTime(note.updateTime)
+                    ),
+                    fontSize = 11.sp,
+                    color = SaltTheme.colors.subText.copy(alpha = 0.8f),
+                    maxLines = 1
+                )
             }
         }
     }
@@ -298,4 +338,37 @@ fun NoteCard(
         onDismissRequest = { openBottomSheet = false }
     )
 
+}
+
+/** 底部标签胶囊：主题色浅底 + 主题色字，仅展示（跳转仍走正文内 #标签）。 */
+@Composable
+private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
+    val palette = LocalAppPalette.current
+    Text(
+        text = text,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
+        color = palette.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(palette.soft)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    )
+}
+
+/** 相对时间：今天 / 昨天 / x 天前 + 时分；超过 30 天或未来时间回退完整日期。 */
+@Composable
+private fun relativeNoteTime(timeMillis: Long): String {
+    val zone = ZoneId.systemDefault()
+    val date = Instant.ofEpochMilli(timeMillis).atZone(zone).toLocalDate()
+    val days = ChronoUnit.DAYS.between(date, LocalDate.now(zone))
+    val hourMinute = timeMillis.toMinute()
+    return when {
+        days == 0L -> stringResource(R.string.note_time_today, hourMinute)
+        days == 1L -> stringResource(R.string.note_time_yesterday, hourMinute)
+        days in 2L..30L -> stringResource(R.string.note_time_days_ago, days.toInt(), hourMinute)
+        else -> timeMillis.toTime()
+    }
 }

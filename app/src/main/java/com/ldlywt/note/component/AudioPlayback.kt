@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,10 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.utils.getAudioDurationMs
 import com.moriafly.salt.ui.SaltTheme
 import java.io.File
+import kotlin.random.Random
 
 /**
  * 全局音频播放控制，保证同一时间只播放一段录音。
@@ -138,19 +140,20 @@ fun AudioPlayerCard(
         0f
     }
 
+    val palette = LocalAppPalette.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(SaltTheme.colors.subBackground)
+            .clip(RoundedCornerShape(14.dp))
+            .background(SaltTheme.colors.background)
             .clickable { AudioPlayback.toggle(attachment.path) }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.14f)),
+                .background(palette.primary),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -158,7 +161,7 @@ fun AudioPlayerCard(
                 contentDescription = stringResource(
                     if (isCurrent) R.string.pause_audio else R.string.play_audio
                 ),
-                tint = SaltTheme.colors.highlight,
+                tint = palette.onStrong,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -183,15 +186,35 @@ fun AudioPlayerCard(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { progress },
+            // 波形条：高度按文件路径确定性生成（同一录音每次一致），已播放部分主题色实色
+            val barHeights = remember(attachment.path) {
+                val random = Random(attachment.path.hashCode())
+                List(28) { 6 + random.nextInt(15) }
+            }
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = SaltTheme.colors.highlight,
-                trackColor = SaltTheme.colors.subText.copy(alpha = 0.18f)
-            )
+                    .height(22.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                barHeights.forEachIndexed { index, barHeight ->
+                    val played = isCurrent && index.toFloat() / barHeights.size <= progress
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(barHeight.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                when {
+                                    played -> palette.primary
+                                    isCurrent -> palette.primary.copy(alpha = 0.18f)
+                                    else -> palette.primary.copy(alpha = 0.35f)
+                                }
+                            )
+                    )
+                }
+            }
         }
         if (trailing != null) {
             Spacer(modifier = Modifier.width(4.dp))

@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -193,15 +192,15 @@ fun AllNotePage(
                     selectedTab = 0,
                     onOpenDrawer = onOpenDrawer,
                     onSelectTab = { if (it == 1) onSwitchToAi() },
+                    onSearch = {
+                        navController.navigate(Screen.Search) {
+                            launchSingleTop = true
+                        }
+                    },
                     moreMenu = { expanded, onDismissRequest ->
                         HomeMoreMenu(
                             expanded = expanded,
                             onDismissRequest = onDismissRequest,
-                            onSearch = {
-                                navController.navigate(Screen.Search) {
-                                    launchSingleTop = true
-                                }
-                            },
                             isGalleryMode = isGalleryMode,
                             onSelectNotes = {
                                 isGalleryMode = false
@@ -413,7 +412,7 @@ fun AllNotePage(
 }
 
 /**
- * 首页「更多」弹框内容：搜索 / 视图 / 排序 / 时间 / 数据同步 / 批量删除。
+ * 首页「更多」弹框内容：视图 / 排序 / 时间 / 数据同步 / 批量删除（搜索已提为顶栏圆形按钮）。
  * 按钮与弹窗锚点由 WorkBuddyTopBar 统一提供。
  */
 @OptIn(UnstableSaltApi::class)
@@ -421,7 +420,6 @@ fun AllNotePage(
 private fun HomeMoreMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    onSearch: () -> Unit,
     isGalleryMode: Boolean,
     onSelectNotes: () -> Unit,
     onSelectGallery: () -> Unit,
@@ -451,11 +449,6 @@ private fun HomeMoreMenu(
                 onSortChanged()
             })
         } else {
-            MoreMenuItem(
-                text = stringResource(R.string.search_hint),
-                icon = Icons.Outlined.Search,
-                onClick = { onDismissRequest(); onSearch() }
-            )
             MoreMenuItem(
                 text = stringResource(R.string.home_view_list),
                 icon = Icons.Rounded.ViewList,
@@ -581,9 +574,9 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
         modifier = Modifier
             .padding(6.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column {
             val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
@@ -595,18 +588,18 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 300.dp)
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 )
             }
             Text(
                 text = noteBean.note.content,
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 14.sp,
-                    lineHeight = 18.sp
+                    lineHeight = 20.sp
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(10.dp)
+                modifier = Modifier.padding(12.dp)
             )
         }
     }

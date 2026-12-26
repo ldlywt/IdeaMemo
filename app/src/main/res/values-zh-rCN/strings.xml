@@ -46,6 +46,10 @@
     <string name="tag_search_empty">没有找到「%1$s」相关的标签</string>
     <string name="tag_group_expand">展开全部 %1$d 个</string>
     <string name="tag_group_collapse">收起</string>
+    <string name="tag_page_hot">热门标签</string>
+    <string name="tag_page_pinned">置顶标签</string>
+    <string name="tag_sort_count">按篇数</string>
+    <string name="tag_page_empty">%1$d 个空标签</string>
     <string name="all_tag">所有标签</string>
     <string name="tag_List">标签管理</string>
     <string name="tag_rename">重命名标签</string>
@@ -484,6 +488,11 @@
     <string name="nav_favorite">收藏</string>
     <string name="drawer_recorded_notes">已记录笔记 %1$d 篇</string>
     <string name="drawer_discover">发现与工具</string>
+    <string name="drawer_stats">%1$d 篇笔记 · %2$d 个标签 · 连续记录 %3$d 天</string>
+    <string name="drawer_heat_title">记录热力图</string>
+    <string name="drawer_heat_range">近12个月</string>
+    <string name="drawer_heat_less">少</string>
+    <string name="drawer_heat_more">多</string>
     <string name="home_all_notes">全部笔记</string>
     <string name="home_view_style">视图</string>
     <string name="home_view_list">列表视图</string>
@@ -491,6 +500,9 @@
     <string name="home_sort">排序方式</string>
     <string name="home_top_bar">顶部栏</string>
     <string name="more">更多</string>
+    <string name="note_time_today">今天 %1$s</string>
+    <string name="note_time_yesterday">昨天 %1$s</string>
+    <string name="note_time_days_ago">%1$d 天前 %2$s</string>
     <string name="note_collect">收藏</string>
     <string name="note_uncollect">取消收藏</string>
     <string name="note_word_count">字数统计：%1$d</string>
@@ -613,6 +625,13 @@
     <string name="ai_task_optimize">优化所有现有标签</string>
     <string name="ai_task_simplify">精简小标签并清理空标签</string>
     <string name="ai_back_dashboard">返回洞察</string>
+    <string name="ai_dash_title">AI 助手</string>
+    <string name="ai_dash_ask">问 AI</string>
+    <string name="ai_quick_monthly_desc">回顾本月记录与变化</string>
+    <string name="ai_quick_weekly_desc">总结本周的笔记要点</string>
+    <string name="ai_quick_todo_desc">梳理待办与计划</string>
+    <string name="ai_quick_tag_desc">合并小标签、清理空标签</string>
+    <string name="ai_task_pending">待开始</string>
     <string name="recycle_bin_count">%1$d 条笔记</string>
     <string name="recycle_bin_empty_hint">删除的笔记会暂存在这里，可随时恢复</string>
     <string name="data_section_export">导出</string>
@@ -643,4 +662,12 @@
     <string name="attach_file">文件</string>
     <string name="home_data_sync">数据同步</string>
     <string name="tab_review">回顾</string>
+    <string name="settings_pro_sub">解锁 AI 摘要、笔记问答与高级分享长图</string>
+    <string name="settings_pro_activated_sub">全部 Pro 权益已解锁</string>
+    <string name="settings_biometric_sub">打开应用时进行生物识别验证</string>
+    <string name="settings_data_manager_sub">备份、恢复、导入与导出笔记</string>
+    <string name="settings_tag_fix_sub">按笔记正文重建标签关联与计数</string>
+    <string name="settings_new_version_sub">在 Google Play 检查更新</string>
+    <string name="settings_xiaohongshu_sub">在小红书关注 IdeaMemo</string>
+    <string name="settings_more_sub">分享、评价、协议与开源信息</string>
 </resources>

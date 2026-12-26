@@ -46,6 +46,10 @@
     <string name="tag_search_empty">No tags found for \"%1$s\"</string>
     <string name="tag_group_expand">Show all %1$d</string>
     <string name="tag_group_collapse">Collapse</string>
+    <string name="tag_page_hot">Hot tags</string>
+    <string name="tag_page_pinned">Pinned tags</string>
+    <string name="tag_sort_count">By count</string>
+    <string name="tag_page_empty">%1$d empty tags</string>
     <string name="all_tag">All Tag</string>
     <string name="tag_List">Tag List</string>
     <string name="tag_rename">Rename tag</string>
@@ -486,6 +490,11 @@
     <string name="nav_favorite">Favorites</string>
     <string name="drawer_recorded_notes">%1$d notes recorded</string>
     <string name="drawer_discover">Discover &amp; Tools</string>
+    <string name="drawer_stats">%1$d notes · %2$d tags · %3$d-day streak</string>
+    <string name="drawer_heat_title">Activity heatmap</string>
+    <string name="drawer_heat_range">Last 12 months</string>
+    <string name="drawer_heat_less">Less</string>
+    <string name="drawer_heat_more">More</string>
     <string name="home_all_notes">All Notes</string>
     <string name="home_view_style">View</string>
     <string name="home_view_list">List view</string>
@@ -493,6 +502,9 @@
     <string name="home_sort">Sort by</string>
     <string name="home_top_bar">Top bar</string>
     <string name="more">More</string>
+    <string name="note_time_today">Today %1$s</string>
+    <string name="note_time_yesterday">Yesterday %1$s</string>
+    <string name="note_time_days_ago">%1$d d ago %2$s</string>
     <string name="note_collect">Favorite</string>
     <string name="note_uncollect">Unfavorite</string>
     <string name="note_word_count">Word count: %1$d</string>
@@ -616,6 +628,13 @@
     <string name="ai_task_optimize">Optimize all existing tags</string>
     <string name="ai_task_simplify">Merge small tags &amp; clean empty tags</string>
     <string name="ai_back_dashboard">Dashboard</string>
+    <string name="ai_dash_title">AI Assistant</string>
+    <string name="ai_dash_ask">Ask AI</string>
+    <string name="ai_quick_monthly_desc">Review this month at a glance</string>
+    <string name="ai_quick_weekly_desc">Highlights from this week</string>
+    <string name="ai_quick_todo_desc">Sort out todos and plans</string>
+    <string name="ai_quick_tag_desc">Merge small tags, clear empty ones</string>
+    <string name="ai_task_pending">Not started</string>
     <string name="recycle_bin_empty_hint">Deleted notes are kept here and can be restored anytime</string>
     <string name="data_section_export">Export</string>
     <string name="data_overview_attachments">Attachments</string>
@@ -645,4 +664,12 @@
     <string name="attach_file">File</string>
     <string name="home_data_sync">Data Sync</string>
     <string name="tab_review">Review</string>
+    <string name="settings_pro_sub">Unlock AI summary, note Q&amp;A and premium share styles</string>
+    <string name="settings_pro_activated_sub">All Pro benefits are unlocked</string>
+    <string name="settings_biometric_sub">Verify your identity with biometrics when opening the app</string>
+    <string name="settings_data_manager_sub">Backup, restore, import and export your notes</string>
+    <string name="settings_tag_fix_sub">Rebuild tag links and counts from note content</string>
+    <string name="settings_new_version_sub">Check for updates on Google Play</string>
+    <string name="settings_xiaohongshu_sub">Follow IdeaMemo on RedBook</string>
+    <string name="settings_more_sub">Share, review, agreements and open source</string>
 </resources>

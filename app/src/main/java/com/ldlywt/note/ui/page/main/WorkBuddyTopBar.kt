@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,17 +33,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 参考图风格顶部栏：左圆形菜单按钮 + 中间「笔记 / AI」分段胶囊 + 右圆形更多按钮。
- * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入（不同页面内容不同）。
+ * 参考图风格顶部栏：左圆形菜单按钮 + 中间「笔记 / AI」分段胶囊 + 右圆形搜索（可选）/ 更多按钮。
+ * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入（不同页面内容不同）；
+ * [onSearch] 为空时不展示搜索按钮（如 AI 页）。
  */
 @Composable
 fun WorkBuddyTopBar(
     selectedTab: Int,
     onOpenDrawer: () -> Unit,
     onSelectTab: (Int) -> Unit,
+    onSearch: (() -> Unit)? = null,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
@@ -71,6 +75,12 @@ fun WorkBuddyTopBar(
         ) {
             Row(
                 modifier = Modifier
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = RoundedCornerShape(26.dp),
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.06f)
+                    )
                     .clip(RoundedCornerShape(26.dp))
                     .background(SaltTheme.colors.subBackground)
                     .padding(4.dp),
@@ -85,6 +95,18 @@ fun WorkBuddyTopBar(
                     text = stringResource(R.string.home_tab_ai),
                     selected = selectedTab == 1,
                     onClick = { onSelectTab(1) }
+                )
+            }
+        }
+
+        // 右：搜索圆形按钮（页面提供回调时展示）
+        if (onSearch != null) {
+            TopCircleButton(onClick = onSearch) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = stringResource(R.string.search_hint),
+                    tint = SaltTheme.colors.text,
+                    modifier = Modifier.size(23.dp)
                 )
             }
         }
@@ -126,26 +148,27 @@ private fun TopCircleButton(
     }
 }
 
-/** 分段胶囊的单个选项：选中时灰色圆角底 + 加粗。 */
+/** 分段胶囊的单个选项：选中时主题色浅底 + 主题色粗体，未选中为次级文字色。 */
 @Composable
 private fun SegmentTab(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val palette = LocalAppPalette.current
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) SaltTheme.colors.background else Color.Transparent)
+            .background(if (selected) palette.soft else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             fontSize = 17.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = SaltTheme.colors.text
+            color = if (selected) palette.primary else SaltTheme.colors.subText
         )
     }
 }

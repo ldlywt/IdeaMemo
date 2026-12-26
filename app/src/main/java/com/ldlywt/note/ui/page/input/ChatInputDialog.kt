@@ -287,28 +287,60 @@ fun ChatInputDialog(
                 tagSearchQuery = ""
                 tagMenuExpanded = !tagMenuExpanded && tagList.isNotEmpty()
             },
-            modifier = Modifier.size(46.dp)
+            modifier = Modifier.size(42.dp)
         ) {
             SlantedTagIcon(
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(23.dp)
+            )
+        }
+    }
+
+    // 语音按钮：直接接现有录音逻辑（与附件菜单「录音」同一入口）
+    @Composable
+    fun MicButton() {
+        IconButton(
+            onClick = {
+                attachMenuExpanded = false
+                tagMenuExpanded = false
+                recordState.start()
+            },
+            modifier = Modifier.size(42.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Mic,
+                contentDescription = stringResource(R.string.record_audio),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(23.dp)
             )
         }
     }
 
     @Composable
     fun AttachButton() {
+        val palette = LocalAppPalette.current
         Box {
-            IconButton(
-                onClick = { attachMenuExpanded = !attachMenuExpanded },
-                modifier = Modifier.size(46.dp)
+            // 「＋」主题色实心圆钮 + 白图标（触摸区保持 46dp，圆钮 36dp）
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clickable { attachMenuExpanded = !attachMenuExpanded },
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.more),
-                    tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(26.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = stringResource(R.string.more),
+                        tint = palette.onStrong,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
             if (attachMenuExpanded) {
@@ -551,6 +583,7 @@ fun ChatInputDialog(
                 ) {
                     if (!hasAttachments) {
                         TagButton()
+                        MicButton()
                     }
 
                     // 中间输入区（# 标签补全保留）
@@ -631,7 +664,10 @@ fun ChatInputDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        TagButton()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TagButton()
+                            MicButton()
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
