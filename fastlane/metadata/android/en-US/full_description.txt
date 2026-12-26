@@ -1,0 +1,34 @@
+IdeaMemo is a privacy-first, lightweight card-style note app built with Jetpack Compose. Organize inspiration with #tags — text, images, voice and Markdown, all kept on your own device by default.
+
+Notes & Organization
+* Card notes with mixed text and images, optional titles, rendered in Markdown
+* Voice notes with a unified player card on home, calendar and detail pages
+* #TAG system with a tag list page, tag cloud, default tag, and sorting by recent use or pinyin
+* Full-text search with saved search history
+* Gallery waterfall mode for notes with images
+* Comments below each note, multi-select and a recycle bin
+
+Review & Rediscovery
+* Calendar view with a contribution heatmap
+* Random Walk to resurface old notes, plus monthly Lookback summaries
+* Statistics for this month / this year / all time
+* Floating quick memo ball over any app
+
+AI Assistant (optional, Pro / Plus)
+* AI dashboard, insights and quick actions (monthly review, weekly summary, todo digest, tag cleanup)
+* AI chat grounded only in notes from the range you select; history stored locally
+* Note summaries and auto-tagging powered by DeepSeek with your own API key, stored only on this device. Notes are sent only when you generate or ask. Local rule-based tag tools work without any API key.
+
+Privacy, Sync & Backup
+* Local-first: almost no permissions required, data stays in your local database
+* Biometric lock with fingerprint or face unlock
+* WebDAV backup & restore to your own private cloud
+* S3 object storage incremental sync (AWS S3, Cloudflare R2, MinIO, Aliyun OSS, Tencent COS and compatible services)
+* Local ZIP backup, export as TXT / Markdown / HTML, import from Flomo and other note apps
+* LAN share to view notes from a computer browser, share notes as images, receive system shares
+
+Personalization
+* Four style themes and six accent colors, light / dark / follow-system modes
+* Adjustable font sizes, in-app language switching (English, Simplified Chinese, Traditional Chinese)
+
+IdeaMemo is free and open source (GPL-3.0). Your data stays in your hands.

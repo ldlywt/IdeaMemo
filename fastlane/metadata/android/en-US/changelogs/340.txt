@@ -1,0 +1,4 @@
+Version 3.4.0
+* AI dashboard redesign and S3 incremental sync
+* UI refresh across home, AI, drawer, statistics, settings and tags
+* Redesigned note detail and editor pages with rendered Markdown editing
