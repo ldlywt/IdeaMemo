@@ -11,17 +11,17 @@
 ## 🖌️ Screenshots
 
 <div>
-    <img src="screenshots/03_notes.jpg" width="32.2%" alt="Note cards & Markdown" />
-    <img src="screenshots/02_ai.jpg" width="32.2%" alt="AI dashboard" />
-    <img src="screenshots/04_stroll.jpg" width="32.2%" alt="Random walk & Lookback" />
+    <img src="screenshots/01_home.jpg" width="32.2%" alt="Note cards & Markdown" />
+    <img src="screenshots/04_ai.jpg" width="32.2%" alt="AI dashboard" />
+    <img src="screenshots/02_detail.jpg" width="32.2%" alt="Note detail & reading view" />
 </div>
 <div>
-    <img src="screenshots/07_stats.jpg" width="32.2%" alt="Statistics & trends" />
-    <img src="screenshots/06_settings.jpg" width="32.2%" alt="Appearance & style themes" />
-    <img src="screenshots/01_data.jpg" width="32.2%" alt="Import/export, WebDAV & S3 sync" />
+    <img src="screenshots/03_edit.jpg" width="32.2%" alt="Markdown editor & image wall" />
+    <img src="screenshots/06_stats.jpg" width="32.2%" alt="Statistics & trends" />
+    <img src="screenshots/07_data.jpg" width="32.2%" alt="Import/export, WebDAV & S3 sync" />
 </div>
 <div align="center">
-    <img src="screenshots/05_drawer.jpg" width="32.2%" alt="Sidebar checklist & tags" />
+    <img src="screenshots/05_settings.jpg" width="32.2%" alt="Settings, floating memo & themes" />
 </div>
 
 ## ✨ Features

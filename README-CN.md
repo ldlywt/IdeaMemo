@@ -11,17 +11,17 @@
 ## 🖌️ 截图
 
 <div>
-    <img src="screenshots/03_notes.jpg" width="32.2%" alt="笔记卡片与 Markdown" />
-    <img src="screenshots/02_ai.jpg" width="32.2%" alt="AI 智能仪表盘" />
-    <img src="screenshots/04_stroll.jpg" width="32.2%" alt="随机漫步 · 回望" />
+    <img src="screenshots/01_home.jpg" width="32.2%" alt="图文卡片与 Markdown" />
+    <img src="screenshots/04_ai.jpg" width="32.2%" alt="AI 智能仪表盘" />
+    <img src="screenshots/02_detail.jpg" width="32.2%" alt="笔记详情 · 阅读视图" />
 </div>
 <div>
-    <img src="screenshots/07_stats.jpg" width="32.2%" alt="数据统计与趋势" />
-    <img src="screenshots/06_settings.jpg" width="32.2%" alt="外观与风格主题" />
-    <img src="screenshots/01_data.jpg" width="32.2%" alt="导入导出 · WebDAV · S3 同步" />
+    <img src="screenshots/03_edit.jpg" width="32.2%" alt="Markdown 编辑 · 图片墙" />
+    <img src="screenshots/06_stats.jpg" width="32.2%" alt="数据统计与趋势" />
+    <img src="screenshots/07_data.jpg" width="32.2%" alt="导入导出 · WebDAV · S3 同步" />
 </div>
 <div align="center">
-    <img src="screenshots/05_drawer.jpg" width="32.2%" alt="侧边栏 · 热力图与标签" />
+    <img src="screenshots/05_settings.jpg" width="32.2%" alt="设置 · 悬浮速记与主题" />
 </div>
 
 ## ✨ 功能特性
