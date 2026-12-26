@@ -5,56 +5,32 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.automirrored.rounded.Label
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -68,12 +44,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -95,7 +69,6 @@ import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
-import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
@@ -160,6 +133,11 @@ fun MainScreen(navController: NavHostController) {
                 val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
                 // 「标签」入口右侧显示标签总数（排除空标签与城市标签）
                 val tagCount = LocalTags.current.count { it.tag.isNotBlank() && !it.isCityTag }
+                // 连续记录天数：按笔记创建日期现算（今天没记则从昨天起数，不中断 streak）
+                val notes = LocalMemosState.current.notes
+                val streakDays = remember(notes) { computeStreakDays(notes.map { it.note.createTime }) }
+                val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
+                val lastBackupService by SharedPreferencesUtils.lastBackupService.collectAsState("")
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -171,6 +149,8 @@ fun MainScreen(navController: NavHostController) {
                     item {
                         DrawerProfileCard(
                             noteCount = noteCount,
+                            tagCount = tagCount,
+                            streakDays = streakDays,
                             proActivated = proActivated,
                             onOpenSettings = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -192,6 +172,25 @@ fun MainScreen(navController: NavHostController) {
                     // 2. 热力图卡片
                     item {
                         DrawerCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.drawer_heat_title),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = SaltTheme.colors.text,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = stringResource(R.string.drawer_heat_range),
+                                    fontSize = 12.sp,
+                                    color = SaltTheme.colors.subText,
+                                )
+                            }
                             HeatContent()
                         }
                     }
@@ -202,14 +201,15 @@ fun MainScreen(navController: NavHostController) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
-                                        DrawerPageItem(stringResource(R.string.nav_home), Icons.Outlined.Home, noteCount, 0),
-                                        DrawerPageItem(stringResource(R.string.nav_tag), Icons.AutoMirrored.Outlined.Label, tagCount, 1),
-                                        DrawerPageItem(stringResource(R.string.nav_calendar), Icons.Outlined.Event, null, 2),
-                                    ).forEach { (label, icon, count, page) ->
+                                        DrawerPageItem(stringResource(R.string.nav_home), Icons.Outlined.Home, DrawerBrandColor, noteCount, 0),
+                                        DrawerPageItem(stringResource(R.string.nav_tag), Icons.AutoMirrored.Outlined.Label, DrawerAccentLakeBlue, tagCount, 1),
+                                        DrawerPageItem(stringResource(R.string.nav_calendar), Icons.Outlined.Event, DrawerAccentTeal, null, 2),
+                                    ).forEach { (label, icon, accent, count, page) ->
                                         add(
                                             DrawerNavItem(
                                                 label = label,
                                                 icon = icon,
+                                                accent = accent,
                                                 count = count,
                                                 selected = pagerState.currentPage == page,
                                                 onClick = {
@@ -227,6 +227,7 @@ fun MainScreen(navController: NavHostController) {
                                         DrawerNavItem(
                                             label = stringResource(R.string.nav_favorite),
                                             icon = Icons.Outlined.Star,
+                                            accent = DrawerAccentGold,
                                             count = collectedCount,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -253,6 +254,7 @@ fun MainScreen(navController: NavHostController) {
                                         DrawerNavItem(
                                             label = stringResource(R.string.tab_review),
                                             icon = Icons.Outlined.Explore,
+                                            accent = DrawerAccentPurple,
                                             selected = pagerState.currentPage == 3,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -264,14 +266,15 @@ fun MainScreen(navController: NavHostController) {
                                         )
                                     )
                                     listOf(
-                                        Triple(R.string.home_tab_statistics, Icons.Outlined.BarChart, Screen.Statistics),
-                                        Triple(R.string.recycle_bin, Icons.Rounded.Delete, Screen.RecycleBin),
-                                        Triple(R.string.gallery, Icons.Rounded.Photo, Screen.Gallery),
-                                    ).forEach { (titleRes, icon, screen) ->
+                                        DrawerToolItem(R.string.home_tab_statistics, Icons.Outlined.BarChart, DrawerAccentBlue, Screen.Statistics),
+                                        DrawerToolItem(R.string.recycle_bin, Icons.Outlined.DeleteOutline, DrawerAccentGrayRed, Screen.RecycleBin),
+                                        DrawerToolItem(R.string.gallery, Icons.Outlined.Photo, DrawerAccentPink, Screen.Gallery),
+                                    ).forEach { (titleRes, icon, accent, screen) ->
                                         add(
                                             DrawerNavItem(
                                                 label = titleRes.str,
                                                 icon = icon,
+                                                accent = accent,
                                                 onClick = {
                                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                                     scope.launch {
@@ -307,6 +310,21 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
+                    // 6. 底部备份状态卡：点击跳数据管理页
+                    item {
+                        DrawerBackupCard(
+                            lastBackupTime = lastBackupTime,
+                            lastBackupService = lastBackupService,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    navController.navigate(Screen.DataManager)
+                                }
+                            },
+                        )
+                    }
+
                     item { Spacer(Modifier.height(16.dp)) }
                 }
             }
@@ -337,9 +355,36 @@ fun MainScreen(navController: NavHostController) {
 private data class DrawerPageItem(
     val label: String,
     val icon: ImageVector,
+    val accent: Color,
     val count: Int?,
     val page: Int,
 )
+
+private data class DrawerToolItem(
+    @androidx.annotation.StringRes val titleRes: Int,
+    val icon: ImageVector,
+    val accent: Color,
+    val screen: Screen,
+)
+
+/**
+ * 连续记录天数：取所有笔记创建日期的集合，从今天（今天未记则从昨天）往前数连续有笔记的天数。
+ */
+private fun computeStreakDays(createTimes: List<Long>): Int {
+    if (createTimes.isEmpty()) return 0
+    val zone = java.time.ZoneId.systemDefault()
+    val days = createTimes
+        .map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+        .toHashSet()
+    val today = java.time.LocalDate.now(zone)
+    var cursor = if (today in days) today else today.minusDays(1)
+    var streak = 0
+    while (cursor in days) {
+        streak++
+        cursor = cursor.minusDays(1)
+    }
+    return streak
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

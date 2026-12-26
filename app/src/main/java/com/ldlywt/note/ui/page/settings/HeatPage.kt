@@ -1,6 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ldlywt.note.R
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.HeatMapCalendar
 import com.kizitonwose.calendar.compose.heatmapcalendar.HeatMapCalendarState
@@ -53,7 +56,7 @@ enum class Level {
 private fun Level.color(): Color {
     val palette = LocalAppPalette.current
     return when (this) {
-        Level.Zero -> Color(0xFFEBEDF0)
+        Level.Zero -> if (palette.isDark) Color(0xFF2E3330) else Color(0xFFEBEDF0)
         Level.One -> palette.heat[0]
         Level.Two -> palette.heat[1]
         Level.Three -> palette.heat[2]
@@ -116,11 +119,11 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "Less", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(R.string.drawer_heat_less), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
             LevelBox(level.color())
         }
-        Text(text = "More", style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(R.string.drawer_heat_more), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
 }
 
@@ -137,20 +140,28 @@ private fun Day(
 ) {
     val weekDates = week.days.map { it.date }
     if (day.date in startDate..endDate) {
-        LevelBox(level.color()) { onClick(day.date) }
+        LevelBox(level.color(), isToday = day.date == endDate) { onClick(day.date) }
     } else if (weekDates.contains(startDate)) {
         LevelBox(Color.Transparent)
     }
 }
 
 @Composable
-private fun LevelBox(color: Color, onClick: (() -> Unit)? = null) {
+private fun LevelBox(color: Color, isToday: Boolean = false, onClick: (() -> Unit)? = null) {
+    val todayBorder = LocalAppPalette.current.primary
     Box(
         modifier = Modifier
             .size(daySize) // Must set a size on the day.
             .padding(2.dp)
-            .clip(RoundedCornerShape(2.dp))
+            .clip(RoundedCornerShape(3.5.dp))
             .background(color = color)
+            .then(
+                if (isToday) {
+                    Modifier.border(1.5.dp, todayBorder, RoundedCornerShape(3.5.dp))
+                } else {
+                    Modifier
+                }
+            )
             .clickable(enabled = onClick != null) { onClick?.invoke() },
     )
 }
