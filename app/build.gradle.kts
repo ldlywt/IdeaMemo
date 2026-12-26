@@ -201,7 +201,7 @@ dependencies {
     implementation(libs.retrofit)
 
     implementation("org.zeroturnaround:zt-zip:1.15")
-    implementation("com.github.thegrizzlylabs:sardine-android:0.8")
+    implementation("org.simpleframework:simple-xml:2.7.1") // sardine-android 源码已 vendor 进仓库（原 JitPack 依赖，为 F-Droid 移除）
 
     implementation("com.kizitonwose.calendar:compose:2.6.0")
     implementation("io.github.moriafly:salt-ui:2.0.0")
@@ -218,5 +218,5 @@ dependencies {
     implementation("io.noties.markwon:html:$markwon_version")
     implementation("io.noties.markwon:linkify:$markwon_version")
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("com.github.jeziellago:Markwon:58aa5aba6a")
+    implementation("io.noties.markwon:image-coil:$markwon_version") // 原 jeziellago Markwon fork 内含此类，改用官方 artifact
 }
