@@ -48,7 +48,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
@@ -65,7 +65,7 @@ private const val HISTORY_MAX_ROWS = 4
 @Composable
 fun SearchPage(
     navController: NavHostController,
-    searchViewModel: SearchViewModel = hiltViewModel()
+    searchViewModel: SearchViewModel = koinViewModel()
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     // 进入搜索页即展开，直接显示光标、键盘与搜索历史

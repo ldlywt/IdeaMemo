@@ -20,6 +20,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.BackUp
+import com.ldlywt.note.utils.exportMarkDownFile
 import com.ldlywt.note.utils.ExportMarkDownContract
 import com.ldlywt.note.utils.copy
 import com.ldlywt.note.utils.lunchIo

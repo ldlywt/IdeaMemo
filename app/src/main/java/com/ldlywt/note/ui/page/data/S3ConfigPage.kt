@@ -45,7 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.TitleBar
@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun S3ConfigPage(
     navController: NavHostController,
-    viewModel: DataManagerViewModel = hiltViewModel(),
+    viewModel: DataManagerViewModel = koinViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

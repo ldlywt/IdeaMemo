@@ -5,11 +5,8 @@ import androidx.lifecycle.ViewModel
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.deleteAttachmentFile
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 
-@HiltViewModel
-class MemoInputViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
+class MemoInputViewModel constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
 
     var uploadAttachments = mutableStateListOf<Attachment>()
         private set

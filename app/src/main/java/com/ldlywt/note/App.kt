@@ -5,12 +5,12 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
-import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.di.appModule
+import com.ldlywt.note.di.sharedModule
+import com.ldlywt.note.platform.AndroidPlatform
 import com.ldlywt.note.utils.SettingsPreferences
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.HiltAndroidApp
-import dagger.hilt.components.SingletonComponent
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +22,6 @@ fun getAppName(): String {
 }
 
 
-@HiltAndroidApp
 class App : Application() {
 
     /** 应用级协程作用域，页面/服务销毁后仍可继续执行后台任务（如快速记录落库）。 */
@@ -31,6 +30,14 @@ class App : Application() {
     override fun onCreate() {
         instance = this
         super.onCreate()
+
+        // 阶段 2：shared 平台层初始化 + Koin DI（原 Hilt）。
+        // 必须在任何偏好/DataStore 访问之前完成。
+        AndroidPlatform.init(this)
+        startKoin {
+            androidContext(this@App)
+            modules(sharedModule, appModule)
+        }
 
         // 冷启动时同步 JVM 默认 Locale 到 App 内已保存的语言（兼容 Locale.getDefault() 相关格式化）
         syncDefaultLocale()
@@ -91,8 +98,3 @@ class App : Application() {
     }
 }
 
-@InstallIn(SingletonComponent::class)   // <-- add this line
-@EntryPoint
-interface AppEntryPoint {
-    fun tagNoteRepo(): TagNoteRepo
-}

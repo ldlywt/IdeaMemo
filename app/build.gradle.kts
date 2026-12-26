@@ -4,7 +4,6 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
-    alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinx.serialization)
@@ -69,11 +68,6 @@ android {
         }
     }
 
-    hilt {
-        enableExperimentalClasspathAggregation = true // 此行不加会遇到下面的新问题
-        enableAggregatingTask = false
-    }
-
     buildTypes {
         release {
             isShrinkResources = true
@@ -136,7 +130,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.foundation.layout.android)
 
-    implementation(libs.androidx.datastore.preferences)
+    // DataStore 已迁 shared（KMP 版 datastore-preferences-core，经 :shared 传递）
 
     // icons
     implementation(libs.androidx.material.icons.extended)
@@ -147,15 +141,12 @@ dependencies {
     // navigation component
     implementation(libs.androidx.navigation.compose)
 
-    // jsoup
-    implementation(libs.jsoup)
-
-    // hilt
-    ksp(libs.hilt.compiler)
-    implementation(libs.hilt.android)
-
-    // hilt navigation
-    implementation(libs.androidx.hilt.navigation.compose)
+    // 阶段 2：Hilt -> Koin（shared 的 sharedModule + app 的 appModule）
+    implementation(libs.koin.android)
+    implementation(libs.koin.compose)
+    implementation(libs.koin.compose.viewmodel)
+    // Tools.kt 的 SAF 目录遍历（原为传递依赖，现显式声明）
+    implementation(libs.androidx.documentfile)
 
     // coil
     implementation(libs.coil.compose)
@@ -188,11 +179,9 @@ dependencies {
     implementation(libs.slf4j.api)
     implementation(libs.slf4j.simple)
 
+    // OkHttp：Tools.kt 仍在 app 使用；S3/sardine 的 OkHttp 在 shared jvmCommon
     implementation(libs.okhttp)
-    implementation(libs.retrofit)
-
-    implementation("org.zeroturnaround:zt-zip:1.15")
-    implementation("org.simpleframework:simple-xml:2.7.1") // sardine-android 源码已 vendor 进仓库（原 JitPack 依赖，为 F-Droid 移除）
+    // zt-zip / simple-xml / jsoup 已随导入导出与 sardine 迁入 shared jvmCommon
 
     implementation("com.kizitonwose.calendar:compose:2.6.0")
     implementation("io.github.moriafly:salt-ui:2.0.0")

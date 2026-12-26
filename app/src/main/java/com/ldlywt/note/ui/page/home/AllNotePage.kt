@@ -97,7 +97,7 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.SortTime
+import com.ldlywt.note.utils.SortTime
 import com.ldlywt.note.ui.page.input.ChatInputDialog
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
 import com.ldlywt.note.ui.page.router.Screen

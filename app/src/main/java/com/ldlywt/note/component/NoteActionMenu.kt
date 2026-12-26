@@ -53,6 +53,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.BackUp
+import com.ldlywt.note.utils.exportMarkDownFile
 import com.ldlywt.note.utils.ExportMarkDownContract
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TopicUtils
@@ -89,7 +90,7 @@ fun NoteActionMenu(
     var aiTagBusy by remember { mutableStateOf(false) }
     val note = noteShowBean.note
     val isCollected = note.isCollected
-    val hasTag = TopicUtils.pattern.matcher(note.content).find()
+    val hasTag = TopicUtils.pattern.containsMatchIn(note.content)
     val fileName = if (note.content.length > 4) note.content.take(4) else note.content
 
     val exportLauncher = rememberLauncherForActivityResult(ExportMarkDownContract(fileName)) { uri ->

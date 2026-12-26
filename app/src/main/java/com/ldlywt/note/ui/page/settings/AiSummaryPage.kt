@@ -99,7 +99,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ai.AiConnectionTest
@@ -128,6 +128,17 @@ import com.moriafly.salt.ui.ItemEditPassword
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
+
+/** SummaryRange 已迁 shared（不带 R），界面文案在此映射，取值与原枚举一致。 */
+private val SummaryRange.labelRes: Int
+    get() = when (this) {
+        SummaryRange.DAYS_7 -> R.string.ai_range_7_days
+        SummaryRange.MONTH_1 -> R.string.ai_range_month_1
+        SummaryRange.MONTHS_3 -> R.string.ai_range_months_3
+        SummaryRange.HALF_YEAR -> R.string.ai_range_half_year
+        SummaryRange.YEAR_1 -> R.string.ai_range_year_1
+        SummaryRange.ALL -> R.string.ai_range_all
+    }
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -153,9 +164,9 @@ fun AiSummaryPage(
     onSwitchToNotes: () -> Unit = { navController.debouncedPopBackStack() },
     isEmbedded: Boolean = false,
 ) {
-    val viewModel: AiSummaryViewModel = hiltViewModel()
-    val keyViewModel: AiSettingsViewModel = hiltViewModel()
-    val tagViewModel: AiTagViewModel = hiltViewModel()
+    val viewModel: AiSummaryViewModel = koinViewModel()
+    val keyViewModel: AiSettingsViewModel = koinViewModel()
+    val tagViewModel: AiTagViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val tagState by tagViewModel.uiState.collectAsState()
     val tagStats by tagViewModel.stats.collectAsState()
@@ -292,9 +303,9 @@ fun AiChatPage(
     initialPrompt: String? = null,
     newChat: Boolean = false,
 ) {
-    val viewModel: AiSummaryViewModel = hiltViewModel()
-    val keyViewModel: AiSettingsViewModel = hiltViewModel()
-    val tagViewModel: AiTagViewModel = hiltViewModel()
+    val viewModel: AiSummaryViewModel = koinViewModel()
+    val keyViewModel: AiSettingsViewModel = koinViewModel()
+    val tagViewModel: AiTagViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val tagState by tagViewModel.uiState.collectAsState()
     val tagStats by tagViewModel.stats.collectAsState()

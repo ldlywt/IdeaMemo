@@ -4,15 +4,13 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
-import com.ldlywt.note.App
 import com.ldlywt.note.R
+import com.ldlywt.note.platform.createPreferencesDataStore
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.StyleTheme
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +21,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 private const val THEME_PREFERENCES = "THEME_PREFERENCES"
-private val Context.themePreferences by preferencesDataStore(name = THEME_PREFERENCES)
 
 
 object SettingsPreferences {
@@ -46,7 +43,10 @@ object SettingsPreferences {
     val fontScaleOptions = listOf(85, 100, 115, 130)
 
 
-    private val themePreferences = App.instance.themePreferences
+    // 阶段 2：底层换 shared 的 DataStore KMP 工厂，存储名/文件位置不变
+    // （filesDir/datastore/THEME_PREFERENCES.preferences_pb），老设置原地打开。
+    // 主题枚举带 R.string，留在 app 层，阶段 3 资源迁移时再进 shared。
+    private val themePreferences = createPreferencesDataStore(THEME_PREFERENCES)
 
     val themeMode = themePreferences.getEnum(PreferencesKeys.THEME_MODE, ThemeMode.SYSTEM)
     val accentColor = themePreferences.getEnum(PreferencesKeys.ACCENT_COLOR, AccentColor.GREEN)
@@ -132,35 +132,4 @@ object SettingsPreferences {
     }
 }
 
-
-inline fun <reified T : Enum<T>> DataStore<Preferences>.getEnum(key: Preferences.Key<String>, defaultValue: T): Flow<T> {
-    return this.data.map { preferences ->
-        preferences[key]?.let {
-            try {
-                enumValueOf<T>(it)
-            } catch (e: IllegalArgumentException) {
-                defaultValue
-            }
-        } ?: defaultValue
-    }
-}
-
-
-fun DataStore<Preferences>.getBoolean(key: Preferences.Key<Boolean>, defaultValue: Boolean): Flow<Boolean> {
-    return this.data.map { preferences ->
-        preferences[key] ?: defaultValue
-    }
-}
-
-fun DataStore<Preferences>.getInt(key: Preferences.Key<Int>, defaultValue: Int): Flow<Int> {
-    return this.data.map { preferences ->
-        preferences[key] ?: defaultValue
-    }
-}
-
-fun DataStore<Preferences>.getString(key: Preferences.Key<String>, defaultValue: String?): Flow<String?> {
-    return this.data.map { preferences ->
-        preferences[key] ?: defaultValue
-    }
-}
 

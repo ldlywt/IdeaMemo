@@ -99,7 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import coil.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
@@ -136,7 +136,7 @@ import java.util.Locale
 @Composable
 fun MemoInputPage(
     memoId: Long,
-    memoInputViewModel: MemoInputViewModel = hiltViewModel(),
+    memoInputViewModel: MemoInputViewModel = koinViewModel(),
 ) {
     val noteState = LocalMemosState.current
     val palette = LocalAppPalette.current

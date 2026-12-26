@@ -16,6 +16,20 @@ kotlin {
     jvm()
 
     sourceSets {
+        // 阶段 2：jvmCommonMain 是 Android 与桌面共用的 JVM 代码
+        // （WebDAV/S3/ZIP 导入导出、sardine Java 源码、jsoup/zt-zip）。
+        // 注意 jvmMain 只属于桌面 target、Android 看不到，
+        // 所以两端共用的 JVM 代码放 jvmCommonMain 并同时挂到
+        // androidMain 与 jvmMain 的 Kotlin 源目录；Java 源码在下方
+        // 分别挂到 Android main 与桌面 jvmMain 的 Java 源目录。
+        val jvmCommonKotlin = "src/jvmCommonMain/kotlin"
+        androidMain {
+            kotlin.srcDir(jvmCommonKotlin)
+        }
+        jvmMain {
+            kotlin.srcDir(jvmCommonKotlin)
+        }
+
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
@@ -24,13 +38,34 @@ kotlin {
             api(libs.androidx.room.runtime.kmp)
             api(libs.kotlinx.serialization.json)
             api(libs.kotlinx.coroutines.core)
+            // 业务层（阶段 2）：DataStore KMP 偏好、Ktor 客户端（AI）、Koin DI
+            api(libs.androidx.datastore.preferences.core)
+            api(libs.ktor.client.core)
+            api(libs.koin.core)
         }
         androidMain.dependencies {
-            // Android actual 后续阶段补（悬浮球/生物识别/分享等）
+            // Ktor CIO 引擎（AI 仓库，Android/桌面同引擎）
+            implementation(libs.ktor.client.cio)
+            implementation(libs.okio)
+            // jvmCommonMain 共用依赖（sardine / S3 / ZIP / HTML 导入）
+            implementation(libs.okhttp)
+            implementation(libs.simple.xml)
+            implementation(libs.jsoup)
+            implementation(libs.zt.zip)
+            // Android 专有：SAF 导入导出入口
+            implementation(libs.androidx.documentfile)
+            implementation(libs.androidx.annotation)
         }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.ktor.client.cio)
+            implementation(libs.okio)
+            // jvmCommonMain 共用依赖（与 androidMain 同一份）
+            implementation(libs.okhttp)
+            implementation(libs.simple.xml)
+            implementation(libs.jsoup)
+            implementation(libs.zt.zip)
         }
     }
 }
@@ -44,6 +79,19 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    sourceSets {
+        getByName("main") {
+            // sardine 等 Java 源码两端共用（桌面侧见下方 jvmMain）
+            java.srcDir("src/jvmCommonMain/java")
+        }
+    }
+}
+
+// 桌面 JVM：把 jvmCommonMain 的 Java 源码挂进 jvmMain Java 源集
+extensions.configure<org.gradle.api.tasks.SourceSetContainer> {
+    named("jvmMain") {
+        java.srcDir("src/jvmCommonMain/java")
     }
 }
 

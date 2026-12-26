@@ -16,6 +16,8 @@ dependencies {
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation(libs.kotlinx.coroutines.core)
+    // 阶段 2：Koin DI（sharedModule + desktopModule）
+    implementation(libs.koin.core)
 }
 
 compose.desktop {

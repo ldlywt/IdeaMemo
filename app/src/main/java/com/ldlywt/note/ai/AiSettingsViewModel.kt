@@ -2,12 +2,10 @@ package com.ldlywt.note.ai
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** DeepSeek Key 连通性测试的结果，UI 层据此选用对应文案。 */
 sealed interface AiConnectionTest {
@@ -16,8 +14,7 @@ sealed interface AiConnectionTest {
     data class Failure(val message: String) : AiConnectionTest
 }
 
-@HiltViewModel
-class AiSettingsViewModel @Inject constructor(
+class AiSettingsViewModel constructor(
     private val repository: DeepSeekSummaryRepository,
 ) : ViewModel() {
 

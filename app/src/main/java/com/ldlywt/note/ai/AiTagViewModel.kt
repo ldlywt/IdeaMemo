@@ -6,7 +6,6 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TopicUtils
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 data class AiTagUiState(
     val isRunning: Boolean = false,
@@ -77,8 +75,7 @@ private data class PendingTagEdit(
  * - 配置了 DeepSeek API Key 时优先由 AI 依据正文生成，否则使用本地内容规则引擎；
  * - 写回走 TagNoteRepo.updateNoteContent，不触碰评论、提醒等关联数据。
  */
-@HiltViewModel
-class AiTagViewModel @Inject constructor(
+class AiTagViewModel constructor(
     private val tagNoteRepo: TagNoteRepo,
     private val deepSeekRepo: DeepSeekSummaryRepository,
 ) : ViewModel() {

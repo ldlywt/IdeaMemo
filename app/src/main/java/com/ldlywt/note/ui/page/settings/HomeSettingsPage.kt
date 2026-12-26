@@ -78,7 +78,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
@@ -767,14 +767,14 @@ data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClic
 @Composable
 fun SettingsPreferenceScreen(navController: NavHostController) {
     val noteState = LocalMemosState.current
-    val dataViewModel = hiltViewModel<DataManagerViewModel>()
+    val dataViewModel = koinViewModel<DataManagerViewModel>()
 
     val context = LocalContext.current
     val themeModePopupMenuState = rememberPopupState()
     val languagePopupMenuState = rememberPopupState()
     val fontScalePopupMenuState = rememberPopupState()
     val tagSortPopupMenuState = rememberPopupState()
-    val settingsViewModel = hiltViewModel<SettingsViewModel>()
+    val settingsViewModel = koinViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)

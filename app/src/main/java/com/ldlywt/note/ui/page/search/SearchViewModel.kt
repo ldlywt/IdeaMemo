@@ -5,14 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@HiltViewModel
-class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
+class SearchViewModel constructor(private val tagNoteRepo: TagNoteRepo) : ViewModel() {
 
     private val _query: MutableStateFlow<String> = MutableStateFlow(value = "")
     val query: StateFlow<String>

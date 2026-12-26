@@ -1,0 +1,880 @@
+package com.ldlywt.note.utils
+
+import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.bean.Note
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.platform.PlatformDirs
+import com.ldlywt.note.platform.currentTimeMillis
+import com.ldlywt.note.platform.logInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+import org.zeroturnaround.zip.ZipUtil
+import java.io.BufferedOutputStream
+import java.io.BufferedWriter
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.OutputStreamWriter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * 导入导出核心。阶段 2 迁入 shared jvmCommon，Android 与桌面共用：
+ * ZIP 结构（IdeaMemo.html + file/{date}/{noteId}/附件）、HTML 格式、
+ * Markdown/TXT 格式与 SnapNote 导入逻辑全部不变，双端可互导。
+ *
+ * 本文件只依赖 java.io.File / 流；Android 的 Uri/SAF 入口在
+ * shared androidMain 的 BackUpAndroid.kt 以扩展函数保留原签名，
+ * 桌面直接用这里的 File/流签名。
+ */
+object BackUp {
+    /**
+     * 导出为 TXT 文件夹：在 [rootDir] 下建 IdeaMemo/，每条笔记一个 .txt，
+     * 图片附件放 file/{date}/{noteId}/（与 Android SAF 版布局一致）。
+     */
+    suspend fun exportTXTFile(
+        list: List<NoteShowBean>,
+        rootDir: File,
+        onProgress: (Float) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
+        val ideaMemoDir = File(rootDir, "IdeaMemo").apply { mkdirs() }
+        val total = list.size.coerceAtLeast(1)
+
+        list.forEachIndexed { index, noteShowBean ->
+            val title = noteShowBean.note.noteTitle
+            val content = noteShowBean.note.content
+            var fileName = if (!title.isNullOrBlank()) {
+                title.trim().take(50)
+            } else {
+                val snippet = if (content.length > 20) content.take(20) else content
+                snippet.trim().ifBlank { "note" }
+            }
+            fileName = fileName.replace(Regex("[\\\\/:*?\"<>|\\r\\n]"), "_")
+            val finalFileName = "${fileName}_${noteShowBean.note.createTime}.txt"
+
+            val file = File(ideaMemoDir, finalFileName)
+            file.outputStream().use { stream ->
+                val writer = BufferedWriter(OutputStreamWriter(stream))
+                writer.append("${noteShowBean.note.createTime.toTime()}\n")
+                if (!title.isNullOrBlank()) {
+                    writer.append("Title: ${title.trim()}\n")
+                }
+                if (!noteShowBean.note.locationInfo.isNullOrEmpty()) {
+                    writer.append(noteShowBean.note.locationInfo.plus("\n"))
+                }
+                writer.append(noteShowBean.note.content)
+                writer.flush()
+            }
+
+            // Export image attachments
+            val attachments =
+                noteShowBean.note.attachments.filter { it.type == Attachment.Type.IMAGE }
+            if (attachments.isNotEmpty()) {
+                val dateDirName = SimpleDateFormat(
+                    "yyyy-MM-dd",
+                    Locale.ENGLISH
+                ).format(Date(noteShowBean.note.createTime))
+                val noteDir = File(ideaMemoDir, "file/$dateDirName/${noteShowBean.note.noteId}")
+                    .apply { mkdirs() }
+
+                attachments.forEach { attachment ->
+                    val sourceFile = File(attachment.path)
+                    if (sourceFile.exists()) {
+                        sourceFile.copyTo(File(noteDir, sourceFile.name), overwrite = true)
+                    }
+                }
+            }
+            onProgress((index + 1).toFloat() / total)
+        }
+    }
+
+    fun exportMarkDownFile(
+        list: List<NoteShowBean>,
+        output: OutputStream,
+        onProgress: (Float) -> Unit = {}
+    ) {
+        val total = list.size.coerceAtLeast(1)
+        output.use { stream ->
+            BufferedWriter(OutputStreamWriter(stream)).use { writer ->
+                list.forEachIndexed { index, noteShowBean ->
+                    val note = noteShowBean.note
+                    writer.append("### ${note.createTime.toTime()}\n")
+                    if (!note.noteTitle.isNullOrBlank()) {
+                        writer.append("<!-- title: ${note.noteTitle!!.trim().replace("\n", " ")} -->\n")
+                    }
+                    if (!note.locationInfo.isNullOrEmpty()) {
+                        writer.append(note.locationInfo.plus("\n"))
+                    }
+                    writer.append(note.content)
+                    writer.append("\n\n")
+                    onProgress((index + 1).toFloat() / total)
+                }
+            }
+        }
+    }
+
+    suspend fun exportHtmlZip(
+        list: List<NoteShowBean>,
+        output: OutputStream,
+        includeAttachments: Boolean = true,
+        onProgress: (Float) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
+        val total = list.size.coerceAtLeast(1)
+        output.use { stream ->
+            val zipOut = ZipOutputStream(BufferedOutputStream(stream))
+            try {
+                // 1. 生成 HTML 内容
+                val htmlContent = generateHtml(list)
+                val htmlEntry = ZipEntry("IdeaMemo.html")
+                zipOut.putNextEntry(htmlEntry)
+                zipOut.write(htmlContent.toByteArray())
+                zipOut.closeEntry()
+                onProgress(0.15f)
+
+                // 2. 导出图片和录音附件
+                list.forEachIndexed { index, noteShowBean ->
+                    if (includeAttachments) {
+                    val dateDirName = SimpleDateFormat(
+                        "yyyy-MM-dd",
+                        Locale.ENGLISH
+                    ).format(Date(noteShowBean.note.createTime))
+                    noteShowBean.note.attachments
+                        .filter { it.type == Attachment.Type.IMAGE || it.type == Attachment.Type.AUDIO }
+                        .forEach { attachment ->
+                            val file = File(attachment.path)
+                            if (file.exists()) {
+                                val entryPath =
+                                    "file/$dateDirName/${noteShowBean.note.noteId}/${file.name}"
+                                val entry = ZipEntry(entryPath)
+                                zipOut.putNextEntry(entry)
+                                FileInputStream(file).use { input ->
+                                    input.copyTo(zipOut)
+                                }
+                                zipOut.closeEntry()
+                            }
+                        }
+                    }
+                onProgress(0.15f + 0.85f * (index + 1).toFloat() / total)
+                }
+            } finally {
+                zipOut.close()
+            }
+        }
+    }
+
+    fun generateHtml(list: List<NoteShowBean>): String {
+        val userName = "@Lucky"
+        val exportDate = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date())
+        val count = list.size
+
+        val dateOptions = list.map {
+            SimpleDateFormat(
+                "yyyy-MM",
+                Locale.ENGLISH
+            ).format(Date(it.note.createTime))
+        }
+            .distinct()
+            .sortedDescending()
+            .joinToString("") {
+                "<option value=\"$it\">$it</option>"
+            }
+
+        val tags = list.flatMap { it.tagList }.map { it.tag }.distinct().sorted().joinToString("") {
+            "<option value=\"$it\">$it</option>"
+        }
+
+        val memosHtml = list.joinToString("") { noteShowBean ->
+            val timeStr = SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss",
+                Locale.ENGLISH
+            ).format(Date(noteShowBean.note.createTime))
+            val dateMonth = SimpleDateFormat(
+                "yyyy-MM",
+                Locale.ENGLISH
+            ).format(Date(noteShowBean.note.createTime))
+            val dateDirName = SimpleDateFormat(
+                "yyyy-MM-dd",
+                Locale.ENGLISH
+            ).format(Date(noteShowBean.note.createTime))
+            val contentHtml =
+                noteShowBean.note.content.split("\n").joinToString("") { "<p>$it</p>" }
+            val titleHtml = noteShowBean.note.noteTitle
+                ?.takeIf { it.isNotBlank() }
+                ?.let { "<div class=\"title\">${it.trim()}</div>" }
+                ?: ""
+            val tagListStr = noteShowBean.tagList.joinToString(" ") { TopicUtils.displayTag(it.tag) }
+            val filesHtml =
+                noteShowBean.note.attachments
+                    .filter { it.type == Attachment.Type.IMAGE || it.type == Attachment.Type.AUDIO }
+                    .joinToString("") { attachment ->
+                        val fileName = File(attachment.path).name
+                        val src = "file/$dateDirName/${noteShowBean.note.noteId}/$fileName"
+                        when (attachment.type) {
+                            Attachment.Type.IMAGE ->
+                                "<img src=\"$src\" alt=\"memo image\" />"
+                            Attachment.Type.AUDIO ->
+                                "<audio controls preload=\"none\" src=\"$src\"></audio>"
+                            else -> ""
+                        }
+                    }
+
+            """
+    <div class="memo" data-date="$dateMonth" data-tags="$tagListStr">
+      <div class="time">$timeStr</div>
+      $titleHtml
+      <div class="content">
+        $contentHtml
+      </div>
+      <div class="files">
+        $filesHtml
+      </div>
+    </div>
+            """.trimIndent()
+        }
+
+        return """
+    <html>
+      <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+        <title>IdeaMemo · 笔记导出</title>
+        <style type="text/css">
+          * { margin: 0; padding: 0; }
+          body { background: #fafafa; }
+          header .logo { text-align: center; border-bottom: 1px solid #efefef; }
+          header .top { display: flex; justify-content: space-between; align-items: center; }
+          header .logo, header .top .user { padding: 40px 0; }
+          header .top .user .name { color: #454545; font-size: 16px; }
+          header .top .user .date { font-size: 12px; color: #9d9d9d; }
+          header .top .filter { display: none; justify-content: space-between; align-items: center; }
+          header .top .filter button { padding: 9px 10px; background: #30cf79; border-radius: 3px; color: #fff; font-size: 14px; border: none; cursor: pointer; }
+          header, .memos { width: 600px; margin: 0 auto; }
+          .memos h1 { margin-top: 30px; }
+          .memo { margin: 20px 0; background: #fff; padding: 20px; border-radius: 6px; word-wrap: break-word; }
+          .memo:hover { box-shadow: 0px 2px 10px #dddddd; }
+          .memo .time { color: #8d8d8d; font-size: 12px; }
+          .memo .title { color: #454545; font-size: 16px; font-weight: 600; margin: 6px 0 2px; }
+          .memo .content { color: #323232; font-size: 14px; }
+          .memo .content p { line-height: 1.8; min-height: 20px; margin: 0; }
+          .memo .content ul, .memo .content ol { padding-inline-start: 22px; margin: 0; }
+          .memo .content li { line-height: 1.8; }
+          .memo .files img { max-width: 100%; border: 1px solid #e6e6e6; border-radius: 4px; margin: 6px 0; }
+          .memo .files audio { display: block; width: 100%; margin: 6px 0; }
+          .custom-select { position: relative; font-size: 14px; color: #9d9d9d; background: #efefef; border-radius: 3px; border: none; margin-right: 10px; }
+          .custom-select select { display: none; }
+          .select-selected { background: #efefef; color: #9d9d9d; }
+          .select-selected:after { position: absolute; content: ""; top: 14px; right: 10px; width: 0; height: 0; border: 6px solid transparent; border-color: #7d7d7d transparent transparent transparent; }
+          .select-selected.select-arrow-active:after { border-color: transparent transparent #7d7d7d transparent; top: 7px; }
+          .select-items div, .select-selected { color: rgba(157, 157, 157, 1); padding: 9px 12px; font-size: 14px; color: #9d9d9d; border: none; cursor: pointer; border-radius: 3px; border: none; width: 120px; user-select: none; }
+          .select-items { position: absolute; background-color: white; top: 100%; left: 0; right: 0; z-index: 99; max-height: 200px; overflow-y: auto; overflow-x: hidden; box-shadow: 0px 4px 2px #dddddd; }
+          .select-items::-webkit-scrollbar { width: 5px; }
+          .select-items::-webkit-scrollbar-track { background: #f1f1f1; }
+          .select-items::-webkit-scrollbar-thumb { background: #888; }
+          .select-hide { display: none; }
+          .select-items div:hover, .same-as-selected { background-color: rgba(0, 0, 0, 0.1); }
+          </style>
+      </head>
+      <body>
+        <header>
+          <div class="top">
+            <div class="user">
+              <div class="name">$userName</div>
+              <div class="date">于 $exportDate 导出 $count 条 MEMO</div>
+            </div>
+            <div class="filter">
+              <div class='custom-select'>
+                <select name="date" id="date">
+                  <option value="">选择年月</option>
+                  $dateOptions
+                </select>
+              </div>
+              <div class='custom-select'>
+                <select name="tag" id="tag">
+                  <option value="">选择标签</option>
+                  $tags
+                </select>
+              </div>
+              <button>筛选</button>
+            </div>
+          </div>
+        </header>
+        <div class="memos">
+          $memosHtml
+        </div>
+        <script>
+          (function() {
+            try {
+              const filterEl = document.querySelector(".filter");
+              if (filterEl) {
+                filterEl.style.display = "flex";
+              }
+            } catch (e) {}
+          })();
+          
+          const filterBtn = document.querySelector("button");
+          filterBtn.addEventListener("click", () => {
+            const dateVal = document.querySelector("#date").value;
+            const tagVal = document.querySelector("#tag").value;
+            const memos = document.querySelectorAll(".memo");
+            
+            memos.forEach((memo) => {
+              const memoDate = memo.getAttribute("data-date") || "";
+              const memoTags = memo.getAttribute("data-tags") || "";
+              const contentText = memo.querySelector(".content").innerText;
+              
+              const isDateMatch = !dateVal || memoDate === dateVal;
+              const isTagMatch = !tagVal || memoTags.includes(tagVal) || contentText.includes(tagVal);
+              
+              memo.style.display = (isDateMatch && isTagMatch) ? "block" : "none";
+            });
+          });
+          
+          var x, i, j, l, ll, selElmnt, a, b, c;
+          x = document.getElementsByClassName("custom-select");
+          l = x.length;
+          for (i = 0; i < l; i++) {
+            selElmnt = x[i].getElementsByTagName("select")[0];
+            ll = selElmnt.length;
+            a = document.createElement("DIV");
+            a.setAttribute("class", "select-selected");
+            a.innerHTML = selElmnt.options[selElmnt.selectedIndex].innerHTML;
+            x[i].appendChild(a);
+            b = document.createElement("DIV");
+            b.setAttribute("class", "select-items select-hide");
+            for (j = 0; j < ll; j++) {
+              c = document.createElement("DIV");
+              c.innerHTML = selElmnt.options[j].innerHTML;
+              c.addEventListener("click", function (e) {
+                var y, i, k, s, h, sl, yl;
+                s = this.parentNode.parentNode.getElementsByTagName("select")[0];
+                sl = s.length;
+                h = this.parentNode.previousSibling;
+                for (i = 0; i < sl; i++) {
+                  if (s.options[i].innerHTML == this.innerHTML) {
+                    s.selectedIndex = i;
+                    h.innerHTML = this.innerHTML;
+                    y = this.parentNode.getElementsByClassName("same-as-selected");
+                    yl = y.length;
+                    for (k = 0; k < yl; k++) {
+                      y[k].removeAttribute("class");
+                    }
+                    this.setAttribute("class", "same-as-selected");
+                    break;
+                  }
+                }
+                h.click();
+              });
+              b.appendChild(c);
+            }
+            x[i].appendChild(b);
+            a.addEventListener("click", function (e) {
+              e.stopPropagation();
+              closeAllSelect(this);
+              this.nextSibling.classList.toggle("select-hide");
+              this.classList.toggle("select-arrow-active");
+            });
+          }
+          
+          function closeAllSelect(elmnt) {
+            var x, y, i, xl, yl, arrNo = [];
+            x = document.getElementsByClassName("select-items");
+            y = document.getElementsByClassName("select-selected");
+            xl = x.length;
+            yl = y.length;
+            for (i = 0; i < yl; i++) {
+              if (elmnt == y[i]) {
+                arrNo.push(i);
+              } else {
+                y[i].classList.remove("select-arrow-active");
+              }
+            }
+            for (i = 0; i < xl; i++) {
+              if (arrNo.indexOf(i) === -1) {
+                x[i].classList.add("select-hide");
+              }
+            }
+          }
+          document.addEventListener("click", closeAllSelect);
+        </script>
+      </body>
+    </html>
+        """.trimIndent()
+    }
+
+    /**
+     * 还原备份中的录音文件。录音统一放在 Music/recordings 目录，
+     * 与录音功能生成的文件位置保持一致。
+     */
+    private fun copyImportedAudio(source: File): File {
+        val recordDir = File(PlatformDirs.attachmentAudioDir())
+        var destFile = File(recordDir, source.name)
+        if (destFile.exists()) {
+            destFile = File(recordDir, destFile.newName())
+        }
+        source.copyTo(destFile, overwrite = false)
+        return destFile
+    }
+
+    suspend fun importFromHtmlZip(
+        input: InputStream,
+        tagNoteRepo: TagNoteRepo,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
+            var tempDir: File? = null
+            try {
+                val dir = File(PlatformDirs.importCacheDir(), "html_import_${currentTimeMillis()}")
+                tempDir = dir
+                dir.mkdirs()
+                input.use { inputStream ->
+                    ZipUtil.unpack(inputStream, dir)
+                }
+                onProgress(0.1f)
+                val htmlFile =
+                    findFirstHtmlFileAndPrintAll(dir) ?: return@withContext Result.failure(
+                        Exception("HTML file not found in zip")
+                    )
+                val htmlContent = htmlFile.readText()
+                val document = Jsoup.parse(htmlContent)
+                val memoElements = document.select(".memo")
+                val parseTotal = memoElements.size.coerceAtLeast(1)
+
+                val notes = mutableListOf<Pair<Note, List<Tag>>>()
+                val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)
+
+                memoElements.forEachIndexed { index, memoElement ->
+                    try {
+                        val timeElement = memoElement.select(".time").first()
+                        val titleElement = memoElement.select(".title").first()
+                        val contentElement = memoElement.select(".content").first()
+                        val filesElement = memoElement.select(".files").first()
+                        val tagsAttr = memoElement.attr("data-tags")
+
+                        val timeStr = timeElement?.text() ?: ""
+
+                        // 处理内容中的换行：
+                        // 导出时是用 <p> 标签包裹每一行，所以还原时需要将 <p> 标签转换回换行符
+                        val contentText = contentElement?.let { element ->
+                            val sb = StringBuilder()
+                            element.children().forEach { child ->
+                                if (child.tagName() == "p") {
+                                    if (sb.isNotEmpty()) sb.append("\n")
+                                    sb.append(child.text())
+                                }
+                            }
+                            // 如果没有 p 标签，则回退到普通文本处理
+                            if (sb.isEmpty()) element.text() else sb.toString()
+                        } ?: ""
+
+                        val createTime = try {
+                            dateFormat.parse(timeStr)?.time ?: currentTimeMillis()
+                        } catch (e: Exception) {
+                            currentTimeMillis()
+                        }
+
+                        val attachments = mutableListOf<Attachment>()
+                        filesElement?.select("img")?.forEach { imgElement ->
+                            val imgSrc = imgElement.attr("src")
+                            // 使用相对于 HTML 文件的路径来寻找图片
+                            val imgFile = File(htmlFile.parentFile, imgSrc)
+                            if (imgFile.exists()) {
+                                val destDir = File(
+                                    PlatformDirs.attachmentImageDir(
+                                        SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(
+                                            Date(createTime)
+                                        )
+                                    )
+                                )
+                                val destFile = File(destDir, imgFile.name)
+                                imgFile.copyTo(destFile, overwrite = true)
+                                attachments.add(
+                                    Attachment(
+                                        path = destFile.absolutePath,
+                                        type = Attachment.Type.IMAGE
+                                    )
+                                )
+                            }
+                        }
+
+                        // 还原录音附件
+                        filesElement?.select("audio")?.forEach { audioElement ->
+                            val audioSrc = audioElement.attr("src")
+                            val audioFile = File(htmlFile.parentFile, audioSrc)
+                            if (audioFile.exists()) {
+                                val destFile = copyImportedAudio(audioFile)
+                                attachments.add(
+                                    Attachment(
+                                        type = Attachment.Type.AUDIO,
+                                        path = destFile.absolutePath,
+                                        fileName = destFile.name,
+                                        description = destFile.name,
+                                    )
+                                )
+                            }
+                        }
+
+                        val tagList = tagsAttr.split(" ")
+                            .filter { it.startsWith("#") }
+                            .map { it.removePrefix("#") }
+                            .filter { it.isNotBlank() }
+                            .map { Tag(tag = it) }
+
+                        val note = Note(
+                            noteTitle = titleElement?.text()?.trim()?.ifBlank { null },
+                            content = contentText,
+                            createTime = createTime,
+                            updateTime = createTime,
+                            attachments = attachments
+                        )
+
+                        notes.add(note to tagList)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    onProgress(0.1f + 0.4f * (index + 1).toFloat() / parseTotal)
+                }
+
+                var importedCount = 0
+                val insertTotal = notes.size.coerceAtLeast(1)
+                notes.forEachIndexed { index, (note, tagList) ->
+                    try {
+                        tagNoteRepo.insertWithExplicitTags(note, tagList)
+                        importedCount++
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    onProgress(0.5f + 0.5f * (index + 1).toFloat() / insertTotal)
+                }
+                Result.success(importedCount)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Result.failure(e)
+            } finally {
+                runCatching { tempDir?.deleteRecursively() }
+            }
+        }
+
+    /**
+     * Imports a SnapNote (闪念笔记) markdown export zip.
+     * Each note lives in its own folder with a same-named .md file that has a
+     * YAML front matter (created_at / updated_at / tags) and Markdown body.
+     * Images referenced as ![](assets/images/xxx.png) are copied into app
+     * storage and attached to the note.
+     */
+    suspend fun importFromSnapNoteZip(
+        input: InputStream,
+        tagNoteRepo: TagNoteRepo,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
+            var tempDir: File? = null
+            try {
+                val dir = File(PlatformDirs.importCacheDir(), "snapnote_import_${currentTimeMillis()}")
+                tempDir = dir
+                dir.mkdirs()
+                input.use { inputStream ->
+                    ZipUtil.unpack(inputStream, dir)
+                }
+                onProgress(0.1f)
+
+                val mdFiles = mutableListOf<File>()
+                fun collectMd(current: File) {
+                    if (current.isFile) {
+                        if (current.extension.equals("md", true)) mdFiles.add(current)
+                    } else if (current.isDirectory) {
+                        current.listFiles()?.forEach(::collectMd)
+                    }
+                }
+                collectMd(dir)
+                if (mdFiles.isEmpty()) {
+                    return@withContext Result.failure(Exception("Markdown files not found in zip"))
+                }
+
+                var importedCount = 0
+                val total = mdFiles.size.coerceAtLeast(1)
+                mdFiles.forEachIndexed { index, mdFile ->
+                    try {
+                        val parsed = parseSnapNoteFile(mdFile) ?: return@forEachIndexed
+                        tagNoteRepo.insertWithExplicitTags(parsed.first, parsed.second)
+                        importedCount++
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    onProgress(0.1f + 0.9f * (index + 1).toFloat() / total)
+                }
+                Result.success(importedCount)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Result.failure(e)
+            } finally {
+                runCatching { tempDir?.deleteRecursively() }
+            }
+        }
+
+    private val snapNoteImageRegex = Regex("""!\[([^\]]*)\]\(([^)]+)\)""")
+    private val snapNoteInternalLinkRegex = Regex("""\[([^\]]+)\]\(snapnote://[^)]*\)""")
+    private val snapNoteCommentRegex = Regex("""<!--\s*-->""")
+    private val snapNoteHeadingRegex = Regex("^#\\s+.+")
+
+    private fun parseSnapNoteTime(raw: String): Long? = runCatching {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH).parse(raw)?.time
+    }.getOrNull()
+
+    private fun parseSnapNoteFile(mdFile: File): Pair<Note, List<Tag>>? {
+        val lines = mdFile.readText(Charsets.UTF_8).lines()
+        var frontEnd = -1
+        if (lines.firstOrNull()?.trim() == "---") {
+            for (i in 1 until lines.size) {
+                if (lines[i].trim() == "---") {
+                    frontEnd = i
+                    break
+                }
+            }
+        }
+
+        var createdTime = currentTimeMillis()
+        var updatedTime = createdTime
+        val explicitTags = mutableListOf<Tag>()
+        if (frontEnd > 0) {
+            for (i in 1 until frontEnd) {
+                val line = lines[i]
+                val sep = line.indexOf(':')
+                if (sep <= 0) continue
+                val key = line.substring(0, sep).trim()
+                val value = line.substring(sep + 1).trim().trim('\'', '"')
+                when (key) {
+                    "created_at" -> parseSnapNoteTime(value)?.let { createdTime = it }
+                    "updated_at" -> parseSnapNoteTime(value)?.let { updatedTime = it }
+                    "tags" -> {
+                        value.trim().removePrefix("[").removeSuffix("]")
+                            .split(',')
+                            .map { it.trim().trim('\'', '"') }
+                            .filter { it.isNotBlank() }
+                            .forEach { explicitTags.add(Tag(tag = it)) }
+                    }
+                }
+            }
+        }
+
+        var bodyLines = if (frontEnd > 0) {
+            lines.subList(frontEnd + 1, lines.size).toMutableList()
+        } else {
+            lines.toMutableList()
+        }
+
+        var title: String? = null
+        val titleIndex = bodyLines.indexOfFirst { it.matches(snapNoteHeadingRegex) }
+        if (titleIndex >= 0) {
+            title = bodyLines[titleIndex].substringAfter("#").trim().ifBlank { null }
+            bodyLines.removeAt(titleIndex)
+        }
+
+        val attachments = mutableListOf<Attachment>()
+        val dateDirName = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).format(Date(createdTime))
+        bodyLines.forEachIndexed { index, line ->
+            bodyLines[index] = snapNoteImageRegex.replace(line) { match ->
+                val imageFile = File(mdFile.parentFile, match.groupValues[2])
+                if (imageFile.exists()) {
+                    runCatching {
+                        val destDir = File(PlatformDirs.attachmentImageDir(dateDirName))
+                        val destFile = File(destDir, imageFile.name)
+                        imageFile.copyTo(destFile, overwrite = true)
+                        attachments.add(
+                            Attachment(
+                                type = Attachment.Type.IMAGE,
+                                path = destFile.absolutePath,
+                                fileName = destFile.name,
+                                description = destFile.name,
+                            )
+                        )
+                    }
+                }
+                ""
+            }
+        }
+
+        var content = bodyLines.joinToString("\n")
+        content = snapNoteInternalLinkRegex.replace(content) { it.groupValues[1] }
+        content = snapNoteCommentRegex.replace(content, "")
+        content = content.trim('\n').trim()
+        if (content.isBlank() && title.isNullOrBlank()) return null
+
+        return Note(
+            noteTitle = title,
+            content = content,
+            createTime = createdTime,
+            updateTime = updatedTime,
+            attachments = attachments,
+        ) to explicitTags
+    }
+
+    /**
+     * Imports a single Markdown or plain text file. Markdown files exported by
+     * IdeaMemo contain one `### yyyy/MM/dd HH:mm` header per note; other files
+     * are imported as a single note.
+     */
+    suspend fun importFromMarkdownOrText(
+        text: String,
+        fileName: String,
+        tagNoteRepo: TagNoteRepo,
+        onProgress: (Float) -> Unit = {}
+    ): Result<Int> = withContext(Dispatchers.IO) {
+            try {
+                val isMarkdown = fileName.endsWith(".md", true) ||
+                        fileName.endsWith(".markdown", true)
+
+                val notes = parseImportedNotes(text, isMarkdown)
+                if (notes.isEmpty()) {
+                    return@withContext Result.failure(Exception("No notes found"))
+                }
+
+                var importedCount = 0
+                val total = notes.size.coerceAtLeast(1)
+                notes.forEachIndexed { index, (note, tagList) ->
+                    try {
+                        tagNoteRepo.insertWithExplicitTags(note, tagList)
+                        importedCount++
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                    onProgress((index + 1).toFloat() / total)
+                }
+                Result.success(importedCount)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Result.failure(e)
+            }
+        }
+
+    private val markdownHeaderRegex =
+        Regex("(?m)^###\\s+(\\d{4}[/-]\\d{2}[/-]\\d{2} \\d{2}:\\d{2}(?::\\d{2})?)\\s*$")
+
+    private val markdownTitleRegex =
+        Regex("(?m)^<!--\\s*title:\\s*(.*?)\\s*-->\\s*\\n?")
+
+    private fun parseImportedNotes(text: String, isMarkdown: Boolean): List<Pair<Note, List<Tag>>> {
+        val headers = markdownHeaderRegex.findAll(text).toList()
+        if (headers.isEmpty()) {
+            return listOf(parseSingleNote(text, isMarkdown))
+        }
+
+        val result = mutableListOf<Pair<Note, List<Tag>>>()
+        headers.forEachIndexed { index, header ->
+            val bodyStart = header.range.last + 1
+            val bodyEnd = if (index + 1 < headers.size) headers[index + 1].range.first else text.length
+            val body = text.substring(bodyStart, bodyEnd).trim('\n')
+            val createTime = parseImportedTime(header.groupValues[1]) ?: currentTimeMillis()
+
+            var title: String? = null
+            var content = body
+            markdownTitleRegex.find(body)?.let { match ->
+                title = match.groupValues[1].trim().ifBlank { null }
+                content = body.removeRange(match.range).trim('\n')
+            }
+            if (content.isBlank() && title == null) return@forEachIndexed
+
+            result.add(
+                Note(
+                    noteTitle = title,
+                    content = content,
+                    createTime = createTime,
+                    updateTime = createTime
+                ) to TopicUtils.getTopicListByString(content)
+            )
+        }
+        return result
+    }
+
+    private fun parseSingleNote(text: String, isMarkdown: Boolean): Pair<Note, List<Tag>> {
+        val lines = text.trim('\n').lines().toMutableList()
+        var createTime = currentTimeMillis()
+        var title: String? = null
+
+        if (lines.isNotEmpty()) {
+            parseImportedTime(lines.first().trim())?.let {
+                createTime = it
+                lines.removeAt(0)
+            }
+        }
+        if (lines.isNotEmpty() && lines.first().startsWith("Title: ")) {
+            title = lines.first().removePrefix("Title: ").trim().ifBlank { null }
+            lines.removeAt(0)
+        }
+        if (title == null && isMarkdown && lines.firstOrNull()?.startsWith("# ") == true) {
+            title = lines.first().removePrefix("# ").trim().ifBlank { null }
+            lines.removeAt(0)
+        }
+
+        val content = lines.joinToString("\n").trim('\n')
+        return Note(
+            noteTitle = title,
+            content = content,
+            createTime = createTime,
+            updateTime = createTime
+        ) to TopicUtils.getTopicListByString(content)
+    }
+
+    private fun parseImportedTime(raw: String): Long? {
+        val value = raw.trim()
+        if (value.isEmpty()) return null
+        val patterns = listOf(
+            "yyyy/MM/dd HH:mm",
+            "yyyy/MM/dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        patterns.forEach { pattern ->
+            runCatching {
+                val format = SimpleDateFormat(pattern, Locale.ENGLISH)
+                format.isLenient = false
+                val parsed = format.parse(value)
+                if (parsed != null && format.format(parsed) == value) {
+                    return parsed.time
+                }
+            }
+        }
+        return null
+    }
+
+    fun findFirstHtmlFileAndPrintAll(dir: File): File? {
+        if (!dir.exists() || !dir.isDirectory) {
+            logInfo("BackUp","目录不存在或不是文件夹: ${dir.absolutePath}")
+            return null
+        }
+
+        var result: File? = null
+
+        fun dfs(current: File) {
+            // 如果已经找到，就停止递归
+            if (result != null) return
+
+            logInfo("BackUp","访问: ${current.absolutePath}")
+
+            if (current.isFile) {
+                if (current.name.endsWith(".html", ignoreCase = true)) {
+                    result = current
+                    return
+                }
+            } else if (current.isDirectory) {
+                current.listFiles()?.forEach { file ->
+                    dfs(file)
+                    if (result != null) return
+                }
+            }
+        }
+
+        dfs(dir)
+
+        if (result != null) {
+            logInfo("BackUp","找到HTML文件: ${result!!.absolutePath}")
+        } else {
+            logInfo("BackUp","未找到HTML文件")
+        }
+
+        return result
+    }
+}

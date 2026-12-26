@@ -11,7 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.lifecycleScope
 import com.ldlywt.note.biometric.AppBioMetricManager
 import com.ldlywt.note.biometric.BiometricAuthListener
@@ -27,24 +27,19 @@ import com.ldlywt.note.ui.page.share.ShareReceiverActivity
 import com.ldlywt.note.utils.FirstTimeManager
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import dagger.hilt.android.AndroidEntryPoint
+import org.koin.android.ext.android.inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
-    @Inject
-    lateinit var firstTimeManager: FirstTimeManager
+    private val firstTimeManager: FirstTimeManager by inject()
 
-    @Inject
-    lateinit var appBioMetricManager: AppBioMetricManager
+    private val appBioMetricManager: AppBioMetricManager by inject()
 
-    @Inject
-    lateinit var s3BackupManager: com.ldlywt.note.backup.S3BackupManager
+    private val s3BackupManager: com.ldlywt.note.backup.S3BackupManager by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +105,7 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     fun SettingsProvider(
-        noteViewModel: NoteViewModel = hiltViewModel(),
+        noteViewModel: NoteViewModel = koinViewModel(),
         content: @Composable () -> Unit
     ) {
         val state: NoteState by noteViewModel.state.collectAsState(Dispatchers.IO)

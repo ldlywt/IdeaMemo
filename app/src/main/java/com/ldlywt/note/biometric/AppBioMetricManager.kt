@@ -6,9 +6,8 @@ import androidx.biometric.BiometricPrompt
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.utils.str
-import javax.inject.Inject
 
-class AppBioMetricManager @Inject constructor(appContext: Context) {
+class AppBioMetricManager constructor(appContext: Context) {
 
     private var biometricPrompt: BiometricPrompt? = null
     private val biometricManager = BiometricManager.from(appContext)

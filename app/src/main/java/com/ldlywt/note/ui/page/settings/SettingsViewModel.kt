@@ -1,26 +1,21 @@
 package com.ldlywt.note.ui.page.settings
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ldlywt.note.biometric.AppBioMetricManager
 import com.ldlywt.note.biometric.BiometricAuthListener
 
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
-    application: Application,
+class SettingsViewModel constructor(
     private val appBioMetricManager: AppBioMetricManager,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     private val _biometricAuthState = MutableStateFlow(false)
     val biometricAuthState: StateFlow<Boolean> = _biometricAuthState

@@ -13,11 +13,10 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withDefaultTag
-import dagger.hilt.android.AndroidEntryPoint
+import org.koin.android.ext.android.inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * 悬浮球唤出的快速记录卡片。
@@ -25,11 +24,9 @@ import javax.inject.Inject
  * 窗口使用透明主题，因此看起来像浮在其他应用之上；保存后立即关闭，
  * 不打断原来的应用。写入使用应用级作用域，避免 Activity 销毁导致任务被取消。
  */
-@AndroidEntryPoint
 class QuickMemoActivity : AppCompatActivity() {
 
-    @Inject
-    lateinit var tagNoteRepo: TagNoteRepo
+    private val tagNoteRepo: TagNoteRepo by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

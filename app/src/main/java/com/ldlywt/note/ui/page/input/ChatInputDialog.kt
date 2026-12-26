@@ -84,7 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
@@ -142,7 +142,7 @@ fun ChatInputDialog(
         allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
     }
     val memosViewModel = LocalMemosViewModel.current
-    val memoInputViewModel = hiltViewModel<MemoInputViewModel>()
+    val memoInputViewModel = koinViewModel<MemoInputViewModel>()
 
     val recordState = rememberAudioRecorderState(
         onRecorded = { attachment -> memoInputViewModel.uploadAttachments.add(attachment) },

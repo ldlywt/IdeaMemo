@@ -25,12 +25,22 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.ldlywt.note.bean.NoteShowBean
-import com.ldlywt.note.db.buildAppDatabase
 import com.ldlywt.note.db.desktopDataDir
+import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.desktop.di.desktopModule
+import com.ldlywt.note.di.sharedModule
 import com.ldlywt.note.shared.SharedInfo
+import com.ldlywt.note.utils.SortTime
 import kotlinx.coroutines.flow.collectLatest
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
 
-fun main() = application {
+fun main() {
+    // 阶段 2：Koin DI + shared 业务层（TagNoteRepo / 同步 / AI / 偏好）
+    startKoin {
+        modules(sharedModule, desktopModule)
+    }
+    application {
     val state = rememberWindowState(size = DpSize(1100.dp, 750.dp))
     Window(
         onCloseRequest = ::exitApplication,
@@ -38,13 +48,14 @@ fun main() = application {
         title = SharedInfo.APP_NAME,
     ) {
         MaterialTheme {
-            // 阶段 1：桌面端打开 shared 数据层同结构数据库，显示真实笔记计数/列表
+            // 阶段 2：经 Koin 取 shared 业务层 TagNoteRepo 显示真实笔记
             var notes by remember { mutableStateOf<List<NoteShowBean>?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(Unit) {
                 try {
-                    val db = buildAppDatabase()
-                    db.getTagNote().getAllNoteByUpdateTime().collectLatest { notes = it }
+                    val repo = GlobalContext.get().get<TagNoteRepo>()
+                    repo.queryAllMemosFlow(SortTime.UPDATE_TIME_DESC.name)
+                        .collectLatest { notes = it }
                 } catch (e: Exception) {
                     error = e.message ?: e.toString()
                 }
@@ -59,7 +70,7 @@ fun main() = application {
                     color = Color(0xFFE0651A),
                 )
                 Text(
-                    "阶段 1：数据层已进 shared（Room KMP）· 数据库目录 ${desktopDataDir().absolutePath}",
+                    "阶段 2：业务层已进 shared（TagNoteRepo/同步/AI/偏好/Koin）· 数据目录 ${desktopDataDir().absolutePath}",
                     fontSize = 13.sp,
                     color = Color(0xFF8A6D5A),
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
@@ -68,7 +79,7 @@ fun main() = application {
                     error != null -> Text("数据库打开失败：$error", color = Color(0xFFB3261E))
                     notes == null -> Text("正在打开数据库…", color = Color(0xFF2B1A0E))
                     notes!!.isEmpty() -> Text(
-                        "暂无笔记（空库）。同步/导入将在后续阶段接入，届时这里会显示手机上的笔记。",
+                        "暂无笔记（空库）。WebDAV/S3 同步与 ZIP 导入已进 shared，配置同一账号后可拉取手机备份。",
                         color = Color(0xFF2B1A0E),
                     )
                     else -> {
@@ -110,4 +121,5 @@ fun main() = application {
             }
         }
     }
+}
 }

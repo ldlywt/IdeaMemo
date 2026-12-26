@@ -12,17 +12,15 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.getAppName
 import com.ldlywt.note.utils.BackUp
+import com.ldlywt.note.utils.exportHtmlZip
 import com.ldlywt.note.utils.backUpFileName
 import com.ldlywt.note.utils.withIO
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import javax.inject.Inject
 
 
-@HiltViewModel
-class DataManagerViewModel @Inject constructor(
+class DataManagerViewModel constructor(
     private val tagNoteRepo: TagNoteRepo,
     private val syncManager: SyncManager,
     private val s3BackupManager: S3BackupManager,

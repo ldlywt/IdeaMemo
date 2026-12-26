@@ -13,8 +13,8 @@ import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.SortTime
 import com.ldlywt.note.utils.TopicUtils
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -31,14 +31,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import javax.inject.Inject
 
-enum class SortTime {
-    UPDATE_TIME_DESC, UPDATE_TIME_ASC, CREATE_TIME_DESC, CREATE_TIME_ASC
-}
-
-@HiltViewModel
-class NoteViewModel @Inject constructor(
+class NoteViewModel constructor(
     private val tagNoteRepo: TagNoteRepo,
     private val deepSeekRepo: DeepSeekSummaryRepository,
 ) : ViewModel() {
@@ -170,7 +164,7 @@ class NoteViewModel @Inject constructor(
      * 供笔记卡片操作菜单调用，复用已有标签列表保证简短、复用、贴合内容。
      */
     suspend fun generateAiTag(note: Note): String? = withContext(Dispatchers.IO) {
-        if (TopicUtils.pattern.matcher(note.content).find()) return@withContext null
+        if (TopicUtils.pattern.containsMatchIn(note.content)) return@withContext null
         val content = note.content.trim()
         if (content.isBlank()) return@withContext null
         val existing = tagNoteRepo.queryAllTagList()

@@ -45,12 +45,10 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.flow.first
-import javax.inject.Inject
 
-class FirstTimeManager @Inject constructor() {
-
-    @Inject
-    lateinit var tagNoteRepo: TagNoteRepo
+class FirstTimeManager constructor(
+    private val tagNoteRepo: TagNoteRepo,
+) {
 
     fun generateIntroduceNoteList() {
         lunchIo {

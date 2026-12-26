@@ -77,7 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.hilt.navigation.compose.hiltViewModel
+import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
@@ -91,6 +91,12 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.BackUp
+import com.ldlywt.note.utils.exportTXTFile
+import com.ldlywt.note.utils.exportHtmlZip
+import com.ldlywt.note.utils.exportMarkDownFile
+import com.ldlywt.note.utils.importFromHtmlZip
+import com.ldlywt.note.utils.importFromSnapNoteZip
+import com.ldlywt.note.utils.importFromMarkdownOrText
 import com.ldlywt.note.utils.ChoseFolderContract
 import com.ldlywt.note.utils.ExportHtmlContract
 import com.ldlywt.note.utils.ExportMarkDownContract
@@ -126,7 +132,7 @@ import java.util.Locale
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun DataManagerPage(
-    navController: NavHostController, viewModel: DataManagerViewModel = hiltViewModel()
+    navController: NavHostController, viewModel: DataManagerViewModel = koinViewModel()
 ) {
     val noteState = LocalMemosState.current
     val scope = rememberCoroutineScope()

@@ -1,0 +1,301 @@
+package com.ldlywt.note.utils
+
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ldlywt.note.platform.createPreferencesDataStore
+import com.ldlywt.note.platform.currentTimeMillis
+import com.ldlywt.note.platform.todayDateString
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * 业务偏好（同步配置、AI Key、排序等）。阶段 2 迁入 shared commonMain，
+ * 底层换 DataStore KMP（datastore-preferences-core），存储名与 key 全部不变：
+ * Android 仍打开 filesDir/datastore/SHARED_PREFERENCES.preferences_pb，
+ * 老用户配置零迁移；桌面在数据目录下建同名文件，各端独立填写同步账号。
+ */
+private const val SHARED_PREFERENCES_STORE_NAME = "SHARED_PREFERENCES"
+
+/** DeepSeek Key 单独存放，便于通过 backup_rules 排除，不参与任何备份。 */
+private const val DEEPSEEK_STORE_NAME = "deepseek_secure_prefs"
+
+/** 搜索历史按换行符分隔保存，搜索关键词里几乎不会出现换行。 */
+private const val SEARCH_HISTORY_DELIMITER = "\n"
+
+/** 最多保留多少条搜索历史。 */
+private const val SEARCH_HISTORY_MAX = 20
+
+object SharedPreferencesUtils {
+    private object PreferencesKeys {
+        val SORT_TIME = stringPreferencesKey("sort_time")
+        val USE_SAFE = booleanPreferencesKey("use_safe")
+        val LOCAL_AUTO_BACKUP = booleanPreferencesKey("local_auto_backup")
+        val LOCAL_BACKUP_URI = stringPreferencesKey("local_backup_uri")
+        val DAV_LOGIN_SUCCESS = booleanPreferencesKey("dav_login_success")
+        val DAV_SERVER_URL = stringPreferencesKey("dav_server_url")
+        val DAV_USER_NAME = stringPreferencesKey("dav_user_name")
+        val DAV_PASSWORD = stringPreferencesKey("dav_password")
+        val SEARCH_HISTORY = stringPreferencesKey("search_history")
+        val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
+        val DEFAULT_TAG = stringPreferencesKey("default_tag")
+        val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
+        val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
+        // S3 对象存储
+        val S3_ENDPOINT = stringPreferencesKey("s3_endpoint")
+        val S3_REGION = stringPreferencesKey("s3_region")
+        val S3_BUCKET = stringPreferencesKey("s3_bucket")
+        val S3_PREFIX = stringPreferencesKey("s3_prefix")
+        val S3_ACCESS_KEY = stringPreferencesKey("s3_access_key")
+        val S3_SECRET_KEY = stringPreferencesKey("s3_secret_key")
+        val S3_PATH_STYLE = booleanPreferencesKey("s3_path_style")
+        val S3_CONFIGURED = booleanPreferencesKey("s3_configured")
+        val S3_AUTO_BACKUP = booleanPreferencesKey("s3_auto_backup")
+        val S3_DAILY_LIMIT = intPreferencesKey("s3_daily_limit")
+        val S3_BACKUP_ATTACHMENTS = booleanPreferencesKey("s3_backup_attachments")
+        val S3_AUTO_DATE = stringPreferencesKey("s3_auto_date")
+        val S3_AUTO_COUNT = intPreferencesKey("s3_auto_count")
+        val LAST_BACKUP_TIME = longPreferencesKey("last_backup_time")
+        val LAST_BACKUP_SERVICE = stringPreferencesKey("last_backup_service")
+    }
+
+    private object DeepSeekKeys {
+        val DEEPSEEK_API_KEY = stringPreferencesKey("deepseek_api_key")
+    }
+
+    private val sharedPreferences = createPreferencesDataStore(SHARED_PREFERENCES_STORE_NAME)
+    private val deepSeekPreferences = createPreferencesDataStore(DEEPSEEK_STORE_NAME)
+
+
+    val sortTime: Flow<SortTime> = sharedPreferences.getEnum(PreferencesKeys.SORT_TIME, SortTime.UPDATE_TIME_DESC)
+    val useSafe: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.USE_SAFE, false)
+
+    /** IdeaMemo Plus 是否已激活；未激活时全局隐藏 AI 功能入口。 */
+    val proActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
+
+    /** AI 功能开关：保存笔记时是否按内容自动生成标签。 */
+    val aiAutoTag: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.AI_AUTO_TAG, false)
+
+    suspend fun updateAiAutoTag(enabled: Boolean) {
+        updatePreference(PreferencesKeys.AI_AUTO_TAG, enabled)
+    }
+
+    suspend fun updatePlusActivated(activated: Boolean) {
+        updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)
+    }
+
+    /** 添加标签弹窗中的排序方式，默认按最近使用。 */
+    val tagSortMode: Flow<TagSortMode> = sharedPreferences
+        .getEnum(PreferencesKeys.TAG_SORT_MODE, TagSortMode.RECENT)
+
+    /** 新建笔记时自动附加的默认标签，例如 inbox；空字符串表示未启用。 */
+    val defaultTag: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.DEFAULT_TAG, "")
+        .map { it.orEmpty() }
+
+
+    val localAutoBackup: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.LOCAL_AUTO_BACKUP, false)
+
+    // content://com.android.externalstorage.documents/tree/primary%3ADocuments
+    val localBackupUri: Flow<String?> = sharedPreferences.getString(PreferencesKeys.LOCAL_BACKUP_URI, null)
+    val davLoginSuccess: Flow<Boolean>  = sharedPreferences.getBoolean(PreferencesKeys.DAV_LOGIN_SUCCESS, false)
+    val davServerUrl: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_SERVER_URL, "https://dav.jianguoyun.com/dav/")
+    val davUserName: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_USER_NAME, null)
+    val davPassword: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_PASSWORD, null)
+
+    /** 上次成功备份的时间戳（毫秒），0 表示从未备份。 */
+    val lastBackupTime: Flow<Long> = sharedPreferences.data.map { it[PreferencesKeys.LAST_BACKUP_TIME] ?: 0L }
+
+    /** 上次成功备份的服务标识：webdav_jianguoyun / webdav / s3。 */
+    val lastBackupService: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.LAST_BACKUP_SERVICE, "").map { it.orEmpty() }
+
+    /** 备份成功后记录时间与服务，供数据管理页概览卡展示。 */
+    suspend fun recordLastBackup(service: String) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.LAST_BACKUP_TIME] = currentTimeMillis()
+            preferences[PreferencesKeys.LAST_BACKUP_SERVICE] = service
+        }
+    }
+
+    /** Saved search keywords, newest first. */
+    val searchHistory: Flow<List<String>> =
+        sharedPreferences.getString(PreferencesKeys.SEARCH_HISTORY, null).map { saved ->
+            saved?.split(SEARCH_HISTORY_DELIMITER)
+                ?.filter { it.isNotBlank() }
+                ?.take(SEARCH_HISTORY_MAX)
+                ?: emptyList()
+        }
+
+    /**
+     * DeepSeek API Key：仅保存在本机的 DataStore 中，不参与云端备份。
+     * 读取时剔除粘贴带来的空白字符，避免进入 Authorization 头后 HTTP 客户端抛异常。
+     */
+    val deepSeekApiKey: Flow<String?> =
+        deepSeekPreferences.getString(DeepSeekKeys.DEEPSEEK_API_KEY, null)
+            .map { it?.filterNot(Char::isWhitespace)?.ifBlank { null } }
+
+    suspend fun updateDeepSeekApiKey(key: String?) {
+        val cleaned = key?.filterNot(Char::isWhitespace)?.ifBlank { null }
+        deepSeekPreferences.edit { preferences ->
+            if (cleaned != null) {
+                preferences[DeepSeekKeys.DEEPSEEK_API_KEY] = cleaned
+            } else {
+                preferences.remove(DeepSeekKeys.DEEPSEEK_API_KEY)
+            }
+        }
+    }
+
+    suspend fun clearDavConfig() {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.DAV_LOGIN_SUCCESS] = false
+            preferences.remove(PreferencesKeys.DAV_SERVER_URL)
+            preferences.remove(PreferencesKeys.DAV_USER_NAME)
+            preferences.remove(PreferencesKeys.DAV_PASSWORD)
+
+        }
+    }
+
+    private suspend fun <T> updatePreference(key: Preferences.Key<T>, value: T?) {
+        sharedPreferences.edit { preferences ->
+            if(value!=null) {
+                preferences[key] = value
+            }else{
+                preferences.remove(key)
+            }
+        }
+    }
+
+    suspend fun updateLocalBackUri(uri: String?){
+        updatePreference(PreferencesKeys.LOCAL_BACKUP_URI,uri)
+    }
+    suspend fun updateLocalAutoBackup(use: Boolean) {
+        updatePreference(PreferencesKeys.LOCAL_AUTO_BACKUP, use)
+    }
+    suspend fun updateDavLoginSuccess(success: Boolean) {
+        updatePreference(PreferencesKeys.DAV_LOGIN_SUCCESS, success)
+    }
+
+    suspend fun updateDavServerUrl(uri: String) {
+        updatePreference(PreferencesKeys.DAV_SERVER_URL, uri)
+    }
+
+    suspend fun updateDavUserName(name:String? ) {
+        updatePreference(PreferencesKeys.DAV_USER_NAME, name)
+    }
+    suspend fun updateDavPassword(password:String? ) {
+        updatePreference(PreferencesKeys.DAV_PASSWORD, password)
+    }
+
+    // ---- S3 对象存储 ----
+    val s3Endpoint: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_ENDPOINT, "").map { it.orEmpty() }
+    val s3Region: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_REGION, "").map { it.orEmpty() }
+    val s3Bucket: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_BUCKET, "").map { it.orEmpty() }
+    val s3Prefix: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_PREFIX, "").map { it.orEmpty() }
+    val s3AccessKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_ACCESS_KEY, "").map { it.orEmpty() }
+    val s3SecretKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_SECRET_KEY, "").map { it.orEmpty() }
+    val s3PathStyle: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_PATH_STYLE, false)
+
+    /** S3 存储参数是否已配置成功（保存并测试通过后为 true）。 */
+    val s3Configured: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_CONFIGURED, false)
+
+    /** 自动备份：应用正常退出时上传一次。 */
+    val s3AutoBackup: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_AUTO_BACKUP, false)
+
+    /** 每日自动备份次数上限，-1 表示无限制。 */
+    val s3DailyLimit: Flow<Int> = sharedPreferences.getInt(PreferencesKeys.S3_DAILY_LIMIT, -1)
+
+    /** 备份附件：图片、音视频按文件增量上传，只传新增的。默认开启，避免只备份文字。 */
+    val s3BackupAttachments: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_BACKUP_ATTACHMENTS, true)
+
+    suspend fun updateS3Config(endpoint: String, region: String, bucket: String, prefix: String, accessKey: String, secretKey: String, pathStyle: Boolean) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.S3_ENDPOINT] = endpoint
+            preferences[PreferencesKeys.S3_REGION] = region
+            preferences[PreferencesKeys.S3_BUCKET] = bucket
+            preferences[PreferencesKeys.S3_PREFIX] = prefix
+            preferences[PreferencesKeys.S3_ACCESS_KEY] = accessKey
+            preferences[PreferencesKeys.S3_SECRET_KEY] = secretKey
+            preferences[PreferencesKeys.S3_PATH_STYLE] = pathStyle
+            preferences[PreferencesKeys.S3_CONFIGURED] = true
+        }
+    }
+
+    suspend fun clearS3Config() {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.S3_CONFIGURED] = false
+        }
+    }
+
+    suspend fun updateS3AutoBackup(enabled: Boolean) {
+        updatePreference(PreferencesKeys.S3_AUTO_BACKUP, enabled)
+    }
+
+    suspend fun updateS3DailyLimit(limit: Int) {
+        updatePreference(PreferencesKeys.S3_DAILY_LIMIT, limit)
+    }
+
+    suspend fun updateS3BackupAttachments(enabled: Boolean) {
+        updatePreference(PreferencesKeys.S3_BACKUP_ATTACHMENTS, enabled)
+    }
+
+    /** 记录当天自动备份次数：key 为 yyyy-MM-dd，value 为已备份次数。 */
+    suspend fun recordS3AutoBackup() {
+        val today = todayDateString()
+        sharedPreferences.edit { preferences ->
+            val current = preferences[PreferencesKeys.S3_AUTO_DATE]
+            val count = if (current == today) (preferences[PreferencesKeys.S3_AUTO_COUNT] ?: 0) else 0
+            preferences[PreferencesKeys.S3_AUTO_DATE] = today
+            preferences[PreferencesKeys.S3_AUTO_COUNT] = count + 1
+            preferences[PreferencesKeys.LAST_BACKUP_TIME] = currentTimeMillis()
+            preferences[PreferencesKeys.LAST_BACKUP_SERVICE] = "s3"
+        }
+    }
+
+    /** 当天已自动备份的次数（跨天自动归零）。 */
+    suspend fun s3AutoBackupCountToday(): Int {
+        val today = todayDateString()
+        var count = 0
+        sharedPreferences.edit { preferences ->
+            count = if (preferences[PreferencesKeys.S3_AUTO_DATE] == today) {
+                preferences[PreferencesKeys.S3_AUTO_COUNT] ?: 0
+            } else {
+                preferences[PreferencesKeys.S3_AUTO_DATE] = today
+                preferences[PreferencesKeys.S3_AUTO_COUNT] = 0
+                0
+            }
+        }
+        return count
+    }
+
+    suspend fun updateSortTime(sortTime: SortTime) {
+        updatePreference(PreferencesKeys.SORT_TIME, sortTime.name)
+    }
+    suspend fun updateUseSafe(use: Boolean) {
+        updatePreference(PreferencesKeys.USE_SAFE, use)
+    }
+
+    suspend fun updateTagSortMode(mode: TagSortMode) {
+        updatePreference(PreferencesKeys.TAG_SORT_MODE, mode.name)
+    }
+
+    /** 保存默认标签；传入 null 或空字符串会清除该偏好。 */
+    suspend fun updateDefaultTag(tag: String?) {
+        val normalized = tag?.trim()?.removePrefix("#")?.trim().orEmpty()
+        updatePreference(PreferencesKeys.DEFAULT_TAG, normalized.ifBlank { null })
+    }
+
+    suspend fun updateSearchHistory(history: List<String>) {
+        val saved = history
+            .filter { it.isNotBlank() }
+            .take(SEARCH_HISTORY_MAX)
+            .joinToString(SEARCH_HISTORY_DELIMITER)
+        updatePreference(PreferencesKeys.SEARCH_HISTORY, saved.ifBlank { null })
+    }
+
+
+
+}
