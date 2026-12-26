@@ -101,7 +101,6 @@ import kotlin.math.max
  * - 沉浸式悬浮圆钮顶栏，下滑渐显小标题；有图全宽头图横滑，无图日期大字排印头。
  * - 元信息一行：标签胶囊 + 相对时间 · 字数 · 阅读时长。
  * - 评论改「追记」时间线；底部悬浮胶囊栏，点评论展开输入。
- * - 文末同标签相关笔记横滑 + 按创建时间相邻的上一篇/下一篇（真实数据）。
  */
 @Composable
 fun MemoPreviewPage(memoId: Long) {
@@ -132,23 +131,6 @@ fun MemoPreviewPage(memoId: Long) {
         ?: note.content.lineSequence().firstOrNull { it.isNotBlank() }?.take(30)
         ?: note.createTime.toTime()
 
-    // 相关笔记：第一个标签下的真实笔记（排除自己，最多 8 条）
-    val firstTag = currentMemo.tagList.firstOrNull()?.tag
-    val related by remember(firstTag) {
-        if (firstTag.isNullOrBlank()) kotlinx.coroutines.flow.flowOf(emptyList())
-        else memosViewModel.getNoteListByTagFlow(firstTag)
-    }.collectAsState(initial = emptyList())
-    val relatedNotes = related.filter { it.note.noteId != memoId && it.note.parentNoteId == null }.take(8)
-
-    // 上一篇/下一篇：全量笔记按创建时间相邻（真实数据）
-    val allState by memosViewModel.state.collectAsState()
-    val sorted = remember(allState.notes) {
-        allState.notes.filter { it.note.parentNoteId == null && !it.note.isDeleted }
-            .sortedBy { it.note.createTime }
-    }
-    val indexInAll = sorted.indexOfFirst { it.note.noteId == memoId }
-    val prevNote = if (indexInAll > 0) sorted[indexInAll - 1] else null
-    val nextNote = if (indexInAll in 0 until sorted.lastIndex) sorted[indexInAll + 1] else null
 
     Box(
         modifier = Modifier
@@ -271,48 +253,6 @@ fun MemoPreviewPage(memoId: Long) {
             } else {
                 items(commentList, key = { it.note.noteId }) { comment ->
                     FollowupItem(comment = comment, isLast = comment == commentList.last())
-                }
-            }
-            // 相关笔记
-            if (relatedNotes.isNotEmpty()) {
-                item {
-                    Text(
-                        text = stringResource(R.string.detail_related),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(relatedNotes, key = { it.note.noteId }) { rel ->
-                            RelatedCard(rel) { navController.navigate(Screen.MemoPreview(rel.note.noteId)) }
-                        }
-                    }
-                }
-            }
-            // 上一篇 / 下一篇
-            if (prevNote != null || nextNote != null) {
-                item {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(Modifier.weight(1f)) {
-                            if (prevNote != null) PrevNextCard(
-                                label = stringResource(R.string.detail_prev),
-                                bean = prevNote
-                            ) { navController.navigate(Screen.MemoPreview(prevNote.note.noteId)) }
-                        }
-                        Box(Modifier.weight(1f)) {
-                            if (nextNote != null) PrevNextCard(
-                                label = stringResource(R.string.detail_next),
-                                bean = nextNote
-                            ) { navController.navigate(Screen.MemoPreview(nextNote.note.noteId)) }
-                        }
-                    }
                 }
             }
         }
@@ -706,82 +646,6 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
                     maxLines = 1
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun RelatedCard(bean: NoteShowBean, onClick: () -> Unit) {
-    val image = bean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = SaltTheme.colors.subBackground,
-        modifier = Modifier.width(180.dp).clickable(onClick = onClick)
-    ) {
-        Column {
-            if (image != null) {
-                AsyncImage(
-                    model = image.path,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(96.dp)
-                )
-            }
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = bean.note.noteTitle?.takeIf { it.isNotBlank() } ?: bean.note.content,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = relativeTime(bean.note.createTime),
-                    fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrevNextCard(label: String, bean: NoteShowBean, onClick: () -> Unit) {
-    val palette = LocalAppPalette.current
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = SaltTheme.colors.subBackground,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.primary,
-                maxLines = 1,
-                softWrap = false
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = bean.note.noteTitle?.takeIf { it.isNotBlank() } ?: bean.note.content,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = SaltTheme.colors.text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = relativeTime(bean.note.createTime),
-                fontSize = 11.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1
-            )
         }
     }
 }

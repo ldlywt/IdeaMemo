@@ -725,7 +725,4 @@
     <string name="detail_no_followup">No follow-ups yet. Add one below.</string>
     <string name="detail_followup_hint">Add a follow-up…</string>
     <string name="detail_meta">%1$s · %2$d chars · ~%3$d min read</string>
-    <string name="detail_related">Related notes</string>
-    <string name="detail_prev">← Previous</string>
-    <string name="detail_next">Next →</string>
 </resources>
