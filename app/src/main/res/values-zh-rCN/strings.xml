@@ -723,4 +723,20 @@
     <string name="detail_no_followup">还没有追记，在下方补一条吧。</string>
     <string name="detail_followup_hint">写一条追记…</string>
     <string name="detail_meta">%1$s · %2$d 字 · 约 %3$d 分钟</string>
+    <string name="edit_note">编辑笔记</string>
+    <string name="edit_new_note">新建笔记</string>
+    <string name="edit_done">完成</string>
+    <string name="edit_body_hint">写点什么…</string>
+    <string name="edit_discard_title">放弃修改？</string>
+    <string name="edit_discard_message">有未保存的修改，确定放弃吗？</string>
+    <string name="edit_discard">放弃</string>
+    <string name="edit_keep">继续编辑</string>
+    <string name="format_heading">标题</string>
+    <string name="format_bold">加粗</string>
+    <string name="format_italic">斜体</string>
+    <string name="format_list">列表</string>
+    <string name="format_quote">引用</string>
+    <string name="format_code">代码</string>
+    <string name="format_link">链接</string>
+    <string name="format_divider">分割线</string>
 </resources>

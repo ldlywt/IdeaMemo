@@ -8,40 +8,53 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.HorizontalRule
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,21 +67,39 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
@@ -79,58 +110,64 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(UnstableSaltApi::class)
+/**
+ * 笔记编辑页（渲染式 Markdown 编辑）。
+ *
+ * 数据层始终存 Markdown 原文（备份/导出即 .md）；编辑区用 [MarkdownVisualTransformation]
+ * 隐藏常见语法符号并样式化，呈现渲染效果，编辑即预览，不显示源码。
+ * 格式按钮对选区/当前行插入或包裹 Markdown 符号，保存逻辑不变。
+ */
 @Composable
 fun MemoInputPage(
     memoId: Long,
     memoInputViewModel: MemoInputViewModel = hiltViewModel(),
 ) {
     val noteState = LocalMemosState.current
+    val palette = LocalAppPalette.current
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     val snackbarState = remember { SnackbarHostState() }
     val navController = LocalRootNavController.current
     val memosViewModel = LocalMemosViewModel.current
     val memo = remember { noteState.notes.find { it.note.noteId == memoId } }
+    val initialContent = remember { memo?.note?.content ?: "" }
+    val initialTitle = remember { memo?.note?.noteTitle ?: "" }
+    val initialAttachmentPaths = remember { memo?.note?.attachments?.map { it.path } ?: emptyList() }
     var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(
-            TextFieldValue(
-                memo?.note?.content ?: "",
-                TextRange(memo?.note?.content?.length ?: 0)
-            )
-        )
+        mutableStateOf(TextFieldValue(initialContent, TextRange(initialContent.length)))
     }
-    var title by rememberSaveable { mutableStateOf(memo?.note?.noteTitle ?: "") }
+    var title by rememberSaveable { mutableStateOf(initialTitle) }
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val allTags = LocalTags.current
     val tagList = remember(allTags, tagSortMode) {
         allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
     }
-    var tagMenuExpanded by remember { mutableStateOf(false) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val localDate = Instant.ofEpochMilli(memo?.note?.createTime ?: System.currentTimeMillis())
-        .atZone(ZoneId.systemDefault()).toLocalDate()
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
+
+    val attachments = memoInputViewModel.uploadAttachments.toList()
+    val isDirty = text.text != initialContent || title != initialTitle ||
+        attachments.map { it.path } != initialAttachmentPaths
+    val isNew = memo == null ||
+        (initialContent.isEmpty() && initialTitle.isEmpty() && initialAttachmentPaths.isEmpty())
 
     val recordState = rememberAudioRecorderState(
         onRecorded = { attachment -> memoInputViewModel.uploadAttachments.add(attachment) },
@@ -154,9 +191,19 @@ fun MemoInputPage(
         }
     }
 
-    BackHandler(enabled = recordState.isRecording) {
-        recordState.cancel()
+    fun requestBack() {
+        when {
+            recordState.isRecording -> recordState.cancel()
+            isDirty -> showDiscardDialog = true
+            else -> {
+                focusManager.clearFocus()
+                focusRequester.freeFocus()
+                navController.debouncedPopBackStack()
+            }
+        }
     }
+
+    BackHandler { requestBack() }
 
     DisposableEffect(Unit) {
         onDispose { AudioPlayback.stop() }
@@ -175,6 +222,21 @@ fun MemoInputPage(
             }
         }
 
+    fun launchCamera() {
+        try {
+            val imagesFolder = File(context.cacheDir, "capture_picture")
+            if (!imagesFolder.exists()) imagesFolder.mkdirs()
+            val file = File.createTempFile("capture_picture_", ".jpg", imagesFolder)
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".provider", file)
+            photoImageUri = uri
+            takePhoto.launch(uri)
+        } catch (e: ActivityNotFoundException) {
+            coroutineScope.launch {
+                snackbarState.showSnackbar(e.localizedMessage ?: "Unable to take picture.")
+            }
+        }
+    }
+
     val pickMultipleMedia = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(3)
     ) { uris ->
@@ -184,6 +246,9 @@ fun MemoInputPage(
             }
         }
     }
+
+    fun pickImages() =
+        pickMultipleMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 
     fun submit() = coroutineScope.launch {
         AudioPlayback.stop()
@@ -205,20 +270,89 @@ fun MemoInputPage(
         navController.debouncedPopBackStack()
     }
 
+    // # 标签联想：光标前最近的 # 片段（与速记输入一致的规则）
+    val tagFragment = remember(text) { tagFragmentAtCursor(text) }
+    val tagSuggestions = remember(tagFragment, tagList) {
+        if (tagFragment == null) emptyList()
+        else tagList.filter {
+            it.tag.removePrefix("#").contains(tagFragment.second, ignoreCase = true)
+        }.take(12)
+    }
+
+    val markdownTransformation = remember(palette.primary, SaltTheme.colors.subText) {
+        MarkdownVisualTransformation(
+            primary = palette.primary,
+            subText = SaltTheme.colors.subText,
+            codeBackground = palette.soft
+        )
+    }
+
     Scaffold(
         modifier = Modifier.imePadding(),
+        containerColor = SaltTheme.colors.background,
         topBar = {
-            EditActionBar(
-                localDate = localDate,
-                wordCount = text.text.length,
-                navBack = {
-                    focusManager.clearFocus()
-                    focusRequester.freeFocus()
-                    navController.debouncedPopBackStack()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(SaltTheme.colors.subBackground)
+                        .clickable { requestBack() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = SaltTheme.colors.text,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-            )
-        }, bottomBar = {
-            BottomAppBar(containerColor = SaltTheme.colors.background) {
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                val canSubmit = text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank()
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (canSubmit) palette.primary
+                            else palette.primary.copy(alpha = 0.35f)
+                        )
+                        .clickable(enabled = canSubmit) { submit() }
+                        .padding(horizontal = 20.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_done),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .background(SaltTheme.colors.background)
+                    .navigationBarsPadding()
+            ) {
+                HorizontalDivider(color = SaltTheme.colors.subText.copy(alpha = 0.15f))
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -226,7 +360,97 @@ fun MemoInputPage(
                         onFinish = { recordState.finish() }
                     )
                 } else {
-                    if (tagList.isEmpty()) {
+                    if (tagSuggestions.isNotEmpty() && tagFragment != null) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(tagSuggestions, key = { it.tag }) { tag ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(palette.soft)
+                                        .clickable {
+                                            val insert = "${tag.tag} "
+                                            text = text.copy(
+                                                text.text.replaceRange(
+                                                    tagFragment.first, text.selection.start, insert
+                                                ),
+                                                TextRange(tagFragment.first + insert.length)
+                                            )
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = "#${tag.tag.removePrefix("#")}",
+                                        fontSize = 13.sp,
+                                        color = palette.primary,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = SaltTheme.colors.subText.copy(alpha = 0.15f))
+                    }
+                    // 格式工具行：点按应用格式，底层写 Markdown 符号
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item {
+                            FormatTextButton("H", stringResource(R.string.format_heading), FontWeight.Bold) {
+                                text = toggleLinePrefix(text, "## ", Regex("^#{1,6}\\s+"))
+                            }
+                        }
+                        item {
+                            FormatTextButton("B", stringResource(R.string.format_bold), FontWeight.Bold) {
+                                text = toggleWrap(text, "**")
+                            }
+                        }
+                        item {
+                            FormatTextButton(
+                                "I", stringResource(R.string.format_italic),
+                                FontWeight.Normal, FontStyle.Italic
+                            ) { text = toggleWrap(text, "*") }
+                        }
+                        item {
+                            FormatIconButton(
+                                Icons.Outlined.FormatListBulleted,
+                                stringResource(R.string.format_list)
+                            ) { text = toggleLinePrefix(text, "- ", Regex("^[-*+]\\s+")) }
+                        }
+                        item {
+                            FormatIconButton(
+                                Icons.Outlined.FormatQuote,
+                                stringResource(R.string.format_quote)
+                            ) { text = toggleLinePrefix(text, "> ", Regex("^>\\s?")) }
+                        }
+                        item {
+                            FormatIconButton(
+                                Icons.Outlined.Code, stringResource(R.string.format_code)
+                            ) { text = toggleWrap(text, "`") }
+                        }
+                        item {
+                            FormatIconButton(
+                                Icons.Outlined.Link, stringResource(R.string.format_link)
+                            ) { text = insertLink(text) }
+                        }
+                        item {
+                            FormatIconButton(
+                                Icons.Outlined.HorizontalRule,
+                                stringResource(R.string.format_divider)
+                            ) { text = insertDivider(text) }
+                        }
+                    }
+                    // 插入行：标签 / 图片 / 拍照 / 语音 + 字数（只出现一次）
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         IconButton(onClick = {
                             text = text.copy(
                                 text.text.replaceRange(text.selection.min, text.selection.max, "#"),
@@ -239,185 +463,254 @@ fun MemoInputPage(
                                 tint = SaltTheme.colors.text
                             )
                         }
-                    } else {
-                        Box(modifier = Modifier.background(SaltTheme.colors.background)) {
-                            PopupMenu(
-                                expanded = tagMenuExpanded,
-                                onDismissRequest = { tagMenuExpanded = false },
-                                properties = PopupProperties(focusable = false)
-                            ) {
-                                tagList.forEach { tag ->
-                                    PopupMenuItem(
-                                        onClick = {
-                                            val tagText = "${tag.tag} "
-                                            text = text.copy(
-                                                text.text.replaceRange(
-                                                    text.selection.min, text.selection.max, tagText
-                                                ), TextRange(text.selection.min + tagText.length)
-                                            )
-                                            tagMenuExpanded = false
-                                        },
-                                        text = tag.tag
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { tagMenuExpanded = !tagMenuExpanded }) {
-                                Icon(
-                                    Icons.Outlined.Tag,
-                                    contentDescription = R.string.tag.str,
-                                    tint = SaltTheme.colors.text
-                                )
-                            }
-                        }
-                    }
-
-                    IconButton(onClick = {
-                        pickMultipleMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                    }) {
-                        Icon(
-                            Icons.Outlined.Image,
-                            contentDescription = R.string.add_image.str,
-                            tint = SaltTheme.colors.text
-                        )
-                    }
-
-                    IconButton(onClick = {
-                        try {
-                            val imagesFolder = File(context.cacheDir, "capture_picture")
-                            if (!imagesFolder.exists()) {
-                                imagesFolder.mkdirs()
-                            }
-                            val file = File.createTempFile("capture_picture_", ".jpg", imagesFolder)
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                context.packageName + ".provider",
-                                file
+                        IconButton(onClick = { pickImages() }) {
+                            Icon(
+                                Icons.Outlined.Image,
+                                contentDescription = R.string.add_image.str,
+                                tint = SaltTheme.colors.text
                             )
-                            photoImageUri = uri
-                            takePhoto.launch(uri)
-                        } catch (e: ActivityNotFoundException) {
-                            coroutineScope.launch {
-                                snackbarState.showSnackbar(
-                                    e.localizedMessage ?: "Unable to take picture."
-                                )
-                            }
                         }
-                    }) {
-                        Icon(
-                            Icons.Outlined.PhotoCamera,
-                            contentDescription = R.string.take_photo.str,
-                            tint = SaltTheme.colors.text
-                        )
-                    }
-
-                    IconButton(onClick = { recordState.start() }) {
-                        Icon(
-                            Icons.Outlined.Mic,
-                            contentDescription = R.string.record_audio.str,
-                            tint = SaltTheme.colors.text
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    Text(
-                        text = stringResource(R.string.stats_chars_unit, text.text.length),
-                        style = SaltTheme.textStyles.sub,
-                        color = SaltTheme.colors.subText,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-
-                    IconButton(
-                        enabled = text.text.isNotEmpty() || memoInputViewModel.uploadAttachments.isNotEmpty(),
-                        onClick = { submit() }
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Send,
-                            contentDescription = R.string.send.str,
-                            tint = SaltTheme.colors.text
+                        IconButton(onClick = { launchCamera() }) {
+                            Icon(
+                                Icons.Outlined.PhotoCamera,
+                                contentDescription = R.string.take_photo.str,
+                                tint = SaltTheme.colors.text
+                            )
+                        }
+                        IconButton(onClick = { recordState.start() }) {
+                            Icon(
+                                Icons.Outlined.Mic,
+                                contentDescription = R.string.record_audio.str,
+                                tint = SaltTheme.colors.text
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = stringResource(R.string.stats_chars_unit, text.text.length),
+                            color = SaltTheme.colors.subText,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(end = 12.dp)
                         )
                     }
                 }
             }
-        }, snackbarHost = {
-            SnackbarHost(hostState = snackbarState)
-        }) { innerPadding ->
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarState) }
+    ) { innerPadding ->
         Column(
             Modifier
                 .padding(innerPadding)
                 .fillMaxHeight()
                 .background(SaltTheme.colors.background)
         ) {
-            val customTextFieldColors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedTextColor = SaltTheme.colors.text,
-                unfocusedTextColor = SaltTheme.colors.text
-            )
-            OutlinedTextField(
+            // 元信息行：日期小字 + Markdown 标识
+            val metaDate = remember(memo?.note?.createTime) {
+                val instant = Instant.ofEpochMilli(memo?.note?.createTime ?: System.currentTimeMillis())
+                DateTimeFormatter.ofPattern("yyyy/MM/dd EEE HH:mm", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault()).format(instant)
+            }
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = metaDate,
+                    fontSize = 12.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.soft)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "Markdown · .md",
+                        fontSize = 11.sp,
+                        color = palette.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            BasicTextField(
+                value = title,
+                onValueChange = { title = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 22.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 ),
-                value = title,
-                colors = customTextFieldColors,
-                onValueChange = { title = it },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.title_hint),
-                        color = SaltTheme.colors.subText,
-                        fontSize = 18.sp
-                    )
-                },
+                cursorBrush = SolidColor(palette.primary),
                 singleLine = true,
+                decorationBox = { inner ->
+                    if (title.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.title_hint),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    inner()
+                }
             )
 
-            OutlinedTextField(
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
                     .focusRequester(focusRequester),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 26.sp,
+                    fontSize = 16.5.sp,
+                    lineHeight = 28.sp,
                     color = SaltTheme.colors.text
                 ),
-                value = text,
-                colors = customTextFieldColors,
-                onValueChange = { it: TextFieldValue ->
-                    text = it
-                },
+                cursorBrush = SolidColor(palette.primary),
+                visualTransformation = markdownTransformation,
+                decorationBox = { inner ->
+                    if (text.text.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.edit_body_hint),
+                            fontSize = 16.5.sp,
+                            lineHeight = 28.sp,
+                            color = SaltTheme.colors.subText.copy(alpha = 0.6f)
+                        )
+                    }
+                    inner()
+                }
             )
 
-            if (!recordState.isRecording && memoInputViewModel.uploadAttachments.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier
-                        .height(120.dp)
-                        .padding(start = 15.dp, end = 15.dp, bottom = 15.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items(memoInputViewModel.uploadAttachments.toList(), { it.path }) { resource ->
-                        if (resource.type == Attachment.Type.AUDIO) {
-                            InputAudio(attachment = resource, isEdit = true, delete = {
-                                memoInputViewModel.deleteResource(it)
-                            })
-                        } else {
-                            InputImage(attachment = resource, isEdit = true, delete = {
-                                memoInputViewModel.deleteResource(it)
-                            })
+            if (!recordState.isRecording && attachments.isNotEmpty()) {
+                val audios = attachments.filter { it.type == Attachment.Type.AUDIO }
+                val images = attachments.filter { it.type != Attachment.Type.AUDIO }
+                audios.forEach { resource ->
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        InputAudio(attachment = resource, isEdit = true, delete = {
+                            memoInputViewModel.deleteResource(it)
+                        })
+                    }
+                }
+                if (images.isNotEmpty()) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 340.dp)
+                            .padding(bottom = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(images, key = { it.path }) { resource ->
+                            Box(
+                                modifier = Modifier
+                                    .aspectRatio(4f / 3f)
+                                    .clip(RoundedCornerShape(16.dp))
+                            ) {
+                                AsyncImage(
+                                    model = resource.path,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp)
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.45f))
+                                        .clickable { memoInputViewModel.deleteResource(resource.path) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.delete),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+                        item {
+                            val dashColor = SaltTheme.colors.subText.copy(alpha = 0.5f)
+                            Box(
+                                modifier = Modifier
+                                    .aspectRatio(4f / 3f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .drawBehind {
+                                        drawRoundRect(
+                                            color = dashColor,
+                                            cornerRadius = CornerRadius(16.dp.toPx()),
+                                            style = Stroke(
+                                                width = 1.5.dp.toPx(),
+                                                pathEffect = PathEffect.dashPathEffect(
+                                                    floatArrayOf(10f, 8f), 0f
+                                                )
+                                            )
+                                        )
+                                    }
+                                    .clickable { pickImages() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Add,
+                                        contentDescription = stringResource(R.string.add_image),
+                                        tint = SaltTheme.colors.subText,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.add_image),
+                                        fontSize = 12.sp,
+                                        color = SaltTheme.colors.subText,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.edit_discard_title)) },
+            text = { Text(stringResource(R.string.edit_discard_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    focusManager.clearFocus()
+                    focusRequester.freeFocus()
+                    navController.debouncedPopBackStack()
+                }) { Text(stringResource(R.string.edit_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.edit_keep))
+                }
+            }
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -432,63 +725,317 @@ fun MemoInputPage(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun EditActionBar(
-    localDate: LocalDate,
-    wordCount: Int,
-    navBack: () -> Unit
+private fun FormatTextButton(
+    label: String,
+    description: String,
+    fontWeight: FontWeight,
+    fontStyle: FontStyle = FontStyle.Normal,
+    onClick: () -> Unit
 ) {
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = SaltTheme.colors.background),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = localDate.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold)
-                        .copy(color = SaltTheme.colors.text)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Column {
-                    Text(
-                        text = localDate.dayOfWeek.getDisplayName(
-                            TextStyle.SHORT, Locale.getDefault()
-                        ),
-                        style = MaterialTheme.typography.bodySmall.copy(color = SaltTheme.colors.text),
-                        fontSize = 11.sp
-                    )
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 16.sp,
+            fontWeight = fontWeight,
+            fontStyle = fontStyle,
+            color = SaltTheme.colors.text,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
 
-                    Row {
-                        Text(
-                            text = localDate.year.toString() + "/" + localDate.month.getDisplayName(
-                                TextStyle.SHORT, Locale.getDefault()
-                            ),
-                            style = MaterialTheme.typography.bodySmall.copy(color = SaltTheme.colors.text),
-                            fontSize = 10.sp
+@Composable
+private fun FormatIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = SaltTheme.colors.text,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** 光标前 # 标签片段：返回 (# 位置, 片段)，无则 null。规则与速记输入一致。 */
+private fun tagFragmentAtCursor(value: TextFieldValue): Pair<Int, String>? {
+    if (!value.selection.collapsed) return null
+    val cursor = value.selection.start
+    val before = value.text.substring(0, cursor)
+    val lastHash = before.lastIndexOf('#')
+    if (lastHash == -1) return null
+    if (lastHash > 0 && !before[lastHash - 1].isWhitespace()) return null
+    val fragment = before.substring(lastHash + 1)
+    if (fragment.contains(' ') || fragment.contains('\n') || fragment.contains('#')) return null
+    return lastHash to fragment
+}
+
+/** 对选区包裹/解包 Markdown 标记（如 **、*、`）。无选区时插入标记对并把光标放中间。 */
+private fun toggleWrap(value: TextFieldValue, marker: String): TextFieldValue {
+    val s = value.text
+    val start = value.selection.min
+    val end = value.selection.max
+    val m = marker.length
+    // 已被包裹：解包
+    if (start >= m && end + m <= s.length &&
+        s.substring(start - m, start) == marker && s.substring(end, end + m) == marker
+    ) {
+        val newText = s.removeRange(end, end + m).removeRange(start - m, start)
+        return value.copy(newText, TextRange(start - m, end - m))
+    }
+    // 选区本身带标记：解包
+    if (end - start >= 2 * m && s.startsWith(marker, start) && s.startsWith(marker, end - m)) {
+        val inner = s.substring(start + m, end - m)
+        return value.copy(s.replaceRange(start, end, inner), TextRange(start, start + inner.length))
+    }
+    val selected = s.substring(start, end)
+    val newText = s.replaceRange(start, end, marker + selected + marker)
+    return value.copy(newText, TextRange(start + m, end + m))
+}
+
+/** 当前行行首前缀开关（标题 ## / 列表 - / 引用 >）。 */
+private fun toggleLinePrefix(
+    value: TextFieldValue,
+    prefix: String,
+    existing: Regex
+): TextFieldValue {
+    val s = value.text
+    val lineStart = s.lastIndexOf('\n', (value.selection.min - 1).coerceAtLeast(0))
+        .let { if (value.selection.min == 0) 0 else it + 1 }
+    val lineEnd = s.indexOf('\n', lineStart).let { if (it == -1) s.length else it }
+    val line = s.substring(lineStart, lineEnd)
+    val match = existing.find(line)
+    return if (match != null && match.range.first == 0) {
+        val removed = match.value.length
+        value.copy(
+            s.removeRange(lineStart, lineStart + removed),
+            TextRange(
+                (value.selection.min - removed).coerceAtLeast(lineStart),
+                (value.selection.max - removed).coerceAtLeast(lineStart)
+            )
+        )
+    } else {
+        value.copy(
+            s.replaceRange(lineStart, lineStart, prefix),
+            TextRange(value.selection.min + prefix.length, value.selection.max + prefix.length)
+        )
+    }
+}
+
+private fun insertLink(value: TextFieldValue): TextFieldValue {
+    val s = value.text
+    val start = value.selection.min
+    val end = value.selection.max
+    val selected = s.substring(start, end).ifEmpty { "text" }
+    val insert = "[$selected](https://)"
+    val urlStart = start + selected.length + 3
+    return value.copy(s.replaceRange(start, end, insert), TextRange(urlStart, urlStart + 8))
+}
+
+private fun insertDivider(value: TextFieldValue): TextFieldValue {
+    val s = value.text
+    val pos = value.selection.max
+    val before = if (pos == 0 || s[pos - 1] == '\n') "" else "\n"
+    val insert = "$before---\n"
+    return value.copy(s.replaceRange(pos, pos, insert), TextRange(pos + insert.length))
+}
+
+/**
+ * 渲染式 Markdown 视觉变换：隐藏常见语法符号并样式化，数据仍是 Markdown 原文。
+ * 隐藏：# 标题标记、**加粗**、*斜体*、~~删除线~~、`代码`、[链接](url) 的括号与地址、
+ * 任务列表的 [ ]/[x]。替换（等长）：列表标记 -> •、引用 > -> │、任务框 -> ☐/☑。
+ * #标签 主题色高亮。OffsetMapping 按可见字符逐个映射，隐藏区光标落到其后首个可见位置。
+ */
+private class MarkdownVisualTransformation(
+    private val primary: Color,
+    private val subText: Color,
+    private val codeBackground: Color
+) : VisualTransformation {
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val s = text.text
+        val hidden = BooleanArray(s.length)
+        val replacements = HashMap<Int, Char>()
+        val styles = mutableListOf<Triple<Int, Int, SpanStyle>>()
+
+        fun hide(from: Int, to: Int) {
+            for (i in from until to.coerceAtMost(s.length)) hidden[i] = true
+        }
+
+        // 逐行处理块级语法
+        var lineStart = 0
+        while (lineStart <= s.length) {
+            val lineEnd = s.indexOf('\n', lineStart).let { if (it == -1) s.length else it }
+            val line = s.substring(lineStart, lineEnd)
+            val heading = Regex("^(#{1,6})[ \\t]+").find(line)
+            val quote = Regex("^>[ \\t]?").find(line)
+            val task = Regex("^(\\s*)[-*+][ \\t]+\\[([ xX])\\][ \\t]+").find(line)
+            val list = Regex("^(\\s*)[-*+][ \\t]+").find(line)
+            val rule = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$").find(line)
+            when {
+                heading != null -> {
+                    hide(lineStart, lineStart + heading.value.length)
+                    val level = heading.groupValues[1].length
+                    val size = when (level) {
+                        1 -> 24.sp; 2 -> 21.sp; 3 -> 19.sp; else -> 17.sp
+                    }
+                    styles += Triple(
+                        lineStart + heading.value.length, lineEnd,
+                        SpanStyle(fontSize = size, fontWeight = FontWeight.Bold)
+                    )
+                }
+                rule != null -> styles += Triple(
+                    lineStart, lineEnd, SpanStyle(color = subText.copy(alpha = 0.6f))
+                )
+                task != null -> {
+                    val markerPos = lineStart + task.groupValues[1].length
+                    replacements[markerPos] =
+                        if (task.groupValues[2].equals("x", ignoreCase = true)) '☑' else '☐'
+                    hide(markerPos + 1, lineStart + task.value.length - 1)
+                    if (task.groupValues[2].equals("x", ignoreCase = true)) {
+                        styles += Triple(
+                            lineStart + task.value.length, lineEnd,
+                            SpanStyle(
+                                color = subText,
+                                textDecoration = TextDecoration.LineThrough
+                            )
                         )
                     }
                 }
+                quote != null -> {
+                    replacements[lineStart] = '│'
+                    styles += Triple(
+                        lineStart, lineEnd,
+                        SpanStyle(color = subText, fontStyle = FontStyle.Italic)
+                    )
+                }
+                list != null -> {
+                    val markerPos = lineStart + list.groupValues[1].length
+                    replacements[markerPos] = '•'
+                }
             }
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = { navBack() },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = SaltTheme.colors.text
-                )
-            }
-        },
-        actions = {
-            Text(
-                text = stringResource(R.string.stats_chars_unit, wordCount),
-                style = SaltTheme.textStyles.sub,
-                color = SaltTheme.colors.subText,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(end = 16.dp)
-            )
+            if (lineEnd == s.length) break
+            lineStart = lineEnd + 1
         }
-    )
+
+        // 行内语法扫描
+        var i = 0
+        while (i < s.length) {
+            if (hidden[i] || s[i] == '\n') {
+                i++
+                continue
+            }
+            val rest = s.substring(i)
+            val lineEnd = s.indexOf('\n', i).let { if (it == -1) s.length else it }
+            fun closing(marker: String, from: Int): Int {
+                val idx = s.indexOf(marker, from)
+                return if (idx == -1 || idx >= lineEnd) -1 else idx
+            }
+            when {
+                rest.startsWith("**") || rest.startsWith("__") -> {
+                    val marker = rest.substring(0, 2)
+                    val close = closing(marker, i + 2)
+                    if (close > i + 2) {
+                        hide(i, i + 2); hide(close, close + 2)
+                        styles += Triple(i + 2, close, SpanStyle(fontWeight = FontWeight.Bold))
+                        i = close + 2
+                    } else i++
+                }
+                rest.startsWith("~~") -> {
+                    val close = closing("~~", i + 2)
+                    if (close > i + 2) {
+                        hide(i, i + 2); hide(close, close + 2)
+                        styles += Triple(
+                            i + 2, close,
+                            SpanStyle(textDecoration = TextDecoration.LineThrough)
+                        )
+                        i = close + 2
+                    } else i++
+                }
+                s[i] == '`' -> {
+                    val close = closing("`", i + 1)
+                    if (close > i + 1) {
+                        hide(i, i + 1); hide(close, close + 1)
+                        styles += Triple(
+                            i + 1, close,
+                            SpanStyle(fontFamily = FontFamily.Monospace, background = codeBackground)
+                        )
+                        i = close + 1
+                    } else i++
+                }
+                s[i] == '*' || (s[i] == '_' && (i == 0 || !s[i - 1].isLetterOrDigit())) -> {
+                    val close = closing(s[i].toString(), i + 1)
+                    if (close > i + 1) {
+                        hide(i, i + 1); hide(close, close + 1)
+                        styles += Triple(i + 1, close, SpanStyle(fontStyle = FontStyle.Italic))
+                        i = close + 1
+                    } else i++
+                }
+                s[i] == '[' -> {
+                    val closeBracket = closing("](", i + 1)
+                    val closeParen = if (closeBracket == -1) -1 else closing(")", closeBracket + 2)
+                    if (closeBracket > i + 1 && closeParen > closeBracket + 2) {
+                        hide(i, i + 1)
+                        hide(closeBracket, closeParen + 1)
+                        styles += Triple(
+                            i + 1, closeBracket,
+                            SpanStyle(
+                                color = primary,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        )
+                        i = closeParen + 1
+                    } else i++
+                }
+                s[i] == '#' && (i == 0 || s[i - 1].isWhitespace()) &&
+                    i + 1 < s.length && !s[i + 1].isWhitespace() && s[i + 1] != '#' -> {
+                    var end = i + 1
+                    while (end < s.length && !s[end].isWhitespace() && s[end] != '#') end++
+                    styles += Triple(
+                        i, end,
+                        SpanStyle(color = primary, fontWeight = FontWeight.Medium)
+                    )
+                    i = end
+                }
+                else -> i++
+            }
+        }
+
+        // 构建输出与双向偏移映射
+        val origToTrans = IntArray(s.length + 1)
+        val out = StringBuilder()
+        val transToOrigList = mutableListOf<Int>()
+        for (idx in s.indices) {
+            origToTrans[idx] = out.length
+            if (!hidden[idx]) {
+                transToOrigList += idx
+                out.append(replacements[idx] ?: s[idx])
+            }
+        }
+        origToTrans[s.length] = out.length
+        transToOrigList += s.length
+
+        val annotated = buildAnnotatedString {
+            append(out.toString())
+            styles.forEach { (from, to, style) ->
+                val tFrom = origToTrans[from.coerceIn(0, s.length)]
+                val tTo = origToTrans[to.coerceIn(0, s.length)]
+                if (tFrom < tTo) addStyle(style, tFrom, tTo)
+            }
+        }
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                origToTrans[offset.coerceIn(0, s.length)]
+
+            override fun transformedToOriginal(offset: Int): Int =
+                transToOrigList[offset.coerceIn(0, out.length)]
+        }
+        return TransformedText(annotated, mapping)
+    }
 }

@@ -688,4 +688,20 @@
     <string name="detail_no_followup">還沒有追記，在下方補一條吧。</string>
     <string name="detail_followup_hint">寫一條追記…</string>
     <string name="detail_meta">%1$s · %2$d 字 · 約 %3$d 分鐘</string>
+    <string name="edit_note">編輯筆記</string>
+    <string name="edit_new_note">新建筆記</string>
+    <string name="edit_done">完成</string>
+    <string name="edit_body_hint">寫點什麼…</string>
+    <string name="edit_discard_title">放棄修改？</string>
+    <string name="edit_discard_message">有未儲存的修改，確定放棄嗎？</string>
+    <string name="edit_discard">放棄</string>
+    <string name="edit_keep">繼續編輯</string>
+    <string name="format_heading">標題</string>
+    <string name="format_bold">加粗</string>
+    <string name="format_italic">斜體</string>
+    <string name="format_list">清單</string>
+    <string name="format_quote">引用</string>
+    <string name="format_code">程式碼</string>
+    <string name="format_link">連結</string>
+    <string name="format_divider">分隔線</string>
 </resources>

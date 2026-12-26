@@ -725,4 +725,20 @@
     <string name="detail_no_followup">No follow-ups yet. Add one below.</string>
     <string name="detail_followup_hint">Add a follow-up…</string>
     <string name="detail_meta">%1$s · %2$d chars · ~%3$d min read</string>
+    <string name="edit_note">Edit note</string>
+    <string name="edit_new_note">New note</string>
+    <string name="edit_done">Done</string>
+    <string name="edit_body_hint">Write something…</string>
+    <string name="edit_discard_title">Discard changes?</string>
+    <string name="edit_discard_message">You have unsaved changes. Discard them?</string>
+    <string name="edit_discard">Discard</string>
+    <string name="edit_keep">Keep editing</string>
+    <string name="format_heading">Heading</string>
+    <string name="format_bold">Bold</string>
+    <string name="format_italic">Italic</string>
+    <string name="format_list">List</string>
+    <string name="format_quote">Quote</string>
+    <string name="format_code">Code</string>
+    <string name="format_link">Link</string>
+    <string name="format_divider">Divider</string>
 </resources>
