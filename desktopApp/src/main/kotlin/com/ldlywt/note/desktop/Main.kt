@@ -16,8 +16,11 @@ import com.ldlywt.note.platform.DesktopShortcutBus
 import com.ldlywt.note.di.pageModule
 import com.ldlywt.note.di.sharedModule
 import com.ldlywt.note.shared.SharedInfo
+import com.ldlywt.note.shared.resources.Res
+import com.ldlywt.note.shared.resources.ic_launcher
 import com.ldlywt.note.ui.page.router.App
 import com.ldlywt.note.utils.FirstTimeManager
+import org.jetbrains.compose.resources.painterResource
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
@@ -35,6 +38,8 @@ fun main() {
             onCloseRequest = ::exitApplication,
             state = state,
             title = SharedInfo.APP_NAME,
+            // 窗口/任务栏图标（shared 的 launcher 资源，与安装包 icon.ico 同源）
+            icon = painterResource(Res.drawable.ic_launcher),
             // 桌面快捷键（阶段 5b）：Ctrl+N 新建、Ctrl+F 搜索、Esc 返回
             onKeyEvent = { event ->
                 if (event.type != KeyEventType.KeyDown) {

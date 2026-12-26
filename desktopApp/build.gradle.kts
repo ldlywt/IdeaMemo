@@ -26,11 +26,28 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "IdeaMemo"
+            // 与 Android app/build.gradle.kts 的 versionName 保持一致，发版时两处一起改。
+            // MSI 版本号必须是 x.y.z 数字格式。
             packageVersion = "4.0.0"
             description = "Privacy-first lightweight card notes"
+            copyright = "Copyright (c) ldlywt"
             vendor = "ldlywt"
+            licenseFile.set(rootProject.file("LICENSE"))
             windows {
+                // 图标由 Android launcher 生成，见 desktopApp/icons/generate_icons.py
+                iconFile.set(project.file("icons/icon.ico"))
+                // 开始菜单分组 + 桌面快捷方式
                 menuGroup = "IdeaMemo"
+                shortcut = true
+                // 免管理员权限的按用户安装（装到 %LOCALAPPDATA%），数据在 %APPDATA%\IdeaMemo
+                perUserInstall = true
+                dirChooser = true
+                // MSI 升级标识：固定不变，新版本靠它识别为升级而非并行安装，切勿修改
+                upgradeUuid = "c34f626c-b760-441e-8c7a-a3c39f617ae5"
+            }
+            linux {
+                // 预留：当前只打 Windows 包，将来加 TargetFormat.Deb/Rpm 时直接可用
+                iconFile.set(project.file("icons/icon.png"))
             }
         }
     }
