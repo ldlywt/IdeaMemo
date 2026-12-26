@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 rootProject.name = "Note"
 include(":app")
 include(":desktopApp")
+include(":shared")

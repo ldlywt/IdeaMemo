@@ -37,3 +37,9 @@ Compose Desktop 的原生打包必须在目标系统上执行：打 Windows exe 
    - 砍掉：悬浮速记球（改为全局快捷键速记窗口）、局域网分享（桌面本身就是大屏端）。
 4. **同步互通**：复用现有 WebDAV/S3 备份格式，桌面与手机数据一致。
 5. **发布**：Windows exe/msi 附到 GitHub Release；代码签名（可选，避免 SmartScreen 警告）。
+
+## 阶段 0（构建地基）状态
+- `shared` KMP 模块已建（commonMain/androidMain/jvmMain），`:app` 与 `:desktopApp` 均依赖它。
+- 桌面窗口显示 shared commonMain 的占位 UI（SharedPlaceholder），示例数据壳已删除。
+- 版本目录已入 Koin / Room 2.7 / Coil 3 坐标，后续阶段逐步切换；Paging 未用依赖已删。
+- 验证：`./gradlew :app:assembleDebug`（Android 行为不变）；`./gradlew :desktopApp:run`（桌面占位窗口）。
