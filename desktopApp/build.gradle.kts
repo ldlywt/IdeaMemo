@@ -25,6 +25,12 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.ldlywt.note.desktop.MainKt"
+        // jpackage 需要自带 jpackage.exe 与 jmods 的完整 JDK；
+        // Android Studio 自带 JBR 21 没有 jpackage，优先用 ~/.jdks 下的 JBR 17 打包。
+        val jpackageJdk = file("${System.getProperty("user.home")}/.jdks/jbr-17.0.14")
+        if (jpackageJdk.resolve("bin/jpackage.exe").exists()) {
+            javaHome = jpackageJdk.absolutePath
+        }
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "IdeaMemo"
