@@ -617,6 +617,7 @@
     <string name="ai_back_dashboard">Dashboard</string>
     <string name="recycle_bin_empty_hint">Deleted notes are kept here and can be restored anytime</string>
     <string name="data_section_export">Export</string>
+    <string name="data_overview_attachments">Attachments</string>
     <string name="data_section_import">Import</string>
     <string name="data_section_cloud">Cloud Sync · WebDAV</string>
     <string name="txt_export_desc">Plain text, one file per note</string>

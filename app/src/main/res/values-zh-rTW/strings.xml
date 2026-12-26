@@ -560,6 +560,7 @@
     <string name="recycle_bin_count">%1$d 條筆記</string>
     <string name="recycle_bin_empty_hint">刪除的筆記會暫存在這裡，可隨時恢復</string>
     <string name="data_section_export">導出</string>
+    <string name="data_overview_attachments">附件</string>
     <string name="data_section_import">匯入</string>
     <string name="data_section_cloud">雲同步 · WebDAV</string>
     <string name="txt_export_desc">純文字格式，每條筆記一個檔案</string>

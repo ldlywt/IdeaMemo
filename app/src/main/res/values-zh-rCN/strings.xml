@@ -615,6 +615,7 @@
     <string name="recycle_bin_count">%1$d 条笔记</string>
     <string name="recycle_bin_empty_hint">删除的笔记会暂存在这里，可随时恢复</string>
     <string name="data_section_export">导出</string>
+    <string name="data_overview_attachments">附件</string>
     <string name="data_section_import">导入</string>
     <string name="data_section_cloud">云同步 · WebDAV</string>
     <string name="txt_export_desc">纯文本格式，每条笔记一个文件</string>
