@@ -280,10 +280,12 @@ fun MemoInputPage(
         }.take(12)
     }
 
-    val markdownTransformation = remember(palette.primary, SaltTheme.colors.subText) {
+    // SaltTheme.colors 是 @Composable 属性，必须在 remember 之外读取
+    val markdownSubText = SaltTheme.colors.subText
+    val markdownTransformation = remember(palette.primary, markdownSubText) {
         MarkdownVisualTransformation(
             primary = palette.primary,
-            subText = SaltTheme.colors.subText,
+            subText = markdownSubText,
             codeBackground = palette.soft
         )
     }
