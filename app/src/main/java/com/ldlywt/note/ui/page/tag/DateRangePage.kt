@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -46,7 +48,7 @@ fun DateRangePage(startTime: Long, endTime: Long, navController: NavHostControll
 
     RYScaffold(
         title = title,
-        navController = navController,
+        onBack = { navController.debouncedPopBackStack() },
     ) {
         LazyColumn {
             items(count = filterYearList.size, key = { it }) { index ->

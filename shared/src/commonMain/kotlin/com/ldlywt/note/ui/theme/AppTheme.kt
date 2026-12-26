@@ -116,8 +116,10 @@ fun appColorScheme(palette: AppPalette, styleColors: StyleThemeColors? = null): 
 
 /**
  * shared 主题入口：provide [LocalAppPalette]/[LocalStyleTheme] 并套
- * Material3 主题。桌面端直接用；Android 阶段 4 组件层迁移后切入，
- * 在此之前 Android 继续走 SaltTheme + LocalAppPalette 的原有管线。
+ * 阶段 4 的 [AppTheme]（语义令牌 + Material3 映射，见 AppUiTheme.kt）。
+ * 桌面端直接用；Android 路由层以同样的颜色组装逻辑调用 [AppTheme]，
+ * 两端视觉管线一致。风格主题整包覆盖背景/文字/描边，DEFAULT 走
+ * 「深浅模式 + 强调色」。
  */
 @Composable
 fun IdeaMemoTheme(
@@ -128,14 +130,27 @@ fun IdeaMemoTheme(
 ) {
     val styleColors = styleColorsFor(styleTheme)
     val palette = styleColors?.palette ?: paletteFor(accent, dark)
+    val darkTheme = styleColors?.palette?.isDark ?: dark
+    val colors = if (styleColors != null) {
+        AppColors(
+            highlight = palette.primary,
+            text = styleColors.text,
+            subText = styleColors.subText,
+            background = styleColors.background,
+            subBackground = styleColors.subBackground,
+            popup = styleColors.popup,
+            stroke = styleColors.stroke,
+            onHighlight = palette.onStrong,
+        )
+    } else if (darkTheme) {
+        darkAppColors(highlight = palette.primary)
+    } else {
+        lightAppColors(highlight = palette.primary)
+    }
     CompositionLocalProvider(
         LocalAppPalette provides palette,
         LocalStyleTheme provides styleTheme,
     ) {
-        MaterialTheme(
-            colorScheme = appColorScheme(palette, styleColors),
-            typography = AppTypography,
-            content = content,
-        )
+        AppTheme(colors = colors, isDarkTheme = darkTheme, content = content)
     }
 }

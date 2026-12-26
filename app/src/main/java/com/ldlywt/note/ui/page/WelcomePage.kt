@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page
 
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.utils.Constant
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun WelcomePage(onAgree: () -> Unit) {
     val context = LocalContext.current
@@ -49,7 +48,7 @@ fun WelcomePage(onAgree: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding()
             .padding(horizontal = 32.dp)
             .verticalScroll(scrollState)
@@ -59,22 +58,22 @@ fun WelcomePage(onAgree: () -> Unit) {
         // Header
         Text(
             text = stringResource(Res.string.welcome),
-            style = SaltTheme.textStyles.main.copy(
+            style = AppTheme.textStyles.main.copy(
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Black,
                 lineHeight = 52.sp
             ),
-            color = SaltTheme.colors.text
+            color = AppTheme.colors.text
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "IdeaMemo",
-            style = SaltTheme.textStyles.main.copy(
+            style = AppTheme.textStyles.main.copy(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
             ),
-            color = SaltTheme.colors.highlight
+            color = AppTheme.colors.highlight
         )
         
         Spacer(modifier = Modifier.height(48.dp))
@@ -105,28 +104,28 @@ fun WelcomePage(onAgree: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(SaltTheme.colors.subBackground)
+                .background(AppTheme.colors.subBackground)
                 .padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Lightbulb,
                     contentDescription = null,
-                    tint = SaltTheme.colors.highlight,
+                    tint = AppTheme.colors.highlight,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(Res.string.warm_reminder),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold),
-                    color = SaltTheme.colors.text
+                    style = AppTheme.textStyles.main.copy(fontWeight = FontWeight.Bold),
+                    color = AppTheme.colors.text
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(Res.string.warm_reminder_desc),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 14.sp, lineHeight = 24.sp),
-                color = SaltTheme.colors.subText
+                style = AppTheme.textStyles.sub.copy(fontSize = 14.sp, lineHeight = 24.sp),
+                color = AppTheme.colors.subText
             )
         }
 
@@ -143,28 +142,28 @@ fun WelcomePage(onAgree: () -> Unit) {
         ) {
             Text(
                 text = tosText,
-                style = SaltTheme.textStyles.sub.copy(
+                style = AppTheme.textStyles.sub.copy(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 ),
-                color = SaltTheme.colors.highlight,
+                color = AppTheme.colors.highlight,
                 modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) }
             )
             Text(
                 text = " & ",
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                color = SaltTheme.colors.subText,
+                style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
+                color = AppTheme.colors.subText,
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
             Text(
                 text = privacyText,
-                style = SaltTheme.textStyles.sub.copy(
+                style = AppTheme.textStyles.sub.copy(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     textDecoration = TextDecoration.Underline
                 ),
-                color = SaltTheme.colors.highlight,
+                color = AppTheme.colors.highlight,
                 modifier = Modifier.clickable { Constant.startPrivacyUrl(context) }
             )
         }
@@ -172,7 +171,7 @@ fun WelcomePage(onAgree: () -> Unit) {
         Spacer(modifier = Modifier.height(24.dp))
 
         // Action Button
-        TextButton(
+        AppTextButton(
             onClick = onAgree,
             text = stringResource(Res.string.agree),
             modifier = Modifier.fillMaxWidth()
@@ -192,26 +191,26 @@ private fun WelcomeFeatureItem(title: String, desc: String, icon: ImageVector) {
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(26.dp).padding(top = 2.dp),
-            tint = SaltTheme.colors.highlight
+            tint = AppTheme.colors.highlight
         )
         Spacer(modifier = Modifier.size(18.dp))
         Column {
             Text(
                 text = title,
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = desc,
-                style = SaltTheme.textStyles.sub.copy(
+                style = AppTheme.textStyles.sub.copy(
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 ),
-                color = SaltTheme.colors.subText
+                color = AppTheme.colors.subText
             )
         }
     }

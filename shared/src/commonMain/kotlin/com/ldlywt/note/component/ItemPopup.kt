@@ -1,11 +1,18 @@
 package com.ldlywt.note.component
 
+// 阶段 4：原 MySaltUi（ItemPopup/AppDragHandle/ConfirmDialog）迁入 shared，
+// 去 Android 依赖：屏幕宽度改 BoxWithConstraints，密度改 LocalDensity，
+// 弹窗定位算法自 Tools.calPopupLocation 内联，默认文案改 CMP Resources。
+
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,33 +37,21 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import com.ldlywt.note.R
-import com.ldlywt.note.utils.Tools
-import com.ldlywt.note.utils.str
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupState
 
 
-@UnstableSaltApi
 @Composable
 fun ItemPopup(  //TODO 根据文字长度自动调整宽度
-    state: PopupState,
+    state: AppPopupState,
     enabled: Boolean = true,
     iconPainter: Painter? = null,
     iconPaddingValues: PaddingValues = PaddingValues(0.dp),
@@ -68,8 +63,9 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
     rightSubWeight: Float = 0.5f,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val context = LocalContext.current
-    Box {
+    val density = LocalDensity.current.density
+    BoxWithConstraints {
+        val screenWidthDp = maxWidth.value.toInt()
         val boxWidth = remember { mutableFloatStateOf(0f) }
         val clickOffsetX = remember { mutableFloatStateOf(0f) }
         val interactionSource = remember { MutableInteractionSource() }
@@ -95,8 +91,8 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     boxWidth.floatValue = layoutCoordinates.size.width.toFloat()
                 }
                 .padding(
-                    horizontal = SaltTheme.dimens.innerHorizontalPadding,
-                    vertical = SaltTheme.dimens.innerVerticalPadding
+                    horizontal = AppTheme.dimens.innerHorizontalPadding,
+                    vertical = AppTheme.dimens.innerVerticalPadding
                 ),
             verticalAlignment = Alignment.CenterVertically
         )
@@ -110,31 +106,31 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     contentDescription = null,
                     colorFilter = iconColor?.let { ColorFilter.tint(iconColor) }
                 )
-                Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding))
+                Spacer(modifier = Modifier.width(AppTheme.dimens.contentPadding))
             }
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                Text(
+                AppText(
                     text = text,
-                    color = if (enabled) SaltTheme.colors.text else SaltTheme.colors.subText
+                    color = if (enabled) AppTheme.colors.text else AppTheme.colors.subText
                 )
                 if (sub != null) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
+                    AppText(
                         text = sub,
-                        style = SaltTheme.textStyles.sub
+                        style = AppTheme.textStyles.sub
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding))
-            Text(
+            Spacer(modifier = Modifier.width(AppTheme.dimens.contentPadding))
+            AppText(
                 modifier = Modifier
                     .weight(if (selectedItem.isEmpty()) 0.001f else rightSubWeight),
                 text = selectedItem,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 fontSize = 14.sp,
                 textAlign = TextAlign.End
             )
@@ -143,21 +139,21 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     .size(20.dp),
                 painter = painterResource(Res.drawable.ic_arrow_drop_down),
                 contentDescription = null,
-                tint = SaltTheme.colors.subText
+                tint = AppTheme.colors.subText
             )
         }
-        PopupMenu(
+        AppPopupMenu(
             modifier = Modifier.width(popupWidth.dp),  //TODO 宽度
             expanded = state.expend,
             onDismissRequest = {
                 state.dismiss()
             },
             offset = DpOffset(
-                Tools().calPopupLocation(
-                    context.resources.displayMetrics.density,
+                calPopupLocation(
+                    density,
                     clickOffsetX.floatValue,
                     popupWidth,
-                    LocalConfiguration.current.screenWidthDp
+                    screenWidthDp
                 ).dp,
                 0.dp
             ),
@@ -172,7 +168,7 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
  * 项目统一风格的底部面板拖拽把手，替代 Material 默认的 DragHandle。
  */
 @Composable
-fun SaltDragHandle() {
+fun AppDragHandle() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -182,7 +178,7 @@ fun SaltDragHandle() {
         Box(
             modifier = Modifier
                 .size(width = 32.dp, height = 4.dp)
-                .background(SaltTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
+                .background(AppTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
         )
     }
 }
@@ -192,35 +188,51 @@ fun ConfirmDialog(
     onDismissRequest: () -> Unit,
     properties: DialogProperties = DialogProperties(),
     title: String? = null,
-    confirmText: String = R.string.sure.str,
+    confirmText: String? = null,
     content: @Composable () -> Unit
 ) {
-    BasicDialog(
+    AppBasicDialog(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
         title?.let {
-            Text(
+            AppText(
                 text = title,
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                modifier = Modifier.padding(horizontal = AppTheme.dimens.outerHorizontalPadding),
                 fontSize = 18.sp,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         }
-        ItemOutSpacer()
-        Box(modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding)) {
+        AppItemOutSpacer()
+        Box(modifier = Modifier.padding(horizontal = AppTheme.dimens.outerHorizontalPadding)) {
             content()
         }
-        ItemOutSpacer()
-        TextButton(
+        AppItemOutSpacer()
+        AppTextButton(
             onClick = {
                 onDismissRequest()
             },
             modifier = Modifier
-                .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
-            text = confirmText
+                .padding(horizontal = AppTheme.dimens.outerHorizontalPadding),
+            text = confirmText ?: stringResource(Res.string.sure)
         )
-        ItemOutSpacer()
+        AppItemOutSpacer()
+    }
+}
+/** 弹窗横向定位（原 Tools.calPopupLocation，算法不变）。 */
+private fun calPopupLocation(
+    density: Float,
+    clickOffsetX: Float,
+    popupWidth: Int,
+    screenWidthDp: Int,
+): Float {
+    val temp = (clickOffsetX / (density + 0.245f))
+    return if (temp < 42 + popupWidth / 2) {
+        16f
+    } else if (temp > (screenWidthDp - popupWidth)) {
+        (screenWidthDp - popupWidth - 42).toFloat()
+    } else {
+        temp - popupWidth + 84
     }
 }

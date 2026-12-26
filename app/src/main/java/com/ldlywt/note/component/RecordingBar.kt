@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,7 +61,6 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.AudioRecorder
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlin.math.sin
 
@@ -211,10 +212,10 @@ fun RecordingBar(
                     spotColor = Color.Black.copy(alpha = 0.16f)
                 )
                 .clip(cardShape)
-                .background(SaltTheme.colors.subBackground)
+                .background(AppTheme.colors.subBackground)
                 .border(
                     width = 0.6.dp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.06f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.06f),
                     shape = cardShape
                 )
                 .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
@@ -229,7 +230,7 @@ fun RecordingBar(
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = formatDuration(elapsedMs),
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontSize = 15.sp,
                 fontFamily = FontFamily.Monospace
             )
@@ -244,14 +245,14 @@ fun RecordingBar(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
+                    .background(AppTheme.colors.subText.copy(alpha = 0.10f))
                     .clickable(onClick = onCancel),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringResource(Res.string.record_cancel),
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -260,14 +261,14 @@ fun RecordingBar(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(SaltTheme.colors.text)
+                    .background(AppTheme.colors.text)
                     .clickable(onClick = onFinish),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = stringResource(Res.string.record_finish),
-                    tint = SaltTheme.colors.background,
+                    tint = AppTheme.colors.background,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -287,7 +288,7 @@ private fun RecordingWaveform(modifier: Modifier = Modifier) {
         ),
         label = "wave_phase"
     )
-    val color = SaltTheme.colors.text
+    val color = AppTheme.colors.text
 
     Canvas(modifier = modifier) {
         val barCount = 20

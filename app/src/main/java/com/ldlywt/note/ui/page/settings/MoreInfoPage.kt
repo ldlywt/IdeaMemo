@@ -1,5 +1,13 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.component.AppTextButton
+
+import com.ldlywt.note.component.AppBasicDialog
+import com.ldlywt.note.component.AppItem
+import com.ldlywt.note.component.AppRoundedColumn
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -49,37 +57,30 @@ import com.ldlywt.note.utils.openMail
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.shareApp
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.ItemArrowType
-import com.moriafly.salt.ui.RoundedColumn
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
 
 @Composable
 fun ContactDialog(block: () -> Unit) {
-    BasicDialog(onDismissRequest = { }) {
+    AppBasicDialog(onDismissRequest = { }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = AppTheme.dimens.outerHorizontalPadding,
+                    vertical = AppTheme.dimens.outerVerticalPadding
                 )
         ) {
-            Text(
+            AppText(
                 text = stringResource(Res.string.contact),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+            Spacer(modifier = Modifier.height(AppTheme.dimens.innerVerticalPadding))
             AboutComposeScreen()
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
-            com.moriafly.salt.ui.TextButton(
+            Spacer(modifier = Modifier.height(AppTheme.dimens.innerVerticalPadding))
+            AppTextButton(
                 onClick = block,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.ok)
@@ -88,7 +89,7 @@ fun ContactDialog(block: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, UnstableSaltApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreInfoPage(
     navController: NavHostController
@@ -118,7 +119,7 @@ fun MoreInfoPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -130,7 +131,7 @@ fun MoreInfoPage(
 
         Column(
             modifier = Modifier
-                .background(color = SaltTheme.colors.background)
+                .background(color = AppTheme.colors.background)
                 .verticalScroll(rememberScrollState())
         ) {
             Column(
@@ -152,26 +153,26 @@ fun MoreInfoPage(
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                AppText(
                     text = stringResource(
                         id = Res.string.app_name
-                    ), fontSize = 19.sp, color = SaltTheme.colors.text
+                    ), fontSize = 19.sp, color = AppTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                AppText(
                     text = context.packageManager.getPackageInfo(
                         context.packageName,
                         0
-                    ).versionName!!, color = SaltTheme.colors.text
+                    ).versionName!!, color = AppTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
         }
 
 
-        RoundedColumn {
+        AppRoundedColumn {
             settingList.forEachIndexed { index, it ->
-                Item(
+                AppItem(
                     onClick = {
                         it.onClick()
                     },
@@ -180,7 +181,7 @@ fun MoreInfoPage(
                 )
             }
         }
-        RoundedColumn {
+        AppRoundedColumn {
             var yesNoDialog by remember { mutableStateOf(false) }
             if (yesNoDialog) {
                 ContactDialog {
@@ -188,7 +189,7 @@ fun MoreInfoPage(
                 }
             }
             aboutList.forEachIndexed { index, it ->
-                Item(
+                AppItem(
                     onClick = {
                         it.onClick()
                     },

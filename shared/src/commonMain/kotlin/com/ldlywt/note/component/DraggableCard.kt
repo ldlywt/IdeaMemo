@@ -15,7 +15,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -31,11 +31,13 @@ fun DraggableCard(
     onSwiped: (Any, Any) -> Unit,
     content: @Composable () -> Unit
 ) {
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    // 增加飞出距离，确保彻底划走
-    val swipeXRight = (screenWidth.value * 1.5).toFloat() 
     val swipeX = remember { Animatable(0f) }
-    
+    // 阶段 4：原 LocalConfiguration 屏幕宽度改容器宽度（commonMain 可用），
+    // 卡片通常占满屏宽，飞出距离语义不变。
+    BoxWithConstraints {
+    // 增加飞出距离，确保彻底划走
+    val swipeXRight = maxWidth.value * 1.5f
+
     // 只要卡片还没飞出可见范围，就渲染它
     if (abs(swipeX.value) < swipeXRight) {
         val rotationFraction = (swipeX.value / 60).coerceIn(-40f, 40f)
@@ -58,6 +60,7 @@ fun DraggableCard(
         // 彻底划走后通知上层
         val swipeResult = if (swipeX.value > 0) SwipeResult.ACCEPTED else SwipeResult.REJECTED
         onSwiped(swipeResult, item)
+    }
     }
 }
 

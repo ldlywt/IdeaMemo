@@ -1,5 +1,10 @@
 package com.ldlywt.note.ui.page.floating
 
+import com.ldlywt.note.ui.theme.AppColors
+import com.ldlywt.note.ui.theme.AppTheme
+import com.ldlywt.note.ui.theme.darkAppColors
+import com.ldlywt.note.ui.theme.lightAppColors
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,16 +55,9 @@ import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltColors
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltConfigs
 import kotlinx.coroutines.delay
 
-/** 与应用内一致的 Salt 主题，供快速记录卡片单独使用。 */
-@OptIn(UnstableSaltApi::class)
+/** 与应用内一致的 AppTheme，供快速记录卡片单独使用。 */
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
@@ -74,7 +72,7 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
     }
     val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
     val colors = if (styleColors != null) {
-        SaltColors(
+        AppColors(
             highlight = palette.primary,
             text = styleColors.text,
             subText = styleColors.subText,
@@ -82,14 +80,15 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
             subBackground = styleColors.subBackground,
             popup = styleColors.popup,
             stroke = styleColors.stroke,
+            onHighlight = palette.onStrong,
         )
     } else if (darkTheme) {
-        darkSaltColors(highlight = palette.primary)
+        darkAppColors(highlight = palette.primary)
     } else {
-        lightSaltColors(highlight = palette.primary)
+        lightAppColors(highlight = palette.primary)
     }
     CompositionLocalProvider(LocalAppPalette provides palette) {
-        SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
+        AppTheme(colors = colors, isDarkTheme = darkTheme, content = content)
     }
 }
 
@@ -138,15 +137,15 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(20.dp))
+                .background(AppTheme.colors.background, RoundedCornerShape(20.dp))
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(Res.string.quick_memo_title),
-                    style = SaltTheme.textStyles.main.copy(
+                    style = AppTheme.textStyles.main.copy(
                         fontSize = 17.sp,
-                        color = SaltTheme.colors.text,
+                        color = AppTheme.colors.text,
                         fontWeight = FontWeight.SemiBold
                     )
                 )
@@ -155,7 +154,7 @@ fun QuickMemoScreen(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.close),
-                        tint = SaltTheme.colors.subText
+                        tint = AppTheme.colors.subText
                     )
                 }
             }
@@ -170,23 +169,23 @@ fun QuickMemoScreen(
                 placeholder = {
                     Text(
                         text = stringResource(Res.string.quick_memo_hint),
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         fontSize = 15.sp
                     )
                 },
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = AppTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 ),
                 shape = RoundedCornerShape(12.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SaltTheme.colors.subBackground,
-                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedContainerColor = AppTheme.colors.subBackground,
+                    unfocusedContainerColor = AppTheme.colors.subBackground,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
-                    cursorColor = SaltTheme.colors.highlight,
-                    focusedTextColor = SaltTheme.colors.text,
-                    unfocusedTextColor = SaltTheme.colors.text
+                    cursorColor = AppTheme.colors.highlight,
+                    focusedTextColor = AppTheme.colors.text,
+                    unfocusedTextColor = AppTheme.colors.text
                 ),
                 maxLines = 12
             )
@@ -196,9 +195,9 @@ fun QuickMemoScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(Res.string.quick_memo_supports_tags),
-                    style = SaltTheme.textStyles.sub.copy(
+                    style = AppTheme.textStyles.sub.copy(
                         fontSize = 12.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                 )
                 Spacer(Modifier.weight(1f))
@@ -208,7 +207,7 @@ fun QuickMemoScreen(
                 ) {
                     Text(
                         text = stringResource(Res.string.quick_memo_save),
-                        color = if (canSave) SaltTheme.colors.highlight else SaltTheme.colors.subText,
+                        color = if (canSave) AppTheme.colors.highlight else AppTheme.colors.subText,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +24,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.db.desktopDataDir
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.desktop.di.desktopModule
@@ -50,7 +50,7 @@ fun main() {
         state = state,
         title = SharedInfo.APP_NAME,
     ) {
-        // 阶段 3：shared 主题（调色板/排印）+ CMP Resources 文案
+        // 阶段 3/4：shared 主题（调色板/排印/语义令牌）+ CMP Resources 文案
         IdeaMemoTheme {
             // 阶段 2：经 Koin 取 shared 业务层 TagNoteRepo 显示真实笔记
             var notes by remember { mutableStateOf<List<NoteShowBean>?>(null) }
@@ -73,7 +73,7 @@ fun main() {
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    "阶段 3：资源与主题已进 shared（CMP Resources/调色板/排印）· 数据目录 ${desktopDataDir().absolutePath}",
+                    "阶段 4：组件层已进 shared（Material3 复刻组件/NoteCard/Markdown/Coil 3）· 数据目录 ${desktopDataDir().absolutePath}",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
@@ -92,31 +92,17 @@ fun main() {
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(bottom = 8.dp),
                         )
+                        // 阶段 4：桌面直接复用 shared NoteCard（Markdown 渲染/标签胶囊/
+                        // 图片 Coil 3 与 Android 同一组件），菜单/音频 slot 暂空，
+                        // 阶段 5 页面迁移时接桌面交互。
                         LazyColumn {
                             items(notes!!) { bean ->
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .padding(bottom = 8.dp)
-                                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-                                        .padding(14.dp)
-                                ) {
-                                    bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let {
-                                        Text(it, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-                                    }
-                                    Text(
-                                        bean.note.content.take(200),
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                    )
-                                    if (bean.tagList.isNotEmpty()) {
-                                        Text(
-                                            bean.tagList.joinToString(" ") { it.tag },
-                                            fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(top = 6.dp),
-                                        )
-                                    }
-                                }
+                                NoteCard(
+                                    noteShowBean = bean,
+                                    createTimeText = java.text.SimpleDateFormat(
+                                        "yyyy/MM/dd HH:mm", java.util.Locale.ENGLISH
+                                    ).format(java.util.Date(bean.note.createTime)),
+                                )
                             }
                         }
                     }

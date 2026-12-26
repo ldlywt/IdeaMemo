@@ -148,8 +148,7 @@ dependencies {
     // Tools.kt 的 SAF 目录遍历（原为传递依赖，现显式声明）
     implementation(libs.androidx.documentfile)
 
-    // coil
-    implementation(libs.coil.compose)
+    // Coil 3 KMP 已迁 shared（阶段 4），app 经 :shared 传递依赖
 
     // room 已迁 shared（Room 2.7.2 KMP），app 经 :shared 传递依赖
 
@@ -184,19 +183,12 @@ dependencies {
     // zt-zip / simple-xml / jsoup 已随导入导出与 sardine 迁入 shared jvmCommon
 
     implementation("com.kizitonwose.calendar:compose:2.6.0")
-    implementation("io.github.moriafly:salt-ui:2.0.0")
+    // 阶段 4：SaltUI 已由 shared Material3 复刻组件层替代，依赖删除
     // Kotlin
     implementation("androidx.biometric:biometric:1.4.0-alpha02")
     // Kotlin
     implementation("androidx.biometric:biometric-ktx:1.4.0-alpha02")
+    // 阶段 4：Markwon + vendor markdowntext 已由 shared 跨平台 Markdown 渲染替代，依赖删除
 
-    val markwon_version = "4.6.2"
 
-    implementation("io.noties.markwon:core:$markwon_version")
-    implementation("io.noties.markwon:ext-strikethrough:$markwon_version")
-    implementation("io.noties.markwon:ext-tables:$markwon_version")
-    implementation("io.noties.markwon:html:$markwon_version")
-    implementation("io.noties.markwon:linkify:$markwon_version")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.noties.markwon:image-coil:$markwon_version") // 原 jeziellago Markwon fork 内含此类，改用官方 artifact
 }

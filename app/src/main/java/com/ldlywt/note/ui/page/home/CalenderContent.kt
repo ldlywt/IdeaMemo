@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,13 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -66,7 +67,7 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
                 color = if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
                     palette.primary.copy(alpha = 0.75f)
                 } else {
-                    SaltTheme.colors.subText
+                    AppTheme.colors.subText
                 },
                 text = dayOfWeek.displayText(),
                 fontWeight = FontWeight.Medium,
@@ -145,10 +146,10 @@ fun Day(
 
         val textColor = when {
             isSelected -> Color.White
-            !isCurrentMonth -> SaltTheme.colors.subText.copy(alpha = 0.32f)
+            !isCurrentMonth -> AppTheme.colors.subText.copy(alpha = 0.32f)
             firstImagePath != null -> Color.White
             isToday -> accent
-            else -> SaltTheme.colors.text
+            else -> AppTheme.colors.text
         }
 
         Text(

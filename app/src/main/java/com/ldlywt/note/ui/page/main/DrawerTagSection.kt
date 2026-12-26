@@ -1,5 +1,9 @@
 package com.ldlywt.note.ui.page.main
 
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,10 +52,6 @@ import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.launch
 
 /**
@@ -106,7 +106,7 @@ fun DrawerTagSection(
                 TagPillChip(
                     label = stringResource(Res.string.no_tag),
                     count = noTagCount,
-                    dotColor = SaltTheme.colors.subText.copy(alpha = 0.5f),
+                    dotColor = AppTheme.colors.subText.copy(alpha = 0.5f),
                     onClick = onNoTagClick,
                 )
             }
@@ -167,7 +167,7 @@ fun DrawerTagSection(
 private const val INITIAL_TAG_COUNT = 12
 
 /** 胶囊标签展示：彩色小圆点 + #标签 + 计数灰字；置顶标签用主题色强调，长按弹出操作菜单。 */
-@OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TagPillChip(
     label: String,
@@ -188,11 +188,11 @@ private fun TagPillChip(
                 .clip(CircleShape)
                 .background(
                     if (highlighted) DrawerBrandColor.copy(alpha = 0.12f)
-                    else SaltTheme.colors.background
+                    else AppTheme.colors.background
                 )
                 .border(
                     width = 0.5.dp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.12f),
                     shape = CircleShape,
                 )
                 .combinedClickable(
@@ -224,7 +224,7 @@ private fun TagPillChip(
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (highlighted) DrawerBrandColor else SaltTheme.colors.text,
+                color = if (highlighted) DrawerBrandColor else AppTheme.colors.text,
             )
             if (count > 0) {
                 Spacer(Modifier.width(5.dp))
@@ -233,7 +233,7 @@ private fun TagPillChip(
                     maxLines = 1,
                     softWrap = false,
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 )
             }
         }
@@ -272,7 +272,6 @@ private fun tagDotColor(tag: String): Color {
 /** 标签名：去掉 # 前缀，一级标签显示名称，二级标签显示 父/子。 */
 private fun displayTagName(tag: Tag): String = tag.tag.removePrefix("#").let { "#$it" }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun TagActionsMenu(
     expanded: Boolean,
@@ -283,26 +282,26 @@ private fun TagActionsMenu(
     onAdjustHierarchy: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    PopupMenu(
+    AppPopupMenu(
         expanded = expanded,
         onDismissRequest = { onExpandChange(false) },
     ) {
-        PopupMenuItem(
+        AppPopupMenuItem(
             onClick = { onExpandChange(false); onPin?.invoke() },
             text = stringResource(if (pinned) Res.string.tag_unpin else Res.string.tag_pin),
             iconPainter = rememberVectorPainter(Icons.Rounded.PushPin),
         )
-        PopupMenuItem(
+        AppPopupMenuItem(
             onClick = { onExpandChange(false); onRename?.invoke() },
             text = stringResource(Res.string.tag_rename),
             iconPainter = rememberVectorPainter(Icons.Rounded.Edit),
         )
-        PopupMenuItem(
+        AppPopupMenuItem(
             onClick = { onExpandChange(false); onAdjustHierarchy?.invoke() },
             text = stringResource(Res.string.tag_hierarchy),
             iconPainter = rememberVectorPainter(Icons.Rounded.AccountTree),
         )
-        PopupMenuItem(
+        AppPopupMenuItem(
             onClick = { onExpandChange(false); onDelete?.invoke() },
             text = stringResource(Res.string.tag_delete),
             iconPainter = rememberVectorPainter(Icons.Rounded.DeleteOutline),

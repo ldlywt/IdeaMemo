@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.main
 
+
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.app.Activity
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -71,7 +74,6 @@ import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -126,8 +128,8 @@ fun MainScreen(navController: NavHostController) {
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerContainerColor = SaltTheme.colors.background,
-                drawerContentColor = SaltTheme.colors.text
+                drawerContainerColor = AppTheme.colors.background,
+                drawerContentColor = AppTheme.colors.text
             ) {
                 val noteCount = LocalMemosState.current.notes.size
                 val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
@@ -182,13 +184,13 @@ fun MainScreen(navController: NavHostController) {
                                     text = stringResource(Res.string.drawer_heat_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SaltTheme.colors.text,
+                                    color = AppTheme.colors.text,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
                                     text = stringResource(Res.string.drawer_heat_range),
                                     fontSize = 12.sp,
-                                    color = SaltTheme.colors.subText,
+                                    color = AppTheme.colors.subText,
                                 )
                             }
                             HeatContent()
@@ -333,7 +335,7 @@ fun MainScreen(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
+                .background(AppTheme.colors.background)
                 .displayCutoutPadding()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {

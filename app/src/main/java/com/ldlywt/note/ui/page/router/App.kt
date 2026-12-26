@@ -1,5 +1,11 @@
 package com.ldlywt.note.ui.page.router
 
+
+import com.ldlywt.note.ui.theme.AppColors
+import com.ldlywt.note.ui.theme.AppTheme
+import com.ldlywt.note.ui.theme.darkAppColors
+import com.ldlywt.note.ui.theme.lightAppColors
+
 import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.animation.EnterTransition
@@ -55,12 +61,6 @@ import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
-import com.moriafly.salt.ui.SaltColors
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
-import com.moriafly.salt.ui.saltConfigs
 
 fun NavHostController.debouncedPopBackStack() {
     val currentRoute = this.currentBackStackEntry?.destination?.route
@@ -74,7 +74,6 @@ fun NavHostController.debouncedPopBackStack() {
 }
 
 @SuppressLint("UnrememberedMutableState")
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun App() {
     val navController = rememberNavController()
@@ -95,7 +94,7 @@ fun App() {
 
     val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
     val colors = if (styleColors != null) {
-        SaltColors(
+        AppColors(
             highlight = palette.primary,
             text = styleColors.text,
             subText = styleColors.subText,
@@ -103,11 +102,12 @@ fun App() {
             subBackground = styleColors.subBackground,
             popup = styleColors.popup,
             stroke = styleColors.stroke,
+            onHighlight = palette.onStrong,
         )
     } else if (darkTheme) {
-        darkSaltColors(highlight = palette.primary)
+        darkAppColors(highlight = palette.primary)
     } else {
-        lightSaltColors(highlight = palette.primary)
+        lightAppColors(highlight = palette.primary)
     }
 
     val scaledDensity = Density(
@@ -121,10 +121,8 @@ fun App() {
         LocalAppPalette provides palette,
         LocalStyleTheme provides styleTheme,
     ) {
-        SaltTheme(
-            colors = colors,
-            configs = saltConfigs(isDarkTheme = darkTheme),
-        ) {
+        // 阶段 4：SaltTheme -> shared AppTheme（语义令牌 + Material3 映射）
+        AppTheme(colors = colors, isDarkTheme = darkTheme) {
             NavHostContainer(navController = navController)
         }
     }

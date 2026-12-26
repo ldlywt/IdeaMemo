@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.main
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 参考图风格顶部栏：左圆形菜单按钮 + 中间「笔记 / AI」分段胶囊 + 右圆形搜索（可选）/ 更多按钮。
@@ -65,7 +66,7 @@ fun WorkBuddyTopBar(
             Icon(
                 imageVector = Icons.Rounded.Menu,
                 contentDescription = stringResource(Res.string.more),
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -84,7 +85,7 @@ fun WorkBuddyTopBar(
                         spotColor = Color.Black.copy(alpha = 0.06f)
                     )
                     .clip(RoundedCornerShape(26.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(AppTheme.colors.subBackground)
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -107,7 +108,7 @@ fun WorkBuddyTopBar(
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = stringResource(Res.string.search_hint),
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     modifier = Modifier.size(23.dp)
                 )
             }
@@ -117,7 +118,7 @@ fun WorkBuddyTopBar(
         Box {
             TopCircleButton(onClick = { moreExpanded = true }) {
                 MoreDotsIcon(
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -142,7 +143,7 @@ private fun TopCircleButton(
                 spotColor = Color.Black.copy(alpha = 0.06f)
             )
             .clip(CircleShape)
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -174,7 +175,7 @@ private fun SegmentTab(
             overflow = TextOverflow.Ellipsis,
             fontSize = 16.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) palette.primary else SaltTheme.colors.subText
+            color = if (selected) palette.primary else AppTheme.colors.subText
         )
     }
 }

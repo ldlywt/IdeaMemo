@@ -1,5 +1,10 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.component.AppItemEdit
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,11 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.delay
 
 private val segmentPattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+$")
@@ -42,7 +42,6 @@ private val segmentPattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+$")
  *
  * 确认后由调用方执行全局批量调整，所有笔记中的该标签及子标签都会同步更新。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagHierarchyDialog(
     tagName: String,
@@ -94,28 +93,28 @@ fun TagHierarchyDialog(
         visible = visible,
         onDismissRequest = onDismissRequest,
         title = {
-            Text(
+            AppText(
                 text = stringResource(Res.string.tag_hierarchy),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_hierarchy_hint),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = AppTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_hierarchy_parent),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = AppTheme.colors.subText
                 )
-                ItemEdit(
+                AppItemEdit(
                     text = parent,
                     onChange = {
                         touched = true
@@ -127,12 +126,12 @@ fun TagHierarchyDialog(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_hierarchy_child),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = AppTheme.colors.subText
                 )
-                ItemEdit(
+                AppItemEdit(
                     text = child,
                     onChange = {
                         touched = true
@@ -146,37 +145,37 @@ fun TagHierarchyDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.tag_hierarchy_preview),
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                        color = SaltTheme.colors.subText
+                        style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        color = AppTheme.colors.subText
                     )
-                    Text(
+                    AppText(
                         text = if (finalPath.isBlank()) "#" else "#$finalPath",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isValid) SaltTheme.colors.highlight else Color(0xFFD34242)
+                        color = if (isValid) AppTheme.colors.highlight else Color(0xFFD34242)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_hierarchy_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = AppTheme.colors.subText
                 )
                 if (touched && errorText != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
+                    AppText(
                         text = errorText,
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
                         color = Color(0xFFD34242)
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            AppTextButton(
                 onClick = { submit() },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = canConfirm,
@@ -184,12 +183,12 @@ fun TagHierarchyDialog(
             )
         },
         dismissButton = {
-            TextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         },
     )

@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +45,6 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -119,11 +120,11 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = stringResource(Res.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(Res.string.drawer_heat_less), maxLines = 1, softWrap = false, style = AppTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
             LevelBox(level.color())
         }
-        Text(text = stringResource(Res.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(Res.string.drawer_heat_more), maxLines = 1, softWrap = false, style = AppTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
 }
 
@@ -176,7 +177,7 @@ private fun WeekHeader(dayOfWeek: DayOfWeek) {
         Text(
             text = dayOfWeek.displayText(),
             modifier = Modifier.align(Alignment.Center),
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             fontSize = 8.sp,
         )
     }
@@ -205,7 +206,7 @@ private fun MonthHeader(
                 .fillMaxWidth()
                 .padding(bottom = 1.dp, start = 2.dp),
         ) {
-            Text(text = title, fontSize = 10.sp, color = SaltTheme.colors.subText)
+            Text(text = title, fontSize = 10.sp, color = AppTheme.colors.subText)
         }
     }
 }

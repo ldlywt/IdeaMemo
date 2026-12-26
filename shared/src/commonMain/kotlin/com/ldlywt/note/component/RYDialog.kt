@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.dialog.BasicDialog
 
 /**
- * 项目统一风格的弹框：基于 SaltUI [BasicDialog]，与设置页、欢迎页等保持一致。
+ * 项目统一风格的弹框：基于 SaltUI [AppBasicDialog]，与设置页、欢迎页等保持一致。
  */
 @Composable
 fun RYDialog(
@@ -37,7 +35,7 @@ fun RYDialog(
     dismissButton: @Composable (() -> Unit)? = null,
 ) {
     if (!visible) return
-    BasicDialog(
+    AppBasicDialog(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
@@ -45,25 +43,25 @@ fun RYDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = AppTheme.dimens.outerHorizontalPadding,
+                    vertical = AppTheme.dimens.outerVerticalPadding
                 )
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.contentPadding))
+                Spacer(modifier = Modifier.height(AppTheme.dimens.contentPadding))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(AppTheme.dimens.innerVerticalPadding))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(AppTheme.dimens.innerVerticalPadding))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SaltTheme.dimens.contentPadding)
+                horizontalArrangement = Arrangement.spacedBy(AppTheme.dimens.contentPadding)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }
@@ -85,34 +83,34 @@ fun ConfirmDialog(
     RYDialog(
         visible = visible,
         title = {
-            Text(
+            AppText(
                 text = title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
-            Text(
+            AppText(
                 text = content,
-                style = SaltTheme.textStyles.paragraph,
-                color = SaltTheme.colors.subText
+                style = AppTheme.textStyles.paragraph,
+                color = AppTheme.colors.subText
             )
         },
         confirmButton = {
-            TextButton(
+            AppTextButton(
                 onClick = onConfirmRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.ok)
             )
         },
         dismissButton = {
-            TextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         },
     )

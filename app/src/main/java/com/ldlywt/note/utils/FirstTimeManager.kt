@@ -1,5 +1,12 @@
 package com.ldlywt.note.utils
 
+import com.ldlywt.note.component.AppTextButton
+
+import com.ldlywt.note.component.AppBasicDialog
+import com.ldlywt.note.component.AppItemOutHalfSpacer
+import com.ldlywt.note.component.AppItemOutSpacer
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,11 +46,6 @@ import com.ldlywt.note.App
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemOutHalfSpacer
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.flow.first
 
 class FirstTimeManager constructor(
@@ -79,11 +81,10 @@ class FirstTimeManager constructor(
 
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun FirstTimeWarmDialog(block: () -> Unit) {
     val context = LocalContext.current
-    BasicDialog(
+    AppBasicDialog(
         onDismissRequest = { },
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
@@ -92,14 +93,14 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            ItemOutSpacer()
+            AppItemOutSpacer()
             Text(
                 text = stringResource(Res.string.welcome),
-                style = SaltTheme.textStyles.main.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                style = AppTheme.textStyles.main.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+                color = AppTheme.colors.text
             )
 
-            ItemOutSpacer()
+            AppItemOutSpacer()
 
             // Features Section
             FeatureItem(
@@ -107,43 +108,43 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                 desc = stringResource(Res.string.welcome_pure_desc),
                 icon = Icons.Outlined.AutoAwesome
             )
-            ItemOutSpacer()
+            AppItemOutSpacer()
             FeatureItem(
                 title = stringResource(Res.string.welcome_card_title),
                 desc = stringResource(Res.string.welcome_card_desc),
                 icon = Icons.Outlined.Style
             )
-            ItemOutSpacer()
+            AppItemOutSpacer()
             FeatureItem(
                 title = stringResource(Res.string.welcome_privacy_title),
                 desc = stringResource(Res.string.welcome_privacy_desc),
                 icon = Icons.Outlined.Security
             )
 
-            ItemOutSpacer()
+            AppItemOutSpacer()
 
             // Usage Section
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(AppTheme.colors.subBackground)
                     .padding(16.dp)
             ) {
                 Text(
                     text = stringResource(Res.string.usage_title),
-                    style = SaltTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                    color = SaltTheme.colors.text
+                    style = AppTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    color = AppTheme.colors.text
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(Res.string.warm_reminder_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 20.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                    color = AppTheme.colors.subText
                 )
             }
 
-            ItemOutSpacer()
+            AppItemOutSpacer()
 
             // Legal Section
             Row(
@@ -153,43 +154,43 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(Res.string.browse_tos_tips_service),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
-                    color = SaltTheme.colors.highlight,
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
+                    color = AppTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) }
                 )
                 Text(
                     text = " & ",
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = SaltTheme.colors.subText,
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    color = AppTheme.colors.subText,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Text(
                     text = stringResource(Res.string.browse_tos_tips_privacy),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
-                    color = SaltTheme.colors.highlight,
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
+                    color = AppTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startPrivacyUrl(context) }
                 )
             }
 
-            ItemOutSpacer()
+            AppItemOutSpacer()
 
             // Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                com.moriafly.salt.ui.TextButton(
+                AppTextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.exit),
                     onClick = { if (context is Activity) context.finish() }
                 )
-                com.moriafly.salt.ui.TextButton(
+                AppTextButton(
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.agree),
                     onClick = block
                 )
             }
-            ItemOutSpacer()
+            AppItemOutSpacer()
         }
     }
 }
@@ -201,20 +202,20 @@ private fun FeatureItem(title: String, desc: String, icon: ImageVector) {
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(24.dp).padding(top = 2.dp),
-            tint = SaltTheme.colors.highlight
+            tint = AppTheme.colors.highlight
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
                 text = title,
-                style = SaltTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                style = AppTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                color = AppTheme.colors.text
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = desc,
-                style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = SaltTheme.colors.subText
+                style = AppTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = AppTheme.colors.subText
             )
         }
     }
@@ -223,22 +224,22 @@ private fun FeatureItem(title: String, desc: String, icon: ImageVector) {
 
 @Composable
 fun TipsDialog(block: () -> Unit) {
-    BasicDialog(
+    AppBasicDialog(
         onDismissRequest = { },
         properties = DialogProperties()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(Res.string.warm_reminder),
-                style = SaltTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                style = AppTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
             )
-            ItemOutHalfSpacer()
+            AppItemOutHalfSpacer()
             Text(
                 text = stringResource(Res.string.warm_reminder_desc),
-                style = SaltTheme.textStyles.sub
+                style = AppTheme.textStyles.sub
             )
-            ItemOutSpacer()
-            com.moriafly.salt.ui.TextButton(
+            AppItemOutSpacer()
+            AppTextButton(
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.ok),
                 onClick = block

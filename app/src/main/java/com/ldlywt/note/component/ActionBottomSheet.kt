@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,8 +30,6 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.Item
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 
 
@@ -78,15 +78,15 @@ fun ActionBottomSheet(
     // Sheet content
     if (show) {
         ModalBottomSheet(
-            containerColor = SaltTheme.colors.popup,
+            containerColor = AppTheme.colors.popup,
             onDismissRequest = onDismissRequest,
             sheetState = bottomSheetState,
-            dragHandle = { SaltDragHandle() }
+            dragHandle = { AppDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
                 if (NoteSheetAction.Comment in actions) {
                     item {
-                        Item(
+                        AppItem(
                             onClick = {
                                 onCommentClick?.invoke(noteShowBean)
                                 onDismissRequest()
@@ -98,7 +98,7 @@ fun ActionBottomSheet(
 
                 if (NoteSheetAction.Copy in actions) {
                     item {
-                        Item(
+                        AppItem(
                             onClick = {
                                 copy(noteShowBean.note)
                                 onDismissRequest()
@@ -110,7 +110,7 @@ fun ActionBottomSheet(
 
                 if (NoteSheetAction.Share in actions) {
                     item {
-                        Item(
+                        AppItem(
                             onClick = {
                                 navHostController.navigate(Screen.Share(noteShowBean.note.noteId))
                                 onDismissRequest()
@@ -122,7 +122,7 @@ fun ActionBottomSheet(
 
                 if (NoteSheetAction.Delete in actions) {
                     item {
-                        Item(
+                        AppItem(
                             onClick = {
                                 showDeleteConfirm = true
                                 onDismissRequest()
@@ -134,7 +134,7 @@ fun ActionBottomSheet(
 
                 if (NoteSheetAction.Export in actions) {
                     item {
-                        Item(
+                        AppItem(
                             onClick = {
                                 scope.launch {
                                     withIO {

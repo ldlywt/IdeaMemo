@@ -21,7 +21,6 @@ roomVersion = "2.7.2"
 serialization = "1.7.3"
 ktor = "3.0.0"
 slf4j = "2.0.16"
-coil = "2.6.0"
 splashscreen = "1.0.1"
 jsoup = "1.18.1"
 workRuntimeKtx = "2.10.0"
@@ -30,6 +29,7 @@ composeMultiplatform = "1.8.0"
 koin = "4.0.2"
 roomKmp = "2.7.2"
 coil3 = "3.1.0"
+markdownRenderer = "0.34.0"
 sqlite = "2.5.0"
 coroutines = "1.8.1"
 okio = "3.9.0"
@@ -103,8 +103,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 
-# coil
-coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+# Coil 2 已删除（阶段 4 换 Coil 3 KMP，见下方 coil3-*）
 
 # jsoup
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
@@ -123,6 +122,10 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil3" }
 coil3-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil3" }
+# Markdown 跨平台渲染（阶段 4，替换 Markwon；0.34.0 与 CMP 1.8.0/Kotlin 2.1 对齐）
+markdown-renderer = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "markdownRenderer" }
+markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdownRenderer" }
+markdown-renderer-coil3 = { module = "com.mikepenz:multiplatform-markdown-renderer-coil3", version.ref = "markdownRenderer" }
 
 [plugins]
 org-jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

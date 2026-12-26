@@ -1,5 +1,9 @@
 package com.ldlywt.note.ui.page.input
 
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -105,10 +109,6 @@ import com.ldlywt.note.utils.withDefaultTag
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -291,7 +291,7 @@ fun ChatInputDialog(
             modifier = Modifier.size(42.dp)
         ) {
             SlantedTagIcon(
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 modifier = Modifier.size(23.dp)
             )
         }
@@ -311,7 +311,7 @@ fun ChatInputDialog(
             Icon(
                 imageVector = Icons.Outlined.Mic,
                 contentDescription = stringResource(Res.string.record_audio),
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
                 modifier = Modifier.size(23.dp)
             )
         }
@@ -355,10 +355,10 @@ fun ChatInputDialog(
                         modifier = Modifier
                             .width(160.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(SaltTheme.colors.background)
+                            .background(AppTheme.colors.background)
                             .border(
                                 width = 1.dp,
-                                color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                                color = AppTheme.colors.subText.copy(alpha = 0.12f),
                                 shape = RoundedCornerShape(16.dp)
                             )
                             .padding(vertical = 8.dp)
@@ -398,21 +398,20 @@ fun ChatInputDialog(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(SaltTheme.colors.text)
+                .background(AppTheme.colors.text)
                 .clickable { submit() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Send,
                 contentDescription = stringResource(Res.string.send),
-                tint = SaltTheme.colors.background,
+                tint = AppTheme.colors.background,
                 modifier = Modifier.size(18.dp)
             )
         }
     }
 
-    @OptIn(UnstableSaltApi::class)
-    @Composable
+        @Composable
     fun TagSuggestionMenu(tagList: List<Tag>) {
         val filteredTags = remember(tagList, tagSearchQuery) {
             if (tagSearchQuery == null) tagList
@@ -436,14 +435,14 @@ fun ChatInputDialog(
         }
 
         if (filteredTags.isNotEmpty() && tagMenuExpanded) {
-            PopupMenu(
+            AppPopupMenu(
                 modifier = Modifier.wrapContentHeight().heightIn(max = 320.dp),
                 expanded = tagMenuExpanded,
                 onDismissRequest = { tagMenuExpanded = false; tagSearchQuery = null },
                 properties = PopupProperties(focusable = false)
             ) {
                 filteredTags.forEach { tag ->
-                    PopupMenuItem(
+                    AppPopupMenuItem(
                         onClick = {
                             val hasHashBeforeCursor =
                                 text.text.substring(0, text.selection.start).lastIndexOf('#') != -1
@@ -480,15 +479,15 @@ fun ChatInputDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 8.dp)
-                    .background(SaltTheme.colors.subBackground, RoundedCornerShape(6.dp))
-                    .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
+                    .background(AppTheme.colors.subBackground, RoundedCornerShape(6.dp))
+                    .border(1.dp, AppTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
                     .padding(8.dp)
             ) {
                 Text(
                     text = parentNote.note.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = SaltTheme.textStyles.paragraph.copy(fontSize = 12.sp, color = SaltTheme.colors.subText)
+                    style = AppTheme.textStyles.paragraph.copy(fontSize = 12.sp, color = AppTheme.colors.subText)
                 )
             }
         }
@@ -535,7 +534,7 @@ fun ChatInputDialog(
                             spotColor = Color.Black.copy(alpha = 0.16f)
                         )
                         .clip(cardShape)
-                        .background(SaltTheme.colors.subBackground)
+                        .background(AppTheme.colors.subBackground)
                         .border(
                             width = 0.6.dp,
                             color = if (isDarkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
@@ -628,15 +627,15 @@ fun ChatInputDialog(
                                     } else false
                                 } else false
                             },
-                        textStyle = SaltTheme.textStyles.paragraph.copy(fontSize = 16.sp, color = SaltTheme.colors.text),
-                        cursorBrush = SolidColor(SaltTheme.colors.highlight),
+                        textStyle = AppTheme.textStyles.paragraph.copy(fontSize = 16.sp, color = AppTheme.colors.text),
+                        cursorBrush = SolidColor(AppTheme.colors.highlight),
                         maxLines = 6,
                         keyboardOptions = keyboardOptions,
                         decorationBox = { innerTextField ->
                             if (text.text.isEmpty()) {
                                 Text(
                                     text = stringResource(Res.string.input_voice_hint),
-                                    color = SaltTheme.colors.subText,
+                                    color = AppTheme.colors.subText,
                                     fontSize = 16.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -705,12 +704,12 @@ private fun AttachMenuItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = SaltTheme.colors.text,
+            tint = AppTheme.colors.text,
             modifier = Modifier.size(22.dp)
         )
         Text(
             text = label,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             fontSize = 15.sp
         )
     }

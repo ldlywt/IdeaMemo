@@ -1,6 +1,5 @@
 package com.ldlywt.note.component
 
-import androidx.annotation.IntRange
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -170,7 +169,7 @@ fun FadingCircle(
 internal fun InfiniteTransition.fractionTransition(
     initialValue: Float,
     targetValue: Float,
-    @IntRange(from = 1, to = 4) fraction: Int = 1,
+    fraction: Int = 1,
     durationMillis: Int,
     delayMillis: Int = 0,
     offsetMillis: Int = 0,

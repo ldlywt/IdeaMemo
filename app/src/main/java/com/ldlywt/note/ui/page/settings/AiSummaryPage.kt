@@ -1,5 +1,12 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.component.AppItemEditPassword
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.component.MarkdownText
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,10 +132,6 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemEditPassword
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
 
 /** SummaryRange 已迁 shared（不带 R），界面文案在此映射，取值与原枚举一致。 */
 private val SummaryRange.labelRes: StringResource
@@ -140,9 +143,6 @@ private val SummaryRange.labelRes: StringResource
         SummaryRange.YEAR_1 -> Res.string.ai_range_year_1
         SummaryRange.ALL -> Res.string.ai_range_all
     }
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -157,7 +157,6 @@ import java.util.Locale
  * - 标签任务中心：三个批量操作以任务行卡聚合，进度与结果就地展开。
  * 对话本身在独立聊天页 [AiChatPage]，仪表盘不再塞对话区与输入框。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun AiSummaryPage(
     navController: NavHostController,
@@ -186,7 +185,6 @@ fun AiSummaryPage(
     }
 
     RYScaffold(
-        navController = null,
         // 参考图风格顶栏：左菜单 + 笔记/AI 分段胶囊 + 右更多（操作收进弹框），无返回键
         customTopBar = {
             WorkBuddyTopBar(
@@ -194,7 +192,7 @@ fun AiSummaryPage(
                 onOpenDrawer = onOpenDrawer,
                 onSelectTab = { if (it == 0) onSwitchToNotes() },
                 moreMenu = { expanded, onDismissRequest ->
-                    PopupMenu(
+                    AppPopupMenu(
                         expanded = expanded,
                         onDismissRequest = onDismissRequest,
                         modifier = Modifier.width(200.dp),
@@ -296,7 +294,7 @@ fun AiSummaryPage(
  * 入口动作（newChat / sessionId / initialPrompt）等 historyLoaded 后再执行一次，
  * 避免与 ViewModel 恢复最近会话的异步竞态（自动发送被恢复覆盖、历史被空列表写掉）。
  */
-@OptIn(UnstableSaltApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiChatPage(
     navController: NavHostController,
@@ -362,7 +360,6 @@ fun AiChatPage(
         },
     ) {
         RYScaffold(
-            navController = null,
             customTopBar = {
                 AiChatTopBar(
                     isConfigured = isConfigured,
@@ -490,7 +487,6 @@ fun AiChatPage(
  * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（Key 配置情况如实显示）
  * + 历史抽屉 / 新对话 / 更多菜单（Key 设置、参考范围、自动标签开关、AI 洞察）。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiChatTopBar(
     isConfigured: Boolean,
@@ -508,7 +504,7 @@ private fun AiChatTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding()
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -517,7 +513,7 @@ private fun AiChatTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(Res.string.back),
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
             )
         }
         Box(
@@ -544,22 +540,22 @@ private fun AiChatTopBar(
                 .weight(1f)
                 .clickable(enabled = !isConfigured, onClick = onOpenKey),
         ) {
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_dash_title),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(1.dp))
-            Text(
+            AppText(
                 text = stringResource(
                     if (isConfigured) Res.string.ai_chat_status_configured
                     else Res.string.ai_chat_status_unconfigured,
                 ),
                 fontSize = 11.sp,
-                color = if (isConfigured) SaltTheme.colors.subText else Color(0xFFD96A1B),
+                color = if (isConfigured) AppTheme.colors.subText else Color(0xFFD96A1B),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -568,7 +564,7 @@ private fun AiChatTopBar(
             Icon(
                 imageVector = Icons.Outlined.History,
                 contentDescription = stringResource(Res.string.ai_chat_history),
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -576,7 +572,7 @@ private fun AiChatTopBar(
             Icon(
                 imageVector = Icons.Outlined.EditNote,
                 contentDescription = stringResource(Res.string.ai_chat_new),
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -585,11 +581,11 @@ private fun AiChatTopBar(
                 Icon(
                     imageVector = Icons.Outlined.MoreVert,
                     contentDescription = stringResource(Res.string.more),
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     modifier = Modifier.size(21.dp),
                 )
             }
-            PopupMenu(
+            AppPopupMenu(
                 expanded = moreExpanded,
                 onDismissRequest = { moreExpanded = false },
                 modifier = Modifier.width(230.dp),
@@ -622,20 +618,20 @@ private fun AiChatTopBar(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(SaltTheme.colors.subText.copy(alpha = 0.10f)),
+                            .background(AppTheme.colors.subText.copy(alpha = 0.10f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
-                            tint = SaltTheme.colors.text,
+                            tint = AppTheme.colors.text,
                             modifier = Modifier.size(17.dp),
                         )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_auto_tag_title),
-                        color = SaltTheme.colors.text,
+                        color = AppTheme.colors.text,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -648,7 +644,7 @@ private fun AiChatTopBar(
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = palette.primary,
                             checkedThumbColor = Color.White,
-                            uncheckedTrackColor = SaltTheme.colors.subText.copy(alpha = 0.25f),
+                            uncheckedTrackColor = AppTheme.colors.subText.copy(alpha = 0.25f),
                             uncheckedThumbColor = Color.White,
                             uncheckedBorderColor = Color.Transparent,
                         ),
@@ -690,7 +686,7 @@ private fun AiContextBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(horizontal = 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -710,7 +706,7 @@ private fun AiContextBar(
                 modifier = Modifier.size(15.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
+            AppText(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -744,7 +740,7 @@ private fun AiContextBar(
 /** 卡片底色：浅灰底上的白卡；深色模式走主题次级底。 */
 @Composable
 private fun aiCardColor(): Color =
-    if (LocalAppPalette.current.isDark) SaltTheme.colors.subBackground else Color.White
+    if (LocalAppPalette.current.isDark) AppTheme.colors.subBackground else Color.White
 
 /** 语义分色：快捷生成 / 任务行图标用，深色模式下提亮（主题色本身走 palette.primary）。 */
 @Composable
@@ -796,7 +792,7 @@ private fun Dashboard(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background),
+            .background(AppTheme.colors.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -950,7 +946,7 @@ private fun AiOverviewCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_dash_title),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
@@ -972,7 +968,7 @@ private fun AiOverviewCard(
                         modifier = Modifier.size(14.dp),
                     )
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_dash_ask),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1008,7 +1004,7 @@ private fun AiOverviewCard(
                     .background(Color.White.copy(alpha = 0.18f)),
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_dash_insight_title),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1036,7 +1032,7 @@ private fun AiOverviewCard(
 @Composable
 private fun AiOverviewStat(count: Int, label: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(
+        AppText(
             text = count.toString(),
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
@@ -1044,7 +1040,7 @@ private fun AiOverviewStat(count: Int, label: String, modifier: Modifier = Modif
             maxLines = 1,
         )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
+        AppText(
             text = label,
             fontSize = 13.sp,
             color = Color.White.copy(alpha = 0.75f),
@@ -1082,7 +1078,7 @@ private fun AiInsightLine(icon: ImageVector, text: String, onClick: () -> Unit) 
             modifier = Modifier.size(16.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
+        AppText(
             text = text,
             fontSize = 13.sp,
             lineHeight = 18.sp,
@@ -1104,11 +1100,11 @@ private fun AiInsightLine(icon: ImageVector, text: String, onClick: () -> Unit) 
 /** 区块标题（快捷生成）。 */
 @Composable
 private fun SectionLabel(title: String) {
-    Text(
+    AppText(
         text = title,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        color = SaltTheme.colors.text,
+        color = AppTheme.colors.text,
         modifier = Modifier.padding(start = 2.dp),
     )
 }
@@ -1133,19 +1129,19 @@ private fun QuickCard(
     ) {
         AiIconBox(icon = icon, accent = accent)
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
+        AppText(
             text = label,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(3.dp))
-        Text(
+        AppText(
             text = desc,
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1173,15 +1169,15 @@ private fun TagTaskCenter(
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_task_center_title),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 modifier = Modifier.weight(1f),
             )
             if (tagState.isRunning) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_task_running_badge),
                     maxLines = 1,
                     softWrap = false,
@@ -1266,7 +1262,7 @@ private fun TaskRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .clickable(enabled = enabled && !running, onClick = onClick)
             .padding(12.dp),
     ) {
@@ -1274,16 +1270,16 @@ private fun TaskRow(
             AiIconBox(icon = icon, accent = accent)
             Spacer(modifier = Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AppText(
                     text = title,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(3.dp))
-                Text(
+                AppText(
                     text = when {
                         running && total > 0 -> stringResource(Res.string.ai_task_running_badge) +
                             " · " + stringResource(Res.string.ai_tag_progress, done, total)
@@ -1291,7 +1287,7 @@ private fun TaskRow(
                         else -> stringResource(Res.string.ai_task_pending)
                     },
                     fontSize = 11.5.sp,
-                    color = if (running) palette.primary else SaltTheme.colors.subText,
+                    color = if (running) palette.primary else AppTheme.colors.subText,
                     maxLines = 1,
                 )
             }
@@ -1303,7 +1299,7 @@ private fun TaskRow(
                     strokeWidth = 2.dp,
                 )
             } else {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_task_start),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1358,7 +1354,7 @@ private fun ChatView(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().background(SaltTheme.colors.background),
+        modifier = Modifier.fillMaxSize().background(AppTheme.colors.background),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -1432,20 +1428,20 @@ private fun AiChatEmptyState(
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Text(
+        AppText(
             text = stringResource(Res.string.ai_chat_welcome_title),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
+        AppText(
             text = stringResource(Res.string.ai_chat_welcome_sub),
             fontSize = 13.sp,
             lineHeight = 19.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
         )
         Spacer(modifier = Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1504,10 +1500,10 @@ private fun AiChatEmptyState(
                     modifier = Modifier.size(15.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AppText(
                     text = example,
                     fontSize = 14.sp,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -1537,17 +1533,17 @@ private fun AutoTagSettingCard() {
             AiIconBox(icon = Icons.Outlined.AutoAwesome, accent = palette.primary)
             Spacer(modifier = Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_auto_tag_title),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_auto_tag_desc),
                     fontSize = 11.5.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 )
             }
             Switch(
@@ -1558,7 +1554,7 @@ private fun AutoTagSettingCard() {
                 colors = SwitchDefaults.colors(
                     checkedTrackColor = palette.primary,
                     checkedThumbColor = Color.White,
-                    uncheckedTrackColor = SaltTheme.colors.subText.copy(alpha = 0.25f),
+                    uncheckedTrackColor = AppTheme.colors.subText.copy(alpha = 0.25f),
                     uncheckedThumbColor = Color.White,
                     uncheckedBorderColor = Color.Transparent,
                 ),
@@ -1586,7 +1582,7 @@ private fun AiBottomInput(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -1598,7 +1594,7 @@ private fun AiBottomInput(
                     .background(aiCardColor())
                     .border(
                         width = 1.dp,
-                        color = SaltTheme.colors.subText.copy(alpha = 0.18f),
+                        color = AppTheme.colors.subText.copy(alpha = 0.18f),
                         shape = CircleShape,
                     )
                     .clickable(onClick = onAddContext),
@@ -1607,7 +1603,7 @@ private fun AiBottomInput(
                 Icon(
                     imageVector = Icons.Outlined.Add,
                     contentDescription = stringResource(Res.string.ai_chat_add_context),
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -1616,10 +1612,10 @@ private fun AiBottomInput(
                 value = text,
                 onValueChange = onTextChange,
                 placeholder = {
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_chat_input_hint),
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1678,7 +1674,6 @@ private fun AiBottomInput(
 /**
  * DeepSeek API Key 配置弹框：从右上角 Key 按钮触发，保存/替换/移除 Key 并测试连通性。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun ApiKeyDialog(
     viewModel: AiSettingsViewModel,
@@ -1712,13 +1707,13 @@ private fun ApiKeyDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
-            ItemEditPassword(
+            AppItemEditPassword(
                 text = draft,
                 onChange = {
                     draft = it
@@ -1732,7 +1727,7 @@ private fun ApiKeyDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TextButton(
+                AppTextButton(
                     onClick = {
                         scope.launch {
                             SharedPreferencesUtils.updateDeepSeekApiKey(draft)
@@ -1744,7 +1739,7 @@ private fun ApiKeyDialog(
                     text = if (configured) stringResource(Res.string.ai_key_update) else stringResource(Res.string.ai_key_save),
                 )
                 if (configured) {
-                    TextButton(
+                    AppTextButton(
                         onClick = {
                             scope.launch {
                                 SharedPreferencesUtils.updateDeepSeekApiKey(null)
@@ -1753,14 +1748,14 @@ private fun ApiKeyDialog(
                         },
                         modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.ai_key_remove),
-                        textColor = SaltTheme.colors.subText,
-                        backgroundColor = SaltTheme.colors.background,
+                        textColor = AppTheme.colors.subText,
+                        backgroundColor = AppTheme.colors.background,
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            TextButton(
+            AppTextButton(
                 onClick = { viewModel.testConnection(draft) },
                 enabled = !isTesting && (draft.isNotBlank() || configured),
                 modifier = Modifier.fillMaxWidth(),
@@ -1770,15 +1765,15 @@ private fun ApiKeyDialog(
             )
 
             when (val result = testState) {
-                is AiConnectionTest.Success -> Text(
+                is AiConnectionTest.Success -> AppText(
                     text = stringResource(Res.string.ai_key_test_success),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
                     color = LocalAppPalette.current.primary,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                is AiConnectionTest.Failure -> Text(
+                is AiConnectionTest.Failure -> AppText(
                     text = stringResource(Res.string.ai_key_test_failure, result.message),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                    style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
                     color = Color(0xFFD34242),
                     modifier = Modifier.padding(top = 10.dp),
                 )
@@ -1786,10 +1781,10 @@ private fun ApiKeyDialog(
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_key_privacy),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-                color = SaltTheme.colors.subText,
+                style = AppTheme.textStyles.sub.copy(fontSize = 11.sp),
+                color = AppTheme.colors.subText,
             )
         }
     }
@@ -1826,7 +1821,7 @@ private fun RangePickerDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
@@ -1845,20 +1840,20 @@ private fun RangePickerDialog(
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(range.labelRes),
                         fontSize = 14.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) palette.primary else SaltTheme.colors.text,
+                        color = if (selected) palette.primary else AppTheme.colors.text,
                         modifier = Modifier.weight(1f),
                     )
                     rangeCounts[range]?.let { count ->
-                        Text(
+                        AppText(
                             text = stringResource(Res.string.ai_range_note_count, count),
                             maxLines = 1,
                             softWrap = false,
                             fontSize = 11.sp,
-                            color = SaltTheme.colors.subText,
+                            color = AppTheme.colors.subText,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
@@ -1877,7 +1872,6 @@ private fun RangePickerDialog(
 }
 
 /** 对话历史弹框：列出本机保存的全部会话，支持继续提问、删除单条与清空全部。 */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun ChatHistoryDialog(
     sessions: List<ChatSession>,
@@ -1912,7 +1906,7 @@ private fun ChatHistoryDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
@@ -1922,10 +1916,10 @@ private fun ChatHistoryDialog(
                     modifier = Modifier.fillMaxWidth().height(88.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_chat_history_empty),
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                     )
                 }
             } else {
@@ -1939,26 +1933,26 @@ private fun ChatHistoryDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (active) palette.soft else SaltTheme.colors.background)
+                                .background(if (active) palette.soft else AppTheme.colors.background)
                                 .clickable { onSelect(session.id) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                AppText(
                                     text = session.title,
                                     fontSize = 13.5.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (active) palette.primary else SaltTheme.colors.text,
+                                    color = if (active) palette.primary else AppTheme.colors.text,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Spacer(modifier = Modifier.height(3.dp))
-                                Text(
+                                AppText(
                                     text = "${formatter.format(session.updatedAt)}  ·  " +
                                         stringResource(Res.string.ai_chat_session_messages, session.messages.size),
                                     fontSize = 11.sp,
-                                    color = SaltTheme.colors.subText,
+                                    color = AppTheme.colors.subText,
                                 )
                             }
                             IconButton(
@@ -1968,7 +1962,7 @@ private fun ChatHistoryDialog(
                                 Icon(
                                     imageVector = Icons.Outlined.Delete,
                                     contentDescription = stringResource(Res.string.ai_chat_delete_session),
-                                    tint = SaltTheme.colors.subText,
+                                    tint = AppTheme.colors.subText,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -1978,7 +1972,7 @@ private fun ChatHistoryDialog(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(
+                AppTextButton(
                     onClick = onNewChat,
                     modifier = Modifier.weight(1f),
                     text = stringResource(Res.string.ai_chat_new),
@@ -1986,12 +1980,12 @@ private fun ChatHistoryDialog(
                     backgroundColor = palette.primary,
                 )
                 if (sessions.isNotEmpty()) {
-                    TextButton(
+                    AppTextButton(
                         onClick = onClearAll,
                         modifier = Modifier.weight(1f),
                         text = stringResource(Res.string.ai_chat_clear_all_history),
-                        textColor = SaltTheme.colors.subText,
-                        backgroundColor = SaltTheme.colors.background,
+                        textColor = AppTheme.colors.subText,
+                        backgroundColor = AppTheme.colors.background,
                     )
                 }
             }
@@ -2011,20 +2005,20 @@ private fun SectionHeader(
         AiIconBox(icon = icon, accent = LocalAppPalette.current.primary)
         Spacer(modifier = Modifier.width(10.dp))
         Column {
-            Text(
+            AppText(
                 text = title,
-                style = SaltTheme.textStyles.main,
+                style = AppTheme.textStyles.main,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
+                AppText(
                     text = subtitle,
-                    style = SaltTheme.textStyles.sub,
+                    style = AppTheme.textStyles.sub,
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 )
             }
         }
@@ -2061,7 +2055,7 @@ private fun ChatBubble(
                         .background(palette.primary)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
-                    Text(
+                    AppText(
                         text = message.content,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
@@ -2070,10 +2064,10 @@ private fun ChatBubble(
                 }
                 message.rangeLabel?.let {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_chat_source, it, message.noteCount),
                         fontSize = 10.5.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -2122,10 +2116,10 @@ private fun ChatBubble(
                     Column {
                         MarkdownText(
                             markdown = message.content,
-                            style = SaltTheme.textStyles.paragraph.copy(
+                            style = AppTheme.textStyles.paragraph.copy(
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp,
-                                color = if (message.isError) Color(0xFFD34242) else SaltTheme.colors.text,
+                                color = if (message.isError) Color(0xFFD34242) else AppTheme.colors.text,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -2137,14 +2131,14 @@ private fun ChatBubble(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(1.dp)
-                                    .background(SaltTheme.colors.subText.copy(alpha = 0.14f)),
+                                    .background(AppTheme.colors.subText.copy(alpha = 0.14f)),
                             )
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text(
+                            AppText(
                                 text = stringResource(Res.string.ai_chat_references),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = SaltTheme.colors.subText,
+                                color = AppTheme.colors.subText,
                                 maxLines = 1,
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -2160,10 +2154,10 @@ private fun ChatBubble(
                 }
                 if (message.rangeLabel != null && message.noteCount > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_chat_source, message.rangeLabel, message.noteCount),
                         fontSize = 10.5.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -2215,7 +2209,7 @@ private fun ChatBubble(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             followUps.forEach { followUp ->
-                                Text(
+                                AppText(
                                     text = followUp,
                                     fontSize = 12.5.sp,
                                     color = palette.primary,
@@ -2245,30 +2239,30 @@ private fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(
+        AppText(
             text = reference.title.ifBlank { stringResource(Res.string.ai_chat_untitled_note) },
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            AppText(
                 text = formatter.format(reference.createTime),
                 fontSize = 11.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 maxLines = 1,
                 softWrap = false,
             )
             if (reference.tags.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
+                AppText(
                     text = reference.tags.joinToString(" "),
                     fontSize = 11.sp,
                     color = palette.primary,
@@ -2297,7 +2291,7 @@ private fun AiChatActionPill(
             .border(
                 width = 1.dp,
                 color = if (highlighted) palette.primary.copy(alpha = 0.35f)
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
+                else AppTheme.colors.subText.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(99.dp),
             )
             .clickable(onClick = onClick)
@@ -2307,14 +2301,14 @@ private fun AiChatActionPill(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (highlighted) palette.primary else SaltTheme.colors.subText,
+            tint = if (highlighted) palette.primary else AppTheme.colors.subText,
             modifier = Modifier.size(14.dp),
         )
         Spacer(modifier = Modifier.width(5.dp))
-        Text(
+        AppText(
             text = label,
             fontSize = 12.sp,
-            color = if (highlighted) palette.primary else SaltTheme.colors.text,
+            color = if (highlighted) palette.primary else AppTheme.colors.text,
             maxLines = 1,
             softWrap = false,
         )
@@ -2363,10 +2357,10 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
                 strokeWidth = 2.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_chat_thinking),
                 fontSize = 12.5.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2386,7 +2380,7 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
                     modifier = Modifier.size(12.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_stop),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -2403,7 +2397,6 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
  * 参考范围弹层：时间范围六档（逐行真实计数）+ 标签范围（全部 / 选标签）。
  * 两维选择都真实影响下次发送纳入的笔记；选完点「完成」关闭，可连续调整两维。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiContextScopeDialog(
     uiState: AiSummaryUiState,
@@ -2434,7 +2427,7 @@ private fun AiContextScopeDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
@@ -2445,11 +2438,11 @@ private fun AiContextScopeDialog(
                     .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_range_title),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 SummaryRange.entries.forEach { range ->
@@ -2463,22 +2456,22 @@ private fun AiContextScopeDialog(
                             .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        AppText(
                             text = stringResource(range.labelRes),
                             fontSize = 14.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) palette.primary else SaltTheme.colors.text,
+                            color = if (selected) palette.primary else AppTheme.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         uiState.rangeCounts[range]?.let { count ->
-                            Text(
+                            AppText(
                                 text = stringResource(Res.string.ai_range_note_count, count),
                                 maxLines = 1,
                                 softWrap = false,
                                 fontSize = 11.sp,
-                                color = SaltTheme.colors.subText,
+                                color = AppTheme.colors.subText,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
@@ -2493,11 +2486,11 @@ private fun AiContextScopeDialog(
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_tag_scope),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 AiTagScopeChips(
@@ -2507,7 +2500,7 @@ private fun AiContextScopeDialog(
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
-            TextButton(
+            AppTextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.ai_chat_done),
@@ -2548,20 +2541,20 @@ private fun AiTagScopeChips(
 @Composable
 private fun AiScopeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = LocalAppPalette.current
-    Text(
+    AppText(
         text = label,
         fontSize = 12.5.sp,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = if (selected) Color.White else SaltTheme.colors.text,
+        color = if (selected) Color.White else AppTheme.colors.text,
         maxLines = 1,
         softWrap = false,
         modifier = Modifier
             .clip(RoundedCornerShape(99.dp))
-            .background(if (selected) palette.primary else SaltTheme.colors.background)
+            .background(if (selected) palette.primary else AppTheme.colors.background)
             .border(
                 width = 1.dp,
                 color = if (selected) palette.primary
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
+                else AppTheme.colors.subText.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(99.dp),
             )
             .clickable(onClick = onClick)
@@ -2573,7 +2566,6 @@ private fun AiScopeChip(label: String, selected: Boolean, onClick: () -> Unit) {
  * 「＋选上下文」弹层：选标签范围，或手选最近笔记纳入下一条发送
  * （手选不受时间/标签范围限制，选中后显示在上下文条，发送后自动清空）。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiAddContextDialog(
     uiState: AiSummaryUiState,
@@ -2605,16 +2597,16 @@ private fun AiAddContextDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_chat_tag_scope),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Box(
@@ -2631,15 +2623,15 @@ private fun AiAddContextDialog(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_recent_notes),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     modifier = Modifier.weight(1f),
                 )
                 if (uiState.pinnedNoteIds.isNotEmpty()) {
-                    Text(
+                    AppText(
                         text = stringResource(
                             Res.string.ai_chat_pinned_selected,
                             uiState.pinnedNoteIds.size,
@@ -2662,7 +2654,7 @@ private fun AiAddContextDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (pinned) palette.soft else SaltTheme.colors.background)
+                            .background(if (pinned) palette.soft else AppTheme.colors.background)
                             .clickable { onTogglePinned(note.noteId) }
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -2675,7 +2667,7 @@ private fun AiAddContextDialog(
                                 .border(
                                     width = 1.dp,
                                     color = if (pinned) palette.primary
-                                    else SaltTheme.colors.subText.copy(alpha = 0.4f),
+                                    else AppTheme.colors.subText.copy(alpha = 0.4f),
                                     shape = CircleShape,
                                 ),
                             contentAlignment = Alignment.Center,
@@ -2691,30 +2683,30 @@ private fun AiAddContextDialog(
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
+                            AppText(
                                 text = note.title.ifBlank {
                                     stringResource(Res.string.ai_chat_untitled_note)
                                 },
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = SaltTheme.colors.text,
+                                color = AppTheme.colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(
+                            AppText(
                                 text = note.excerpt,
                                 fontSize = 11.5.sp,
-                                color = SaltTheme.colors.subText,
+                                color = AppTheme.colors.subText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
+                        AppText(
                             text = formatter.format(note.createTime),
                             fontSize = 11.sp,
-                            color = SaltTheme.colors.subText,
+                            color = AppTheme.colors.subText,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -2722,7 +2714,7 @@ private fun AiAddContextDialog(
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            TextButton(
+            AppTextButton(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.ai_chat_done),
@@ -2737,7 +2729,6 @@ private fun AiAddContextDialog(
  * AI 洞察弹层（更多菜单入口）：本周/上周写作趋势 + 无标签提醒，
  * 动作复用仪表盘逻辑：让 AI 分析本周（发送每周小结提问）、为无标签笔记生成标签。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiInsightDialog(
     weeklyNoteCount: Int,
@@ -2771,7 +2762,7 @@ private fun AiInsightDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
@@ -2800,7 +2791,7 @@ private fun AiInsightDialog(
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                TextButton(
+                AppTextButton(
                     onClick = onAskWeekly,
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.ai_chat_insight_ask),
@@ -2809,7 +2800,7 @@ private fun AiInsightDialog(
                 )
                 if (untaggedNotes > 0) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    TextButton(
+                    AppTextButton(
                         onClick = onGenerateTags,
                         enabled = !tagState.isRunning && !tagState.isApplying,
                         modifier = Modifier.fillMaxWidth(),
@@ -2837,17 +2828,17 @@ private fun AiInsightRow(icon: ImageVector, accent: Color, text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AiIconBox(icon = icon, accent = accent)
         Spacer(modifier = Modifier.width(11.dp))
-        Text(
+        AppText(
             text = text,
             fontSize = 13.5.sp,
             lineHeight = 19.sp,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             modifier = Modifier.weight(1f),
         )
     }
@@ -2857,7 +2848,6 @@ private fun AiInsightRow(icon: ImageVector, accent: Color, text: String) {
  * 标签清理弹层（空状态能力卡入口）：逻辑同仪表盘——先预览合并小标签/清理空标签，
  * 进度与变更明细就地展开，确认后应用。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiTagCleanupDialog(
     tagState: AiTagUiState,
@@ -2886,7 +2876,7 @@ private fun AiTagCleanupDialog(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                     )
                 }
             }
@@ -2913,7 +2903,7 @@ private fun AiTagCleanupDialog(
  * 历史会话左侧抽屉：搜索 + 新对话 + 会话列表（标题 / 时间 / 条数），
  * 左滑或点删除图标删除单条（复用现有删除逻辑），底部可清空全部。
  */
-@OptIn(UnstableSaltApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiChatHistoryDrawer(
     sessions: List<ChatSession>,
@@ -2938,8 +2928,8 @@ private fun AiChatHistoryDrawer(
     }
     ModalDrawerSheet(
         modifier = Modifier.width(320.dp),
-        drawerContainerColor = SaltTheme.colors.background,
-        drawerContentColor = SaltTheme.colors.text,
+        drawerContainerColor = AppTheme.colors.background,
+        drawerContentColor = AppTheme.colors.text,
     ) {
         Column(
             modifier = Modifier
@@ -2948,11 +2938,11 @@ private fun AiChatHistoryDrawer(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_history),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -2967,10 +2957,10 @@ private fun AiChatHistoryDrawer(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_chat_history_sub),
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2979,10 +2969,10 @@ private fun AiChatHistoryDrawer(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = {
-                    Text(
+                    AppText(
                         text = stringResource(Res.string.ai_chat_search_history),
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -2991,7 +2981,7 @@ private fun AiChatHistoryDrawer(
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                         modifier = Modifier.size(18.dp),
                     )
                 },
@@ -3024,7 +3014,7 @@ private fun AiChatHistoryDrawer(
                     modifier = Modifier.size(17.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_new),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -3039,13 +3029,13 @@ private fun AiChatHistoryDrawer(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(
                             if (sessions.isEmpty()) Res.string.ai_chat_history_empty
                             else Res.string.ai_chat_history_no_result,
                         ),
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                     )
                 }
             } else {
@@ -3065,10 +3055,10 @@ private fun AiChatHistoryDrawer(
             }
             if (sessions.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.ai_chat_clear_all_history),
                     fontSize = 13.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
@@ -3133,20 +3123,20 @@ private fun AiHistorySessionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AppText(
                     text = session.title,
                     fontSize = 13.5.sp,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    color = if (active) palette.primary else SaltTheme.colors.text,
+                    color = if (active) palette.primary else AppTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(3.dp))
-                Text(
+                AppText(
                     text = "${formatter.format(session.updatedAt)}  ·  " +
                         stringResource(Res.string.ai_chat_session_messages, session.messages.size),
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3155,7 +3145,7 @@ private fun AiHistorySessionRow(
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(Res.string.ai_chat_delete_session),
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -3186,18 +3176,18 @@ private fun TagActionFeedback(
                 trackColor = palette.track,
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_tag_progress, state.done, state.total),
-                style = SaltTheme.textStyles.sub,
+                style = AppTheme.textStyles.sub,
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
             )
         } else {
-            Text(
+            AppText(
                 text = stringResource(Res.string.ai_generating_hint),
-                style = SaltTheme.textStyles.sub,
+                style = AppTheme.textStyles.sub,
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 modifier = Modifier.padding(top = 10.dp),
             )
         }
@@ -3205,9 +3195,9 @@ private fun TagActionFeedback(
 
     state.summary?.let { summary ->
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
+        AppText(
             text = summary,
-            style = SaltTheme.textStyles.sub,
+            style = AppTheme.textStyles.sub,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
             color = palette.primary,
@@ -3215,18 +3205,18 @@ private fun TagActionFeedback(
     }
     state.message?.let { msg ->
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
+        AppText(
             text = msg,
-            style = SaltTheme.textStyles.sub,
+            style = AppTheme.textStyles.sub,
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
         )
     }
     state.error?.let { err ->
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
+        AppText(
             text = err,
-            style = SaltTheme.textStyles.sub,
+            style = AppTheme.textStyles.sub,
             fontSize = 12.sp,
             color = Color(0xFFD34242),
         )
@@ -3234,12 +3224,12 @@ private fun TagActionFeedback(
 
     if (showChangeList && state.changes.isNotEmpty()) {
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
+        AppText(
             text = stringResource(Res.string.ai_tag_result_title, state.changes.size),
-            style = SaltTheme.textStyles.sub,
+            style = AppTheme.textStyles.sub,
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Column(
@@ -3248,23 +3238,23 @@ private fun TagActionFeedback(
                 .heightIn(max = 320.dp)
                 .verticalScroll(rememberScrollState())
                 .clip(RoundedCornerShape(16.dp))
-                .background(SaltTheme.colors.background)
+                .background(AppTheme.colors.background)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             state.changes.forEachIndexed { index, change ->
-                Text(
+                AppText(
                     text = "${index + 1}. 原 ${change.from?.let { "#$it" } ?: "无标签"}  →  新 #${change.to}",
-                    style = SaltTheme.textStyles.sub,
+                    style = AppTheme.textStyles.sub,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                 )
-                Text(
+                AppText(
                     text = "    原因：${reasonLabel(change.reason)}" +
                         if (change.sample.isNotBlank()) " ｜ ${change.sample}" else "",
-                    style = SaltTheme.textStyles.sub,
+                    style = AppTheme.textStyles.sub,
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 )
                 if (index != state.changes.lastIndex) {
                     Spacer(modifier = Modifier.height(7.dp))
@@ -3275,10 +3265,10 @@ private fun TagActionFeedback(
 
     if (showChangeList && state.pendingCount > 0) {
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
+        AppText(
             text = stringResource(applyHintRes),
             fontSize = 11.5.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
         )
         Spacer(modifier = Modifier.height(8.dp))
         if (state.applied) {
@@ -3290,7 +3280,7 @@ private fun TagActionFeedback(
                     .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                AppText(
                     text = stringResource(appliedRes),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -3298,7 +3288,7 @@ private fun TagActionFeedback(
                 )
             }
         } else {
-            TextButton(
+            AppTextButton(
                 onClick = onApply,
                 enabled = !state.isApplying,
                 modifier = Modifier.fillMaxWidth(),

@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.component.AppYesNoDialog
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,14 +37,11 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.YesNoDialog
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableSaltApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LocationListPage(navHostController: NavHostController) {
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
@@ -52,7 +52,7 @@ fun LocationListPage(navHostController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -101,7 +101,7 @@ fun LocationListPage(navHostController: NavHostController) {
         )
 
         if (showDialog) {
-            YesNoDialog(
+            AppYesNoDialog(
                 title = R.string.warm_reminder.str,
                 content = stringResource(Res.string.delete_location, selectedLocationInfo),
                 onConfirm = {

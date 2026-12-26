@@ -1,11 +1,15 @@
 package com.ldlywt.note.ui.page.share
 
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+
+import com.ldlywt.note.component.MarkdownText
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -65,11 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
-import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavHostController
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.BitmapImage
+import coil3.SingletonImageLoader
+import coil3.request.allowHardware
+import coil3.request.bitmapConfig
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
@@ -87,8 +93,6 @@ import org.jetbrains.compose.resources.stringResource
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -281,7 +285,7 @@ fun SharePage(
 
     RYScaffold(
         title = R.string.share.str,
-        navController = navController,
+        onBack = { navController.debouncedPopBackStack() },
         actions = {
             IconButton(onClick = {
                 requireProAllowed {
@@ -294,7 +298,7 @@ fun SharePage(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.Download,
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     contentDescription = R.string.save_image.str
                 )
             }
@@ -313,7 +317,7 @@ fun SharePage(
             }) {
                 Icon(
                     imageVector = Icons.Outlined.Share,
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     contentDescription = R.string.share.str
                 )
             }
@@ -372,12 +376,12 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Text(
             text = R.string.share_style_title.str,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
@@ -394,10 +398,10 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else SaltTheme.colors.subBackground)
+                        .background(if (selected) AppTheme.colors.highlight.copy(alpha = 0.12f) else AppTheme.colors.subBackground)
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.stroke,
+                            color = if (selected) AppTheme.colors.highlight else AppTheme.colors.stroke,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { onSelect(style) }
@@ -449,7 +453,7 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(style.labelRes),
-                        color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
+                        color = if (selected) AppTheme.colors.highlight else AppTheme.colors.text,
                         fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -933,10 +937,9 @@ private suspend fun decodeBitmap(context: Context, path: String): Bitmap? = with
             .allowHardware(false)
             .bitmapConfig(Bitmap.Config.ARGB_8888)
             .build()
-        val result = context.imageLoader.execute(request)
+        val result = SingletonImageLoader.get(context).execute(request)
         if (result is SuccessResult) {
-            (result.drawable as? BitmapDrawable)?.bitmap
-                ?: result.drawable.toBitmap(config = Bitmap.Config.ARGB_8888)
+            (result.image as? BitmapImage)?.bitmap
         } else {
             null
         }

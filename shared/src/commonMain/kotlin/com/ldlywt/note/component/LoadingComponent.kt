@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -40,8 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
 import kotlinx.coroutines.delay
 
 /**
@@ -92,7 +92,7 @@ fun LoadingComponent(
                     modifier = Modifier
                         .widthIn(min = 280.dp, max = 320.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(SaltTheme.colors.popup)
+                        .background(AppTheme.colors.popup)
                         .padding(horizontal = 26.dp, vertical = 28.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -107,7 +107,7 @@ fun LoadingComponent(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(CircleShape)
-                                    .background(SaltTheme.colors.highlight.copy(alpha = 0.12f))
+                                    .background(AppTheme.colors.highlight.copy(alpha = 0.12f))
                                     .scale(scale),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -115,15 +115,15 @@ fun LoadingComponent(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
-                                    tint = SaltTheme.colors.highlight
+                                    tint = AppTheme.colors.highlight
                                 )
                             }
                             Spacer(modifier = Modifier.height(14.dp))
-                            SaltText(
+                            AppText(
                                 text = stringResource(Res.string.loading_success),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = SaltTheme.colors.text
+                                color = AppTheme.colors.text
                             )
                         }
                     } else if (progress != null) {
@@ -138,21 +138,21 @@ fun LoadingComponent(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             if (!title.isNullOrBlank()) {
-                                SaltText(
+                                AppText(
                                     text = title,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = SaltTheme.colors.text,
+                                    color = AppTheme.colors.text,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                             if (!subtitle.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                SaltText(
+                                AppText(
                                     text = subtitle,
                                     fontSize = 13.sp,
-                                    color = SaltTheme.colors.subText,
+                                    color = AppTheme.colors.subText,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -167,17 +167,17 @@ fun LoadingComponent(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(8.dp),
-                                    color = SaltTheme.colors.highlight,
-                                    trackColor = SaltTheme.colors.highlight.copy(alpha = 0.12f),
+                                    color = AppTheme.colors.highlight,
+                                    trackColor = AppTheme.colors.highlight.copy(alpha = 0.12f),
                                     strokeCap = StrokeCap.Round,
                                     drawStopIndicator = {}
                                 )
                                 Spacer(modifier = Modifier.width(14.dp))
-                                SaltText(
+                                AppText(
                                     text = "${(value * 100).toInt()}%",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = SaltTheme.colors.highlight
+                                    color = AppTheme.colors.highlight
                                 )
                             }
                         }
@@ -188,25 +188,25 @@ fun LoadingComponent(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(44.dp),
-                                color = SaltTheme.colors.highlight,
+                                color = AppTheme.colors.highlight,
                                 strokeWidth = 4.dp,
-                                trackColor = SaltTheme.colors.highlight.copy(alpha = 0.12f)
+                                trackColor = AppTheme.colors.highlight.copy(alpha = 0.12f)
                             )
                             if (!title.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(16.dp))
-                                SaltText(
+                                AppText(
                                     text = title,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = SaltTheme.colors.text
+                                    color = AppTheme.colors.text
                                 )
                             }
                             if (!subtitle.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                SaltText(
+                                AppText(
                                     text = subtitle,
                                     fontSize = 13.sp,
-                                    color = SaltTheme.colors.subText
+                                    color = AppTheme.colors.subText
                                 )
                             }
                         }

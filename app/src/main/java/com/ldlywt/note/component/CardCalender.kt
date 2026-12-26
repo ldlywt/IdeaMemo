@@ -1,137 +1,19 @@
 package com.ldlywt.note.component
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+// 阶段 4：CardCalender 本体已迁 shared commonMain，本文件是 Android 薄包装：
+// 注入导航、长按菜单（复制/分享/删除）、音频播放、时间文案与 autoLink 设置。
+
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
-import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
-import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toMinute
-import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
-
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
-@Composable
-fun CardCalender(
-    noteShowBean: NoteShowBean,
-    navHostController: NavHostController,
-    modifier: Modifier = Modifier,
-    onNoteDeleted: (NoteShowBean) -> Unit = {},
-) {
-
-    val palette = LocalAppPalette.current
-    var openBottomSheet by rememberSaveable { mutableStateOf(false) }
-    val note = noteShowBean.note
-    val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
-
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
-        ),
-        modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = {
-                    navHostController.navigate(route = Screen.MemoPreview(noteShowBean.note.noteId))
-                },
-                onLongClick = {
-                    openBottomSheet = true
-                },
-            ),
-    ) {
-
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
-            Text(
-                text = note.createTime.toMinute(),
-                style = SaltTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            if (!note.noteTitle.isNullOrEmpty()) {
-                Text(
-                    text = note.noteTitle ?: "",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.primary,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-            
-            MarkdownText(
-                markdown = note.content, 
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
-                maxLines = 5, 
-                onTagClick = {
-                    navHostController.navigate(Screen.TagDetail(it))
-                },
-                autoLink = autoLinkEnabled,
-            )
-            
-            if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
-                Spacer(modifier = Modifier.height(8.dp))
-                CalenderImageCard(note, navHostController)
-            }
-
-            // 录音附件：与首页 NoteCard 保持一致，点击即可播放/暂停
-            val audioAttachments = note.attachments.filter { it.type == Attachment.Type.AUDIO }
-            if (audioAttachments.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    audioAttachments.forEach { attachment ->
-                        AudioPlayerCard(
-                            attachment = attachment,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-    }
-
-    // 日历页长按只保留「复制 / 分享 / 删除」，删除后数据进回收站并从当前列表移除
-    ActionBottomSheet(
-        navHostController = navHostController,
-        noteShowBean = noteShowBean,
-        show = openBottomSheet,
-        onNoteDeleted = { onNoteDeleted(noteShowBean) },
-        actions = CalendarSheetActions,
-        onDismissRequest = {
-            openBottomSheet = false
-        }
-    )
-}
 
 private val CalendarSheetActions = setOf(
     NoteSheetAction.Copy,
@@ -140,45 +22,54 @@ private val CalendarSheetActions = setOf(
 )
 
 @Composable
-fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
-    val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
-    if (images.isEmpty()) return
-
-    if (images.size == 1) {
-        Box(
-            modifier = Modifier
-                .size(80.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable {
-                    navHostController?.navigate(Screen.PictureDisplay(arrayListOf(images[0].path), 0, listOf(note.createTime)))
-                }
-        ) {
-            AsyncImage(
-                model = images[0].path,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+fun CardCalender(
+    noteShowBean: NoteShowBean,
+    navHostController: NavHostController,
+    modifier: Modifier = Modifier,
+    onNoteDeleted: (NoteShowBean) -> Unit = {},
+) {
+    val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+    CardCalender(
+        noteShowBean = noteShowBean,
+        modifier = modifier,
+        onNoteDeleted = onNoteDeleted,
+        createTimeText = noteShowBean.note.createTime.toMinute(),
+        autoLink = autoLinkEnabled,
+        onNoteClick = { noteId ->
+            navHostController.navigate(route = Screen.MemoPreview(noteId))
+        },
+        onTagClick = { tag ->
+            navHostController.navigate(Screen.TagDetail(tag))
+        },
+        onImageClick = { paths, index ->
+            navHostController.navigate(
+                Screen.PictureDisplay(ArrayList(paths), index, listOf(noteShowBean.note.createTime))
             )
-        }
-    } else {
-        LazyRow(
-            modifier = Modifier.height(60.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            itemsIndexed(items = images, key = { _, attachment -> attachment.path }) { index, attachment ->
-                AsyncImage(
-                    model = attachment.path,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            navHostController?.navigate(Screen.PictureDisplay(images.map { it.path }, index, listOf(note.createTime)))
-                        },
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
+        },
+        audioContent = { attachment ->
+            AudioPlayerCard(
+                attachment = attachment,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        menuContent = { expanded, onDeleted, onDismissRequest ->
+            ActionBottomSheet(
+                navHostController = navHostController,
+                noteShowBean = noteShowBean,
+                show = expanded,
+                onNoteDeleted = onDeleted,
+                actions = CalendarSheetActions,
+                onDismissRequest = onDismissRequest,
+            )
+        },
+    )
+}
+
+@Composable
+fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
+    CalenderImageCard(note) { paths, index ->
+        navHostController?.navigate(
+            Screen.PictureDisplay(ArrayList(paths), index, listOf(note.createTime))
+        )
     }
 }

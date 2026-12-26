@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
@@ -56,11 +58,8 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun RecycleBinPage(navController: NavHostController) {
     val viewModel = LocalMemosViewModel.current
@@ -74,7 +73,7 @@ fun RecycleBinPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -109,13 +108,13 @@ fun RecycleBinPage(navController: NavHostController) {
                         text = stringResource(Res.string.recycle_bin_empty),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text
+                        color = AppTheme.colors.text
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(Res.string.recycle_bin_empty_hint),
                         fontSize = 12.5.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = 40.dp)
                     )
                 }
@@ -216,7 +215,7 @@ private fun RecycleBinHeader(
                 text = stringResource(Res.string.recycle_bin_header),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -242,7 +241,7 @@ private fun HeaderPillAction(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .clickable(showRipple = false, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -250,14 +249,14 @@ private fun HeaderPillAction(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
+            tint = AppTheme.colors.subText,
             modifier = Modifier.size(14.dp)
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText
+            color = AppTheme.colors.subText
         )
     }
 }
@@ -289,7 +288,7 @@ private fun RecycleBinItem(
                         text = note.noteTitle!!,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text,
+                        color = AppTheme.colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -299,7 +298,7 @@ private fun RecycleBinItem(
                     text = note.content,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -325,14 +324,14 @@ private fun RecycleBinItem(
             Text(
                 text = note.updateTime.toTime(),
                 fontSize = 11.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 modifier = Modifier.weight(1f)
             )
             ItemPillAction(
                 icon = Icons.Outlined.DeleteForever,
                 text = stringResource(Res.string.delete_permanently),
-                container = SaltTheme.colors.background,
-                content = SaltTheme.colors.subText,
+                container = AppTheme.colors.background,
+                content = AppTheme.colors.subText,
                 onClick = onDeletePermanently
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -382,5 +381,5 @@ private fun ItemPillAction(
 @Composable
 private fun cardColor(): Color {
     val palette = LocalAppPalette.current
-    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+    return if (palette.isDark) AppTheme.colors.subBackground else Color.White
 }

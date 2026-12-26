@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -29,17 +31,14 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavHostController
-import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RYScaffold(
     title: String? = null,
-    navController: NavHostController? = null,
-    containerColor: Color = SaltTheme.colors.background,
+    onBack: (() -> Unit)? = null,
+    containerColor: Color = AppTheme.colors.background,
     actions: @Composable() (RowScope.() -> Unit)? = null,
     bottomBar: @Composable() (() -> Unit)? = null,
     floatingActionButton: @Composable() (() -> Unit)? = null,
@@ -74,10 +73,10 @@ fun RYScaffold(
                         } else if (title != null) {
                             Text(
                                 text = title,
-                                style = SaltTheme.textStyles.main.copy(
+                                style = AppTheme.textStyles.main.copy(
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = SaltTheme.colors.text,
+                                    color = AppTheme.colors.text,
                                 )
                             )
                         }
@@ -85,15 +84,15 @@ fun RYScaffold(
                     navigationIcon = {
                         if (navigationIcon != null) {
                             navigationIcon()
-                        } else if (navController != null) {
+                        } else if (onBack != null) {
                             IconButton(
-                                onClick = { navController.debouncedPopBackStack() },
+                                onClick = onBack,
                                 modifier = Modifier.size(40.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                     contentDescription = stringResource(Res.string.back),
-                                    tint = SaltTheme.colors.text,
+                                    tint = AppTheme.colors.text,
                                 )
                             }
                         }

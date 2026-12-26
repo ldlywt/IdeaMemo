@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,8 +82,6 @@ import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.toDate
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
 /**
@@ -93,7 +93,7 @@ import kotlinx.coroutines.launch
  * 5. 年份入口收一行小 chip；空标签灰显 + 清理入口跳 AI 页
  * 点击进标签详情，长按重命名，与改版前一致（置顶/删除入口不在本页，未新造）。
  */
-@OptIn(UnstableSaltApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TagListPage(
     navController: NavHostController,
@@ -171,7 +171,7 @@ fun TagListPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -182,7 +182,7 @@ fun TagListPage(
                 Text(
                     text = stringResource(Res.string.tag_page_total, tagList.size),
                     fontSize = 13.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -412,7 +412,7 @@ private fun tagInitials(name: String): String = buildString {
 @Composable
 private fun tagCardColor(): Color {
     val palette = LocalAppPalette.current
-    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+    return if (palette.isDark) AppTheme.colors.subBackground else Color.White
 }
 
 /** 统一白卡：圆角 20 + 柔和阴影（深色走主题 subBackground）。 */
@@ -456,7 +456,7 @@ private fun TagSectionTitle(title: String, count: Int, modifier: Modifier = Modi
             text = title,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             softWrap = false
         )
@@ -464,7 +464,7 @@ private fun TagSectionTitle(title: String, count: Int, modifier: Modifier = Modi
         Text(
             text = count.toString(),
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
@@ -534,7 +534,7 @@ private fun TagChipCloud(
                         .size(7.dp)
                         .clip(CircleShape)
                         .background(
-                            if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
+                            if (isEmpty) AppTheme.colors.subText.copy(alpha = 0.4f)
                             else tagDotColor(tag.tag)
                         )
                 )
@@ -552,7 +552,7 @@ private fun TagChipCloud(
                     text = tag.tag.removePrefix("#"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
+                    color = if (isEmpty) AppTheme.colors.subText else AppTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 170.dp)
@@ -561,7 +561,7 @@ private fun TagChipCloud(
                 Text(
                     text = tag.count.toString(),
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.85f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.85f),
                     maxLines = 1,
                     softWrap = false
                 )
@@ -602,7 +602,7 @@ private fun TagGrid(
                                     .size(7.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
+                                        if (isEmpty) AppTheme.colors.subText.copy(alpha = 0.4f)
                                         else tagDotColor(tag.tag)
                                     )
                             )
@@ -619,7 +619,7 @@ private fun TagGrid(
                             Text(
                                 text = tag.count.toString(),
                                 fontSize = 11.sp,
-                                color = SaltTheme.colors.subText,
+                                color = AppTheme.colors.subText,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -629,7 +629,7 @@ private fun TagGrid(
                             text = tag.tag.removePrefix("#"),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
+                            color = if (isEmpty) AppTheme.colors.subText else AppTheme.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -689,7 +689,7 @@ private fun TagCompactRow(
                     .size(8.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
+                        if (isEmpty) AppTheme.colors.subText.copy(alpha = 0.4f)
                         else tagDotColor(tag.tag)
                     )
             )
@@ -698,7 +698,7 @@ private fun TagCompactRow(
                 text = tag.tag.removePrefix("#"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
+                color = if (isEmpty) AppTheme.colors.subText else AppTheme.colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -717,7 +717,7 @@ private fun TagCompactRow(
                 Text(
                     text = tag.updateTime.toDate(),
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.8f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.8f),
                     maxLines = 1,
                     softWrap = false
                 )
@@ -727,12 +727,12 @@ private fun TagCompactRow(
                 text = tag.count.toString(),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
+                    .background(AppTheme.colors.subText.copy(alpha = 0.10f))
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             )
         }
@@ -742,7 +742,7 @@ private fun TagCompactRow(
                     .fillMaxWidth()
                     .padding(start = 18.dp)
                     .height(0.5.dp)
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.08f))
+                    .background(AppTheme.colors.subText.copy(alpha = 0.08f))
             )
         }
     }
@@ -755,7 +755,7 @@ private fun LetterGroupHeader(letter: String, count: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -779,7 +779,7 @@ private fun LetterGroupHeader(letter: String, count: Int) {
         Text(
             text = count.toString(),
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
@@ -800,7 +800,7 @@ private fun LetterIndexRail(
             .background(tagCardColor().copy(alpha = 0.85f))
             .border(
                 width = 0.5.dp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                color = AppTheme.colors.subText.copy(alpha = 0.12f),
                 shape = RoundedCornerShape(50)
             )
             .padding(vertical = 6.dp),
@@ -811,7 +811,7 @@ private fun LetterIndexRail(
                 text = letter,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
@@ -858,7 +858,7 @@ private fun TagViewSwitcher(
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(labelRes),
-                    tint = if (selected) palette.primary else SaltTheme.colors.subText,
+                    tint = if (selected) palette.primary else AppTheme.colors.subText,
                     modifier = Modifier.size(15.dp)
                 )
                 if (selected) {
@@ -896,7 +896,7 @@ private fun YearChipsRow(
             text = stringResource(Res.string.tag_page_years),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             softWrap = false
         )
@@ -921,7 +921,7 @@ private fun YearChipsRow(
                         text = year,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SaltTheme.colors.text,
+                        color = AppTheme.colors.text,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -953,7 +953,7 @@ private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
         Text(
             text = stringResource(Res.string.tag_page_empty, emptyCount),
             fontSize = 12.5.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
@@ -970,7 +970,7 @@ private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+            tint = AppTheme.colors.subText.copy(alpha = 0.6f),
             modifier = Modifier.size(16.dp)
         )
     }
@@ -1023,7 +1023,7 @@ private fun TagSearchBar(
                     Text(
                         text = stringResource(Res.string.tag_search_hint),
                         fontSize = 14.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1034,7 +1034,7 @@ private fun TagSearchBar(
                     singleLine = true,
                     textStyle = TextStyle(
                         fontSize = 14.sp,
-                        color = SaltTheme.colors.text
+                        color = AppTheme.colors.text
                     ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
@@ -1046,7 +1046,7 @@ private fun TagSearchBar(
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = null,
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier
                         .size(20.dp)
                         .clip(CircleShape)
@@ -1082,7 +1082,7 @@ private fun TagSearchBar(
                 ),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 maxLines = 1,
                 softWrap = false
             )
@@ -1118,7 +1118,7 @@ private fun TagSearchEmpty(query: String) {
         Text(
             text = stringResource(Res.string.tag_search_empty, query),
             fontSize = 13.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             textAlign = TextAlign.Center
         )
     }

@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,13 +33,10 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagDetailPage(tag: String, navController: NavHostController) {
     val noteViewModel = LocalMemosViewModel.current
@@ -62,7 +61,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -77,7 +76,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = stringResource(Res.string.tag_rename),
-                            tint = SaltTheme.colors.text
+                            tint = AppTheme.colors.text
                         )
                     }
                 }

@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.input
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,7 +17,6 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 输入页里的录音附件条目，可播放/暂停，也可以删除。
@@ -43,7 +44,7 @@ fun InputAudio(
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = stringResource(Res.string.delete),
-                        tint = SaltTheme.colors.subText,
+                        tint = AppTheme.colors.subText,
                         modifier = Modifier.size(18.dp)
                     )
                 }

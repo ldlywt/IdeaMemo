@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 主页/侧边栏一级页统一使用的 3 横线菜单按钮：
@@ -40,14 +41,14 @@ fun DrawerMenuButton(onClick: () -> Unit) {
             .padding(start = 2.dp)
             .size(40.dp)
             .clip(CircleShape)
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Rounded.Menu,
             contentDescription = "Menu",
-            tint = SaltTheme.colors.text,
+            tint = AppTheme.colors.text,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -83,7 +84,7 @@ fun TitleBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(Res.string.back),
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                 )
             }
         } else {
@@ -94,7 +95,7 @@ fun TitleBar(
             text = text,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

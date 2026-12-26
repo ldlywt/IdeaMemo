@@ -1,5 +1,11 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,13 +42,10 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.component.RYScaffold
-import com.ldlywt.note.component.SaltDragHandle
+import com.ldlywt.note.component.AppDragHandle
 import com.ldlywt.note.utils.toMM
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.utils.SettingsPreferences
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,10 +74,10 @@ fun YearDetailPage(year: String, navController: NavHostController) {
         if (show) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
-                containerColor = SaltTheme.colors.background,
-                dragHandle = { SaltDragHandle() }
+                containerColor = AppTheme.colors.background,
+                dragHandle = { AppDragHandle() }
             ) {
-                TextButton(
+                AppTextButton(
                     onClick = {
                         pageTitle.value = year
                         filterYearList.clear()
@@ -83,25 +86,25 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = AppTheme.dimens.outerHorizontalPadding),
                     text = year
                 )
 
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = AppTheme.dimens.outerHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     repeat(monthList.size) { index ->
-                        Text(
+                        AppText(
                             text = monthList[index],
-                            color = SaltTheme.colors.text,
+                            color = AppTheme.colors.text,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(SaltTheme.colors.subBackground)
+                                .background(AppTheme.colors.subBackground)
                                 .clickable {
                                     val filteredList = yearList.filter { it.note.createTime.toMM() == monthList[index] }
                                     filterYearList.clear()
@@ -119,7 +122,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
     }
 
     RYScaffold(title = pageTitle.value,
-        navController = navController,
+        onBack = { navController.debouncedPopBackStack() },
         actions = {
             IconButton(
                 onClick = {

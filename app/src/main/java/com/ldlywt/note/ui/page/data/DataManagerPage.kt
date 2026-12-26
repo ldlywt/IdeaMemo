@@ -1,5 +1,15 @@
 package com.ldlywt.note.ui.page.data
 
+import com.ldlywt.note.component.AppBasicDialog
+import com.ldlywt.note.component.AppItemEdit
+import com.ldlywt.note.component.AppItemEditPassword
+import com.ldlywt.note.component.AppItemOutHalfSpacer
+import com.ldlywt.note.component.AppItemOutSpacer
+import com.ldlywt.note.component.AppItemTitle
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,7 +95,7 @@ import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYDialog
-import com.ldlywt.note.component.SaltDragHandle
+import com.ldlywt.note.component.AppDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
@@ -107,18 +117,8 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.ItemEditPassword
-import com.moriafly.salt.ui.ItemOutHalfSpacer
-import com.moriafly.salt.ui.ItemOutSpacer
-import com.moriafly.salt.ui.ItemTitle
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text as SaltText
-import com.moriafly.salt.ui.TextButton as SaltTextButton
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -130,7 +130,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun DataManagerPage(
     navController: NavHostController, viewModel: DataManagerViewModel = koinViewModel()
@@ -435,7 +434,7 @@ fun DataManagerPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -621,7 +620,7 @@ fun DataManagerPage(
                         icon = Icons.Outlined.Info,
                         title = R.string.data_help_title.str,
                         desc = R.string.data_help_desc.str,
-                        accent = SaltTheme.colors.subText,
+                        accent = AppTheme.colors.subText,
                         onClick = { showHelpDialog = true }
                     )
                 }
@@ -709,34 +708,34 @@ fun DataManagerPage(
             visible = true,
             properties = DialogProperties(),
             title = {
-                SaltText(
+                AppText(
                     text = R.string.s3_restore.str,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
             },
             text = {
-                SaltText(
+                AppText(
                     text = R.string.s3_restore_confirm.str,
-                    style = SaltTheme.textStyles.paragraph,
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.paragraph,
+                    color = AppTheme.colors.subText
                 )
             },
             confirmButton = {
-                SaltTextButton(
+                AppTextButton(
                     onClick = { s3RestoreCloud() },
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.confirm)
                 )
             },
             dismissButton = {
-                SaltTextButton(
+                AppTextButton(
                     onClick = { s3RestoreConfirm = false },
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.cancel),
-                    textColor = SaltTheme.colors.subText,
-                    backgroundColor = SaltTheme.colors.subBackground
+                    textColor = AppTheme.colors.subText,
+                    backgroundColor = AppTheme.colors.subBackground
                 )
             }
         )
@@ -748,37 +747,37 @@ fun DataManagerPage(
             visible = true,
             properties = DialogProperties(),
             title = {
-                SaltText(
+                AppText(
                     text = R.string.s3_manage.str,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
             },
             text = {
                 Column {
-                    SaltText(
+                    AppText(
                         text = R.string.s3_cloud_notes.str.format(stats?.noteCount ?: 0),
-                        style = SaltTheme.textStyles.paragraph,
-                        color = SaltTheme.colors.text
+                        style = AppTheme.textStyles.paragraph,
+                        color = AppTheme.colors.text
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    SaltText(
+                    AppText(
                         text = R.string.s3_cloud_attachments.str.format(stats?.attachmentCount ?: 0),
-                        style = SaltTheme.textStyles.paragraph,
-                        color = SaltTheme.colors.text
+                        style = AppTheme.textStyles.paragraph,
+                        color = AppTheme.colors.text
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    SaltText(
+                    AppText(
                         text = R.string.s3_cloud_size.str.format((stats?.totalBytes ?: 0L).formatFileSize()),
-                        style = SaltTheme.textStyles.paragraph,
-                        color = SaltTheme.colors.text
+                        style = AppTheme.textStyles.paragraph,
+                        color = AppTheme.colors.text
                     )
                 }
             },
             confirmButton = {
                 Column {
-                    SaltTextButton(
+                    AppTextButton(
                         onClick = {
                             s3StatsDialog = false
                             s3ClearConfirm = true
@@ -789,12 +788,12 @@ fun DataManagerPage(
                         backgroundColor = Color(0xFFD34242)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    SaltTextButton(
+                    AppTextButton(
                         onClick = { s3StatsDialog = false },
                         modifier = Modifier.fillMaxWidth(),
                         text = stringResource(Res.string.cancel),
-                        textColor = SaltTheme.colors.subText,
-                        backgroundColor = SaltTheme.colors.subBackground
+                        textColor = AppTheme.colors.subText,
+                        backgroundColor = AppTheme.colors.subBackground
                     )
                 }
             }
@@ -806,22 +805,22 @@ fun DataManagerPage(
             visible = true,
             properties = DialogProperties(),
             title = {
-                SaltText(
+                AppText(
                     text = R.string.s3_clear_cloud.str,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
             },
             text = {
-                SaltText(
+                AppText(
                     text = R.string.s3_clear_cloud_confirm.str,
-                    style = SaltTheme.textStyles.paragraph,
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.paragraph,
+                    color = AppTheme.colors.subText
                 )
             },
             confirmButton = {
-                SaltTextButton(
+                AppTextButton(
                     onClick = {
                         s3ClearConfirm = false
                         lunchMain {
@@ -840,12 +839,12 @@ fun DataManagerPage(
                 )
             },
             dismissButton = {
-                SaltTextButton(
+                AppTextButton(
                     onClick = { s3ClearConfirm = false },
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.cancel),
-                    textColor = SaltTheme.colors.subText,
-                    backgroundColor = SaltTheme.colors.subBackground
+                    textColor = AppTheme.colors.subText,
+                    backgroundColor = AppTheme.colors.subBackground
                 )
             }
         )
@@ -856,22 +855,22 @@ fun DataManagerPage(
             visible = true,
             properties = DialogProperties(),
             title = {
-                SaltText(
+                AppText(
                     text = stringResource(Res.string.data_help_title),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
             },
             text = {
-                SaltText(
+                AppText(
                     text = stringResource(Res.string.data_help_message),
-                    style = SaltTheme.textStyles.paragraph,
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.paragraph,
+                    color = AppTheme.colors.subText
                 )
             },
             confirmButton = {
-                SaltTextButton(
+                AppTextButton(
                     onClick = { showHelpDialog = false },
                     modifier = Modifier.fillMaxWidth(),
                     text = stringResource(Res.string.confirm)
@@ -924,7 +923,7 @@ private fun DataRowDivider() {
             .fillMaxWidth()
             .padding(start = 65.dp, end = 14.dp)
             .height(0.5.dp)
-            .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
+            .background(AppTheme.colors.subText.copy(alpha = 0.15f))
     )
 }
 
@@ -934,7 +933,7 @@ private fun DataSectionLabel(title: String) {
         text = title,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
-        color = SaltTheme.colors.subText,
+        color = AppTheme.colors.subText,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
     )
 }
@@ -1196,7 +1195,7 @@ private fun DataRow(
                     text = title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
                 if (!desc.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -1204,7 +1203,7 @@ private fun DataRow(
                         text = desc,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                 }
             }
@@ -1212,14 +1211,14 @@ private fun DataRow(
                 Text(
                     text = trailingText,
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText
+                    color = AppTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                tint = AppTheme.colors.subText.copy(alpha = 0.6f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1255,7 +1254,7 @@ private fun DataRowSwitch(
                     text = title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
                 if (!desc.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -1263,7 +1262,7 @@ private fun DataRowSwitch(
                         text = desc,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                 }
             }
@@ -1301,14 +1300,14 @@ private fun WebDavRow(
                 text = R.string.webdav_auth.str,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = R.string.webdav_desc.str,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
-                color = SaltTheme.colors.subText
+                color = AppTheme.colors.subText
             )
         }
         Switch(
@@ -1342,7 +1341,7 @@ private fun WebDavStatusLine(serverUrl: String) {
         Text(
             text = serverUrl,
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1
         )
     }
@@ -1404,7 +1403,7 @@ private fun WebDavActionButtons(
 @Composable
 private fun dataCardColor(): Color {
     val palette = LocalAppPalette.current
-    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+    return if (palette.isDark) AppTheme.colors.subBackground else Color.White
 }
 
 @Composable
@@ -1417,34 +1416,34 @@ fun ChoseFolderDialog(
         visible = visible,
         properties = DialogProperties(),
         title = {
-            SaltText(
+            AppText(
                 text = stringResource(Res.string.choose_folder),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
-            SaltText(
+            AppText(
                 text = stringResource(Res.string.notes_will_be),
-                style = SaltTheme.textStyles.paragraph,
-                color = SaltTheme.colors.subText
+                style = AppTheme.textStyles.paragraph,
+                color = AppTheme.colors.subText
             )
         },
         confirmButton = {
-            SaltTextButton(
+            AppTextButton(
                 onClick = onConfirmRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.choose)
             )
         },
         dismissButton = {
-            SaltTextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         },
     )
@@ -1462,8 +1461,8 @@ fun WebRestoreBottomSheet(
     if (show) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            containerColor = SaltTheme.colors.background,
-            dragHandle = { SaltDragHandle() }
+            containerColor = AppTheme.colors.background,
+            dragHandle = { AppDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
                 items(list.size) {
@@ -1472,11 +1471,11 @@ fun WebRestoreBottomSheet(
                             .fillMaxWidth()
                             .clickable { onConfirmRequest(list[it]) }
                             .padding(
-                                horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                                vertical = SaltTheme.dimens.innerVerticalPadding
+                                horizontal = AppTheme.dimens.outerHorizontalPadding,
+                                vertical = AppTheme.dimens.innerVerticalPadding
                             )
                     ) {
-                        SaltText(text = list[it].displayName)
+                        AppText(text = list[it].displayName)
                     }
                 }
             }
@@ -1486,7 +1485,6 @@ fun WebRestoreBottomSheet(
 }
 
 
-@UnstableSaltApi
 @Composable
 fun AccountInputDialog(
     onDismissRequest: () -> Unit,
@@ -1504,17 +1502,17 @@ fun AccountInputDialog(
     var username by remember(initialUsername) { mutableStateOf(initialUsername ?: "") }
     var password by remember(initialPassword) { mutableStateOf(initialPassword ?: "") }
 
-    BasicDialog(
+    AppBasicDialog(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {
-        ItemOutSpacer()
+        AppItemOutSpacer()
 //        DialogTitle(text = R.string.webdav_config.str)
-        ItemOutHalfSpacer()
+        AppItemOutHalfSpacer()
 
-        ItemTitle(text = R.string.webdav_config.str)
+        AppItemTitle(text = R.string.webdav_config.str)
 
-        ItemEdit(
+        AppItemEdit(
             text = serverUrl,
             onChange = {
                 serverUrl = it
@@ -1522,7 +1520,7 @@ fun AccountInputDialog(
             hint = stringResource(Res.string.server_url)
         )
 
-        ItemEdit(
+        AppItemEdit(
             text = username,
             onChange = {
                 username = it
@@ -1530,7 +1528,7 @@ fun AccountInputDialog(
             hint = R.string.username.str
         )
 
-        ItemEditPassword(
+        AppItemEditPassword(
             text = password,
             onChange = {
                 password = it
@@ -1540,8 +1538,8 @@ fun AccountInputDialog(
         LaunchedEffect(Unit) {
 //            focusRequester.requestFocus()
         }
-        ItemOutHalfSpacer()
-        com.moriafly.salt.ui.TextButton(
+        AppItemOutHalfSpacer()
+        AppTextButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
@@ -1555,7 +1553,7 @@ fun AccountInputDialog(
             },
             text = stringResource(Res.string.confirm)
         )
-        ItemOutSpacer()
+        AppItemOutSpacer()
     }
 }
 
@@ -1577,11 +1575,11 @@ fun S3DailyLimitDialog(
         visible = true,
         properties = DialogProperties(),
         title = {
-            SaltText(
+            AppText(
                 text = R.string.s3_daily_limit.str,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
@@ -1599,19 +1597,19 @@ fun S3DailyLimitDialog(
                             fontSize = 14.sp,
                             fontWeight = if (current == value) FontWeight.Bold else FontWeight.Normal,
                             color = if (current == value) LocalAppPalette.current.primary
-                            else SaltTheme.colors.text
+                            else AppTheme.colors.text
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            SaltTextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         }
     )

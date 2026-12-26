@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -63,7 +65,6 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -123,7 +124,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         CalendarTopBar(
@@ -218,16 +219,16 @@ private fun CalendarTopBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.calendar),
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 ),
             )
             Text(
                 text = date.fullDateText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 ),
             )
         }
@@ -249,7 +250,7 @@ private fun CalendarTopBar(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = stringResource(Res.string.calendar_today),
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.primary,
@@ -283,7 +284,7 @@ private fun CalendarCard(
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .shadow(elevation = 6.dp, shape = RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
-            .background(if (palette.isDark) SaltTheme.colors.subBackground else Color.White)
+            .background(if (palette.isDark) AppTheme.colors.subBackground else Color.White)
             .padding(horizontal = 10.dp, vertical = 12.dp),
     ) {
         Row(
@@ -294,7 +295,7 @@ private fun CalendarCard(
         ) {
             Text(
                 text = visibleMonth.calendarMonthText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -303,7 +304,7 @@ private fun CalendarCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(Res.string.calendar_month_recorded_days, monthRecordedDays),
-                    style = SaltTheme.textStyles.main.copy(
+                    style = AppTheme.textStyles.main.copy(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
@@ -324,7 +325,7 @@ private fun CalendarCard(
                 Icon(
                     imageVector = Icons.Rounded.ChevronLeft,
                     contentDescription = "Previous month",
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -337,7 +338,7 @@ private fun CalendarCard(
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = "Next month",
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -377,14 +378,14 @@ private fun SelectedDateHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = date.dateHeaderText(),
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -398,9 +399,9 @@ private fun SelectedDateHeader(
                     )
                     else -> stringResource(Res.string.calendar_note_count, noteCount)
                 },
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                 ),
             )
         }
@@ -417,7 +418,7 @@ private fun SelectedDateHeader(
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowUp,
                     contentDescription = stringResource(Res.string.calendar),
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
             }

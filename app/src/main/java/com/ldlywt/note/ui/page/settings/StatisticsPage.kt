@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,8 +59,6 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
 import java.text.DateFormatSymbols
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -127,11 +127,11 @@ private fun rememberStatsPalette(): StatsPalette {
         onBrand = appPalette.onStrong,
         track = appPalette.track,
         // 白卡圆角 20；深色走主题次级底
-        surface = if (dark) SaltTheme.colors.subBackground else Color.White,
-        pageBg = SaltTheme.colors.background,
-        divider = SaltTheme.colors.subText.copy(alpha = if (dark) 0.14f else 0.10f),
-        text = SaltTheme.colors.text,
-        subText = SaltTheme.colors.subText,
+        surface = if (dark) AppTheme.colors.subBackground else Color.White,
+        pageBg = AppTheme.colors.background,
+        divider = AppTheme.colors.subText.copy(alpha = if (dark) 0.14f else 0.10f),
+        text = AppTheme.colors.text,
+        subText = AppTheme.colors.subText,
         isDark = dark,
     )
 }
@@ -162,7 +162,6 @@ private fun statsSemanticColors(isDark: Boolean): List<Color> = if (isDark) {
 private fun statsNegativeColor(isDark: Boolean): Color =
     if (isDark) Color(0xFFD98E8E) else Color(0xFFA85D5D)
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun StatisticsPage(navController: NavHostController) {
     val noteState = LocalMemosState.current
@@ -998,7 +997,6 @@ private fun formatShare(share: Float): String =
     if (share >= 9.95f) "${share.roundToInt()}%"
     else String.format(Locale.getDefault(), "%.1f%%", share)
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun HeatmapCard(range: ClosedRange<LocalDate>?, periodMode: PeriodMode, palette: StatsPalette) {
     StatCard(palette) {

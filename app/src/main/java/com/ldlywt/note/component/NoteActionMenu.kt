@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,7 +66,6 @@ import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -136,7 +137,7 @@ fun NoteActionMenu(
     ) {
         Card(
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
+            colors = CardDefaults.cardColors(containerColor = AppTheme.colors.popup),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             modifier = Modifier
                 .padding(end = 8.dp)
@@ -245,24 +246,24 @@ fun NoteActionMenu(
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 4.dp)
                         .height(1.dp)
-                        .background(SaltTheme.colors.stroke)
+                        .background(AppTheme.colors.stroke)
                 )
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
                         text = stringResource(Res.string.note_word_count, note.content.length),
                         fontSize = 11.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                     Text(
                         text = stringResource(Res.string.note_created_at, note.createTime.toTime()),
                         fontSize = 11.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                     if (note.updateTime - note.createTime > 1000) {
                         Text(
                             text = stringResource(Res.string.note_last_edited, note.updateTime.toTime()),
                             fontSize = 11.sp,
-                            color = SaltTheme.colors.subText
+                            color = AppTheme.colors.subText
                         )
                     }
                 }
@@ -292,7 +293,7 @@ private fun MenuRow(
     danger: Boolean = false,
     onClick: () -> Unit
 ) {
-    val tint = if (danger) Color(0xFFD34242) else SaltTheme.colors.text
+    val tint = if (danger) Color(0xFFD34242) else AppTheme.colors.text
     Row(
         modifier = Modifier
             .fillMaxWidth()

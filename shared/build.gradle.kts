@@ -40,6 +40,16 @@ kotlin {
             // org.jetbrains.compose.resources 的 stringResource。
             api(compose.components.resources)
             api(compose.material3)
+            // 组件层（阶段 4）：Material 图标（NoteCard 等语义色图标）、
+            // Coil 3 KMP 图片加载、Markdown 跨平台渲染（mikepenz + Coil3 图片）。
+            // api 暴露给 app/desktopApp：页面直接引用 coil3.compose.AsyncImage
+            // 与 component.MarkdownText。
+            api(compose.materialIconsExtended)
+            api(libs.coil3.compose)
+            api(libs.coil3.network.okhttp)
+            implementation(libs.markdown.renderer)
+            implementation(libs.markdown.renderer.m3)
+            implementation(libs.markdown.renderer.coil3)
             // 数据层（阶段 1）：Room KMP + 序列化 + 协程
             api(libs.androidx.room.runtime.kmp)
             api(libs.kotlinx.serialization.json)

@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
@@ -39,7 +41,6 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.utils.getAudioDurationMs
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import kotlin.random.Random
 
@@ -144,7 +145,7 @@ fun AudioPlayerCard(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .clickable { AudioPlayback.toggle(attachment.path) }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -170,7 +171,7 @@ fun AudioPlayerCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(Res.string.voice_note),
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     fontSize = 13.sp,
                     maxLines = 1
                 )
@@ -181,7 +182,7 @@ fun AudioPlayerCard(
                     } else {
                         formatDuration(duration)
                     },
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     fontSize = 11.sp
                 )
             }

@@ -2,6 +2,12 @@
 
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.component.AppPopupState
+import com.ldlywt.note.component.rememberAppPopupState
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
@@ -107,12 +113,6 @@ import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
-import com.moriafly.salt.ui.popup.PopupState
-import com.moriafly.salt.ui.popup.rememberPopupState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -130,7 +130,7 @@ fun SettingsPage(
                 Icon(
                     imageVector = Icons.Rounded.Menu,
                     contentDescription = "Menu",
-                    tint = SaltTheme.colors.text
+                    tint = AppTheme.colors.text
                 )
             }
         },
@@ -184,7 +184,7 @@ private fun settingsRed(): Color =
 @Composable
 private fun settingsCardColor(): Color {
     val palette = LocalAppPalette.current
-    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+    return if (palette.isDark) AppTheme.colors.subBackground else Color.White
 }
 
 /** 条目图标：40dp 圆角方形浅 tint 底 + 同色线性图标（矢量 / drawable 二选一）。 */
@@ -227,7 +227,7 @@ private fun SettingsRowDivider() {
             .fillMaxWidth()
             .padding(start = 65.dp, end = 14.dp)
             .height(0.5.dp)
-            .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
+            .background(AppTheme.colors.subText.copy(alpha = 0.15f))
     )
 }
 
@@ -238,7 +238,7 @@ private fun SectionHeader(text: String) {
         text = text,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
-        color = SaltTheme.colors.subText,
+        color = AppTheme.colors.subText,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
     )
 }
@@ -268,7 +268,7 @@ private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = 
             softWrap = false,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text
+            color = AppTheme.colors.text
         )
         if (!desc.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(2.dp))
@@ -276,7 +276,7 @@ private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = 
                 text = desc,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
-                color = SaltTheme.colors.subText
+                color = AppTheme.colors.subText
             )
         }
     }
@@ -312,14 +312,14 @@ private fun SettingsRow(
                     maxLines = 1,
                     softWrap = false,
                     fontSize = 13.sp,
-                    color = SaltTheme.colors.subText
+                    color = AppTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                tint = AppTheme.colors.subText.copy(alpha = 0.6f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -369,10 +369,9 @@ private fun SettingsSwitchRow(
  * 弹出菜单条目行：呈现与普通行一致，尾随当前值 + 弱化下拉箭头；
  * 弹窗展开/定位逻辑与原 ItemPopup 相同（点击位置决定弹窗横向偏移）。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun SettingsPopupRow(
-    state: PopupState,
+    state: AppPopupState,
     title: String,
     desc: String?,
     selectedItem: String,
@@ -411,18 +410,18 @@ private fun SettingsPopupRow(
                         maxLines = 1,
                         softWrap = false,
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText
+                        color = AppTheme.colors.subText
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                 }
                 Icon(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                    tint = AppTheme.colors.subText.copy(alpha = 0.6f),
                     modifier = Modifier.size(18.dp)
                 )
             }
-            PopupMenu(
+            AppPopupMenu(
                 modifier = Modifier.width(popupWidth.dp),
                 expanded = state.expend,
                 onDismissRequest = {
@@ -716,7 +715,7 @@ private fun StyleThemePicker(
                                 .background(bg)
                                 .border(
                                     width = 1.dp,
-                                    color = if (isSelected) themeAccent else SaltTheme.colors.stroke,
+                                    color = if (isSelected) themeAccent else AppTheme.colors.stroke,
                                     shape = RoundedCornerShape(10.dp),
                                 ),
                             contentAlignment = Alignment.Center,
@@ -751,7 +750,7 @@ private fun StyleThemePicker(
                             text = stringResource(theme.labelRes),
                             fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isSelected) themeAccent else SaltTheme.colors.subText,
+                            color = if (isSelected) themeAccent else AppTheme.colors.subText,
                             maxLines = 1,
                         )
                     }
@@ -765,17 +764,16 @@ private fun StyleThemePicker(
 data class SettingsBean(val title: StringResource, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun SettingsPreferenceScreen(navController: NavHostController) {
     val noteState = LocalMemosState.current
     val dataViewModel = koinViewModel<DataManagerViewModel>()
 
     val context = LocalContext.current
-    val themeModePopupMenuState = rememberPopupState()
-    val languagePopupMenuState = rememberPopupState()
-    val fontScalePopupMenuState = rememberPopupState()
-    val tagSortPopupMenuState = rememberPopupState()
+    val themeModePopupMenuState = rememberAppPopupState()
+    val languagePopupMenuState = rememberAppPopupState()
+    val fontScalePopupMenuState = rememberAppPopupState()
+    val tagSortPopupMenuState = rememberAppPopupState()
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
@@ -879,7 +877,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             val selectedIndex = SettingsPreferences.ThemeMode.entries.indexOf(themeMode)
 
                             options.forEachIndexed { index, label ->
-                                PopupMenuItem(
+                                AppPopupMenuItem(
                                     onClick = {
                                         scope.launch {
                                             SettingsPreferences.changeThemeMode(SettingsPreferences.ThemeMode.entries[index])
@@ -888,7 +886,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                     },
                                     selected = selectedIndex == index,
                                     text = label,
-                                    iconColor = SaltTheme.colors.text
+                                    iconColor = AppTheme.colors.text
                                 )
                             }
                         }
@@ -904,7 +902,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         popupWidth = 160
                     ) {
                         SettingsPreferences.fontScaleOptions.forEach { option ->
-                            PopupMenuItem(
+                            AppPopupMenuItem(
                                 onClick = {
                                     scope.launch {
                                         SettingsPreferences.changeFontScale(option)
@@ -913,7 +911,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = fontScale == option,
                                 text = fontScaleLabel(option),
-                                iconColor = SaltTheme.colors.text
+                                iconColor = AppTheme.colors.text
                             )
                         }
                     }
@@ -949,7 +947,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         showDivider = true,
                     ) {
                         languageOptions.forEach { (name, locale) ->
-                            PopupMenuItem(
+                            AppPopupMenuItem(
                                 onClick = {
                                     LanguageUtils.setLanguage(context, locale)
                                     languagePopupMenuState.dismiss()
@@ -957,7 +955,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 selected = currentLocale.language == locale.language &&
                                         (if (locale.language == "zh") currentLocale.country == locale.country else true),
                                 text = name,
-                                iconColor = SaltTheme.colors.text
+                                iconColor = AppTheme.colors.text
                             )
                         }
                     }
@@ -980,7 +978,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             TagSortMode.PINYIN to stringResource(Res.string.tag_sort_pinyin)
                         )
                         sortLabels.forEach { (mode, label) ->
-                            PopupMenuItem(
+                            AppPopupMenuItem(
                                 onClick = {
                                     scope.launch {
                                         SharedPreferencesUtils.updateTagSortMode(mode)
@@ -989,7 +987,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = mode == tagSortMode,
                                 text = label,
-                                iconColor = SaltTheme.colors.text
+                                iconColor = AppTheme.colors.text
                             )
                         }
                     }
@@ -1184,7 +1182,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         title = stringResource(Res.string.other),
                         desc = stringResource(Res.string.settings_more_sub),
                         icon = Icons.Outlined.Info,
-                        accent = SaltTheme.colors.subText,
+                        accent = AppTheme.colors.subText,
                     )
                 }
             }
@@ -1194,7 +1192,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 Text(
                     text = if (versionName.isBlank()) "IdeaMemo" else "IdeaMemo $versionName",
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.7f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 10.dp),
@@ -1234,7 +1232,7 @@ fun SettingsHeadLayout() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .background(SaltTheme.colors.subBackground, RoundedCornerShape(16.dp))
+            .background(AppTheme.colors.subBackground, RoundedCornerShape(16.dp))
             .padding(vertical = 16.dp)
     ) {
         Row(
@@ -1280,18 +1278,18 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
     ) {
         Text(
             text = label,
-            style = SaltTheme.textStyles.sub.copy(
+            style = AppTheme.textStyles.sub.copy(
                 fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 fontWeight = FontWeight.Normal
             )
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
-            style = SaltTheme.textStyles.main.copy(
+            style = AppTheme.textStyles.main.copy(
                 fontSize = 18.sp,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         )

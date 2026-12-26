@@ -1,5 +1,10 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.component.AppItemEdit
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,20 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.delay
 
 private val tagNamePattern = Regex("^[\\u4e00-\\u9fa5a-zA-Z0-9]+(?:/[\\u4e00-\\u9fa5a-zA-Z0-9]+)*$")
 
 /**
  * 标签重命名弹框。确认后由调用方执行全局批量重命名。
- * 输入框使用 SaltUI 的 [ItemEdit]，与项目其它弹框保持统一风格。
+ * 输入框使用 SaltUI 的 [AppItemEdit]，与项目其它弹框保持统一风格。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun TagRenameDialog(
     tagName: String,
@@ -77,22 +76,22 @@ fun TagRenameDialog(
         visible = visible,
         onDismissRequest = onDismissRequest,
         title = {
-            Text(
+            AppText(
                 text = stringResource(Res.string.tag_rename),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_rename_hint),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = AppTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                ItemEdit(
+                AppItemEdit(
                     text = input,
                     onChange = {
                         touched = true
@@ -106,23 +105,23 @@ fun TagRenameDialog(
                     keyboardActions = KeyboardActions(onDone = { submit() })
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(
+                AppText(
                     text = stringResource(Res.string.tag_rename_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = AppTheme.colors.subText
                 )
                 if (touched && errorText != null) {
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
+                    AppText(
                         text = errorText,
-                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        style = AppTheme.textStyles.sub.copy(fontSize = 12.sp),
                         color = Color(0xFFD34242)
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            AppTextButton(
                 onClick = { submit() },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = canConfirm,
@@ -130,12 +129,12 @@ fun TagRenameDialog(
             )
         },
         dismissButton = {
-            TextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         },
     )

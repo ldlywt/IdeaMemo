@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,17 +18,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.ItemEdit
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.Text
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.delay
 
 /**
  * 设置默认标签的输入弹框。用户可输入例如 inbox，留空表示关闭自动添加。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun DefaultTagDialog(
     current: String,
@@ -47,22 +43,22 @@ fun DefaultTagDialog(
         visible = visible,
         onDismissRequest = onDismissRequest,
         title = {
-            Text(
+            AppText(
                 text = stringResource(Res.string.default_tag),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
+                AppText(
                     text = stringResource(Res.string.default_tag_desc),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
-                    color = SaltTheme.colors.subText
+                    style = AppTheme.textStyles.sub.copy(fontSize = 13.sp),
+                    color = AppTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                ItemEdit(
+                AppItemEdit(
                     text = input,
                     onChange = { input = it.replace("#", "").replace("\n", "") },
                     modifier = Modifier.fillMaxWidth(),
@@ -71,7 +67,7 @@ fun DefaultTagDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            AppTextButton(
                 onClick = {
                     onConfirm(input.trim())
                     onDismissRequest()
@@ -81,12 +77,12 @@ fun DefaultTagDialog(
             )
         },
         dismissButton = {
-            TextButton(
+            AppTextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
                 text = stringResource(Res.string.cancel),
-                textColor = SaltTheme.colors.subText,
-                backgroundColor = SaltTheme.colors.subBackground
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground
             )
         },
     )

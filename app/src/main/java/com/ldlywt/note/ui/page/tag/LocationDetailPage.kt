@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +21,7 @@ fun LocationDetailPage(location: String, navController: NavHostController) {
     val noteViewModel = LocalMemosViewModel.current
     val list by noteViewModel.getNotesByLocationInfo(location).collectAsState(initial = emptyList())
 
-    RYScaffold(title = location, navController = navController) {
+    RYScaffold(title = location, onBack = { navController.debouncedPopBackStack() }) {
         LazyColumn {
             items(count = list.size, key = { it }) { index ->
                 NoteCard(noteShowBean = list[index], navController, from = NoteCardFrom.TAG_DETAIL)

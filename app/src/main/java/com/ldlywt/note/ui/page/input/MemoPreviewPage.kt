@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.input
 
+import com.ldlywt.note.component.MarkdownText
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +71,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
@@ -87,8 +90,6 @@ import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -136,7 +137,7 @@ fun MemoPreviewPage(memoId: Long) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .imePadding()
     ) {
         LazyColumn(
@@ -167,7 +168,7 @@ fun MemoPreviewPage(memoId: Long) {
                             fontSize = 24.sp,
                             lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SaltTheme.colors.text
+                            color = AppTheme.colors.text
                         )
                     }
                     if (note.updateTime - note.createTime > 1000) {
@@ -175,17 +176,17 @@ fun MemoPreviewPage(memoId: Long) {
                         Text(
                             text = stringResource(Res.string.updated_at, relativeTime(note.updateTime)),
                             fontSize = 11.sp,
-                            color = SaltTheme.colors.subText,
+                            color = AppTheme.colors.subText,
                             maxLines = 1
                         )
                     }
                     Spacer(Modifier.height(14.dp))
                     MarkdownText(
                         markdown = note.content,
-                        style = SaltTheme.textStyles.paragraph.copy(
+                        style = AppTheme.textStyles.paragraph.copy(
                             fontSize = 16.5.sp,
                             lineHeight = 28.sp,
-                            color = SaltTheme.colors.text
+                            color = AppTheme.colors.text
                         ),
                         isTextSelectable = true,
                         autoLink = autoLinkEnabled,
@@ -197,7 +198,7 @@ fun MemoPreviewPage(memoId: Long) {
                         Text(
                             text = "📍 $place",
                             fontSize = 12.sp,
-                            color = SaltTheme.colors.subText,
+                            color = AppTheme.colors.subText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -225,7 +226,7 @@ fun MemoPreviewPage(memoId: Long) {
                         text = stringResource(Res.string.detail_followups),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text
+                        color = AppTheme.colors.text
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -247,7 +248,7 @@ fun MemoPreviewPage(memoId: Long) {
                     Text(
                         text = stringResource(Res.string.detail_no_followup),
                         fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
                     )
                 }
@@ -264,7 +265,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(
-                    if (scrolled) SaltTheme.colors.background.copy(alpha = 0.92f) else Color.Transparent
+                    if (scrolled) AppTheme.colors.background.copy(alpha = 0.92f) else Color.Transparent
                 )
                 .statusBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -279,7 +280,7 @@ fun MemoPreviewPage(memoId: Long) {
                         text = title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text,
+                        color = AppTheme.colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -358,7 +359,7 @@ fun MemoPreviewPage(memoId: Long) {
             } else {
                 Surface(
                     shape = RoundedCornerShape(28.dp),
-                    color = SaltTheme.colors.subBackground,
+                    color = AppTheme.colors.subBackground,
                     shadowElevation = 6.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -377,28 +378,28 @@ fun MemoPreviewPage(memoId: Long) {
                             Icon(
                                 Icons.Outlined.ChatBubbleOutline,
                                 contentDescription = null,
-                                tint = SaltTheme.colors.subText,
+                                tint = AppTheme.colors.subText,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = stringResource(Res.string.detail_followup_hint),
                                 fontSize = 14.sp,
-                                color = SaltTheme.colors.subText,
+                                color = AppTheme.colors.subText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         BottomIcon(
                             if (note.isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                            if (note.isCollected) palette.primary else SaltTheme.colors.text
+                            if (note.isCollected) palette.primary else AppTheme.colors.text
                         ) {
                             memosViewModel.insertOrUpdate(note.copy(isCollected = !note.isCollected))
                         }
-                        BottomIcon(Icons.Outlined.Share, SaltTheme.colors.text) {
+                        BottomIcon(Icons.Outlined.Share, AppTheme.colors.text) {
                             navController.navigate(Screen.Share(memoId))
                         }
-                        BottomIcon(Icons.Outlined.Edit, SaltTheme.colors.text) {
+                        BottomIcon(Icons.Outlined.Edit, AppTheme.colors.text) {
                             navController.navigate(Screen.InputDetail(memoId))
                         }
                     }
@@ -420,11 +421,11 @@ private fun GlassButton(
             .size(40.dp)
             .shadow(3.dp, CircleShape)
             .clip(CircleShape)
-            .background(SaltTheme.colors.background.copy(alpha = 0.85f))
+            .background(AppTheme.colors.background.copy(alpha = 0.85f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = desc, tint = tint ?: AppTheme.colors.text, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -473,7 +474,7 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
                 .height(56.dp)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.Transparent, SaltTheme.colors.background)
+                        listOf(Color.Transparent, AppTheme.colors.background)
                     )
                 )
         )
@@ -524,7 +525,7 @@ private fun DateHeader(createTime: Long) {
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    listOf(palette.primary.copy(alpha = 0.14f), SaltTheme.colors.background)
+                    listOf(palette.primary.copy(alpha = 0.14f), AppTheme.colors.background)
                 )
             )
             .statusBarsPadding()
@@ -536,7 +537,7 @@ private fun DateHeader(createTime: Long) {
                 fontSize = 56.sp,
                 lineHeight = 56.sp,
                 fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.padding(bottom = 8.dp)) {
@@ -544,7 +545,7 @@ private fun DateHeader(createTime: Long) {
                     text = date.format(DateTimeFormatter.ofPattern("yyyy/MM", Locale.getDefault())),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -595,7 +596,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
                 readMinutes
             ),
             fontSize = 12.sp,
-            color = SaltTheme.colors.subText,
+            color = AppTheme.colors.subText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -627,7 +628,7 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
         Spacer(Modifier.width(14.dp))
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = SaltTheme.colors.subBackground,
+            color = AppTheme.colors.subBackground,
             modifier = Modifier
                 .weight(1f)
                 .padding(bottom = 12.dp)
@@ -637,13 +638,13 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
                     text = comment.note.content,
                     fontSize = 15.sp,
                     lineHeight = 23.sp,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = relativeTime(comment.note.createTime),
                     fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 1
                 )
             }
@@ -662,7 +663,7 @@ private fun CommentInputBar(
     val palette = LocalAppPalette.current
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = SaltTheme.colors.subBackground,
+        color = AppTheme.colors.subBackground,
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -678,7 +679,7 @@ private fun CommentInputBar(
                     Text(
                         text = stringResource(Res.string.detail_followup_hint),
                         fontSize = 14.sp,
-                        color = SaltTheme.colors.subText,
+                        color = AppTheme.colors.subText,
                         maxLines = 1
                     )
                 }
@@ -689,7 +690,7 @@ private fun CommentInputBar(
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(
                         fontSize = 14.sp,
-                        color = SaltTheme.colors.text
+                        color = AppTheme.colors.text
                     )
                 )
             }

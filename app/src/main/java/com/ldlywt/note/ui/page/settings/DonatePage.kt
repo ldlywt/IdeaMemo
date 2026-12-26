@@ -1,6 +1,7 @@
-@file:OptIn(UnstableSaltApi::class)
 
 package com.ldlywt.note.ui.page.settings
+
+import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,10 +49,8 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
-import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
 /** 参考图里的深藏青色圆角大按钮。 */
@@ -67,7 +66,7 @@ fun DonatePage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState()),
     ) {
@@ -86,13 +85,13 @@ fun DonatePage(navController: NavHostController) {
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = null,
-                    tint = SaltTheme.colors.text,
+                    tint = AppTheme.colors.text,
                     modifier = Modifier.size(30.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(Res.string.pro_donate_title),
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -109,7 +108,7 @@ fun DonatePage(navController: NavHostController) {
             ).forEach { res ->
                 Text(
                     text = stringResource(res),
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     fontSize = 17.sp,
                     lineHeight = 27.sp
                 )
@@ -143,7 +142,7 @@ fun DonatePage(navController: NavHostController) {
                     }
                 },
                 enabled = !proActivated,
-                buttonColor = if (proActivated) SaltTheme.colors.highlight else DonateButtonColor
+                buttonColor = if (proActivated) AppTheme.colors.highlight else DonateButtonColor
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -169,12 +168,12 @@ private fun ProBenefitsCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .padding(vertical = 6.dp)
     ) {
         Text(
             text = stringResource(Res.string.pro_benefits_title),
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
@@ -221,13 +220,13 @@ private fun BenefitRow(
             modifier = Modifier
                 .size(42.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.12f)),
+                .background(AppTheme.colors.highlight.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.highlight,
+                tint = AppTheme.colors.highlight,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -235,14 +234,14 @@ private fun BenefitRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = desc,
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 fontSize = 12.sp,
                 lineHeight = 18.sp
             )
@@ -257,7 +256,7 @@ private fun BenefitDivider() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(1.dp)
-            .background(SaltTheme.colors.subText.copy(alpha = 0.12f))
+            .background(AppTheme.colors.subText.copy(alpha = 0.12f))
     )
 }
 
@@ -268,7 +267,7 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -276,21 +275,21 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.AutoAwesome,
             contentDescription = null,
-            tint = SaltTheme.colors.highlight,
+            tint = AppTheme.colors.highlight,
             modifier = Modifier.size(30.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.pro_ai_card_title),
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.pro_ai_card_sub),
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 fontSize = 13.sp,
                 lineHeight = 19.sp
             )
@@ -305,7 +304,7 @@ fun ProShareFeatureCard(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -313,21 +312,21 @@ fun ProShareFeatureCard(onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.Image,
             contentDescription = null,
-            tint = SaltTheme.colors.highlight,
+            tint = AppTheme.colors.highlight,
             modifier = Modifier.size(30.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.pro_share_card_title),
-                color = SaltTheme.colors.text,
+                color = AppTheme.colors.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(Res.string.pro_share_card_sub),
-                color = SaltTheme.colors.subText,
+                color = AppTheme.colors.subText,
                 fontSize = 13.sp,
                 lineHeight = 19.sp
             )

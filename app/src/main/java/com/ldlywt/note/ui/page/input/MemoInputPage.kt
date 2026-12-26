@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.input
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -100,10 +102,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import org.koin.compose.viewmodel.koinViewModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
+import com.ldlywt.note.component.MarkdownVisualTransformation
 import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -118,7 +121,6 @@ import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -281,8 +283,8 @@ fun MemoInputPage(
         }.take(12)
     }
 
-    // SaltTheme.colors 是 @Composable 属性，必须在 remember 之外读取
-    val markdownSubText = SaltTheme.colors.subText
+    // AppTheme.colors 是 @Composable 属性，必须在 remember 之外读取
+    val markdownSubText = AppTheme.colors.subText
     val markdownTransformation = remember(palette.primary, markdownSubText) {
         MarkdownVisualTransformation(
             primary = palette.primary,
@@ -293,7 +295,7 @@ fun MemoInputPage(
 
     Scaffold(
         modifier = Modifier.imePadding(),
-        containerColor = SaltTheme.colors.background,
+        containerColor = AppTheme.colors.background,
         topBar = {
             Row(
                 modifier = Modifier
@@ -306,14 +308,14 @@ fun MemoInputPage(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground)
+                        .background(AppTheme.colors.subBackground)
                         .clickable { requestBack() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(Res.string.back),
-                        tint = SaltTheme.colors.text,
+                        tint = AppTheme.colors.text,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -322,7 +324,7 @@ fun MemoInputPage(
                     text = stringResource(if (isNew) Res.string.edit_new_note else Res.string.edit_note),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
+                    color = AppTheme.colors.text,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -354,10 +356,10 @@ fun MemoInputPage(
         bottomBar = {
             Column(
                 modifier = Modifier
-                    .background(SaltTheme.colors.background)
+                    .background(AppTheme.colors.background)
                     .navigationBarsPadding()
             ) {
-                HorizontalDivider(color = SaltTheme.colors.subText.copy(alpha = 0.15f))
+                HorizontalDivider(color = AppTheme.colors.subText.copy(alpha = 0.15f))
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -396,7 +398,7 @@ fun MemoInputPage(
                                 }
                             }
                         }
-                        HorizontalDivider(color = SaltTheme.colors.subText.copy(alpha = 0.15f))
+                        HorizontalDivider(color = AppTheme.colors.subText.copy(alpha = 0.15f))
                     }
                     // 格式工具行：点按应用格式，底层写 Markdown 符号
                     LazyRow(
@@ -465,34 +467,34 @@ fun MemoInputPage(
                             Icon(
                                 Icons.Outlined.Tag,
                                 contentDescription = R.string.tag.str,
-                                tint = SaltTheme.colors.text
+                                tint = AppTheme.colors.text
                             )
                         }
                         IconButton(onClick = { pickImages() }) {
                             Icon(
                                 Icons.Outlined.Image,
                                 contentDescription = R.string.add_image.str,
-                                tint = SaltTheme.colors.text
+                                tint = AppTheme.colors.text
                             )
                         }
                         IconButton(onClick = { launchCamera() }) {
                             Icon(
                                 Icons.Outlined.PhotoCamera,
                                 contentDescription = R.string.take_photo.str,
-                                tint = SaltTheme.colors.text
+                                tint = AppTheme.colors.text
                             )
                         }
                         IconButton(onClick = { recordState.start() }) {
                             Icon(
                                 Icons.Outlined.Mic,
                                 contentDescription = R.string.record_audio.str,
-                                tint = SaltTheme.colors.text
+                                tint = AppTheme.colors.text
                             )
                         }
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
                             text = stringResource(Res.string.stats_chars_unit, text.text.length),
-                            color = SaltTheme.colors.subText,
+                            color = AppTheme.colors.subText,
                             fontSize = 12.sp,
                             maxLines = 1,
                             softWrap = false,
@@ -508,7 +510,7 @@ fun MemoInputPage(
             Modifier
                 .padding(innerPadding)
                 .fillMaxHeight()
-                .background(SaltTheme.colors.background)
+                .background(AppTheme.colors.background)
         ) {
             // 元信息行：日期小字 + Markdown 标识
             val metaDate = remember(memo?.note?.createTime) {
@@ -523,7 +525,7 @@ fun MemoInputPage(
                 Text(
                     text = metaDate,
                     fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
+                    color = AppTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -550,11 +552,11 @@ fun MemoInputPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 6.dp),
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = AppTheme.textStyles.paragraph.copy(
                     fontSize = 22.sp,
                     lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 ),
                 cursorBrush = SolidColor(palette.primary),
                 singleLine = true,
@@ -564,7 +566,7 @@ fun MemoInputPage(
                             text = stringResource(Res.string.title_hint),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                            color = AppTheme.colors.subText.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -581,10 +583,10 @@ fun MemoInputPage(
                     .weight(1f)
                     .padding(horizontal = 20.dp, vertical = 6.dp)
                     .focusRequester(focusRequester),
-                textStyle = SaltTheme.textStyles.paragraph.copy(
+                textStyle = AppTheme.textStyles.paragraph.copy(
                     fontSize = 16.5.sp,
                     lineHeight = 28.sp,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 ),
                 cursorBrush = SolidColor(palette.primary),
                 visualTransformation = markdownTransformation,
@@ -594,7 +596,7 @@ fun MemoInputPage(
                             text = stringResource(Res.string.edit_body_hint),
                             fontSize = 16.5.sp,
                             lineHeight = 28.sp,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.6f)
+                            color = AppTheme.colors.subText.copy(alpha = 0.6f)
                         )
                     }
                     inner()
@@ -654,7 +656,7 @@ fun MemoInputPage(
                             }
                         }
                         item {
-                            val dashColor = SaltTheme.colors.subText.copy(alpha = 0.5f)
+                            val dashColor = AppTheme.colors.subText.copy(alpha = 0.5f)
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(4f / 3f)
@@ -678,13 +680,13 @@ fun MemoInputPage(
                                     Icon(
                                         imageVector = Icons.Outlined.Add,
                                         contentDescription = stringResource(Res.string.add_image),
-                                        tint = SaltTheme.colors.subText,
+                                        tint = AppTheme.colors.subText,
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Text(
                                         text = stringResource(Res.string.add_image),
                                         fontSize = 12.sp,
-                                        color = SaltTheme.colors.subText,
+                                        color = AppTheme.colors.subText,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -749,7 +751,7 @@ private fun FormatTextButton(
             fontSize = 16.sp,
             fontWeight = fontWeight,
             fontStyle = fontStyle,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             maxLines = 1,
             softWrap = false
         )
@@ -762,7 +764,7 @@ private fun FormatIconButton(icon: ImageVector, description: String, onClick: ()
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = SaltTheme.colors.text,
+            tint = AppTheme.colors.text,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -849,198 +851,4 @@ private fun insertDivider(value: TextFieldValue): TextFieldValue {
     val before = if (pos == 0 || s[pos - 1] == '\n') "" else "\n"
     val insert = "$before---\n"
     return value.copy(s.replaceRange(pos, pos, insert), TextRange(pos + insert.length))
-}
-
-/**
- * 渲染式 Markdown 视觉变换：隐藏常见语法符号并样式化，数据仍是 Markdown 原文。
- * 隐藏：# 标题标记、**加粗**、*斜体*、~~删除线~~、`代码`、[链接](url) 的括号与地址、
- * 任务列表的 [ ]/[x]。替换（等长）：列表标记 -> •、引用 > -> │、任务框 -> ☐/☑。
- * #标签 主题色高亮。OffsetMapping 按可见字符逐个映射，隐藏区光标落到其后首个可见位置。
- */
-private class MarkdownVisualTransformation(
-    private val primary: Color,
-    private val subText: Color,
-    private val codeBackground: Color
-) : VisualTransformation {
-
-    override fun filter(text: AnnotatedString): TransformedText {
-        val s = text.text
-        val hidden = BooleanArray(s.length)
-        val replacements = HashMap<Int, Char>()
-        val styles = mutableListOf<Triple<Int, Int, SpanStyle>>()
-
-        fun hide(from: Int, to: Int) {
-            for (i in from until to.coerceAtMost(s.length)) hidden[i] = true
-        }
-
-        // 逐行处理块级语法
-        var lineStart = 0
-        while (lineStart <= s.length) {
-            val lineEnd = s.indexOf('\n', lineStart).let { if (it == -1) s.length else it }
-            val line = s.substring(lineStart, lineEnd)
-            val heading = Regex("^(#{1,6})[ \\t]+").find(line)
-            val quote = Regex("^>[ \\t]?").find(line)
-            val task = Regex("^(\\s*)[-*+][ \\t]+\\[([ xX])\\][ \\t]+").find(line)
-            val list = Regex("^(\\s*)[-*+][ \\t]+").find(line)
-            val rule = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$").find(line)
-            when {
-                heading != null -> {
-                    hide(lineStart, lineStart + heading.value.length)
-                    val level = heading.groupValues[1].length
-                    val size = when (level) {
-                        1 -> 24.sp; 2 -> 21.sp; 3 -> 19.sp; else -> 17.sp
-                    }
-                    styles += Triple(
-                        lineStart + heading.value.length, lineEnd,
-                        SpanStyle(fontSize = size, fontWeight = FontWeight.Bold)
-                    )
-                }
-                rule != null -> styles += Triple(
-                    lineStart, lineEnd, SpanStyle(color = subText.copy(alpha = 0.6f))
-                )
-                task != null -> {
-                    val markerPos = lineStart + task.groupValues[1].length
-                    replacements[markerPos] =
-                        if (task.groupValues[2].equals("x", ignoreCase = true)) '☑' else '☐'
-                    hide(markerPos + 1, lineStart + task.value.length - 1)
-                    if (task.groupValues[2].equals("x", ignoreCase = true)) {
-                        styles += Triple(
-                            lineStart + task.value.length, lineEnd,
-                            SpanStyle(
-                                color = subText,
-                                textDecoration = TextDecoration.LineThrough
-                            )
-                        )
-                    }
-                }
-                quote != null -> {
-                    replacements[lineStart] = '│'
-                    styles += Triple(
-                        lineStart, lineEnd,
-                        SpanStyle(color = subText, fontStyle = FontStyle.Italic)
-                    )
-                }
-                list != null -> {
-                    val markerPos = lineStart + list.groupValues[1].length
-                    replacements[markerPos] = '•'
-                }
-            }
-            if (lineEnd == s.length) break
-            lineStart = lineEnd + 1
-        }
-
-        // 行内语法扫描
-        var i = 0
-        while (i < s.length) {
-            if (hidden[i] || s[i] == '\n') {
-                i++
-                continue
-            }
-            val rest = s.substring(i)
-            val lineEnd = s.indexOf('\n', i).let { if (it == -1) s.length else it }
-            fun closing(marker: String, from: Int): Int {
-                val idx = s.indexOf(marker, from)
-                return if (idx == -1 || idx >= lineEnd) -1 else idx
-            }
-            when {
-                rest.startsWith("**") || rest.startsWith("__") -> {
-                    val marker = rest.substring(0, 2)
-                    val close = closing(marker, i + 2)
-                    if (close > i + 2) {
-                        hide(i, i + 2); hide(close, close + 2)
-                        styles += Triple(i + 2, close, SpanStyle(fontWeight = FontWeight.Bold))
-                        i = close + 2
-                    } else i++
-                }
-                rest.startsWith("~~") -> {
-                    val close = closing("~~", i + 2)
-                    if (close > i + 2) {
-                        hide(i, i + 2); hide(close, close + 2)
-                        styles += Triple(
-                            i + 2, close,
-                            SpanStyle(textDecoration = TextDecoration.LineThrough)
-                        )
-                        i = close + 2
-                    } else i++
-                }
-                s[i] == '`' -> {
-                    val close = closing("`", i + 1)
-                    if (close > i + 1) {
-                        hide(i, i + 1); hide(close, close + 1)
-                        styles += Triple(
-                            i + 1, close,
-                            SpanStyle(fontFamily = FontFamily.Monospace, background = codeBackground)
-                        )
-                        i = close + 1
-                    } else i++
-                }
-                s[i] == '*' || (s[i] == '_' && (i == 0 || !s[i - 1].isLetterOrDigit())) -> {
-                    val close = closing(s[i].toString(), i + 1)
-                    if (close > i + 1) {
-                        hide(i, i + 1); hide(close, close + 1)
-                        styles += Triple(i + 1, close, SpanStyle(fontStyle = FontStyle.Italic))
-                        i = close + 1
-                    } else i++
-                }
-                s[i] == '[' -> {
-                    val closeBracket = closing("](", i + 1)
-                    val closeParen = if (closeBracket == -1) -1 else closing(")", closeBracket + 2)
-                    if (closeBracket > i + 1 && closeParen > closeBracket + 2) {
-                        hide(i, i + 1)
-                        hide(closeBracket, closeParen + 1)
-                        styles += Triple(
-                            i + 1, closeBracket,
-                            SpanStyle(
-                                color = primary,
-                                textDecoration = TextDecoration.Underline
-                            )
-                        )
-                        i = closeParen + 1
-                    } else i++
-                }
-                s[i] == '#' && (i == 0 || s[i - 1].isWhitespace()) &&
-                    i + 1 < s.length && !s[i + 1].isWhitespace() && s[i + 1] != '#' -> {
-                    var end = i + 1
-                    while (end < s.length && !s[end].isWhitespace() && s[end] != '#') end++
-                    styles += Triple(
-                        i, end,
-                        SpanStyle(color = primary, fontWeight = FontWeight.Medium)
-                    )
-                    i = end
-                }
-                else -> i++
-            }
-        }
-
-        // 构建输出与双向偏移映射
-        val origToTrans = IntArray(s.length + 1)
-        val out = StringBuilder()
-        val transToOrigList = mutableListOf<Int>()
-        for (idx in s.indices) {
-            origToTrans[idx] = out.length
-            if (!hidden[idx]) {
-                transToOrigList += idx
-                out.append(replacements[idx] ?: s[idx])
-            }
-        }
-        origToTrans[s.length] = out.length
-        transToOrigList += s.length
-
-        val annotated = buildAnnotatedString {
-            append(out.toString())
-            styles.forEach { (from, to, style) ->
-                val tFrom = origToTrans[from.coerceIn(0, s.length)]
-                val tTo = origToTrans[to.coerceIn(0, s.length)]
-                if (tFrom < tTo) addStyle(style, tFrom, tTo)
-            }
-        }
-        val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int =
-                origToTrans[offset.coerceIn(0, s.length)]
-
-            override fun transformedToOriginal(offset: Int): Int =
-                transToOrigList[offset.coerceIn(0, out.length)]
-        }
-        return TransformedText(annotated, mapping)
-    }
 }

@@ -1,5 +1,10 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.component.AppTextButton
+import com.ldlywt.note.ui.theme.AppTheme
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -84,7 +89,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
@@ -92,7 +97,7 @@ import com.ldlywt.note.component.DrawerMenuButton
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
-import com.ldlywt.note.component.SaltDragHandle
+import com.ldlywt.note.component.AppDragHandle
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -104,11 +109,6 @@ import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.TextButton
-import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.popup.PopupMenu
-import com.moriafly.salt.ui.popup.PopupMenuItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -191,7 +191,6 @@ fun AllNotePage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
-            navController = null,
             // 常规状态：参考图风格顶栏（菜单 + 笔记/AI 分段胶囊 + 更多）；
             // 批量选择状态：保留紧凑顶栏展示已选数量与操作按钮。
             customTopBar = if (selectionMode) null else ({
@@ -238,7 +237,7 @@ fun AllNotePage(
             titleContent = if (selectionMode) ({
                 Text(
                     text = stringResource(Res.string.selected_count, selectedIds.size),
-                    style = SaltTheme.textStyles.main.copy(
+                    style = AppTheme.textStyles.main.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -256,7 +255,7 @@ fun AllNotePage(
                     Icon(
                         imageVector = Icons.Rounded.DoneAll,
                         contentDescription = stringResource(Res.string.select_all),
-                        tint = SaltTheme.colors.text
+                        tint = AppTheme.colors.text
                     )
                 }
                 IconButton(
@@ -266,14 +265,14 @@ fun AllNotePage(
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = stringResource(Res.string.delete),
-                        tint = if (selectedIds.isNotEmpty()) SaltTheme.colors.text else SaltTheme.colors.subText
+                        tint = if (selectedIds.isNotEmpty()) AppTheme.colors.text else AppTheme.colors.subText
                     )
                 }
                 IconButton(onClick = { exitSelectionMode() }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(Res.string.cancel),
-                        tint = SaltTheme.colors.text
+                        tint = AppTheme.colors.text
                     )
                 }
             }) else null,
@@ -423,7 +422,6 @@ fun AllNotePage(
  * 首页「更多」弹框内容：视图 / 排序 / 时间 / 数据同步 / 批量删除（搜索已提为顶栏圆形按钮）。
  * 按钮与弹窗锚点由 WorkBuddyTopBar 统一提供。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun HomeMoreMenu(
     expanded: Boolean,
@@ -438,7 +436,7 @@ private fun HomeMoreMenu(
 ) {
     // 排序二级列表：点「排序方式」后在当前弹窗内切换为排序选项。
     var showSort by remember { mutableStateOf(false) }
-    PopupMenu(
+    AppPopupMenu(
         expanded = expanded,
         onDismissRequest = { onDismissRequest(); showSort = false },
         modifier = Modifier.width(200.dp),
@@ -494,7 +492,7 @@ private fun HomeMoreMenu(
 }
 
 /**
- * 自定义菜单项：图标在文字左侧（区别于 Salt PopupMenuItem 的右侧图标），
+ * 自定义菜单项：图标在文字左侧（区别于 Salt AppPopupMenuItem 的右侧图标），
  * 图标置于圆角小底托中并统一用 rounded 风格，选中项整体高亮。
  * 公开供 AI 页等复用。
  */
@@ -516,20 +514,20 @@ fun MoreMenuItem(
             modifier = Modifier
                 .size(28.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(SaltTheme.colors.subText.copy(alpha = 0.10f)),
+                .background(AppTheme.colors.subText.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.text,
+                tint = AppTheme.colors.text,
                 modifier = Modifier.size(17.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)
@@ -540,7 +538,7 @@ fun MoreMenuItem(
                 modifier = Modifier
                     .size(7.dp)
                     .clip(CircleShape)
-                    .background(SaltTheme.colors.highlight)
+                    .background(AppTheme.colors.highlight)
             )
         }
     }
@@ -583,7 +581,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             .padding(6.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
+        colors = CardDefaults.cardColors(containerColor = AppTheme.colors.subBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column {
@@ -601,7 +599,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             }
             Text(
                 text = noteBean.note.content,
-                style = SaltTheme.textStyles.main.copy(
+                style = AppTheme.textStyles.main.copy(
                     fontSize = 14.sp,
                     lineHeight = 20.sp
                 ),
@@ -623,7 +621,6 @@ private fun scrollToTop(
     }
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 private fun Toolbar(
     navController: NavHostController,
@@ -640,16 +637,16 @@ private fun Toolbar(
             Icon(
                 imageVector = Icons.Outlined.FilterList,
                 contentDescription = stringResource(Res.string.date_range),
-                tint = SaltTheme.colors.text
+                tint = AppTheme.colors.text
             )
         }
-        PopupMenu(
+        AppPopupMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier.width(210.dp),
             offset = DpOffset((-210).dp, 0.dp)
         ) {
-            PopupMenuItem(
+            AppPopupMenuItem(
                 onClick = {
                     expanded = false
                     dateRangeBlock()
@@ -660,7 +657,7 @@ private fun Toolbar(
                 expanded = false
                 onSortChanged()
             })
-            PopupMenuItem(
+            AppPopupMenuItem(
                 onClick = {
                     expanded = false
                     onBatchDelete()
@@ -718,10 +715,9 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
     )
 }
 
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun SortMenuItem(text: String, selected: Boolean, onClick: () -> Unit) {
-    PopupMenuItem(
+    AppPopupMenuItem(
         onClick = onClick,
         selected = selected,
         text = text
@@ -749,8 +745,8 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.background,
-        dragHandle = { SaltDragHandle() }
+        containerColor = AppTheme.colors.background,
+        dragHandle = { AppDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -768,9 +764,9 @@ fun ModernDateRangePicker(
             ) {
                 Text(
                     text = stringResource(Res.string.date_range),
-                    style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
+                    style = AppTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
                 )
-                TextButton(
+                AppTextButton(
                     onClick = {
                         val start = LocalDate.of(startYear, startMonth, startDay)
                             .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -779,7 +775,7 @@ fun ModernDateRangePicker(
                         onConfirm(start, end)
                     },
                     text = stringResource(Res.string.confirm),
-                    textColor = SaltTheme.colors.highlight,
+                    textColor = AppTheme.colors.highlight,
                     backgroundColor = Color.Transparent
                 )
             }
@@ -791,7 +787,7 @@ fun ModernDateRangePicker(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(SaltTheme.colors.subBackground)
+                    .background(AppTheme.colors.subBackground)
                     .padding(4.dp)
             ) {
                 val tabModifier = Modifier
@@ -802,13 +798,13 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (selectingStartDate) Modifier.background(AppTheme.colors.background) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "$startYear-$startMonth-$startDay",
-                        style = SaltTheme.textStyles.main.copy(
+                        style = AppTheme.textStyles.main.copy(
                             fontSize = 14.sp,
                             fontWeight = if (selectingStartDate) FontWeight.Bold else FontWeight.Normal
                         )
@@ -817,13 +813,13 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (!selectingStartDate) Modifier.background(AppTheme.colors.background) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "$endYear-$endMonth-$endDay",
-                        style = SaltTheme.textStyles.main.copy(
+                        style = AppTheme.textStyles.main.copy(
                             fontSize = 14.sp,
                             fontWeight = if (!selectingStartDate) FontWeight.Bold else FontWeight.Normal
                         )
@@ -920,7 +916,7 @@ fun <T> WheelPicker(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(40.dp)
-                .background(SaltTheme.colors.highlight.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                .background(AppTheme.colors.highlight.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
         )
 
         LazyColumn(
@@ -940,10 +936,10 @@ fun <T> WheelPicker(
                         .fillMaxWidth()
                         .height(40.dp),
                     textAlign = TextAlign.Center,
-                    style = SaltTheme.textStyles.main.copy(
+                    style = AppTheme.textStyles.main.copy(
                         fontSize = 18.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText
+                        color = if (isSelected) AppTheme.colors.text else AppTheme.colors.subText
                     )
                 )
             }

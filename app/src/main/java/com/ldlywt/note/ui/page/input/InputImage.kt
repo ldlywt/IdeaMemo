@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.ldlywt.note.bean.Attachment
 
 /** 圆角方形缩略图 + 右上角半透明圆形删除角标（编辑态）。 */

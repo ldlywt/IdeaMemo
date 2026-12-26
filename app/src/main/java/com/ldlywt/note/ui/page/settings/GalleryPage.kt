@@ -1,6 +1,7 @@
-@file:OptIn(UnstableSaltApi::class)
 
 package com.ldlywt.note.ui.page.settings
+
+import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
@@ -49,8 +50,6 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.shared.resources.*
-import com.moriafly.salt.ui.SaltTheme
-import com.moriafly.salt.ui.UnstableSaltApi
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -72,12 +71,12 @@ private fun rememberGalleryPalette(): GalleryPalette {
     val dark = appPalette.isDark
     return if (dark) {
         GalleryPalette(
-            card = SaltTheme.colors.subBackground,
+            card = AppTheme.colors.subBackground,
             brand = appPalette.primary,
             shadow = Color.Transparent,
-            placeholder = SaltTheme.colors.subBackground,
-            text = SaltTheme.colors.text,
-            subText = SaltTheme.colors.subText,
+            placeholder = AppTheme.colors.subBackground,
+            text = AppTheme.colors.text,
+            subText = AppTheme.colors.subText,
         )
     } else {
         GalleryPalette(
@@ -85,7 +84,7 @@ private fun rememberGalleryPalette(): GalleryPalette {
             brand = appPalette.primary,
             shadow = Color(0x0D1F2329),
             placeholder = Color(0xFFE8E6E1),
-            text = SaltTheme.colors.text,
+            text = AppTheme.colors.text,
             subText = Color(0xFF6B7280),
         )
     }
@@ -129,7 +128,7 @@ fun GalleryPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(AppTheme.colors.background)
             .statusBarsPadding(),
     ) {
         // 全 App 统一的二级页返回栏（与统计页一致）
@@ -157,7 +156,7 @@ fun GalleryPage(
                     ) {
                         Text(
                             text = "🖼️",
-                            style = SaltTheme.textStyles.main.copy(fontSize = 56.sp)
+                            style = AppTheme.textStyles.main.copy(fontSize = 56.sp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(

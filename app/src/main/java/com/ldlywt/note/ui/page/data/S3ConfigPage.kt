@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.data
 
+import com.ldlywt.note.ui.theme.AppTheme
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +55,6 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
-import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -124,7 +125,7 @@ fun S3ConfigPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(color = SaltTheme.colors.background)
+            .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
         TitleBar(
@@ -196,7 +197,7 @@ fun S3ConfigPage(
                         .weight(1f)
                         .height(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SaltTheme.colors.subBackground)
+                        .background(AppTheme.colors.subBackground)
                         .clickable(enabled = !busy) { runCheck(thenSave = false) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -204,7 +205,7 @@ fun S3ConfigPage(
                         text = if (busy) "..." else R.string.s3_check_config.str,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (busy) SaltTheme.colors.subText else SaltTheme.colors.text
+                        color = if (busy) AppTheme.colors.subText else AppTheme.colors.text
                     )
                 }
                 Box(
@@ -243,21 +244,21 @@ private fun S3Field(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(SaltTheme.colors.subBackground)
+                .background(AppTheme.colors.subBackground)
                 .padding(horizontal = 14.dp, vertical = 15.dp)
         ) {
             if (value.isEmpty()) {
                 Text(
                     text = hint,
                     fontSize = 14.sp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                    color = AppTheme.colors.subText.copy(alpha = 0.6f),
                     maxLines = 1
                 )
             }
@@ -267,7 +268,7 @@ private fun S3Field(
                 singleLine = true,
                 textStyle = TextStyle(
                     fontSize = 14.sp,
-                    color = SaltTheme.colors.text
+                    color = AppTheme.colors.text
                 ),
                 cursorBrush = SolidColor(LocalAppPalette.current.primary),
                 modifier = Modifier.fillMaxWidth()
@@ -291,14 +292,14 @@ private fun S3SecretField(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = SaltTheme.colors.text,
+            color = AppTheme.colors.text,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(SaltTheme.colors.subBackground)
+                .background(AppTheme.colors.subBackground)
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -307,7 +308,7 @@ private fun S3SecretField(
                         Text(
                             text = hint,
                             fontSize = 14.sp,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                            color = AppTheme.colors.subText.copy(alpha = 0.6f),
                             maxLines = 1
                         )
                     }
@@ -319,7 +320,7 @@ private fun S3SecretField(
                         else androidx.compose.ui.text.input.PasswordVisualTransformation(),
                         textStyle = TextStyle(
                             fontSize = 14.sp,
-                            color = SaltTheme.colors.text
+                            color = AppTheme.colors.text
                         ),
                         cursorBrush = SolidColor(LocalAppPalette.current.primary),
                         modifier = Modifier
@@ -330,7 +331,7 @@ private fun S3SecretField(
                 Icon(
                     imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                     contentDescription = null,
-                    tint = SaltTheme.colors.subText,
+                    tint = AppTheme.colors.subText,
                     modifier = Modifier
                         .size(22.dp)
                         .clickable { onToggleVisible() }
@@ -351,7 +352,7 @@ private fun S3PathStyleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(SaltTheme.colors.subBackground)
+            .background(AppTheme.colors.subBackground)
             .clickable { onChange(!checked) }
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -361,14 +362,14 @@ private fun S3PathStyleRow(
                 text = R.string.s3_path_style.str,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = SaltTheme.colors.text
+                color = AppTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = R.string.s3_path_style_desc.str,
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp,
-                color = SaltTheme.colors.subText
+                color = AppTheme.colors.subText
             )
         }
         Spacer(modifier = Modifier.width(8.dp))

@@ -3,7 +3,6 @@ package com.ldlywt.note.ui.page
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -37,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -50,15 +50,16 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.navigation.NavHostController
-import coil.compose.AsyncImage
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.compose.AsyncImage
+import coil3.BitmapImage
+import coil3.SingletonImageLoader
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.ldlywt.note.utils.BlurTransformation
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.Dispatchers
@@ -179,19 +180,14 @@ private fun DetailContent(
 ) {
     Surface {
         AsyncImage(
+            // 阶段 4 Coil 3：背景模糊由 RenderScript BlurTransformation 改
+            // Compose Modifier.blur（视觉等价，跨平台可用）
             model = ImageRequest.Builder(LocalContext.current)
                 .data(imgUrl)
-                .transformations(
-                    BlurTransformation(
-                        LocalContext.current,
-                        radius = 25f,
-                        sampling = 5f
-                    )
-                )
                 .crossfade(true)
                 .build(),
             contentDescription = null,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth().blur(25.dp),
             contentScale = ContentScale.Crop,
         )
 
@@ -228,9 +224,10 @@ private fun ZoomableImage(
             contentDescription = null,
             contentScale = ContentScale.Fit,
             onSuccess = { state ->
-                val drawable = state.result.drawable
-                if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
-                    intrinsic = IntSize(drawable.intrinsicWidth, drawable.intrinsicHeight)
+                // Coil 3：SuccessResult.drawable -> image（width/height）
+                val image = state.result.image
+                if (image.width > 0 && image.height > 0) {
+                    intrinsic = IntSize(image.width, image.height)
                 }
             },
             modifier = Modifier
@@ -367,19 +364,20 @@ private suspend fun saveImageToGallery(context: Context, imgUrl: String): Boolea
             }
 
             if (!success) {
-                val imageLoader = context.imageLoader
+                val imageLoader = SingletonImageLoader.get(context)
                 val request = ImageRequest.Builder(context)
                     .data(imgUrl)
                     .allowHardware(false)
                     .build()
                 val result = imageLoader.execute(request)
                 if (result is SuccessResult) {
-                    val bitmap = (result.drawable as? BitmapDrawable)?.bitmap
-                        ?: result.drawable.toBitmap()
-                    resolver.openOutputStream(imageUri)?.use { output ->
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, output)
+                    val bitmap = (result.image as? BitmapImage)?.bitmap
+                    if (bitmap != null) {
+                        resolver.openOutputStream(imageUri)?.use { output ->
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, output)
+                        }
+                        success = true
                     }
-                    success = true
                 }
             }
         }
