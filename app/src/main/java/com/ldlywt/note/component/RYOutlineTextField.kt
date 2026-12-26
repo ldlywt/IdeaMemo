@@ -26,10 +26,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import com.ldlywt.note.R
+import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +96,7 @@ fun RYOutlineTextField(
                             if (showPassword) Icons.Rounded.Visibility
                             else Icons.Rounded.VisibilityOff
                         } else Icons.Rounded.Close,
-                        contentDescription = if (isPassword) stringResource(R.string.password) else stringResource(R.string.clear),
+                        contentDescription = if (isPassword) stringResource(Res.string.password) else stringResource(Res.string.clear),
                         tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                     )
                 }
@@ -106,7 +106,7 @@ fun RYOutlineTextField(
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.ContentPaste,
-                        contentDescription = stringResource(R.string.paste),
+                        contentDescription = stringResource(Res.string.paste),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }

@@ -2,30 +2,30 @@ package com.ldlywt.note.utils
 
 import android.content.Context
 import android.content.res.Configuration
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.ldlywt.note.R
 import com.ldlywt.note.platform.createPreferencesDataStore
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.StyleTheme
+import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 private const val THEME_PREFERENCES = "THEME_PREFERENCES"
 
 
 object SettingsPreferences {
-    enum class ThemeMode(@StringRes val resId: Int) {
-        LIGHT(R.string.light_mode), DARK(R.string.dark_mode), SYSTEM(R.string.use_device_theme),
+    enum class ThemeMode(val resId: StringResource) {
+        LIGHT(Res.string.light_mode), DARK(Res.string.dark_mode), SYSTEM(Res.string.use_device_theme),
     }
 
     private object PreferencesKeys {
@@ -45,7 +45,8 @@ object SettingsPreferences {
 
     // 阶段 2：底层换 shared 的 DataStore KMP 工厂，存储名/文件位置不变
     // （filesDir/datastore/THEME_PREFERENCES.preferences_pb），老设置原地打开。
-    // 主题枚举带 R.string，留在 app 层，阶段 3 资源迁移时再进 shared。
+    // 阶段 3：主题枚举已进 shared（labelRes 为 CMP StringResource）；
+    // 本对象仍是 Android 侧设置门面，阶段 5 页面迁移时再评估进 shared。
     private val themePreferences = createPreferencesDataStore(THEME_PREFERENCES)
 
     val themeMode = themePreferences.getEnum(PreferencesKeys.THEME_MODE, ThemeMode.SYSTEM)

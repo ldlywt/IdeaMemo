@@ -31,14 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.utils.getAudioDurationMs
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import kotlin.random.Random
@@ -159,7 +159,7 @@ fun AudioPlayerCard(
             Icon(
                 imageVector = if (isCurrent) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = stringResource(
-                    if (isCurrent) R.string.pause_audio else R.string.play_audio
+                    if (isCurrent) Res.string.pause_audio else Res.string.play_audio
                 ),
                 tint = palette.onStrong,
                 modifier = Modifier.size(22.dp)
@@ -169,7 +169,7 @@ fun AudioPlayerCard(
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.voice_note),
+                    text = stringResource(Res.string.voice_note),
                     color = SaltTheme.colors.text,
                     fontSize = 13.sp,
                     maxLines = 1

@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 
 @Composable
@@ -22,17 +22,17 @@ fun AboutComposeScreen() {
     ) {
         Text(
             color = SaltTheme.colors.text,
-            text = stringResource(id = R.string.author),
+            text = stringResource(Res.string.author),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             color = SaltTheme.colors.text,
-            text = stringResource(id = R.string.email),
+            text = stringResource(Res.string.email),
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             color = SaltTheme.colors.text,
-            text = stringResource(id = R.string.about_icon),
+            text = stringResource(Res.string.about_icon),
             modifier = Modifier.padding(top = 24.dp),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold

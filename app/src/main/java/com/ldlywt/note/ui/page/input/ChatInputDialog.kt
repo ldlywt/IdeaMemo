@@ -74,7 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +104,7 @@ import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.withDefaultTag
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
@@ -309,7 +310,7 @@ fun ChatInputDialog(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Mic,
-                contentDescription = stringResource(R.string.record_audio),
+                contentDescription = stringResource(Res.string.record_audio),
                 tint = SaltTheme.colors.text,
                 modifier = Modifier.size(23.dp)
             )
@@ -336,7 +337,7 @@ fun ChatInputDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
-                        contentDescription = stringResource(R.string.more),
+                        contentDescription = stringResource(Res.string.more),
                         tint = palette.onStrong,
                         modifier = Modifier.size(22.dp)
                     )
@@ -363,21 +364,21 @@ fun ChatInputDialog(
                             .padding(vertical = 8.dp)
                     ) {
                         AttachMenuItem(
-                            label = stringResource(R.string.record_audio),
+                            label = stringResource(Res.string.record_audio),
                             icon = Icons.Outlined.Mic
                         ) {
                             attachMenuExpanded = false
                             recordState.start()
                         }
                         AttachMenuItem(
-                            label = stringResource(R.string.attach_camera),
+                            label = stringResource(Res.string.attach_camera),
                             icon = Icons.Outlined.PhotoCamera
                         ) {
                             attachMenuExpanded = false
                             launchCamera()
                         }
                         AttachMenuItem(
-                            label = stringResource(R.string.attach_photo),
+                            label = stringResource(Res.string.attach_photo),
                             icon = Icons.Outlined.Image
                         ) {
                             attachMenuExpanded = false
@@ -403,7 +404,7 @@ fun ChatInputDialog(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Send,
-                contentDescription = stringResource(R.string.send),
+                contentDescription = stringResource(Res.string.send),
                 tint = SaltTheme.colors.background,
                 modifier = Modifier.size(18.dp)
             )
@@ -634,7 +635,7 @@ fun ChatInputDialog(
                         decorationBox = { innerTextField ->
                             if (text.text.isEmpty()) {
                                 Text(
-                                    text = stringResource(R.string.input_voice_hint),
+                                    text = stringResource(Res.string.input_voice_hint),
                                     color = SaltTheme.colors.subText,
                                     fontSize = 16.sp,
                                     maxLines = 1,

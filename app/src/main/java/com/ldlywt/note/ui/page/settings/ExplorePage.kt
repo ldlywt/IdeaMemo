@@ -41,14 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
@@ -59,6 +58,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -126,13 +126,13 @@ fun ExplorePage(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
+                    contentDescription = stringResource(Res.string.back),
                     tint = SaltTheme.colors.text,
                 )
             }
             Column(modifier = Modifier.padding(start = 2.dp)) {
                 Text(
-                    text = stringResource(R.string.random_walk),
+                    text = stringResource(Res.string.random_walk),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
@@ -154,7 +154,7 @@ fun ExplorePage(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Shuffle,
-                    contentDescription = stringResource(R.string.walk_shuffle),
+                    contentDescription = stringResource(Res.string.walk_shuffle),
                     tint = SaltTheme.colors.text,
                 )
             }
@@ -219,7 +219,7 @@ fun ExplorePage(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = stringResource(R.string.walk_look_back),
+                        text = stringResource(Res.string.walk_look_back),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text,
@@ -380,13 +380,13 @@ private fun WalkNoteCard(
         // 底部：来源 + 字数 + 写感想
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "${stringResource(R.string.walk_inbox)} · ${stringResource(R.string.walk_words, charCount)}",
+                text = "${stringResource(Res.string.walk_inbox)} · ${stringResource(Res.string.walk_words, charCount)}",
                 fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = stringResource(R.string.walk_write_thought),
+                text = stringResource(Res.string.walk_write_thought),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 color = DrawerBrandGreen,
@@ -404,10 +404,10 @@ private fun WalkNoteCard(
 private fun relativeTimeLabel(created: LocalDate, today: LocalDate): String {
     val days = ChronoUnit.DAYS.between(created, today).coerceAtLeast(0)
     return when {
-        days == 0L -> stringResource(R.string.walk_today)
-        days < 30 -> stringResource(R.string.walk_days_ago, days.toInt())
-        days < 365 -> stringResource(R.string.walk_months_ago, (days / 30).toInt())
-        else -> stringResource(R.string.walk_years_ago, (days / 365).toInt())
+        days == 0L -> stringResource(Res.string.walk_today)
+        days < 30 -> stringResource(Res.string.walk_days_ago, days.toInt())
+        days < 365 -> stringResource(Res.string.walk_months_ago, (days / 30).toInt())
+        else -> stringResource(Res.string.walk_years_ago, (days / 365).toInt())
     }
 }
 
@@ -456,7 +456,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.walk_this_month),
+                text = stringResource(Res.string.walk_this_month),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
@@ -481,16 +481,16 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             )
             Spacer(Modifier.width(4.dp))
             Text(
-                text = stringResource(R.string.walk_unit_note),
+                text = stringResource(Res.string.walk_unit_note),
                 fontSize = 14.sp,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
             Spacer(Modifier.weight(1f))
             val deltaText = when {
-                stats.monthDelta > 0 -> stringResource(R.string.walk_more_than_last_month, stats.monthDelta)
-                stats.monthDelta < 0 -> stringResource(R.string.walk_less_than_last_month, -stats.monthDelta)
-                else -> stringResource(R.string.walk_same_as_last_month)
+                stats.monthDelta > 0 -> stringResource(Res.string.walk_more_than_last_month, stats.monthDelta)
+                stats.monthDelta < 0 -> stringResource(Res.string.walk_less_than_last_month, -stats.monthDelta)
+                else -> stringResource(Res.string.walk_same_as_last_month)
             }
             Text(
                 text = deltaText,
@@ -554,13 +554,13 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                 Spacer(Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(R.string.walk_days_recorded)}",
+                        text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(Res.string.walk_days_recorded)}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = SaltTheme.colors.text,
                     )
                     Text(
-                        text = stringResource(R.string.walk_words, stats.thisMonthChars),
+                        text = stringResource(Res.string.walk_words, stats.thisMonthChars),
                         fontSize = 11.sp,
                         color = SaltTheme.colors.subText,
                     )
@@ -576,7 +576,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = stringResource(R.string.walk_most_written),
+                            text = stringResource(Res.string.walk_most_written),
                             fontSize = 11.sp,
                             color = SaltTheme.colors.subText,
                         )
@@ -629,14 +629,14 @@ private fun WalkHeatmapCard(stats: WalkStats) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.walk_records),
+                text = stringResource(Res.string.walk_records),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = stringResource(R.string.walk_past_year, stats.pastYearCount),
+                text = stringResource(Res.string.walk_past_year, stats.pastYearCount),
                 fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
             )
@@ -667,7 +667,7 @@ private fun WalkMindCloudCard(
             .padding(18.dp),
     ) {
         Text(
-            text = stringResource(R.string.walk_often_think),
+            text = stringResource(Res.string.walk_often_think),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
@@ -675,7 +675,7 @@ private fun WalkMindCloudCard(
         if (tags.isEmpty()) {
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.no_tag),
+                text = stringResource(Res.string.no_tag),
                 fontSize = 13.sp,
                 color = SaltTheme.colors.subText,
             )

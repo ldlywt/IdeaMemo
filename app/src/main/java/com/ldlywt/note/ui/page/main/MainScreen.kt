@@ -49,12 +49,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
@@ -70,7 +70,7 @@ import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.ldlywt.note.utils.str
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 
@@ -110,8 +110,8 @@ fun MainScreen(navController: NavHostController) {
 
     ConfirmDialog(
         visible = showExitDialog,
-        title = stringResource(R.string.exit_confirm_title),
-        content = stringResource(R.string.exit_confirm_message),
+        title = stringResource(Res.string.exit_confirm_title),
+        content = stringResource(Res.string.exit_confirm_message),
         onDismissRequest = { showExitDialog = false },
         onConfirmRequest = {
             showExitDialog = false
@@ -179,14 +179,14 @@ fun MainScreen(navController: NavHostController) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.drawer_heat_title),
+                                    text = stringResource(Res.string.drawer_heat_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SaltTheme.colors.text,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    text = stringResource(R.string.drawer_heat_range),
+                                    text = stringResource(Res.string.drawer_heat_range),
                                     fontSize = 12.sp,
                                     color = SaltTheme.colors.subText,
                                 )
@@ -201,9 +201,9 @@ fun MainScreen(navController: NavHostController) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
-                                        DrawerPageItem(stringResource(R.string.nav_home), Icons.Outlined.Home, DrawerBrandColor, noteCount, 0),
-                                        DrawerPageItem(stringResource(R.string.nav_tag), Icons.AutoMirrored.Outlined.Label, DrawerAccentLakeBlue, tagCount, 1),
-                                        DrawerPageItem(stringResource(R.string.nav_calendar), Icons.Outlined.Event, DrawerAccentTeal, null, 2),
+                                        DrawerPageItem(stringResource(Res.string.nav_home), Icons.Outlined.Home, DrawerBrandColor, noteCount, 0),
+                                        DrawerPageItem(stringResource(Res.string.nav_tag), Icons.AutoMirrored.Outlined.Label, DrawerAccentLakeBlue, tagCount, 1),
+                                        DrawerPageItem(stringResource(Res.string.nav_calendar), Icons.Outlined.Event, DrawerAccentTeal, null, 2),
                                     ).forEach { (label, icon, accent, count, page) ->
                                         add(
                                             DrawerNavItem(
@@ -230,13 +230,13 @@ fun MainScreen(navController: NavHostController) {
                     // 4. 发现与工具卡片（回顾 / 收藏 / 统计 / 回收站 / 相册）
                     item {
                         DrawerCard {
-                            DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
+                            DrawerGroupTitle(title = stringResource(Res.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
                                     // 回顾（发现页）作为首项，其余为独立页面入口
                                     add(
                                         DrawerNavItem(
-                                            label = stringResource(R.string.tab_review),
+                                            label = stringResource(Res.string.tab_review),
                                             icon = Icons.Outlined.Explore,
                                             accent = DrawerAccentPurple,
                                             selected = pagerState.currentPage == 3,
@@ -252,7 +252,7 @@ fun MainScreen(navController: NavHostController) {
                                     // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
                                     add(
                                         DrawerNavItem(
-                                            label = stringResource(R.string.nav_favorite),
+                                            label = stringResource(Res.string.nav_favorite),
                                             icon = Icons.Outlined.Star,
                                             accent = DrawerAccentGold,
                                             count = collectedCount,
@@ -266,13 +266,13 @@ fun MainScreen(navController: NavHostController) {
                                         )
                                     )
                                     listOf(
-                                        DrawerToolItem(R.string.home_tab_statistics, Icons.Outlined.BarChart, DrawerAccentBlue, Screen.Statistics),
-                                        DrawerToolItem(R.string.recycle_bin, Icons.Outlined.DeleteOutline, DrawerAccentGrayRed, Screen.RecycleBin),
-                                        DrawerToolItem(R.string.gallery, Icons.Outlined.Photo, DrawerAccentPink, Screen.Gallery),
+                                        DrawerToolItem(Res.string.home_tab_statistics, Icons.Outlined.BarChart, DrawerAccentBlue, Screen.Statistics),
+                                        DrawerToolItem(Res.string.recycle_bin, Icons.Outlined.DeleteOutline, DrawerAccentGrayRed, Screen.RecycleBin),
+                                        DrawerToolItem(Res.string.gallery, Icons.Outlined.Photo, DrawerAccentPink, Screen.Gallery),
                                     ).forEach { (titleRes, icon, accent, screen) ->
                                         add(
                                             DrawerNavItem(
-                                                label = titleRes.str,
+                                                label = stringResource(titleRes),
                                                 icon = icon,
                                                 accent = accent,
                                                 onClick = {
@@ -361,7 +361,7 @@ private data class DrawerPageItem(
 )
 
 private data class DrawerToolItem(
-    @androidx.annotation.StringRes val titleRes: Int,
+    val titleRes: StringResource,
     val icon: ImageVector,
     val accent: Color,
     val screen: Screen,

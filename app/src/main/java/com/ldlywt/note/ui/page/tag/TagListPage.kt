@@ -58,7 +58,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -67,7 +67,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -80,6 +79,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.toDate
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
@@ -176,11 +176,11 @@ fun TagListPage(
     ) {
         TitleBar(
             onBack = { navController.debouncedPopBackStack() },
-            text = stringResource(R.string.tag),
+            text = stringResource(Res.string.tag),
             menuOnClick = onOpenDrawer,
             actions = {
                 Text(
-                    text = stringResource(R.string.tag_page_total, tagList.size),
+                    text = stringResource(Res.string.tag_page_total, tagList.size),
                     fontSize = 13.sp,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
@@ -233,7 +233,7 @@ fun TagListPage(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             TagSectionTitle(
-                                title = stringResource(R.string.tag_page_common),
+                                title = stringResource(Res.string.tag_page_common),
                                 count = commonTags.size
                             )
                             TagChipCloud(
@@ -267,7 +267,7 @@ fun TagListPage(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TagSectionTitle(
-                            title = stringResource(R.string.tag_page_all),
+                            title = stringResource(Res.string.tag_page_all),
                             count = tagList.size,
                             modifier = Modifier.weight(1f)
                         )
@@ -833,9 +833,9 @@ private fun TagViewSwitcher(
 ) {
     val palette = LocalAppPalette.current
     val options = listOf(
-        Triple(TagViewMode.CLOUD, Icons.Outlined.BubbleChart, R.string.tag_view_cloud),
-        Triple(TagViewMode.GRID, Icons.Rounded.GridView, R.string.tag_view_grid),
-        Triple(TagViewMode.LIST, Icons.Rounded.ViewList, R.string.tag_view_list)
+        Triple(TagViewMode.CLOUD, Icons.Outlined.BubbleChart, Res.string.tag_view_cloud),
+        Triple(TagViewMode.GRID, Icons.Rounded.GridView, Res.string.tag_view_grid),
+        Triple(TagViewMode.LIST, Icons.Rounded.ViewList, Res.string.tag_view_list)
     )
     Row(
         modifier = Modifier
@@ -893,7 +893,7 @@ private fun YearChipsRow(
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
-            text = stringResource(R.string.tag_page_years),
+            text = stringResource(Res.string.tag_page_years),
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
@@ -951,7 +951,7 @@ private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = stringResource(R.string.tag_page_empty, emptyCount),
+            text = stringResource(Res.string.tag_page_empty, emptyCount),
             fontSize = 12.5.sp,
             color = SaltTheme.colors.subText,
             maxLines = 1,
@@ -959,7 +959,7 @@ private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = stringResource(R.string.ai_task_simplify),
+            text = stringResource(Res.string.ai_task_simplify),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Medium,
             color = accent,
@@ -1021,7 +1021,7 @@ private fun TagSearchBar(
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.tag_search_hint),
+                        text = stringResource(Res.string.tag_search_hint),
                         fontSize = 14.sp,
                         color = SaltTheme.colors.subText,
                         maxLines = 1,
@@ -1075,9 +1075,9 @@ private fun TagSearchBar(
             Text(
                 text = stringResource(
                     when (sortMode) {
-                        TagPageSort.COUNT -> R.string.tag_sort_count
-                        TagPageSort.PINYIN -> R.string.tag_sort_pinyin
-                        TagPageSort.RECENT -> R.string.tag_sort_recent
+                        TagPageSort.COUNT -> Res.string.tag_sort_count
+                        TagPageSort.PINYIN -> Res.string.tag_sort_pinyin
+                        TagPageSort.RECENT -> Res.string.tag_sort_recent
                     }
                 ),
                 fontSize = 12.5.sp,
@@ -1116,7 +1116,7 @@ private fun TagSearchEmpty(query: String) {
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.tag_search_empty, query),
+            text = stringResource(Res.string.tag_search_empty, query),
             fontSize = 13.sp,
             color = SaltTheme.colors.subText,
             textAlign = TextAlign.Center

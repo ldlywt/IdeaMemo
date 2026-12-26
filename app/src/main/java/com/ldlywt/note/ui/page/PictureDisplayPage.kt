@@ -46,7 +46,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +60,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.BlurTransformation
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,7 +111,7 @@ fun PictureDisplayPage(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
+                contentDescription = stringResource(Res.string.back),
                 tint = Color(0xFFFFFFFF)
             )
         }
@@ -162,7 +163,7 @@ fun PictureDisplayPage(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Download,
-                    contentDescription = stringResource(R.string.save_image),
+                    contentDescription = stringResource(Res.string.save_image),
                     tint = Color(0xFFFFFFFF)
                 )
             }

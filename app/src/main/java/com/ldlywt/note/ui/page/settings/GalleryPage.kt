@@ -31,7 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.kizitonwose.calendar.core.yearMonth
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.TitleBar
@@ -49,6 +48,7 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.time.Instant
@@ -137,7 +137,7 @@ fun GalleryPage(
             onBack = {
                 navHostController.debouncedPopBackStack()
             },
-            text = stringResource(R.string.gallery),
+            text = stringResource(Res.string.gallery),
         )
 
         if (memos.isEmpty()) {

@@ -34,6 +34,12 @@ kotlin {
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.ui)
+            // 资源与主题（阶段 3）：CMP Resources（strings/drawable 进
+            // commonMain/composeResources）+ Material3（shared 主题映射）。
+            // 用 api 暴露给 app/desktopApp：两端代码直接引用 Res 与
+            // org.jetbrains.compose.resources 的 stringResource。
+            api(compose.components.resources)
+            api(compose.material3)
             // 数据层（阶段 1）：Room KMP + 序列化 + 协程
             api(libs.androidx.room.runtime.kmp)
             api(libs.kotlinx.serialization.json)
@@ -99,4 +105,11 @@ extensions.configure<org.gradle.api.tasks.SourceSetContainer> {
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler.kmp)
     add("kspJvm", libs.androidx.room.compiler.kmp)
+}
+
+// 阶段 3：CMP Resources 生成类固定为 public 且包名写死，
+// app/desktopApp 以 com.ldlywt.note.shared.resources.* 引用 Res 及访问器。
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.ldlywt.note.shared.resources"
 }

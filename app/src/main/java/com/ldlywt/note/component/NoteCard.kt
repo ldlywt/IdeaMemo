@@ -36,19 +36,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
@@ -166,7 +166,7 @@ fun NoteCard(
             if (note.content.length > 200) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (isExpanded) stringResource(R.string.read_more) else stringResource(R.string.collapse),
+                    text = if (isExpanded) stringResource(Res.string.read_more) else stringResource(Res.string.collapse),
                     modifier = Modifier
                         .clickable { isExpanded = !isExpanded }
                         .padding(vertical = 2.dp),
@@ -255,7 +255,7 @@ fun NoteCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Icon(
                         imageVector = Icons.Outlined.Comment,
-                        contentDescription = stringResource(R.string.comment_count, commentCount),
+                        contentDescription = stringResource(Res.string.comment_count, commentCount),
                         tint = SaltTheme.colors.subText,
                         modifier = Modifier.size(16.dp)
                     )
@@ -272,7 +272,7 @@ fun NoteCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Icon(
                         imageVector = Icons.Filled.Star,
-                        contentDescription = stringResource(R.string.note_collect),
+                        contentDescription = stringResource(Res.string.note_collect),
                         tint = palette.primary,
                         modifier = Modifier.size(17.dp)
                     )
@@ -308,7 +308,7 @@ fun NoteCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreHoriz,
-                            contentDescription = stringResource(R.string.more),
+                            contentDescription = stringResource(Res.string.more),
                             tint = SaltTheme.colors.subText,
                             modifier = Modifier.size(20.dp)
                         )
@@ -319,7 +319,7 @@ fun NoteCard(
                 Text(
                     modifier = Modifier.padding(top = 4.dp),
                     text = stringResource(
-                        R.string.updated_at,
+                        Res.string.updated_at,
                         relativeNoteTime(note.updateTime)
                     ),
                     fontSize = 11.sp,
@@ -368,9 +368,9 @@ private fun relativeNoteTime(timeMillis: Long): String {
     val days = ChronoUnit.DAYS.between(date, LocalDate.now(zone))
     val hourMinute = timeMillis.toMinute()
     return when {
-        days == 0L -> stringResource(R.string.note_time_today, hourMinute)
-        days == 1L -> stringResource(R.string.note_time_yesterday, hourMinute)
-        days in 2L..30L -> stringResource(R.string.note_time_days_ago, days.toInt(), hourMinute)
+        days == 0L -> stringResource(Res.string.note_time_today, hourMinute)
+        days == 1L -> stringResource(Res.string.note_time_yesterday, hourMinute)
+        days in 2L..30L -> stringResource(Res.string.note_time_days_ago, days.toInt(), hourMinute)
         else -> timeMillis.toTime()
     }
 }

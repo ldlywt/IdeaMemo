@@ -29,13 +29,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 
 /**
@@ -64,7 +64,7 @@ fun WorkBuddyTopBar(
         TopCircleButton(onClick = onOpenDrawer) {
             Icon(
                 imageVector = Icons.Rounded.Menu,
-                contentDescription = stringResource(R.string.more),
+                contentDescription = stringResource(Res.string.more),
                 tint = SaltTheme.colors.text,
                 modifier = Modifier.size(24.dp)
             )
@@ -89,12 +89,12 @@ fun WorkBuddyTopBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SegmentTab(
-                    text = stringResource(R.string.nav_home),
+                    text = stringResource(Res.string.nav_home),
                     selected = selectedTab == 0,
                     onClick = { onSelectTab(0) }
                 )
                 SegmentTab(
-                    text = stringResource(R.string.home_tab_ai),
+                    text = stringResource(Res.string.home_tab_ai),
                     selected = selectedTab == 1,
                     onClick = { onSelectTab(1) }
                 )
@@ -106,7 +106,7 @@ fun WorkBuddyTopBar(
             TopCircleButton(onClick = onSearch) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
-                    contentDescription = stringResource(R.string.search_hint),
+                    contentDescription = stringResource(Res.string.search_hint),
                     tint = SaltTheme.colors.text,
                     modifier = Modifier.size(23.dp)
                 )

@@ -22,10 +22,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -34,6 +33,7 @@ import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -54,8 +54,8 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
     val scope = rememberCoroutineScope()
     var showRenameDialog by remember { mutableStateOf(false) }
     val titleText = when {
-        isCollected -> stringResource(R.string.nav_favorite)
-        isNoTag -> stringResource(R.string.no_tag)
+        isCollected -> stringResource(Res.string.nav_favorite)
+        isNoTag -> stringResource(Res.string.no_tag)
         else -> tag
     }
 
@@ -76,7 +76,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                     IconButton(onClick = { showRenameDialog = true }) {
                         Icon(
                             imageVector = Icons.Outlined.Edit,
-                            contentDescription = stringResource(R.string.tag_rename),
+                            contentDescription = stringResource(Res.string.tag_rename),
                             tint = SaltTheme.colors.text
                         )
                     }

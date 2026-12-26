@@ -28,7 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -36,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.App
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.ItemOutHalfSpacer
 import com.moriafly.salt.ui.ItemOutSpacer
 import com.moriafly.salt.ui.SaltTheme
@@ -94,7 +94,7 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
         ) {
             ItemOutSpacer()
             Text(
-                text = stringResource(R.string.welcome),
+                text = stringResource(Res.string.welcome),
                 style = SaltTheme.textStyles.main.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
                 color = SaltTheme.colors.text
             )
@@ -103,20 +103,20 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
 
             // Features Section
             FeatureItem(
-                title = stringResource(R.string.welcome_pure_title),
-                desc = stringResource(R.string.welcome_pure_desc),
+                title = stringResource(Res.string.welcome_pure_title),
+                desc = stringResource(Res.string.welcome_pure_desc),
                 icon = Icons.Outlined.AutoAwesome
             )
             ItemOutSpacer()
             FeatureItem(
-                title = stringResource(R.string.welcome_card_title),
-                desc = stringResource(R.string.welcome_card_desc),
+                title = stringResource(Res.string.welcome_card_title),
+                desc = stringResource(Res.string.welcome_card_desc),
                 icon = Icons.Outlined.Style
             )
             ItemOutSpacer()
             FeatureItem(
-                title = stringResource(R.string.welcome_privacy_title),
-                desc = stringResource(R.string.welcome_privacy_desc),
+                title = stringResource(Res.string.welcome_privacy_title),
+                desc = stringResource(Res.string.welcome_privacy_desc),
                 icon = Icons.Outlined.Security
             )
 
@@ -131,13 +131,13 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                     .padding(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.usage_title),
+                    text = stringResource(Res.string.usage_title),
                     style = SaltTheme.textStyles.main.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                     color = SaltTheme.colors.text
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.warm_reminder_desc),
+                    text = stringResource(Res.string.warm_reminder_desc),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 20.sp),
                     color = SaltTheme.colors.subText
                 )
@@ -152,7 +152,7 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.browse_tos_tips_service),
+                    text = stringResource(Res.string.browse_tos_tips_service),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
                     color = SaltTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) }
@@ -164,7 +164,7 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Text(
-                    text = stringResource(R.string.browse_tos_tips_privacy),
+                    text = stringResource(Res.string.browse_tos_tips_privacy),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, textDecoration = TextDecoration.Underline),
                     color = SaltTheme.colors.highlight,
                     modifier = Modifier.clickable { Constant.startPrivacyUrl(context) }
@@ -180,12 +180,12 @@ fun FirstTimeWarmDialog(block: () -> Unit) {
             ) {
                 com.moriafly.salt.ui.TextButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.exit),
+                    text = stringResource(Res.string.exit),
                     onClick = { if (context is Activity) context.finish() }
                 )
                 com.moriafly.salt.ui.TextButton(
                     modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.agree),
+                    text = stringResource(Res.string.agree),
                     onClick = block
                 )
             }
@@ -229,18 +229,18 @@ fun TipsDialog(block: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = stringResource(R.string.warm_reminder),
+                text = stringResource(Res.string.warm_reminder),
                 style = SaltTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold)
             )
             ItemOutHalfSpacer()
             Text(
-                text = stringResource(id = R.string.warm_reminder_desc),
+                text = stringResource(Res.string.warm_reminder_desc),
                 style = SaltTheme.textStyles.sub
             )
             ItemOutSpacer()
             com.moriafly.salt.ui.TextButton(
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(id = R.string.ok),
+                text = stringResource(Res.string.ok),
                 onClick = block
             )
         }

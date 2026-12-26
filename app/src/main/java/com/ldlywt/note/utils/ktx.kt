@@ -32,6 +32,9 @@ fun Boolean?.orFalse(): Boolean = this ?: false
 fun randomColor() = Color(Random.nextInt(255), Random.nextInt(255), Random.nextInt(255))
 
 val Int.str: String
+    // 阶段 3 后 Composable 文案已走 shared CMP Resources（Res.string.*）；
+    // 非 Composable 上下文（Toast/回调）仍走 Android 资源 + AppCompat 语言，
+    // 待阶段 5 页面进 commonMain 时消除。勿新增 .str 调用点。
     // 使用跟随 App 语言设置的 Context，避免 AppCompat 切换语言后仍取到旧语言
     get() = App.localizedContext().getString(this)
 

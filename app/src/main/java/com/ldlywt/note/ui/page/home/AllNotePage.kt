@@ -75,8 +75,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,7 +85,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
@@ -104,6 +103,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -237,7 +237,7 @@ fun AllNotePage(
             navigationIcon = if (selectionMode) ({ DrawerMenuButton(onClick = onOpenDrawer) }) else null,
             titleContent = if (selectionMode) ({
                 Text(
-                    text = stringResource(R.string.selected_count, selectedIds.size),
+                    text = stringResource(Res.string.selected_count, selectedIds.size),
                     style = SaltTheme.textStyles.main.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold
@@ -255,7 +255,7 @@ fun AllNotePage(
                 }) {
                     Icon(
                         imageVector = Icons.Rounded.DoneAll,
-                        contentDescription = stringResource(R.string.select_all),
+                        contentDescription = stringResource(Res.string.select_all),
                         tint = SaltTheme.colors.text
                     )
                 }
@@ -265,14 +265,14 @@ fun AllNotePage(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.delete),
+                        contentDescription = stringResource(Res.string.delete),
                         tint = if (selectedIds.isNotEmpty()) SaltTheme.colors.text else SaltTheme.colors.subText
                     )
                 }
                 IconButton(onClick = { exitSelectionMode() }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.cancel),
+                        contentDescription = stringResource(Res.string.cancel),
                         tint = SaltTheme.colors.text
                     )
                 }
@@ -288,7 +288,7 @@ fun AllNotePage(
                                     }
                                 }
                                 if (galleryNotes.isEmpty()) {
-                                    EmptyComponent(text = stringResource(R.string.gallery_empty_hint))
+                                    EmptyComponent(text = stringResource(Res.string.gallery_empty_hint))
                                 } else {
                                     LazyVerticalStaggeredGrid(
                                         state = galleryState,
@@ -405,8 +405,8 @@ fun AllNotePage(
         val selectedNotes = noteState.notes.filter { selectedIds.contains(it.note.noteId) }
         ConfirmDialog(
             visible = true,
-            title = stringResource(R.string.delete_selected_title),
-            content = stringResource(R.string.delete_selected_message, selectedNotes.size),
+            title = stringResource(Res.string.delete_selected_title),
+            content = stringResource(Res.string.delete_selected_message, selectedNotes.size),
             onDismissRequest = { showBatchDeleteConfirm = false },
             onConfirmRequest = {
                 showBatchDeleteConfirm = false
@@ -447,7 +447,7 @@ private fun HomeMoreMenu(
         if (showSort) {
             // 二级：排序方式列表（带返回行）
             MoreMenuItem(
-                text = stringResource(R.string.home_sort),
+                text = stringResource(Res.string.home_sort),
                 icon = Icons.Rounded.ArrowBack,
                 onClick = { showSort = false }
             )
@@ -458,34 +458,34 @@ private fun HomeMoreMenu(
             })
         } else {
             MoreMenuItem(
-                text = stringResource(R.string.home_view_list),
+                text = stringResource(Res.string.home_view_list),
                 icon = Icons.Rounded.ViewList,
                 selected = !isGalleryMode,
                 onClick = { onDismissRequest(); onSelectNotes() }
             )
             MoreMenuItem(
-                text = stringResource(R.string.home_view_gallery),
+                text = stringResource(Res.string.home_view_gallery),
                 icon = Icons.Rounded.GridView,
                 selected = isGalleryMode,
                 onClick = { onDismissRequest(); onSelectGallery() }
             )
             MoreMenuItem(
-                text = stringResource(R.string.home_sort),
+                text = stringResource(Res.string.home_sort),
                 icon = Icons.Rounded.Sort,
                 onClick = { showSort = true }
             )
             MoreMenuItem(
-                text = stringResource(R.string.date_range),
+                text = stringResource(Res.string.date_range),
                 icon = Icons.Rounded.CalendarMonth,
                 onClick = { onDismissRequest(); dateRangeBlock() }
             )
             MoreMenuItem(
-                text = stringResource(R.string.home_data_sync),
+                text = stringResource(Res.string.home_data_sync),
                 icon = Icons.Outlined.Storage,
                 onClick = { onDismissRequest(); onDataManager() }
             )
             MoreMenuItem(
-                text = stringResource(R.string.batch_delete),
+                text = stringResource(Res.string.batch_delete),
                 icon = Icons.Rounded.Delete,
                 onClick = { onDismissRequest(); onBatchDelete() }
             )
@@ -552,10 +552,10 @@ private fun SortListContent(onPick: () -> Unit) {
     val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
     val scope = rememberCoroutineScope()
     val options = listOf(
-        SortTime.UPDATE_TIME_DESC to R.string.update_time_desc,
-        SortTime.UPDATE_TIME_ASC to R.string.update_time_asc,
-        SortTime.CREATE_TIME_DESC to R.string.create_time_desc,
-        SortTime.CREATE_TIME_ASC to R.string.create_time_asc,
+        SortTime.UPDATE_TIME_DESC to Res.string.update_time_desc,
+        SortTime.UPDATE_TIME_ASC to Res.string.update_time_asc,
+        SortTime.CREATE_TIME_DESC to Res.string.create_time_desc,
+        SortTime.CREATE_TIME_ASC to Res.string.create_time_asc,
     )
     options.forEach { (value, labelRes) ->
         MoreMenuItem(
@@ -639,7 +639,7 @@ private fun Toolbar(
         IconButton(onClick = { expanded = true }) {
             Icon(
                 imageVector = Icons.Outlined.FilterList,
-                contentDescription = stringResource(R.string.date_range),
+                contentDescription = stringResource(Res.string.date_range),
                 tint = SaltTheme.colors.text
             )
         }
@@ -654,7 +654,7 @@ private fun Toolbar(
                     expanded = false
                     dateRangeBlock()
                 },
-                text = stringResource(R.string.date_range)
+                text = stringResource(Res.string.date_range)
             )
             SortFilterMenuContent(onSortChanged = {
                 expanded = false
@@ -665,7 +665,7 @@ private fun Toolbar(
                     expanded = false
                     onBatchDelete()
                 },
-                text = stringResource(R.string.batch_delete)
+                text = stringResource(Res.string.batch_delete)
             )
         }
     }
@@ -677,7 +677,7 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
 
     SortMenuItem(
-        text = stringResource(R.string.update_time_desc),
+        text = stringResource(Res.string.update_time_desc),
         selected = sortTime == SortTime.UPDATE_TIME_DESC,
         onClick = {
             scope.launch {
@@ -687,7 +687,7 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
         }
     )
     SortMenuItem(
-        text = stringResource(R.string.update_time_asc),
+        text = stringResource(Res.string.update_time_asc),
         selected = sortTime == SortTime.UPDATE_TIME_ASC,
         onClick = {
             scope.launch {
@@ -697,7 +697,7 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
         }
     )
     SortMenuItem(
-        text = stringResource(R.string.create_time_desc),
+        text = stringResource(Res.string.create_time_desc),
         selected = sortTime == SortTime.CREATE_TIME_DESC,
         onClick = {
             scope.launch {
@@ -707,7 +707,7 @@ fun SortFilterMenuContent(onSortChanged: () -> Unit = {}) {
         }
     )
     SortMenuItem(
-        text = stringResource(R.string.create_time_asc),
+        text = stringResource(Res.string.create_time_asc),
         selected = sortTime == SortTime.CREATE_TIME_ASC,
         onClick = {
             scope.launch {
@@ -767,7 +767,7 @@ fun ModernDateRangePicker(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.date_range),
+                    text = stringResource(Res.string.date_range),
                     style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold)
                 )
                 TextButton(
@@ -778,7 +778,7 @@ fun ModernDateRangePicker(
                             .atTime(23, 59, 59).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                         onConfirm(start, end)
                     },
-                    text = stringResource(R.string.confirm),
+                    text = stringResource(Res.string.confirm),
                     textColor = SaltTheme.colors.highlight,
                     backgroundColor = Color.Transparent
                 )

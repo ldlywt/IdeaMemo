@@ -38,18 +38,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.StyleTheme
 import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -143,7 +143,7 @@ fun QuickMemoScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.quick_memo_title),
+                    text = stringResource(Res.string.quick_memo_title),
                     style = SaltTheme.textStyles.main.copy(
                         fontSize = 17.sp,
                         color = SaltTheme.colors.text,
@@ -154,7 +154,7 @@ fun QuickMemoScreen(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.close),
+                        contentDescription = stringResource(Res.string.close),
                         tint = SaltTheme.colors.subText
                     )
                 }
@@ -169,7 +169,7 @@ fun QuickMemoScreen(
                     .focusRequester(focusRequester),
                 placeholder = {
                     Text(
-                        text = stringResource(R.string.quick_memo_hint),
+                        text = stringResource(Res.string.quick_memo_hint),
                         color = SaltTheme.colors.subText,
                         fontSize = 15.sp
                     )
@@ -195,7 +195,7 @@ fun QuickMemoScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.quick_memo_supports_tags),
+                    text = stringResource(Res.string.quick_memo_supports_tags),
                     style = SaltTheme.textStyles.sub.copy(
                         fontSize = 12.sp,
                         color = SaltTheme.colors.subText
@@ -207,7 +207,7 @@ fun QuickMemoScreen(
                     enabled = canSave
                 ) {
                     Text(
-                        text = stringResource(R.string.quick_memo_save),
+                        text = stringResource(Res.string.quick_memo_save),
                         color = if (canSave) SaltTheme.colors.highlight else SaltTheme.colors.subText,
                         fontWeight = FontWeight.SemiBold
                     )

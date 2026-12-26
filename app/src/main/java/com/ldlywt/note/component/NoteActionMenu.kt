@@ -36,7 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -63,6 +63,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -145,7 +146,7 @@ fun NoteActionMenu(
                 if (NoteSheetAction.Share in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Share,
-                        text = stringResource(R.string.share),
+                        text = stringResource(Res.string.share),
                         onClick = {
                             onDismissRequest()
                             navHostController.navigate(Screen.Share(note.noteId))
@@ -155,7 +156,7 @@ fun NoteActionMenu(
                 if (NoteSheetAction.Export in actions) {
                     MenuRow(
                         icon = Icons.Outlined.FileDownload,
-                        text = stringResource(R.string.export),
+                        text = stringResource(Res.string.export),
                         onClick = {
                             onDismissRequest()
                             scope.launch {
@@ -165,7 +166,7 @@ fun NoteActionMenu(
                     )
                 }
                 // 收藏 / 取消收藏：复用 Note.isCollected 字段
-                val collectLabel = stringResource(if (isCollected) R.string.note_uncollect else R.string.note_collect)
+                val collectLabel = stringResource(if (isCollected) Res.string.note_uncollect else Res.string.note_collect)
                 MenuRow(
                     icon = if (isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                     text = collectLabel,
@@ -180,7 +181,7 @@ fun NoteActionMenu(
                 if (!hasTag) {
                     MenuRow(
                         icon = Icons.Outlined.AutoAwesome,
-                        text = stringResource(if (aiTagBusy) R.string.ai_generating else R.string.ai_tag_item),
+                        text = stringResource(if (aiTagBusy) Res.string.ai_generating else Res.string.ai_tag_item),
                         onClick = {
                             onDismissRequest()
                             if (aiTagBusy) return@MenuRow
@@ -209,7 +210,7 @@ fun NoteActionMenu(
                 if (NoteSheetAction.Comment in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Edit,
-                        text = stringResource(R.string.comment),
+                        text = stringResource(Res.string.comment),
                         onClick = {
                             onDismissRequest()
                             onCommentClick?.invoke(noteShowBean)
@@ -219,7 +220,7 @@ fun NoteActionMenu(
                 if (NoteSheetAction.Copy in actions) {
                     MenuRow(
                         icon = Icons.Outlined.ContentCopy,
-                        text = stringResource(R.string.copy),
+                        text = stringResource(Res.string.copy),
                         onClick = {
                             onDismissRequest()
                             copy(note)
@@ -229,7 +230,7 @@ fun NoteActionMenu(
                 if (NoteSheetAction.Delete in actions) {
                     MenuRow(
                         icon = Icons.Outlined.DeleteOutline,
-                        text = stringResource(R.string.delete),
+                        text = stringResource(Res.string.delete),
                         danger = true,
                         onClick = {
                             onDismissRequest()
@@ -248,18 +249,18 @@ fun NoteActionMenu(
                 )
                 Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
                     Text(
-                        text = stringResource(R.string.note_word_count, note.content.length),
+                        text = stringResource(Res.string.note_word_count, note.content.length),
                         fontSize = 11.sp,
                         color = SaltTheme.colors.subText
                     )
                     Text(
-                        text = stringResource(R.string.note_created_at, note.createTime.toTime()),
+                        text = stringResource(Res.string.note_created_at, note.createTime.toTime()),
                         fontSize = 11.sp,
                         color = SaltTheme.colors.subText
                     )
                     if (note.updateTime - note.createTime > 1000) {
                         Text(
-                            text = stringResource(R.string.note_last_edited, note.updateTime.toTime()),
+                            text = stringResource(Res.string.note_last_edited, note.updateTime.toTime()),
                             fontSize = 11.sp,
                             color = SaltTheme.colors.subText
                         )
@@ -271,8 +272,8 @@ fun NoteActionMenu(
 
     ConfirmDialog(
         visible = showDeleteConfirm,
-        title = stringResource(R.string.delete_to_trash_title),
-        content = stringResource(R.string.delete_to_trash_message),
+        title = stringResource(Res.string.delete_to_trash_title),
+        content = stringResource(Res.string.delete_to_trash_message),
         onDismissRequest = { showDeleteConfirm = false },
         onConfirmRequest = {
             showDeleteConfirm = false

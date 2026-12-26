@@ -50,15 +50,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.AudioRecorder
 import com.ldlywt.note.utils.formatDuration
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -250,7 +250,7 @@ fun RecordingBar(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.record_cancel),
+                    contentDescription = stringResource(Res.string.record_cancel),
                     tint = SaltTheme.colors.text,
                     modifier = Modifier.size(20.dp)
                 )
@@ -266,7 +266,7 @@ fun RecordingBar(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Check,
-                    contentDescription = stringResource(R.string.record_finish),
+                    contentDescription = stringResource(Res.string.record_finish),
                     tint = SaltTheme.colors.background,
                     modifier = Modifier.size(20.dp)
                 )

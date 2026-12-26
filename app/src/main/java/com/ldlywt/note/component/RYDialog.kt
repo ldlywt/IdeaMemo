@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import com.ldlywt.note.R
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
@@ -103,14 +103,14 @@ fun ConfirmDialog(
             TextButton(
                 onClick = onConfirmRequest,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.ok)
+                text = stringResource(Res.string.ok)
             )
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.cancel),
+                text = stringResource(Res.string.cancel),
                 textColor = SaltTheme.colors.subText,
                 backgroundColor = SaltTheme.colors.subBackground
             )

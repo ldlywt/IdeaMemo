@@ -44,19 +44,19 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.text.DateFormatSymbols
@@ -189,13 +189,13 @@ fun StatisticsPage(navController: NavHostController) {
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
+                    contentDescription = stringResource(Res.string.back),
                     tint = palette.text,
                 )
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = stringResource(id = R.string.statistics),
+                text = stringResource(Res.string.statistics),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
@@ -459,9 +459,9 @@ private fun PeriodTabs(
     palette: StatsPalette,
 ) {
     val modes = listOf(
-        PeriodMode.MONTH to R.string.stats_period_month,
-        PeriodMode.YEAR to R.string.stats_period_year,
-        PeriodMode.ALL to R.string.stats_period_all,
+        PeriodMode.MONTH to Res.string.stats_period_month,
+        PeriodMode.YEAR to Res.string.stats_period_year,
+        PeriodMode.ALL to Res.string.stats_period_all,
     )
     Row(
         modifier = Modifier
@@ -500,21 +500,21 @@ private fun PeriodTabs(
 @Composable
 private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
     val countLabel = when (periodMode) {
-        PeriodMode.MONTH -> R.string.stats_month_added
-        PeriodMode.YEAR -> R.string.stats_year_added
-        PeriodMode.ALL -> R.string.stats_total_notes
+        PeriodMode.MONTH -> Res.string.stats_month_added
+        PeriodMode.YEAR -> Res.string.stats_year_added
+        PeriodMode.ALL -> Res.string.stats_total_notes
     }
     // 环比口径随周期切换：本月较上月 / 本年较去年 / 全部显示起始日期；
     // 上一周期为 0 篇算不出环比时不显示徽章（不编造）。
     val delta = stats.deltaPercent
     val badgeText = when (periodMode) {
         PeriodMode.MONTH -> delta?.let {
-            stringResource(R.string.stats_vs_last_month, formatDelta(it))
+            stringResource(Res.string.stats_vs_last_month, formatDelta(it))
         }
         PeriodMode.YEAR -> delta?.let {
-            stringResource(R.string.stats_vs_last_year, formatDelta(it))
+            stringResource(Res.string.stats_vs_last_year, formatDelta(it))
         }
-        PeriodMode.ALL -> stringResource(R.string.stats_since, stats.sinceText)
+        PeriodMode.ALL -> stringResource(Res.string.stats_since, stats.sinceText)
     }
     val deltaValue = delta ?: 0
     val badgeColor = when {
@@ -547,7 +547,7 @@ private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 icon = Icons.Outlined.DateRange,
                 accent = semantic[2],
                 value = stats.activeDays.toString(),
-                label = stringResource(R.string.stats_active_days_label),
+                label = stringResource(Res.string.stats_active_days_label),
                 palette = palette,
                 modifier = Modifier.weight(1f),
             )
@@ -556,7 +556,7 @@ private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 icon = Icons.Outlined.LocalOffer,
                 accent = semantic[3],
                 value = stats.tagCount.toString(),
-                label = stringResource(R.string.stats_tag_total),
+                label = stringResource(Res.string.stats_tag_total),
                 palette = palette,
                 modifier = Modifier.weight(1f),
             )
@@ -583,7 +583,7 @@ private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
             }
             Spacer(Modifier.weight(1f))
             Text(
-                text = stringResource(R.string.stats_updated_at, stats.updatedAt),
+                text = stringResource(Res.string.stats_updated_at, stats.updatedAt),
                 fontSize = 11.sp,
                 color = palette.subText,
             )
@@ -635,14 +635,14 @@ private fun SummaryNumber(
 @Composable
 private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
     val titleRes = when (periodMode) {
-        PeriodMode.MONTH -> R.string.stats_week_record
-        PeriodMode.YEAR -> R.string.stats_year_months
-        PeriodMode.ALL -> R.string.stats_all_years
+        PeriodMode.MONTH -> Res.string.stats_week_record
+        PeriodMode.YEAR -> Res.string.stats_year_months
+        PeriodMode.ALL -> Res.string.stats_all_years
     }
     val summaryText = when (periodMode) {
-        PeriodMode.MONTH -> stringResource(R.string.stats_week_summary, stats.barTotal, stats.barAvg)
-        PeriodMode.YEAR -> stringResource(R.string.stats_year_summary, stats.barTotal, stats.barAvg)
-        PeriodMode.ALL -> stringResource(R.string.stats_all_summary, stats.barTotal, stats.barAvg)
+        PeriodMode.MONTH -> stringResource(Res.string.stats_week_summary, stats.barTotal, String.format(Locale.getDefault(), "%.1f", stats.barAvg))
+        PeriodMode.YEAR -> stringResource(Res.string.stats_year_summary, stats.barTotal, String.format(Locale.getDefault(), "%.1f", stats.barAvg))
+        PeriodMode.ALL -> stringResource(Res.string.stats_all_summary, stats.barTotal, String.format(Locale.getDefault(), "%.1f", stats.barAvg))
     }
     StatCard(palette) {
         Row(
@@ -763,7 +763,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
                     ) {
                         if (bar.isCurrent) {
                             Text(
-                                text = stringResource(R.string.calendar_today),
+                                text = stringResource(Res.string.calendar_today),
                                 fontSize = 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = palette.brand,
@@ -784,14 +784,14 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
 @Composable
 private fun TrendCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
     val titleRes = when (periodMode) {
-        PeriodMode.MONTH -> R.string.stats_last_6_weeks
-        PeriodMode.YEAR -> R.string.stats_recent_months
-        PeriodMode.ALL -> R.string.stats_last_6_years
+        PeriodMode.MONTH -> Res.string.stats_last_6_weeks
+        PeriodMode.YEAR -> Res.string.stats_recent_months
+        PeriodMode.ALL -> Res.string.stats_last_6_years
     }
     val rangeLabel = when (periodMode) {
-        PeriodMode.MONTH -> stringResource(R.string.stats_period_month)
+        PeriodMode.MONTH -> stringResource(Res.string.stats_period_month)
         PeriodMode.YEAR -> stats.trendRangeLabel
-        PeriodMode.ALL -> stringResource(R.string.stats_period_all)
+        PeriodMode.ALL -> stringResource(Res.string.stats_period_all)
     }
     StatCard(palette) {
         Row(
@@ -912,13 +912,13 @@ private fun TagDistributionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.stats_tag_distribution),
+                text = stringResource(Res.string.stats_tag_distribution),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
             )
             Spacer(Modifier.weight(1f))
-            MetaPill(text = stringResource(R.string.stats_top_n, 5), palette = palette)
+            MetaPill(text = stringResource(Res.string.stats_top_n, 5), palette = palette)
         }
         Spacer(Modifier.height(14.dp))
         val displayTags = topTags.take(5)
@@ -1007,7 +1007,7 @@ private fun HeatmapCard(range: ClosedRange<LocalDate>?, periodMode: PeriodMode, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.stats_heatmap),
+                text = stringResource(Res.string.stats_heatmap),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
@@ -1016,9 +1016,9 @@ private fun HeatmapCard(range: ClosedRange<LocalDate>?, periodMode: PeriodMode, 
             MetaPill(
                 text = stringResource(
                     when (periodMode) {
-                        PeriodMode.MONTH -> R.string.stats_period_month
-                        PeriodMode.YEAR -> R.string.stats_period_year
-                        PeriodMode.ALL -> R.string.stats_period_all
+                        PeriodMode.MONTH -> Res.string.stats_period_month
+                        PeriodMode.YEAR -> Res.string.stats_period_year
+                        PeriodMode.ALL -> Res.string.stats_period_all
                     }
                 ),
                 palette = palette,

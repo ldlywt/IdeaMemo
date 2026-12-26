@@ -1,3 +1,4 @@
+<!-- 文案编辑源。改后跑 tools/sync-compose-resources.py 同步到 shared composeResources（阶段 3）。 -->
 <resources>
 
     <string name="all_note">笔记</string>

@@ -16,13 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.component.RYDialog
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.ItemEdit
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -64,8 +64,8 @@ fun TagRenameDialog(
     val isChanged = normalized != currentName
     val canConfirm = isValid && isChanged
     val errorText = when {
-        isBlank -> stringResource(R.string.tag_rename_empty)
-        !isValid -> stringResource(R.string.tag_rename_invalid)
+        isBlank -> stringResource(Res.string.tag_rename_empty)
+        !isValid -> stringResource(Res.string.tag_rename_invalid)
         else -> null
     }
 
@@ -78,7 +78,7 @@ fun TagRenameDialog(
         onDismissRequest = onDismissRequest,
         title = {
             Text(
-                text = stringResource(R.string.tag_rename),
+                text = stringResource(Res.string.tag_rename),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
@@ -87,7 +87,7 @@ fun TagRenameDialog(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(R.string.tag_rename_hint),
+                    text = stringResource(Res.string.tag_rename_hint),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
                     color = SaltTheme.colors.subText
                 )
@@ -101,13 +101,13 @@ fun TagRenameDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester),
-                    hint = stringResource(R.string.tag_rename_hint),
+                    hint = stringResource(Res.string.tag_rename_hint),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() })
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = stringResource(R.string.tag_rename_desc),
+                    text = stringResource(Res.string.tag_rename_desc),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
                     color = SaltTheme.colors.subText
                 )
@@ -126,14 +126,14 @@ fun TagRenameDialog(
                 onClick = { submit() },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = canConfirm,
-                text = stringResource(R.string.tag_rename_confirm)
+                text = stringResource(Res.string.tag_rename_confirm)
             )
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.cancel),
+                text = stringResource(Res.string.cancel),
                 textColor = SaltTheme.colors.subText,
                 backgroundColor = SaltTheme.colors.subBackground
             )

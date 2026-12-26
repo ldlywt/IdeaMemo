@@ -30,6 +30,9 @@ import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.desktop.di.desktopModule
 import com.ldlywt.note.di.sharedModule
 import com.ldlywt.note.shared.SharedInfo
+import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.ui.theme.IdeaMemoTheme
+import org.jetbrains.compose.resources.stringResource
 import com.ldlywt.note.utils.SortTime
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.core.context.GlobalContext
@@ -47,7 +50,8 @@ fun main() {
         state = state,
         title = SharedInfo.APP_NAME,
     ) {
-        MaterialTheme {
+        // 阶段 3：shared 主题（调色板/排印）+ CMP Resources 文案
+        IdeaMemoTheme {
             // 阶段 2：经 Koin 取 shared 业务层 TagNoteRepo 显示真实笔记
             var notes by remember { mutableStateOf<List<NoteShowBean>?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
@@ -61,32 +65,31 @@ fun main() {
                 }
             }
             Column(
-                modifier = Modifier.fillMaxSize().background(Color(0xFFFFF3E6)).padding(24.dp)
+                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp)
             ) {
                 Text(
-                    SharedInfo.APP_NAME,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFE0651A),
+                    stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    "阶段 2：业务层已进 shared（TagNoteRepo/同步/AI/偏好/Koin）· 数据目录 ${desktopDataDir().absolutePath}",
+                    "阶段 3：资源与主题已进 shared（CMP Resources/调色板/排印）· 数据目录 ${desktopDataDir().absolutePath}",
                     fontSize = 13.sp,
-                    color = Color(0xFF8A6D5A),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
                 )
                 when {
                     error != null -> Text("数据库打开失败：$error", color = Color(0xFFB3261E))
-                    notes == null -> Text("正在打开数据库…", color = Color(0xFF2B1A0E))
+                    notes == null -> Text("正在打开数据库…", color = MaterialTheme.colorScheme.onBackground)
                     notes!!.isEmpty() -> Text(
                         "暂无笔记（空库）。WebDAV/S3 同步与 ZIP 导入已进 shared，配置同一账号后可拉取手机备份。",
-                        color = Color(0xFF2B1A0E),
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     else -> {
                         Text(
                             "共 ${notes!!.size} 条笔记",
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2B1A0E),
+                            color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(bottom = 8.dp),
                         )
                         LazyColumn {
@@ -94,22 +97,22 @@ fun main() {
                                 Column(
                                     modifier = Modifier.fillMaxWidth()
                                         .padding(bottom = 8.dp)
-                                        .background(Color.White, RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                                         .padding(14.dp)
                                 ) {
                                     bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let {
-                                        Text(it, fontWeight = FontWeight.Bold, color = Color(0xFF2B1A0E))
+                                        Text(it, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
                                     }
                                     Text(
                                         bean.note.content.take(200),
                                         fontSize = 14.sp,
-                                        color = Color(0xFF2B1A0E),
+                                        color = MaterialTheme.colorScheme.onBackground,
                                     )
                                     if (bean.tagList.isNotEmpty()) {
                                         Text(
                                             bean.tagList.joinToString(" ") { it.tag },
                                             fontSize = 12.sp,
-                                            color = Color(0xFFE0651A),
+                                            color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.padding(top = 6.dp),
                                         )
                                     }

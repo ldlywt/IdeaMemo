@@ -62,7 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +86,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
@@ -172,7 +173,7 @@ fun MemoPreviewPage(memoId: Long) {
                     if (note.updateTime - note.createTime > 1000) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.updated_at, relativeTime(note.updateTime)),
+                            text = stringResource(Res.string.updated_at, relativeTime(note.updateTime)),
                             fontSize = 11.sp,
                             color = SaltTheme.colors.subText,
                             maxLines = 1
@@ -221,7 +222,7 @@ fun MemoPreviewPage(memoId: Long) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.detail_followups),
+                        text = stringResource(Res.string.detail_followups),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text
@@ -244,7 +245,7 @@ fun MemoPreviewPage(memoId: Long) {
             if (commentList.isEmpty()) {
                 item {
                     Text(
-                        text = stringResource(R.string.detail_no_followup),
+                        text = stringResource(Res.string.detail_no_followup),
                         fontSize = 13.sp,
                         color = SaltTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -269,7 +270,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) {
+                GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) {
                     navController.debouncedPopBackStack()
                 }
                 Spacer(Modifier.width(10.dp))
@@ -288,7 +289,7 @@ fun MemoPreviewPage(memoId: Long) {
                 }
                 GlassButton(
                     icon = if (note.isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-                    desc = stringResource(if (note.isCollected) R.string.note_uncollect else R.string.note_collect),
+                    desc = stringResource(if (note.isCollected) Res.string.note_uncollect else Res.string.note_collect),
                     tint = if (note.isCollected) palette.primary else null
                 ) {
                     val label = if (note.isCollected) R.string.note_uncollect else R.string.note_collect
@@ -313,7 +314,7 @@ fun MemoPreviewPage(memoId: Long) {
                         menuAnchorY = p.y.toInt()
                     }
                 ) {
-                    GlassButton(Icons.Rounded.MoreHoriz, stringResource(R.string.more)) {
+                    GlassButton(Icons.Rounded.MoreHoriz, stringResource(Res.string.more)) {
                         menuExpanded = true
                     }
                 }
@@ -381,7 +382,7 @@ fun MemoPreviewPage(memoId: Long) {
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = stringResource(R.string.detail_followup_hint),
+                                text = stringResource(Res.string.detail_followup_hint),
                                 fontSize = 14.sp,
                                 color = SaltTheme.colors.subText,
                                 maxLines = 1,
@@ -588,7 +589,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
         }
         Text(
             text = stringResource(
-                R.string.detail_meta,
+                Res.string.detail_meta,
                 relativeTime(memo.note.createTime),
                 words,
                 readMinutes
@@ -675,7 +676,7 @@ private fun CommentInputBar(
             ) {
                 if (draft.text.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.detail_followup_hint),
+                        text = stringResource(Res.string.detail_followup_hint),
                         fontSize = 14.sp,
                         color = SaltTheme.colors.subText,
                         maxLines = 1
@@ -705,7 +706,7 @@ private fun CommentInputBar(
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(R.string.send),
+                    contentDescription = stringResource(Res.string.send),
                     tint = Color.White,
                     modifier = Modifier.size(18.dp)
                 )
@@ -721,9 +722,9 @@ private fun relativeTime(timeMillis: Long): String {
     val days = ChronoUnit.DAYS.between(date, LocalDate.now(zone))
     val hourMinute = timeMillis.toMinute()
     return when {
-        days == 0L -> stringResource(R.string.note_time_today, hourMinute)
-        days == 1L -> stringResource(R.string.note_time_yesterday, hourMinute)
-        days in 2L..30L -> stringResource(R.string.note_time_days_ago, days.toInt(), hourMinute)
+        days == 0L -> stringResource(Res.string.note_time_today, hourMinute)
+        days == 1L -> stringResource(Res.string.note_time_yesterday, hourMinute)
+        days in 2L..30L -> stringResource(Res.string.note_time_days_ago, days.toInt(), hourMinute)
         else -> timeMillis.toTime()
     }
 }

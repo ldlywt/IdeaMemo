@@ -70,8 +70,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
@@ -105,6 +106,7 @@ import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toYYMMDD
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
@@ -507,7 +509,7 @@ private fun SettingsProCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(R.string.pro_title),
+                        text = stringResource(Res.string.pro_title),
                         fontSize = 17.sp,
                         maxLines = 1,
                         fontWeight = FontWeight.Bold,
@@ -531,7 +533,7 @@ private fun SettingsProCard(
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             Text(
-                                text = stringResource(R.string.pro_activated),
+                                text = stringResource(Res.string.pro_activated),
                                 fontSize = 10.sp,
                                 maxLines = 1,
                                 fontWeight = FontWeight.SemiBold,
@@ -543,8 +545,8 @@ private fun SettingsProCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(
-                        if (proActivated) R.string.settings_pro_activated_sub
-                        else R.string.settings_pro_sub
+                        if (proActivated) Res.string.settings_pro_activated_sub
+                        else Res.string.settings_pro_sub
                     ),
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -582,12 +584,12 @@ private fun AccentColorPicker(
             ) {
                 SettingsRowIcon(
                     accent = palette.primary,
-                    painter = painterResource(id = R.drawable.color),
+                    painter = painterResource(Res.drawable.color),
                 )
                 Spacer(modifier = Modifier.width(11.dp))
                 SettingsRowTexts(
-                    title = stringResource(R.string.accent_color_title),
-                    desc = stringResource(R.string.accent_color_sub),
+                    title = stringResource(Res.string.accent_color_title),
+                    desc = stringResource(Res.string.accent_color_sub),
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -664,11 +666,11 @@ private fun StyleThemePicker(
             ) {
                 SettingsRowIcon(
                     accent = accent,
-                    painter = painterResource(id = R.drawable.app_theme),
+                    painter = painterResource(Res.drawable.app_theme),
                 )
                 Spacer(modifier = Modifier.width(11.dp))
                 SettingsRowTexts(
-                    title = stringResource(R.string.style_theme_title),
+                    title = stringResource(Res.string.style_theme_title),
                     desc = null,
                     modifier = Modifier.weight(1f),
                 )
@@ -760,7 +762,7 @@ private fun StyleThemePicker(
     }
 }
 
-data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClick: () -> Unit)
+data class SettingsBean(val title: StringResource, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
 @OptIn(UnstableSaltApi::class)
@@ -838,7 +840,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 )
             }
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_appearance)) }
+            item { SectionHeader(text = stringResource(Res.string.settings_section_appearance)) }
             item {
                 SettingsGroupCard {
                     StyleThemePicker(
@@ -863,17 +865,17 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         )
                         SettingsPopupRow(
                             state = themeModePopupMenuState,
-                            painter = painterResource(id = R.drawable.app_theme),
+                            painter = painterResource(Res.drawable.app_theme),
                             accent = settingsIndigo(),
-                            title = stringResource(R.string.theme_mode_switcher_text),
+                            title = stringResource(Res.string.theme_mode_switcher_text),
                             desc = null,
-                            selectedItem = stringResource(id = themeMode.resId),
+                            selectedItem = stringResource(themeMode.resId),
                             popupWidth = 140,
                             showDivider = true,
                         ) {
 
                             val options =
-                                SettingsPreferences.ThemeMode.entries.map { stringResource(id = it.resId) }
+                                SettingsPreferences.ThemeMode.entries.map { stringResource(it.resId) }
                             val selectedIndex = SettingsPreferences.ThemeMode.entries.indexOf(themeMode)
 
                             options.forEachIndexed { index, label ->
@@ -896,7 +898,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         state = fontScalePopupMenuState,
                         icon = Icons.Outlined.FormatSize,
                         accent = settingsTeal(),
-                        title = stringResource(R.string.font_scale),
+                        title = stringResource(Res.string.font_scale),
                         desc = null,
                         selectedItem = fontScaleLabel(fontScale),
                         popupWidth = 160
@@ -918,29 +920,29 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_general)) }
+            item { SectionHeader(text = stringResource(Res.string.settings_section_general)) }
             item {
                 SettingsGroupCard {
 
                     // 语言切换 Item
                     val currentLocale = LanguageUtils.getAppLocale(context)
                     val languageOptions = listOf(
-                        stringResource(R.string.language_chinese) to Locale.SIMPLIFIED_CHINESE,
-                        stringResource(R.string.language_english) to Locale.ENGLISH,
-                        stringResource(R.string.language_traditional_chinese) to Locale.TRADITIONAL_CHINESE
+                        stringResource(Res.string.language_chinese) to Locale.SIMPLIFIED_CHINESE,
+                        stringResource(Res.string.language_english) to Locale.ENGLISH,
+                        stringResource(Res.string.language_traditional_chinese) to Locale.TRADITIONAL_CHINESE
                     )
 
                     val currentLanguageName = when (currentLocale.language) {
-                        "zh" -> if (currentLocale.country == "TW" || currentLocale.country == "HK") stringResource(R.string.language_traditional_chinese) else stringResource(R.string.language_chinese)
-                        "en" -> stringResource(R.string.language_english)
-                        else -> stringResource(R.string.language_english)
+                        "zh" -> if (currentLocale.country == "TW" || currentLocale.country == "HK") stringResource(Res.string.language_traditional_chinese) else stringResource(Res.string.language_chinese)
+                        "en" -> stringResource(Res.string.language_english)
+                        else -> stringResource(Res.string.language_english)
                     }
 
                     SettingsPopupRow(
                         state = languagePopupMenuState,
                         icon = Icons.Outlined.Translate,
                         accent = settingsBlue(),
-                        title = stringResource(R.string.language_switcher_text),
+                        title = stringResource(Res.string.language_switcher_text),
                         desc = null,
                         selectedItem = currentLanguageName,
                         popupWidth = 160,
@@ -964,18 +966,18 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         state = tagSortPopupMenuState,
                         icon = Icons.Outlined.Label,
                         accent = settingsAmber(),
-                        title = stringResource(R.string.tag_sort),
-                        desc = stringResource(R.string.tag_sort_sub),
+                        title = stringResource(Res.string.tag_sort),
+                        desc = stringResource(Res.string.tag_sort_sub),
                         selectedItem = stringResource(
-                            if (tagSortMode == TagSortMode.PINYIN) R.string.tag_sort_pinyin
-                            else R.string.tag_sort_recent
+                            if (tagSortMode == TagSortMode.PINYIN) Res.string.tag_sort_pinyin
+                            else Res.string.tag_sort_recent
                         ),
                         popupWidth = 160,
                         showDivider = true,
                     ) {
                         val sortLabels = listOf(
-                            TagSortMode.RECENT to stringResource(R.string.tag_sort_recent),
-                            TagSortMode.PINYIN to stringResource(R.string.tag_sort_pinyin)
+                            TagSortMode.RECENT to stringResource(Res.string.tag_sort_recent),
+                            TagSortMode.PINYIN to stringResource(Res.string.tag_sort_pinyin)
                         )
                         sortLabels.forEach { (mode, label) ->
                             PopupMenuItem(
@@ -999,8 +1001,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 SettingsPreferences.changeAutoLink(checked)
                             }
                         },
-                        title = stringResource(R.string.auto_link_switcher_text),
-                        desc = stringResource(R.string.auto_link_switcher_sub),
+                        title = stringResource(Res.string.auto_link_switcher_text),
+                        desc = stringResource(Res.string.auto_link_switcher_sub),
                         icon = Icons.Outlined.Link,
                         accent = settingsTeal(),
                         showDivider = true,
@@ -1013,15 +1015,15 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 SettingsPreferences.changeShowCommentCard(checked)
                             }
                         },
-                        title = stringResource(R.string.show_comment_card),
-                        desc = stringResource(R.string.show_comment_card_sub),
+                        title = stringResource(Res.string.show_comment_card),
+                        desc = stringResource(Res.string.show_comment_card_sub),
                         icon = Icons.Outlined.Comment,
                         accent = settingsRose(),
                     )
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_capture)) }
+            item { SectionHeader(text = stringResource(Res.string.settings_section_capture)) }
             item {
                 SettingsGroupCard {
                     SettingsSwitchRow(
@@ -1048,8 +1050,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 FloatingBallManager.stop(context)
                             }
                         },
-                        title = stringResource(R.string.floating_ball),
-                        desc = stringResource(R.string.floating_ball_sub),
+                        title = stringResource(Res.string.floating_ball),
+                        desc = stringResource(Res.string.floating_ball_sub),
                         icon = Icons.Outlined.TouchApp,
                         accent = settingsViolet(),
                         showDivider = true,
@@ -1057,9 +1059,9 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
                     SettingsRow(
                         onClick = { showDefaultTagDialog = true },
-                        title = stringResource(R.string.default_tag),
+                        title = stringResource(Res.string.default_tag),
                         desc = if (defaultTag.isBlank()) {
-                            stringResource(R.string.default_tag_sub)
+                            stringResource(Res.string.default_tag_sub)
                         } else {
                             TopicUtils.displayTag(defaultTag)
                         },
@@ -1069,7 +1071,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.safe)) }
+            item { SectionHeader(text = stringResource(Res.string.safe)) }
             item {
                 SettingsGroupCard {
                     SettingsSwitchRow(
@@ -1080,7 +1082,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             settingsViewModel.showBiometricPrompt(context as MainActivity)
                         },
                         title = R.string.biometric.str,
-                        desc = stringResource(R.string.settings_biometric_sub),
+                        desc = stringResource(Res.string.settings_biometric_sub),
                         showDivider = true,
                     )
                     SettingsRow(
@@ -1088,8 +1090,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.DataManager)
                         },
                         title = R.string.local_data_manager.str,
-                        desc = stringResource(R.string.settings_data_manager_sub),
-                        painter = painterResource(id = R.drawable.ic_database),
+                        desc = stringResource(Res.string.settings_data_manager_sub),
+                        painter = painterResource(Res.drawable.ic_database),
                         accent = settingsBlue(),
                         showDivider = true,
                     )
@@ -1099,7 +1101,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.RecycleBin)
                         },
                         title = R.string.recycle_bin.str,
-                        desc = stringResource(R.string.recycle_bin_empty_hint),
+                        desc = stringResource(Res.string.recycle_bin_empty_hint),
                         icon = Icons.Outlined.DeleteOutline,
                         accent = settingsRed(),
                         showDivider = true,
@@ -1124,7 +1126,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = R.string.tag_fix.str,
-                        desc = stringResource(R.string.settings_tag_fix_sub),
+                        desc = stringResource(Res.string.settings_tag_fix_sub),
                         icon = Icons.Outlined.Label,
                         accent = settingsAmber(),
                         showDivider = true,
@@ -1150,7 +1152,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.other)) }
+            item { SectionHeader(text = stringResource(Res.string.other)) }
             item {
                 SettingsGroupCard {
                     SettingsRow(
@@ -1160,7 +1162,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             )
                         },
                         title = R.string.new_version.str,
-                        desc = stringResource(R.string.settings_new_version_sub),
+                        desc = stringResource(Res.string.settings_new_version_sub),
                         icon = Icons.Outlined.Download,
                         accent = settingsBlue(),
                         showDivider = true,
@@ -1170,8 +1172,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             context.openUrl("https://xhslink.com/m/6eJ9xE368Ja")
                         },
                         title = R.string.xiaohongshu.str,
-                        desc = stringResource(R.string.settings_xiaohongshu_sub),
-                        painter = painterResource(id = R.drawable.ic_xiaohongshu),
+                        desc = stringResource(Res.string.settings_xiaohongshu_sub),
+                        painter = painterResource(Res.drawable.ic_xiaohongshu),
                         accent = settingsRose(),
                         showDivider = true,
                     )
@@ -1179,8 +1181,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         onClick = {
                             navController.navigate(Screen.MoreInfo) { launchSingleTop = true }
                         },
-                        title = stringResource(id = R.string.other),
-                        desc = stringResource(R.string.settings_more_sub),
+                        title = stringResource(Res.string.other),
+                        desc = stringResource(Res.string.settings_more_sub),
                         icon = Icons.Outlined.Info,
                         accent = SaltTheme.colors.subText,
                     )
@@ -1217,10 +1219,10 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
 @Composable
 private fun fontScaleLabel(percent: Int): String = when (percent) {
-    85 -> stringResource(R.string.font_scale_small)
-    115 -> stringResource(R.string.font_scale_large)
-    130 -> stringResource(R.string.font_scale_extra_large)
-    else -> stringResource(R.string.font_scale_standard)
+    85 -> stringResource(Res.string.font_scale_small)
+    115 -> stringResource(Res.string.font_scale_large)
+    130 -> stringResource(Res.string.font_scale_extra_large)
+    else -> stringResource(Res.string.font_scale_standard)
 }
 
 @Composable

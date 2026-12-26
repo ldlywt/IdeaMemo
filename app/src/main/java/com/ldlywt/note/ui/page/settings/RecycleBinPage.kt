@@ -36,7 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,6 +55,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
@@ -105,14 +106,14 @@ fun RecycleBinPage(navController: NavHostController) {
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = stringResource(R.string.recycle_bin_empty),
+                        text = stringResource(Res.string.recycle_bin_empty),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.recycle_bin_empty_hint),
+                        text = stringResource(Res.string.recycle_bin_empty_hint),
                         fontSize = 12.5.sp,
                         color = SaltTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = 40.dp)
@@ -151,8 +152,8 @@ fun RecycleBinPage(navController: NavHostController) {
 
     ConfirmDialog(
         visible = permanentDeleteTarget != null,
-        title = stringResource(R.string.delete_permanently_title),
-        content = stringResource(R.string.delete_permanently_message),
+        title = stringResource(Res.string.delete_permanently_title),
+        content = stringResource(Res.string.delete_permanently_message),
         onDismissRequest = { permanentDeleteTarget = null },
         onConfirmRequest = {
             val target = permanentDeleteTarget
@@ -167,8 +168,8 @@ fun RecycleBinPage(navController: NavHostController) {
 
     ConfirmDialog(
         visible = showEmptyConfirm,
-        title = stringResource(R.string.empty_recycle_bin_title),
-        content = stringResource(R.string.empty_recycle_bin_message),
+        title = stringResource(Res.string.empty_recycle_bin_title),
+        content = stringResource(Res.string.empty_recycle_bin_message),
         onDismissRequest = { showEmptyConfirm = false },
         onConfirmRequest = {
             showEmptyConfirm = false
@@ -212,21 +213,21 @@ private fun RecycleBinHeader(
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.recycle_bin_header),
+                text = stringResource(Res.string.recycle_bin_header),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = stringResource(R.string.recycle_bin_count, count),
+                text = stringResource(Res.string.recycle_bin_count, count),
                 fontSize = 11.5.sp,
                 color = palette.primary
             )
         }
         HeaderPillAction(
             icon = Icons.Outlined.DeleteSweep,
-            text = stringResource(R.string.empty_recycle_bin),
+            text = stringResource(Res.string.empty_recycle_bin),
             onClick = onEmpty
         )
     }
@@ -329,7 +330,7 @@ private fun RecycleBinItem(
             )
             ItemPillAction(
                 icon = Icons.Outlined.DeleteForever,
-                text = stringResource(R.string.delete_permanently),
+                text = stringResource(Res.string.delete_permanently),
                 container = SaltTheme.colors.background,
                 content = SaltTheme.colors.subText,
                 onClick = onDeletePermanently
@@ -337,7 +338,7 @@ private fun RecycleBinItem(
             Spacer(modifier = Modifier.width(8.dp))
             ItemPillAction(
                 icon = Icons.Outlined.Restore,
-                text = stringResource(R.string.restore),
+                text = stringResource(Res.string.restore),
                 container = palette.soft,
                 content = palette.primary,
                 onClick = onRestore

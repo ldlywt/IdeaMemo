@@ -34,13 +34,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -175,7 +175,7 @@ internal fun DrawerProfileCard(
             Spacer(Modifier.width(12.dp))
             // 标题占剩余宽度可省略，PRO 徽章固定不压缩，避免竖排挤压
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(Res.string.app_name),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 softWrap = false,
@@ -231,7 +231,7 @@ internal fun DrawerProfileCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.nav_settings),
+                    contentDescription = stringResource(Res.string.nav_settings),
                     tint = SaltTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
@@ -243,9 +243,9 @@ internal fun DrawerProfileCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
-            DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
-            DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak))
+            DrawerHeaderStat(noteCount, stringResource(Res.string.drawer_stat_notes))
+            DrawerHeaderStat(tagCount, stringResource(Res.string.drawer_stat_tags))
+            DrawerHeaderStat(streakDays, stringResource(Res.string.drawer_stat_streak))
         }
     }
 }
@@ -465,17 +465,17 @@ internal fun DrawerBackupCard(
 /** 上次备份文案：无记录「尚未备份」，有记录 今天/昨天/日期 + 时间 · 服务名（与数据管理页一致）。 */
 @Composable
 private fun drawerLastBackupText(timeMillis: Long, service: String): String {
-    if (timeMillis <= 0L) return stringResource(R.string.data_overview_never_backup)
+    if (timeMillis <= 0L) return stringResource(Res.string.data_overview_never_backup)
     val dateTime = Instant.ofEpochMilli(timeMillis).atZone(ZoneId.systemDefault())
     val today = LocalDate.now()
     val dayText = when (dateTime.toLocalDate()) {
-        today -> stringResource(R.string.calendar_today)
-        today.minusDays(1) -> stringResource(R.string.data_overview_yesterday)
+        today -> stringResource(Res.string.calendar_today)
+        today.minusDays(1) -> stringResource(Res.string.data_overview_yesterday)
         else -> dateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
     }
     val timeText = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
     val serviceText = when (service) {
-        "webdav_jianguoyun" -> stringResource(R.string.data_overview_service_jianguoyun)
+        "webdav_jianguoyun" -> stringResource(Res.string.data_overview_service_jianguoyun)
         "webdav" -> "WebDAV"
         "s3" -> "S3"
         else -> ""
@@ -485,5 +485,5 @@ private fun drawerLastBackupText(timeMillis: Long, service: String): String {
     } else {
         "$dayText $timeText · $serviceText"
     }
-    return stringResource(R.string.data_overview_last_backup, detail)
+    return stringResource(Res.string.data_overview_last_backup, detail)
 }

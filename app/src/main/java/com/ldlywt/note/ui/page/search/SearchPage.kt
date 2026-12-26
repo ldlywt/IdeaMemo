@@ -43,17 +43,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
-import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 
@@ -94,7 +94,7 @@ fun SearchPage(
                     onExpandedChange = { },
                     placeholder = {
                         Text(
-                            text = stringResource(id = R.string.search_hint),
+                            text = stringResource(Res.string.search_hint),
                             color = SaltTheme.colors.subText
                         )
                     },
@@ -102,7 +102,7 @@ fun SearchPage(
                         IconButton(onClick = { navController.debouncedPopBackStack() }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(id = R.string.back),
+                                contentDescription = stringResource(Res.string.back),
                                 tint = SaltTheme.colors.text
                             )
                         }
@@ -200,13 +200,13 @@ private fun SearchHistorySection(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(id = R.string.search_history),
+                text = stringResource(Res.string.search_history),
                 color = SaltTheme.colors.subText,
                 fontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = stringResource(id = R.string.clear),
+                text = stringResource(Res.string.clear),
                 color = SaltTheme.colors.subText,
                 fontSize = 13.sp,
                 modifier = Modifier

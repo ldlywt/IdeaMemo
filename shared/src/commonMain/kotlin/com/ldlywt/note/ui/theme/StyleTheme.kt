@@ -1,9 +1,12 @@
 package com.ldlywt.note.ui.theme
 
-import androidx.annotation.StringRes
+// 阶段 3：主题/调色板迁入 shared commonMain，包名不变，Android 引用零改动；
+// labelRes 改 CMP StringResource（Res.string.*），桌面与 Android 共用。
+
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.ldlywt.note.R
+import com.ldlywt.note.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * 全局风格主题：在「深浅模式 + 强调色」之上的一层整包配色。
@@ -15,14 +18,14 @@ import com.ldlywt.note.R
  *   - SOFT_MIST「柔雾晨光」：浅紫雾底 + 紫罗兰强调
  */
 enum class StyleTheme(
-    @StringRes val labelRes: Int,
+    val labelRes: StringResource,
     val swatch: Color,
     val swatchBackground: Color,
 ) {
-    DEFAULT(R.string.style_theme_default, Color(0xFF0ECF66), Color(0xFFF7F9FA)),
-    NIGHT_GLOW(R.string.style_theme_night_glow, Color(0xFFD6F94C), Color(0xFF0B0E09)),
-    DEEP_SEA(R.string.style_theme_deep_sea, Color(0xFF58A6FF), Color(0xFF0A1226)),
-    SOFT_MIST(R.string.style_theme_soft_mist, Color(0xFF6D5AE6), Color(0xFFE8E2F4)),
+    DEFAULT(Res.string.style_theme_default, Color(0xFF0ECF66), Color(0xFFF7F9FA)),
+    NIGHT_GLOW(Res.string.style_theme_night_glow, Color(0xFFD6F94C), Color(0xFF0B0E09)),
+    DEEP_SEA(Res.string.style_theme_deep_sea, Color(0xFF58A6FF), Color(0xFF0A1226)),
+    SOFT_MIST(Res.string.style_theme_soft_mist, Color(0xFF6D5AE6), Color(0xFFE8E2F4)),
 }
 
 /**

@@ -1,3 +1,4 @@
+<!-- 文案编辑源。改后跑 tools/sync-compose-resources.py 同步到 shared composeResources（阶段 3）。 -->
 <resources>
     <string name="all_note">筆記</string>
     <string name="cancel">取消</string>
@@ -704,4 +705,28 @@
     <string name="format_code">程式碼</string>
     <string name="format_link">連結</string>
     <string name="format_divider">分隔線</string>
+    <!-- 階段 3：補齊此前缺失的繁體條目（此前回退英文） -->
+    <string name="comment">批註</string>
+    <string name="date_not_correct">日期格式不正確，應為8位數字</string>
+    <string name="date_range">時間區間</string>
+    <string name="donate_intro_desc">開發者經常下班熬夜修bug，贊助一杯冰美式咖啡，催促開發者更快修Bug。</string>
+    <string name="donate_intro_title">IdeaMemo是我業餘時間肝出來的項目，開源並且一直免費。</string>
+    <string name="donate_list">捐贈名單</string>
+    <string name="end_date">結束時間:</string>
+    <string name="html_export">本地匯出(可在電腦上用網頁開啟)</string>
+    <string name="html_import">本地匯入(支援Flomo)</string>
+    <string name="input_correct_date">請輸入有效日期(YYYYMMDD)</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_english">English</string>
+    <string name="language_switcher_text">語言設定</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="select_date">選擇時間範圍</string>
+    <string name="start_time">開始時間:</string>
+    <string name="usage_title">使用方式</string>
+    <string name="welcome_card_desc">隨手記下碎碎念，支援 #標籤 分類，可以匯出在電腦上用網頁的形式開啟。</string>
+    <string name="welcome_card_title">靈感卡片</string>
+    <string name="welcome_privacy_desc">代碼開源，沒有伺服器，資料存本地，支援 WebDAV 同步。</string>
+    <string name="welcome_privacy_title">隱私無憂</string>
+    <string name="welcome_pure_desc">0廣告，0冗餘，甚至連權限都不用開。</string>
+    <string name="welcome_pure_title">純粹簡潔</string>
 </resources>

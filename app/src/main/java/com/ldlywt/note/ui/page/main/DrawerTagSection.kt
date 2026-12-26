@@ -34,12 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -48,6 +47,7 @@ import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
@@ -89,7 +89,7 @@ fun DrawerTagSection(
 
     DrawerCard(modifier = modifier) {
         DrawerGroupTitle(
-            title = stringResource(R.string.tag),
+            title = stringResource(Res.string.tag),
             count = sortedTags.size,
             trailingIcon = if (sortedTags.size > INITIAL_TAG_COUNT) {
                 if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore
@@ -104,7 +104,7 @@ fun DrawerTagSection(
         ) {
             if (noTagCount > 0) {
                 TagPillChip(
-                    label = stringResource(R.string.no_tag),
+                    label = stringResource(Res.string.no_tag),
                     count = noTagCount,
                     dotColor = SaltTheme.colors.subText.copy(alpha = 0.5f),
                     onClick = onNoTagClick,
@@ -153,8 +153,8 @@ fun DrawerTagSection(
     deletingTag?.let { tag ->
         ConfirmDialog(
             visible = true,
-            title = stringResource(R.string.tag_delete),
-            content = stringResource(R.string.tag_delete_confirm, tag.tag.removePrefix("#")),
+            title = stringResource(Res.string.tag_delete),
+            content = stringResource(Res.string.tag_delete_confirm, tag.tag.removePrefix("#")),
             onDismissRequest = { deletingTag = null },
             onConfirmRequest = {
                 deletingTag = null
@@ -289,22 +289,22 @@ private fun TagActionsMenu(
     ) {
         PopupMenuItem(
             onClick = { onExpandChange(false); onPin?.invoke() },
-            text = stringResource(if (pinned) R.string.tag_unpin else R.string.tag_pin),
+            text = stringResource(if (pinned) Res.string.tag_unpin else Res.string.tag_pin),
             iconPainter = rememberVectorPainter(Icons.Rounded.PushPin),
         )
         PopupMenuItem(
             onClick = { onExpandChange(false); onRename?.invoke() },
-            text = stringResource(R.string.tag_rename),
+            text = stringResource(Res.string.tag_rename),
             iconPainter = rememberVectorPainter(Icons.Rounded.Edit),
         )
         PopupMenuItem(
             onClick = { onExpandChange(false); onAdjustHierarchy?.invoke() },
-            text = stringResource(R.string.tag_hierarchy),
+            text = stringResource(Res.string.tag_hierarchy),
             iconPainter = rememberVectorPainter(Icons.Rounded.AccountTree),
         )
         PopupMenuItem(
             onClick = { onExpandChange(false); onDelete?.invoke() },
-            text = stringResource(R.string.tag_delete),
+            text = stringResource(Res.string.tag_delete),
             iconPainter = rememberVectorPainter(Icons.Rounded.DeleteOutline),
             iconColor = Color(0xFFD34242),
         )

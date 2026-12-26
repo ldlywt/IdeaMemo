@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +50,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -90,7 +91,7 @@ fun DonatePage(navController: NavHostController) {
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.pro_donate_title),
+                    text = stringResource(Res.string.pro_donate_title),
                     color = SaltTheme.colors.text,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
@@ -101,10 +102,10 @@ fun DonatePage(navController: NavHostController) {
 
             // 说明文字：多段、行距宽松，左对齐
             listOf(
-                R.string.donate_para_1,
-                R.string.donate_para_2,
-                R.string.donate_para_3,
-                R.string.donate_para_4,
+                Res.string.donate_para_1,
+                Res.string.donate_para_2,
+                Res.string.donate_para_3,
+                Res.string.donate_para_4,
             ).forEach { res ->
                 Text(
                     text = stringResource(res),
@@ -119,7 +120,7 @@ fun DonatePage(navController: NavHostController) {
 
             // 按钮一：支付宝付款
             DonateActionButton(
-                text = stringResource(R.string.donate_pay_button),
+                text = stringResource(Res.string.donate_pay_button),
                 onClick = { DonateUtils.openALiPay(context) }
             )
 
@@ -135,7 +136,7 @@ fun DonatePage(navController: NavHostController) {
 
             // 按钮三：我已付款，激活 Plus
             DonateActionButton(
-                text = stringResource(if (proActivated) R.string.pro_activated else R.string.pro_activate_button),
+                text = stringResource(if (proActivated) Res.string.pro_activated else Res.string.pro_activate_button),
                 onClick = {
                     scope.launch {
                         SharedPreferencesUtils.updatePlusActivated(true)
@@ -172,7 +173,7 @@ private fun ProBenefitsCard(
             .padding(vertical = 6.dp)
     ) {
         Text(
-            text = stringResource(R.string.pro_benefits_title),
+            text = stringResource(Res.string.pro_benefits_title),
             color = SaltTheme.colors.text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -181,22 +182,22 @@ private fun ProBenefitsCard(
 
         BenefitRow(
             icon = Icons.Outlined.AutoAwesome,
-            title = stringResource(R.string.pro_benefit_ai_title),
-            desc = stringResource(R.string.pro_benefit_ai_desc),
+            title = stringResource(Res.string.pro_benefit_ai_title),
+            desc = stringResource(Res.string.pro_benefit_ai_desc),
             onClick = onAiClick
         )
         BenefitDivider()
         BenefitRow(
             icon = Icons.Outlined.Lightbulb,
-            title = stringResource(R.string.pro_benefit_qa_title),
-            desc = stringResource(R.string.pro_benefit_qa_desc),
+            title = stringResource(Res.string.pro_benefit_qa_title),
+            desc = stringResource(Res.string.pro_benefit_qa_desc),
             onClick = onAiClick
         )
         BenefitDivider()
         BenefitRow(
             icon = Icons.Outlined.Image,
-            title = stringResource(R.string.pro_benefit_share_title),
-            desc = stringResource(R.string.pro_benefit_share_desc),
+            title = stringResource(Res.string.pro_benefit_share_title),
+            desc = stringResource(Res.string.pro_benefit_share_desc),
             onClick = onShareClick
         )
     }
@@ -281,14 +282,14 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.pro_ai_card_title),
+                text = stringResource(Res.string.pro_ai_card_title),
                 color = SaltTheme.colors.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.pro_ai_card_sub),
+                text = stringResource(Res.string.pro_ai_card_sub),
                 color = SaltTheme.colors.subText,
                 fontSize = 13.sp,
                 lineHeight = 19.sp
@@ -318,14 +319,14 @@ fun ProShareFeatureCard(onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.pro_share_card_title),
+                text = stringResource(Res.string.pro_share_card_title),
                 color = SaltTheme.colors.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.pro_share_card_sub),
+                text = stringResource(Res.string.pro_share_card_sub),
                 color = SaltTheme.colors.subText,
                 fontSize = 13.sp,
                 lineHeight = 19.sp

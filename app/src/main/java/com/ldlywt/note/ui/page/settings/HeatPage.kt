@@ -24,13 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.kizitonwose.calendar.compose.CalendarLayoutInfo
 import com.kizitonwose.calendar.compose.HeatMapCalendar
 import com.kizitonwose.calendar.compose.heatmapcalendar.HeatMapCalendarState
@@ -43,6 +42,7 @@ import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -119,11 +119,11 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = stringResource(R.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(Res.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
             LevelBox(level.color())
         }
-        Text(text = stringResource(R.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(Res.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
 }
 

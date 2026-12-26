@@ -1,9 +1,12 @@
 package com.ldlywt.note.ui.theme
 
-import androidx.annotation.StringRes
+// 阶段 3：主题/调色板迁入 shared commonMain，包名不变，Android 引用零改动；
+// labelRes 改 CMP StringResource（Res.string.*），桌面与 Android 共用。
+
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.ldlywt.note.R
+import com.ldlywt.note.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * 全 App 可选的 6 种主题色。
@@ -11,15 +14,15 @@ import com.ldlywt.note.R
  * 保证同一色系下不同控件有深浅差异，同时切换后整体风格统一。
  */
 enum class AccentColor(
-    @StringRes val labelRes: Int,
+    val labelRes: StringResource,
     val swatch: Color,
 ) {
-    GREEN(R.string.accent_green, Color(0xFF0B8A5B)),
-    BLUE(R.string.accent_blue, Color(0xFF1E6FD9)),
-    ORANGE(R.string.accent_orange, Color(0xFFD96A1B)),
-    PURPLE(R.string.accent_purple, Color(0xFF7B4FD6)),
-    ROSE(R.string.accent_rose, Color(0xFFD64B7D)),
-    TEAL(R.string.accent_teal, Color(0xFF0E8E96)),
+    GREEN(Res.string.accent_green, Color(0xFF0B8A5B)),
+    BLUE(Res.string.accent_blue, Color(0xFF1E6FD9)),
+    ORANGE(Res.string.accent_orange, Color(0xFFD96A1B)),
+    PURPLE(Res.string.accent_purple, Color(0xFF7B4FD6)),
+    ROSE(Res.string.accent_rose, Color(0xFFD64B7D)),
+    TEAL(Res.string.accent_teal, Color(0xFF0E8E96)),
 }
 
 data class AppPalette(

@@ -34,7 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +55,7 @@ import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 
@@ -70,7 +71,7 @@ fun ContactDialog(block: () -> Unit) {
                 )
         ) {
             Text(
-                text = stringResource(R.string.contact),
+                text = stringResource(Res.string.contact),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
@@ -81,7 +82,7 @@ fun ContactDialog(block: () -> Unit) {
             com.moriafly.salt.ui.TextButton(
                 onClick = block,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.ok)
+                text = stringResource(Res.string.ok)
             )
         }
     }
@@ -95,21 +96,21 @@ fun MoreInfoPage(
     val context = LocalContext.current
 
     val settingList = listOf(
-        SettingsBean(R.string.share_app, Icons.Outlined.Share) { shareApp(context) },
-        SettingsBean(R.string.five_star_review, Icons.Outlined.Star) {
+        SettingsBean(Res.string.share_app, Icons.Outlined.Share) { shareApp(context) },
+        SettingsBean(Res.string.five_star_review, Icons.Outlined.Star) {
             DonateUtils.openGooglePlay(
                 context
             )
         },
     )
     val aboutList = listOf(
-        SettingsBean(R.string.user_agree, Icons.AutoMirrored.Outlined.Assignment) {
+        SettingsBean(Res.string.user_agree, Icons.AutoMirrored.Outlined.Assignment) {
             context.openUrl(Constant.USER_AGREEMENT)
         },
-        SettingsBean(R.string.privacy_policy, Icons.Outlined.PrivacyTip) {
+        SettingsBean(Res.string.privacy_policy, Icons.Outlined.PrivacyTip) {
             context.openUrl(Constant.PRIVACY_POLICY)
         },
-        SettingsBean(R.string.github, Icons.Outlined.Code) {
+        SettingsBean(Res.string.github, Icons.Outlined.Code) {
             context.openUrl(Constant.GITHUB_URL)
         },
     )
@@ -153,7 +154,7 @@ fun MoreInfoPage(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(
-                        id = R.string.app_name
+                        id = Res.string.app_name
                     ), fontSize = 19.sp, color = SaltTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -174,7 +175,7 @@ fun MoreInfoPage(
                     onClick = {
                         it.onClick()
                     },
-                    text = it.title.str,
+                    text = stringResource(it.title),
                     iconPainter = rememberVectorPainter(it.imageVector),
                 )
             }
@@ -191,7 +192,7 @@ fun MoreInfoPage(
                     onClick = {
                         it.onClick()
                     },
-                    text = it.title.str,
+                    text = stringResource(it.title),
                     iconPainter = rememberVectorPainter(it.imageVector),
                 )
             }

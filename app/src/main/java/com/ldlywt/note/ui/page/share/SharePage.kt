@@ -83,8 +83,10 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
+import org.jetbrains.compose.resources.stringResource
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +98,7 @@ import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.jetbrains.compose.resources.StringResource
 
 /** 分享长图配色方案 */
 private data class SharePalette(
@@ -112,9 +115,9 @@ private data class SharePalette(
 )
 
 /** 分享长图风格 —— 每种风格使用不同的版式结构；纸张免费，其余为 Pro 专属 */
-private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palette: SharePalette) {
+private enum class ShareStyle(val labelRes: StringResource, val proOnly: Boolean, val palette: SharePalette) {
     PAPER(
-        R.string.share_style_paper,
+        Res.string.share_style_paper,
         false,
         SharePalette(
             background = Color(0xFFF4F1EA),
@@ -127,7 +130,7 @@ private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palet
         )
     ),
     POSTER(
-        R.string.share_style_poster,
+        Res.string.share_style_poster,
         true,
         SharePalette(
             background = Color(0xFF141B2D),
@@ -141,7 +144,7 @@ private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palet
         )
     ),
     MINIMAL(
-        R.string.share_style_minimal,
+        Res.string.share_style_minimal,
         true,
         SharePalette(
             background = Color(0xFFFFFFFF),
@@ -155,7 +158,7 @@ private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palet
         )
     ),
     NIGHT(
-        R.string.share_style_night,
+        Res.string.share_style_night,
         true,
         SharePalette(
             background = Color(0xFF17181B),
@@ -168,7 +171,7 @@ private enum class ShareStyle(val labelRes: Int, val proOnly: Boolean, val palet
         )
     ),
     INK(
-        R.string.share_style_ink,
+        Res.string.share_style_ink,
         true,
         SharePalette(
             background = Color(0xFFF3EFE6),
@@ -445,7 +448,7 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = style.labelRes.str,
+                        text = stringResource(style.labelRes),
                         color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
                         fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal

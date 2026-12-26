@@ -82,7 +82,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -117,6 +117,7 @@ import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -311,14 +312,14 @@ fun MemoInputPage(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
+                        contentDescription = stringResource(Res.string.back),
                         tint = SaltTheme.colors.text,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
+                    text = stringResource(if (isNew) Res.string.edit_new_note else Res.string.edit_note),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SaltTheme.colors.text,
@@ -340,7 +341,7 @@ fun MemoInputPage(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.edit_done),
+                        text = stringResource(Res.string.edit_done),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -404,47 +405,47 @@ fun MemoInputPage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
-                            FormatTextButton("H", stringResource(R.string.format_heading), FontWeight.Bold) {
+                            FormatTextButton("H", stringResource(Res.string.format_heading), FontWeight.Bold) {
                                 text = toggleLinePrefix(text, "## ", Regex("^#{1,6}\\s+"))
                             }
                         }
                         item {
-                            FormatTextButton("B", stringResource(R.string.format_bold), FontWeight.Bold) {
+                            FormatTextButton("B", stringResource(Res.string.format_bold), FontWeight.Bold) {
                                 text = toggleWrap(text, "**")
                             }
                         }
                         item {
                             FormatTextButton(
-                                "I", stringResource(R.string.format_italic),
+                                "I", stringResource(Res.string.format_italic),
                                 FontWeight.Normal, FontStyle.Italic
                             ) { text = toggleWrap(text, "*") }
                         }
                         item {
                             FormatIconButton(
                                 Icons.Outlined.FormatListBulleted,
-                                stringResource(R.string.format_list)
+                                stringResource(Res.string.format_list)
                             ) { text = toggleLinePrefix(text, "- ", Regex("^[-*+]\\s+")) }
                         }
                         item {
                             FormatIconButton(
                                 Icons.Outlined.FormatQuote,
-                                stringResource(R.string.format_quote)
+                                stringResource(Res.string.format_quote)
                             ) { text = toggleLinePrefix(text, "> ", Regex("^>\\s?")) }
                         }
                         item {
                             FormatIconButton(
-                                Icons.Outlined.Code, stringResource(R.string.format_code)
+                                Icons.Outlined.Code, stringResource(Res.string.format_code)
                             ) { text = toggleWrap(text, "`") }
                         }
                         item {
                             FormatIconButton(
-                                Icons.Outlined.Link, stringResource(R.string.format_link)
+                                Icons.Outlined.Link, stringResource(Res.string.format_link)
                             ) { text = insertLink(text) }
                         }
                         item {
                             FormatIconButton(
                                 Icons.Outlined.HorizontalRule,
-                                stringResource(R.string.format_divider)
+                                stringResource(Res.string.format_divider)
                             ) { text = insertDivider(text) }
                         }
                     }
@@ -490,7 +491,7 @@ fun MemoInputPage(
                         }
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
-                            text = stringResource(R.string.stats_chars_unit, text.text.length),
+                            text = stringResource(Res.string.stats_chars_unit, text.text.length),
                             color = SaltTheme.colors.subText,
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -560,7 +561,7 @@ fun MemoInputPage(
                 decorationBox = { inner ->
                     if (title.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.title_hint),
+                            text = stringResource(Res.string.title_hint),
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f),
@@ -590,7 +591,7 @@ fun MemoInputPage(
                 decorationBox = { inner ->
                     if (text.text.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.edit_body_hint),
+                            text = stringResource(Res.string.edit_body_hint),
                             fontSize = 16.5.sp,
                             lineHeight = 28.sp,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f)
@@ -645,7 +646,7 @@ fun MemoInputPage(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.delete),
+                                        contentDescription = stringResource(Res.string.delete),
                                         tint = Color.White,
                                         modifier = Modifier.size(14.dp)
                                     )
@@ -676,12 +677,12 @@ fun MemoInputPage(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
                                         imageVector = Icons.Outlined.Add,
-                                        contentDescription = stringResource(R.string.add_image),
+                                        contentDescription = stringResource(Res.string.add_image),
                                         tint = SaltTheme.colors.subText,
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Text(
-                                        text = stringResource(R.string.add_image),
+                                        text = stringResource(Res.string.add_image),
                                         fontSize = 12.sp,
                                         color = SaltTheme.colors.subText,
                                         maxLines = 1,
@@ -699,19 +700,19 @@ fun MemoInputPage(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text(stringResource(R.string.edit_discard_title)) },
-            text = { Text(stringResource(R.string.edit_discard_message)) },
+            title = { Text(stringResource(Res.string.edit_discard_title)) },
+            text = { Text(stringResource(Res.string.edit_discard_message)) },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardDialog = false
                     focusManager.clearFocus()
                     focusRequester.freeFocus()
                     navController.debouncedPopBackStack()
-                }) { Text(stringResource(R.string.edit_discard)) }
+                }) { Text(stringResource(Res.string.edit_discard)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.edit_keep))
+                    Text(stringResource(Res.string.edit_keep))
                 }
             }
         )

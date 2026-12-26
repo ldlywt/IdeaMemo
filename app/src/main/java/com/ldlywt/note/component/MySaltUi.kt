@@ -32,7 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpOffset
@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
 import com.ldlywt.note.utils.Tools
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.ItemOutSpacer
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -140,7 +141,7 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
             Icon(
                 modifier = Modifier
                     .size(20.dp),
-                painter = painterResource(id = R.drawable.ic_arrow_drop_down),
+                painter = painterResource(Res.drawable.ic_arrow_drop_down),
                 contentDescription = null,
                 tint = SaltTheme.colors.subText
             )

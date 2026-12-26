@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
@@ -27,6 +27,7 @@ import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
@@ -90,7 +91,7 @@ fun ActionBottomSheet(
                                 onCommentClick?.invoke(noteShowBean)
                                 onDismissRequest()
                             },
-                            text = stringResource(R.string.comment)
+                            text = stringResource(Res.string.comment)
                         )
                     }
                 }
@@ -102,7 +103,7 @@ fun ActionBottomSheet(
                                 copy(noteShowBean.note)
                                 onDismissRequest()
                             },
-                            text = stringResource(R.string.copy)
+                            text = stringResource(Res.string.copy)
                         )
                     }
                 }
@@ -114,7 +115,7 @@ fun ActionBottomSheet(
                                 navHostController.navigate(Screen.Share(noteShowBean.note.noteId))
                                 onDismissRequest()
                             },
-                            text = stringResource(R.string.share)
+                            text = stringResource(Res.string.share)
                         )
                     }
                 }
@@ -126,7 +127,7 @@ fun ActionBottomSheet(
                                 showDeleteConfirm = true
                                 onDismissRequest()
                             },
-                            text = stringResource(R.string.delete)
+                            text = stringResource(Res.string.delete)
                         )
                     }
                 }
@@ -142,7 +143,7 @@ fun ActionBottomSheet(
                                     onDismissRequest()
                                 }
                             },
-                            text = stringResource(R.string.export)
+                            text = stringResource(Res.string.export)
                         )
                     }
                 }
@@ -152,8 +153,8 @@ fun ActionBottomSheet(
 
     ConfirmDialog(
         visible = showDeleteConfirm,
-        title = stringResource(R.string.delete_to_trash_title),
-        content = stringResource(R.string.delete_to_trash_message),
+        title = stringResource(Res.string.delete_to_trash_title),
+        content = stringResource(Res.string.delete_to_trash_message),
         onDismissRequest = { showDeleteConfirm = false },
         onConfirmRequest = {
             showDeleteConfirm = false

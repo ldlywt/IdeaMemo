@@ -32,8 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.res.stringResource
-import com.ldlywt.note.R
+import org.jetbrains.compose.resources.stringResource
+import com.ldlywt.note.shared.resources.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -120,7 +120,7 @@ fun LoadingComponent(
                             }
                             Spacer(modifier = Modifier.height(14.dp))
                             SaltText(
-                                text = stringResource(R.string.loading_success),
+                                text = stringResource(Res.string.loading_success),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SaltTheme.colors.text

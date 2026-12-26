@@ -29,13 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ldlywt.note.R
 import com.ldlywt.note.utils.Constant
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -58,7 +58,7 @@ fun WelcomePage(onAgree: () -> Unit) {
         
         // Header
         Text(
-            text = stringResource(R.string.welcome),
+            text = stringResource(Res.string.welcome),
             style = SaltTheme.textStyles.main.copy(
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Black,
@@ -81,20 +81,20 @@ fun WelcomePage(onAgree: () -> Unit) {
 
         // Features
         WelcomeFeatureItem(
-            title = stringResource(R.string.welcome_pure_title),
-            desc = stringResource(R.string.welcome_pure_desc),
+            title = stringResource(Res.string.welcome_pure_title),
+            desc = stringResource(Res.string.welcome_pure_desc),
             icon = Icons.Outlined.AutoAwesome
         )
         Spacer(modifier = Modifier.height(28.dp))
         WelcomeFeatureItem(
-            title = stringResource(R.string.welcome_card_title),
-            desc = stringResource(R.string.welcome_card_desc),
+            title = stringResource(Res.string.welcome_card_title),
+            desc = stringResource(Res.string.welcome_card_desc),
             icon = Icons.Outlined.Style
         )
         Spacer(modifier = Modifier.height(28.dp))
         WelcomeFeatureItem(
-            title = stringResource(R.string.welcome_privacy_title),
-            desc = stringResource(R.string.welcome_privacy_desc),
+            title = stringResource(Res.string.welcome_privacy_title),
+            desc = stringResource(Res.string.welcome_privacy_desc),
             icon = Icons.Outlined.Security
         )
 
@@ -117,14 +117,14 @@ fun WelcomePage(onAgree: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = stringResource(R.string.warm_reminder),
+                    text = stringResource(Res.string.warm_reminder),
                     style = SaltTheme.textStyles.main.copy(fontWeight = FontWeight.Bold),
                     color = SaltTheme.colors.text
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.warm_reminder_desc),
+                text = stringResource(Res.string.warm_reminder_desc),
                 style = SaltTheme.textStyles.sub.copy(fontSize = 14.sp, lineHeight = 24.sp),
                 color = SaltTheme.colors.subText
             )
@@ -133,8 +133,8 @@ fun WelcomePage(onAgree: () -> Unit) {
         Spacer(modifier = Modifier.height(40.dp))
 
         // Legal Section
-        val tosText = stringResource(R.string.browse_tos_tips_service)
-        val privacyText = stringResource(R.string.browse_tos_tips_privacy)
+        val tosText = stringResource(Res.string.browse_tos_tips_service)
+        val privacyText = stringResource(Res.string.browse_tos_tips_privacy)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -174,7 +174,7 @@ fun WelcomePage(onAgree: () -> Unit) {
         // Action Button
         TextButton(
             onClick = onAgree,
-            text = stringResource(R.string.agree),
+            text = stringResource(Res.string.agree),
             modifier = Modifier.fillMaxWidth()
         )
         

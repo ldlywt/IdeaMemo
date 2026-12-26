@@ -24,7 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
@@ -36,6 +36,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.YesNoDialog
 
@@ -58,7 +59,7 @@ fun LocationListPage(navHostController: NavHostController) {
             onBack = {
                 navHostController.debouncedPopBackStack()
             },
-            text = stringResource(R.string.location_info)
+            text = stringResource(Res.string.location_info)
         )
 
         FlowRow(
@@ -102,7 +103,7 @@ fun LocationListPage(navHostController: NavHostController) {
         if (showDialog) {
             YesNoDialog(
                 title = R.string.warm_reminder.str,
-                content = stringResource(R.string.delete_location, selectedLocationInfo),
+                content = stringResource(Res.string.delete_location, selectedLocationInfo),
                 onConfirm = {
                     noteViewModel.clearLocationInfo(selectedLocationInfo)
                     showDialog = false

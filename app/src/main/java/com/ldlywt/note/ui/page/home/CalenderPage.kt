@@ -44,7 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,7 +55,6 @@ import com.kizitonwose.calendar.compose.rememberCalendarState
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.OutDateStyle
 import com.kizitonwose.calendar.core.daysOfWeek
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.CardCalender
 import com.ldlywt.note.component.DrawerMenuButton
@@ -63,6 +62,7 @@ import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.shared.resources.*
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -169,7 +169,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(220.dp),
-                            text = stringResource(R.string.calendar_empty_day),
+                            text = stringResource(Res.string.calendar_empty_day),
                         )
                     }
                 }
@@ -217,7 +217,7 @@ private fun CalendarTopBar(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.calendar),
+                text = stringResource(Res.string.calendar),
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -248,7 +248,7 @@ private fun CalendarTopBar(
             )
             Spacer(modifier = Modifier.width(5.dp))
             Text(
-                text = stringResource(R.string.calendar_today),
+                text = stringResource(Res.string.calendar_today),
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -302,7 +302,7 @@ private fun CalendarCard(
             if (monthRecordedDays > 0) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.calendar_month_recorded_days, monthRecordedDays),
+                    text = stringResource(Res.string.calendar_month_recorded_days, monthRecordedDays),
                     style = SaltTheme.textStyles.main.copy(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -393,10 +393,10 @@ private fun SelectedDateHeader(
                 text = when {
                     isLoading -> "…"
                     noteCount == 0 -> stringResource(
-                        R.string.calendar_month_recorded_days,
+                        Res.string.calendar_month_recorded_days,
                         monthRecordedDays,
                     )
-                    else -> stringResource(R.string.calendar_note_count, noteCount)
+                    else -> stringResource(Res.string.calendar_note_count, noteCount)
                 },
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 12.sp,
@@ -416,7 +416,7 @@ private fun SelectedDateHeader(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.calendar),
+                    contentDescription = stringResource(Res.string.calendar),
                     tint = SaltTheme.colors.subText,
                     modifier = Modifier.size(20.dp),
                 )
