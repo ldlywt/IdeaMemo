@@ -205,8 +205,8 @@ object SharedPreferencesUtils {
     /** 每日自动备份次数上限，-1 表示无限制。 */
     val s3DailyLimit: Flow<Int> = sharedPreferences.getInt(PreferencesKeys.S3_DAILY_LIMIT, -1)
 
-    /** 备份附件：图片、音视频按文件增量上传，只传新增的。 */
-    val s3BackupAttachments: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_BACKUP_ATTACHMENTS, false)
+    /** 备份附件：图片、音视频按文件增量上传，只传新增的。默认开启，避免只备份文字。 */
+    val s3BackupAttachments: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_BACKUP_ATTACHMENTS, true)
 
     suspend fun updateS3Config(endpoint: String, region: String, bucket: String, prefix: String, accessKey: String, secretKey: String, pathStyle: Boolean) {
         sharedPreferences.edit { preferences ->

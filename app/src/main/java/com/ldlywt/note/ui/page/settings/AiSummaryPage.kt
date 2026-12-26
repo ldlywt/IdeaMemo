@@ -675,7 +675,6 @@ private fun QuickCard(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = label,
-            maxLines = 1,
             softWrap = false,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,

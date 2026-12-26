@@ -101,7 +101,7 @@ fun MainScreen(navController: NavHostController) {
     BackHandler(enabled = true) {
         if (drawerState.isOpen) {
             scope.launch { drawerState.close() }
-        } else if (pagerState.currentPage == 4 || pagerState.currentPage == 5) {
+        } else if (pagerState.currentPage != 0) {
             scope.launch { pagerState.scrollToPage(0) }
         } else {
             showExitDialog = true
@@ -195,7 +195,7 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 3. 主导航卡片（全部笔记 / 标签 / 日历 / 收藏；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
+                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
                     item {
                         DrawerCard {
                             DrawerNavGroup(
@@ -222,28 +222,12 @@ fun MainScreen(navController: NavHostController) {
                                             )
                                         )
                                     }
-                                    // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
-                                    add(
-                                        DrawerNavItem(
-                                            label = stringResource(R.string.nav_favorite),
-                                            icon = Icons.Outlined.Star,
-                                            accent = DrawerAccentGold,
-                                            count = collectedCount,
-                                            onClick = {
-                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                                scope.launch {
-                                                    drawerState.close()
-                                                    navController.navigate(Screen.TagDetail(COLLECTED_KEY))
-                                                }
-                                            },
-                                        )
-                                    )
                                 }
                             )
                         }
                     }
 
-                    // 4. 发现与工具卡片（回收站 / 随机漫步 / 相册）
+                    // 4. 发现与工具卡片（回顾 / 收藏 / 统计 / 回收站 / 相册）
                     item {
                         DrawerCard {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
@@ -261,6 +245,22 @@ fun MainScreen(navController: NavHostController) {
                                                 scope.launch {
                                                     pagerState.scrollToPage(3)
                                                     drawerState.close()
+                                                }
+                                            },
+                                        )
+                                    )
+                                    // 收藏入口：集中查看所有收藏笔记，收藏不再置顶首页
+                                    add(
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.nav_favorite),
+                                            icon = Icons.Outlined.Star,
+                                            accent = DrawerAccentGold,
+                                            count = collectedCount,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                scope.launch {
+                                                    drawerState.close()
+                                                    navController.navigate(Screen.TagDetail(COLLECTED_KEY))
                                                 }
                                             },
                                         )
@@ -417,7 +417,10 @@ private fun MainPager(
 
             1 -> TagListPage(navController = navController, onOpenDrawer = onOpenDrawer)
             2 -> CalenderPage(navController = navController, onOpenDrawer = onOpenDrawer)
-            3 -> ExplorePage(navHostController = navController)
+            3 -> ExplorePage(
+                navHostController = navController,
+                onBack = { scope.launch { pagerState.scrollToPage(0) } }
+            )
             4 -> AiSummaryPage(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,

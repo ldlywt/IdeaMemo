@@ -43,10 +43,13 @@ class DataManagerViewModel @Inject constructor(
     suspend fun s3Sync(
         notes: List<NoteShowBean>? = null,
         onProgress: (Float) -> Unit = {},
-    ): Result<Int> = s3BackupManager.syncIncremental(notes, onProgress)
+        onStage: (String) -> Unit = {},
+    ): Result<S3BackupManager.S3SyncResult> = s3BackupManager.syncIncremental(notes, onProgress, onStage)
 
-    suspend fun s3RestoreCloud(onProgress: (Float) -> Unit = {}): Result<Int> =
-        s3BackupManager.restoreIncremental(onProgress)
+    suspend fun s3RestoreCloud(
+        onProgress: (Float) -> Unit = {},
+        onStage: (String) -> Unit = {},
+    ): Result<Int> = s3BackupManager.restoreIncremental(onProgress, onStage)
 
     suspend fun s3CloudStats(): S3BackupManager.S3CloudStats? = s3BackupManager.cloudStats()
 

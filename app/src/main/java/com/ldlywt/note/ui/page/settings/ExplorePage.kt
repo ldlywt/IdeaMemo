@@ -81,7 +81,8 @@ import kotlin.math.roundToInt
 @Composable
 fun ExplorePage(
     navHostController: NavHostController,
-    viewModel: ExploreViewModel = hiltViewModel()
+    viewModel: ExploreViewModel = hiltViewModel(),
+    onBack: (() -> Unit)? = null,
 ) {
     val noteState = LocalMemosState.current
     val scope = rememberCoroutineScope()
@@ -120,7 +121,7 @@ fun ExplorePage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
-                onClick = { navHostController.debouncedPopBackStack() },
+                onClick = { onBack?.invoke() ?: navHostController.debouncedPopBackStack() },
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(

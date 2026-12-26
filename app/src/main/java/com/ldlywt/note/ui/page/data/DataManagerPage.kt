@@ -192,23 +192,39 @@ fun DataManagerPage(
     }
 
     /** 增量同步：只上传新增或修改的笔记与附件。 */
+    var loadingTitle by remember { mutableStateOf<String?>(null) }
+    var loadingSubtitle by remember { mutableStateOf<String?>(null) }
+
+    fun finishLoading() {
+        isLoading = false
+        progress = null
+        loadingTitle = null
+        loadingSubtitle = null
+    }
+
     fun s3SyncNow() {
         lunchMain {
             if (!s3Configured.value) {
                 toast(R.string.s3_need_config.str)
                 return@lunchMain
             }
+            loadingTitle = R.string.s3_loading_sync_title.str
+            loadingSubtitle = R.string.s3_stage_preparing.str
             isLoading = true
             progress = 0f
-            val result = viewModel.s3Sync { p -> progress = p }
-            progress = null
-            isLoading = false
+            val result = viewModel.s3Sync(
+                onProgress = { p -> progress = p },
+                onStage = { s -> loadingSubtitle = s },
+            )
+            finishLoading()
             isSuccess = result.isSuccess
             result.onSuccess {
                 scope.launch { SharedPreferencesUtils.recordLastBackup("s3") }
-                toast(R.string.s3_sync_done.str.format(it))
-            }
-                .onFailure { toast(it.message ?: "Error") }
+                toast(R.string.s3_sync_done.str.format(it.noteCount, it.attachmentCount))
+                if (it.missingAttachmentCount > 0) {
+                    toast(R.string.s3_sync_missing.str.format(it.missingAttachmentCount))
+                }
+            }.onFailure { toast(it.message ?: "Error") }
         }
     }
 
@@ -220,11 +236,15 @@ fun DataManagerPage(
                 return@lunchMain
             }
             s3RestoreConfirm = false
+            loadingTitle = R.string.s3_loading_restore_title.str
+            loadingSubtitle = R.string.s3_stage_preparing.str
             isLoading = true
             progress = 0f
-            val result = viewModel.s3RestoreCloud { p -> progress = p }
-            progress = null
-            isLoading = false
+            val result = viewModel.s3RestoreCloud(
+                onProgress = { p -> progress = p },
+                onStage = { s -> loadingSubtitle = s },
+            )
+            finishLoading()
             isSuccess = result.isSuccess
             result.onSuccess {
                 if (it == 0) toast(R.string.s3_cloud_empty.str)
@@ -630,7 +650,9 @@ fun DataManagerPage(
     LoadingComponent(
         isLoading = isLoading,
         isSuccess = isSuccess,
-        progress = progress
+        progress = progress,
+        title = loadingTitle,
+        subtitle = loadingSubtitle,
     ) {
         isSuccess = false
     }

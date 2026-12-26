@@ -1,12 +1,15 @@
 package com.ldlywt.note.backup.api
 
+import okhttp3.ConnectionPool
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
@@ -19,11 +22,10 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * 轻量 S3 兼容客户端（AWS Signature V4 + OkHttp）。
- * 兼容 AWS S3、Cloudflare R2、MinIO、阿里云 OSS、腾讯云 COS 等 S3 协议服务。
+ * 兼容 AWS S3、Cloudflare R2、MinIO、阿里云 OSS、腾讯云 COS、七牛云等 S3 协议服务。
  * 仅实现备份所需操作：PutObject / GetObject / ListObjectsV2 / DeleteObject。
  *
- * 编码策略：路径段与查询串全部先用 AWS RFC3986 规则编码，
- * 再通过 OkHttp 的 encoded API 原样下发，保证签名与实际请求完全一致。
+ * 支持并发调用：日期格式化与签名状态均局部化，连接池允许并发请求。
  */
 class S3Client(
     private val endpoint: String,
@@ -35,9 +37,11 @@ class S3Client(
     private val pathStyle: Boolean,
 ) {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(120, TimeUnit.SECONDS)
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(120, TimeUnit.SECONDS)
+        .writeTimeout(300, TimeUnit.SECONDS)
+        .connectionPool(ConnectionPool(12, 5, TimeUnit.MINUTES))
+        .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 16; maxRequestsPerHost = 12 })
         .build()
 
     private val resolvedRegion = region.trim().ifBlank { "us-east-1" }
@@ -74,8 +78,7 @@ class S3Client(
                 .forEach { builder.addEncodedPathSegment(awsUriEncode(it)) }
         }
         if (query.isNotEmpty()) {
-            // AWS SigV4 要求 canonical query 按参数名（再按参数值）字典序排序，
-            // 服务端按排序后的规范请求验签，顺序不对会返回 SignatureDoesNotMatch。
+            // AWS SigV4 要求 canonical query 按参数名（再按参数值）字典序排序
             builder.encodedQuery(
                 query.sortedWith(compareBy({ it.first }, { it.second }))
                     .joinToString("&") { (k, v) -> "${awsUriEncode(k)}=${awsUriEncode(v)}" }
@@ -95,24 +98,38 @@ class S3Client(
     private fun sha256Hex(data: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 
+    /** 流式计算文件 SHA-256，避免把大附件整份读进内存。 */
+    private fun sha256Hex(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
-    private val amzDateFormat = SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-    }
-    private val dateStampFormat = SimpleDateFormat("yyyyMMdd", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
+    /** 每次调用创建 formatter，避免 SimpleDateFormat 在并发请求下串时间导致签名失败。 */
+    private fun amzDateNow(): Pair<String, String> {
+        val utc = TimeZone.getTimeZone("UTC")
+        val now = Date()
+        val amzDate = SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US).apply { timeZone = utc }.format(now)
+        val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US).apply { timeZone = utc }.format(now)
+        return amzDate to dateStamp
     }
 
     private fun signedRequest(
         method: String,
         url: HttpUrl,
-        payload: ByteArray,
+        payloadHash: String,
+        body: RequestBody? = null,
     ): Request {
-        val now = Date()
-        val amzDate = amzDateFormat.format(now)
-        val dateStamp = dateStampFormat.format(now)
-        val payloadHash = sha256Hex(payload)
+        val (amzDate, dateStamp) = amzDateNow()
 
         // 规范请求：按头名排序，host 一定要参与签名
         val hostHeader = url.host + if (url.port != 80 && url.port != 443) ":${url.port}" else ""
@@ -124,7 +141,7 @@ class S3Client(
         val signedHeaderNames = headers.keys.joinToString(";")
         val canonicalHeaders = headers.entries.joinToString("") { "${it.key}:${it.value}\n" }
 
-        val canonicalUri = url.encodedPath.let { if (it.endsWith("/") && it.length > 1) it else it }
+        val canonicalUri = url.encodedPath
         val canonicalQuery = url.encodedQuery.orEmpty()
 
         val canonicalRequest = listOf(
@@ -144,10 +161,7 @@ class S3Client(
 
         return Request.Builder()
             .url(url)
-            .method(method, when (method) {
-                "PUT", "POST" -> payload.toRequestBody("application/octet-stream".toMediaType())
-                else -> null
-            })
+            .method(method, body)
             .header("x-amz-date", amzDate)
             .header("x-amz-content-sha256", payloadHash)
             .header(
@@ -156,6 +170,9 @@ class S3Client(
             )
             .build()
     }
+
+    private fun emptyPayloadRequest(method: String, url: HttpUrl): Request =
+        signedRequest(method, url, sha256Hex(ByteArray(0)), null)
 
     private fun execute(request: Request): okhttp3.Response {
         val resp = client.newCall(request).execute()
@@ -168,27 +185,77 @@ class S3Client(
         return resp
     }
 
-    /** 上传对象，失败抛 IOException。 */
-    fun putObject(key: String, data: ByteArray) {
-        val url = buildUrl(key)
-        execute(signedRequest("PUT", url, data)).close()
+    /** 根据扩展名推断 Content-Type，便于云端直接预览图片 / 播放语音。 */
+    private fun contentTypeOf(name: String): String = when (
+        name.substringAfterLast('.', "").lowercase(Locale.US)
+    ) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "heic", "heif" -> "image/heic"
+        "m4a" -> "audio/mp4"
+        "mp3" -> "audio/mpeg"
+        "wav" -> "audio/wav"
+        "aac" -> "audio/aac"
+        "ogg" -> "audio/ogg"
+        "amr" -> "audio/amr"
+        "mp4", "m4v" -> "video/mp4"
+        "mov" -> "video/quicktime"
+        "3gp" -> "video/3gpp"
+        "json" -> "application/json"
+        "txt", "md" -> "text/plain"
+        "pdf" -> "application/pdf"
+        "zip" -> "application/zip"
+        else -> "application/octet-stream"
     }
 
+    /** 上传对象，失败抛 IOException。 */
+    fun putObject(key: String, data: ByteArray, contentType: String = "application/octet-stream") {
+        val url = buildUrl(key)
+        val body = data.toRequestBody(contentType.toMediaType())
+        execute(signedRequest("PUT", url, sha256Hex(data), body)).close()
+    }
+
+    /** 上传本地文件：流式计算签名哈希 + 流式上传，避免大附件 OOM。 */
     fun putObject(key: String, file: File) {
-        putObject(key, file.readBytes())
+        val url = buildUrl(key)
+        val body = RequestBody.create(contentTypeOf(file.name).toMediaType(), file)
+        execute(signedRequest("PUT", url, sha256Hex(file), body)).close()
     }
 
     /** 下载对象内容，失败抛 IOException。 */
     fun getObject(key: String): ByteArray {
         val url = buildUrl(key)
-        return execute(signedRequest("GET", url, ByteArray(0))).use { resp ->
+        return execute(emptyPayloadRequest("GET", url)).use { resp ->
             resp.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
+    /** 流式下载对象到目标文件（先写 .part 再原子重命名），失败自动清理临时文件。 */
+    fun downloadToFile(key: String, dest: File) {
+        val url = buildUrl(key)
+        val tmp = File(dest.parentFile, "${dest.name}.part")
+        try {
+            execute(emptyPayloadRequest("GET", url)).use { resp ->
+                val body = resp.body ?: throw IOException("Empty response body: $key")
+                dest.parentFile?.mkdirs()
+                body.byteStream().use { input ->
+                    tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+                }
+            }
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete()
         }
     }
 
     data class S3ObjectInfo(val key: String, val size: Long)
 
-    /** ListObjectsV2，自动翻页，最多返回 1 万条。 */
+    /** ListObjectsV2，自动翻页，最多返回 5 万条（满足 1000+ 笔记及大量附件）。 */
     fun listObjects(prefix: String, maxKeys: Int = 1000): List<S3ObjectInfo> {
         val objects = mutableListOf<S3ObjectInfo>()
         var continuation: String? = null
@@ -201,18 +268,27 @@ class S3Client(
             if (!continuation.isNullOrBlank()) query.add("continuation-token" to continuation)
             val url = buildUrl("", query)
             var token: String? = null
-            execute(signedRequest("GET", url, ByteArray(0))).use { resp ->
+            execute(emptyPayloadRequest("GET", url)).use { resp ->
                 val xml = resp.body?.string().orEmpty()
-                val keyRegex = Regex("<Key>(.*?)</Key>.*?<Size>(\\d+)</Size>", RegexOption.DOT_MATCHES_ALL)
-                keyRegex.findAll(xml).forEach { m ->
-                    objects.add(S3ObjectInfo(xmlUnescape(m.groupValues[1]), m.groupValues[2].toLongOrNull() ?: 0L))
+                // 按 <Contents> 分块解析，不依赖 <Key> 与 <Size> 的先后顺序；正则预编译避免大列表重复开销
+                CONTENTS_REGEX.findAll(xml).forEach { block ->
+                    val content = block.groupValues[1]
+                    val key = KEY_REGEX.find(content)?.groupValues?.get(1)?.let(::xmlUnescape) ?: return@forEach
+                    val size = SIZE_REGEX.find(content)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                    objects.add(S3ObjectInfo(key, size))
                 }
-                token = Regex("<NextContinuationToken>(.*?)</NextContinuationToken>")
-                    .find(xml)?.groupValues?.get(1)?.let(::xmlUnescape)
+                token = TOKEN_REGEX.find(xml)?.groupValues?.get(1)?.let(::xmlUnescape)
             }
             continuation = token
-        } while (!continuation.isNullOrBlank() && objects.size < 10000)
+        } while (!continuation.isNullOrBlank() && objects.size < 50000)
         return objects
+    }
+
+    private companion object {
+        val CONTENTS_REGEX = Regex("<Contents>(.*?)</Contents>", RegexOption.DOT_MATCHES_ALL)
+        val KEY_REGEX = Regex("<Key>(.*?)</Key>", RegexOption.DOT_MATCHES_ALL)
+        val SIZE_REGEX = Regex("<Size>(\\d+)</Size>")
+        val TOKEN_REGEX = Regex("<NextContinuationToken>(.*?)</NextContinuationToken>")
     }
 
     private fun xmlUnescape(raw: String): String = raw
@@ -221,14 +297,12 @@ class S3Client(
 
     /** 删除对象，失败抛 IOException。 */
     fun deleteObject(key: String) {
-        val url = buildUrl(key)
-        execute(signedRequest("DELETE", url, ByteArray(0))).close()
+        execute(emptyPayloadRequest("DELETE", buildUrl(key))).close()
     }
 
     /** 连接测试：对 bucket 执行一次 ListObjectsV2（max-keys=1），能正常返回即配置有效。 */
     fun testConnection() {
         val query = listOf("list-type" to "2", "max-keys" to "1")
-        val url = buildUrl("", query)
-        execute(signedRequest("GET", url, ByteArray(0))).close()
+        execute(emptyPayloadRequest("GET", buildUrl("", query))).close()
     }
 }
