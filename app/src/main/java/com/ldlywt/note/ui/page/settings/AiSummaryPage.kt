@@ -675,6 +675,8 @@ private fun QuickCard(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = label,
+            maxLines = 1,
+            softWrap = false,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
@@ -723,6 +725,8 @@ private fun TagTaskCenter(
             if (tagState.isRunning) {
                 Text(
                     text = stringResource(R.string.ai_task_running_badge),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.primary,
@@ -1218,6 +1222,8 @@ private fun RangeTrigger(
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = label,
+            maxLines = 1,
+            softWrap = false,
             color = palette.primary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -1225,6 +1231,8 @@ private fun RangeTrigger(
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = stringResource(R.string.ai_range_note_count, noteCount),
+            maxLines = 1,
+            softWrap = false,
             color = palette.primary.copy(alpha = 0.85f),
             fontSize = 10.5.sp,
         )
@@ -1298,6 +1306,8 @@ private fun RangePickerDialog(
                     rangeCounts[range]?.let { count ->
                         Text(
                             text = stringResource(R.string.ai_range_note_count, count),
+                            maxLines = 1,
+                            softWrap = false,
                             fontSize = 11.sp,
                             color = SaltTheme.colors.subText,
                         )

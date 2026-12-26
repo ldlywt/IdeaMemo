@@ -551,6 +551,8 @@ private fun HotTagRow(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = stringResource(R.string.calendar_note_count, tag.count),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 11.5.sp,
                     color = SaltTheme.colors.subText
                 )
@@ -612,6 +614,8 @@ private fun PinnedTagRow(
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = tag.count.toString(),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 11.sp,
                     color = palette.primary.copy(alpha = 0.7f)
                 )
@@ -712,6 +716,8 @@ private fun TagGroupCard(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = groupTotal.toString(),
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.primary,
@@ -840,6 +846,8 @@ private fun TagListRow(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = tag.updateTime.toDate(),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 11.sp,
                         color = SaltTheme.colors.subText.copy(alpha = 0.8f)
                     )
@@ -848,6 +856,8 @@ private fun TagListRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = tag.count.toString(),
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isEmpty) {

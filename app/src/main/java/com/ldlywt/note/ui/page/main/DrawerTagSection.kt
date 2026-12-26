@@ -230,6 +230,8 @@ private fun TagPillChip(
                 Spacer(Modifier.width(5.dp))
                 Text(
                     text = count.toString(),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 11.sp,
                     color = SaltTheme.colors.subText,
                 )

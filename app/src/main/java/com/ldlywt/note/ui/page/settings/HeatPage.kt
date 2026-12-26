@@ -119,11 +119,11 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = stringResource(R.string.drawer_heat_less), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(R.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
         Level.values().forEach { level ->
             LevelBox(level.color())
         }
-        Text(text = stringResource(R.string.drawer_heat_more), style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
+        Text(text = stringResource(R.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.sp))
     }
 }
 

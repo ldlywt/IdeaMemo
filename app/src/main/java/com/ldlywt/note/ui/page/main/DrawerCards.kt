@@ -5,13 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
@@ -139,7 +143,7 @@ internal fun DrawerProfileCard(
     onOpenPro: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
@@ -147,94 +151,132 @@ internal fun DrawerProfileCard(
             .background(drawerCardColor())
             .clickable(onClick = onOpenPro)
             .padding(horizontal = 14.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 主题色渐变圆角方形 Logo 标记（与数据概览卡同款渐变方向）
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
-                    )
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Lightbulb,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 主题色渐变圆角方形 Logo 标记（与数据概览卡同款渐变方向）
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
+                        )
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lightbulb,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
                 )
-                if (proActivated) {
-                    Spacer(Modifier.width(8.dp))
-                    // 已激活：金色渐变胶囊 + 星标
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        Color(0xFFFFD98A),
-                                        Color(0xFFF5B942),
-                                        Color(0xFFD98E1B),
-                                    )
+            }
+            Spacer(Modifier.width(12.dp))
+            // 标题占剩余宽度可省略，PRO 徽章固定不压缩，避免竖排挤压
+            Text(
+                text = stringResource(R.string.app_name),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = SaltTheme.colors.text,
+            )
+            if (proActivated) {
+                Spacer(Modifier.width(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFFFFD98A),
+                                    Color(0xFFF5B942),
+                                    Color(0xFFD98E1B),
                                 )
                             )
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(11.dp),
                         )
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = "PRO",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                        )
-                    }
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = "PRO",
+                        maxLines = 1,
+                        softWrap = false,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                    )
                 }
             }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = stringResource(R.string.drawer_stats, noteCount, tagCount, streakDays),
-                fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
-            )
+            Spacer(Modifier.width(8.dp))
+            // 设置齿轮：固定尺寸浅底圆形按钮
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
+                    .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Settings,
+                    contentDescription = stringResource(R.string.nav_settings),
+                    tint = SaltTheme.colors.subText,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
-        Spacer(Modifier.width(6.dp))
-        // 设置齿轮：浅底圆形按钮
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
-                .clickable(onClick = onOpenSettings),
-            contentAlignment = Alignment.Center,
+        Spacer(Modifier.height(12.dp))
+        // 三项小统计整行三列：数字粗体 + 标签小字，不再一句话折行
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Settings,
-                contentDescription = stringResource(R.string.nav_settings),
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(20.dp),
-            )
+            DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
+            DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
+            DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak))
         }
+    }
+}
+
+/** 抽屉头部单项统计：等宽列，数字与标签均单行不挤压。 */
+@Composable
+private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SaltTheme.colors.subText.copy(alpha = 0.06f))
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text = value.toString(),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = SaltTheme.colors.text,
+        )
+        Text(
+            text = label,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = 11.sp,
+            color = SaltTheme.colors.subText,
+        )
     }
 }
 
@@ -295,6 +337,8 @@ private fun DrawerNavRow(item: DrawerNavItem) {
         Spacer(Modifier.width(11.dp))
         Text(
             text = item.label,
+            maxLines = 1,
+            softWrap = false,
             modifier = Modifier.weight(1f),
             fontSize = 15.sp,
             fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Medium,
@@ -304,6 +348,8 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             // 右侧计数：浅灰胶囊徽章，选中态转主题色
             Text(
                 text = item.count.toString(),
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (item.selected) primary else SaltTheme.colors.subText,
@@ -335,6 +381,8 @@ internal fun DrawerGroupTitle(
     ) {
         Text(
             text = title,
+            maxLines = 1,
+            softWrap = false,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.subText,
@@ -343,6 +391,8 @@ internal fun DrawerGroupTitle(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = count.toString(),
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.subText,
@@ -395,6 +445,8 @@ internal fun DrawerBackupCard(
             Spacer(Modifier.width(11.dp))
             Text(
                 text = drawerLastBackupText(lastBackupTime, lastBackupService),
+                maxLines = 1,
+                softWrap = false,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = SaltTheme.colors.text,

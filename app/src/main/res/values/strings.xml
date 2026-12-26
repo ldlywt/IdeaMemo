@@ -491,6 +491,9 @@
     <string name="drawer_recorded_notes">%1$d notes recorded</string>
     <string name="drawer_discover">Discover &amp; Tools</string>
     <string name="drawer_stats">%1$d notes · %2$d tags · %3$d-day streak</string>
+    <string name="drawer_stat_notes">Notes</string>
+    <string name="drawer_stat_tags">Tags</string>
+    <string name="drawer_stat_streak">Day streak</string>
     <string name="drawer_heat_title">Activity heatmap</string>
     <string name="drawer_heat_range">Last 12 months</string>
     <string name="drawer_heat_less">Less</string>

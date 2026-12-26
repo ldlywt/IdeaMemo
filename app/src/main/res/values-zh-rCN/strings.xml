@@ -489,6 +489,9 @@
     <string name="drawer_recorded_notes">已记录笔记 %1$d 篇</string>
     <string name="drawer_discover">发现与工具</string>
     <string name="drawer_stats">%1$d 篇笔记 · %2$d 个标签 · 连续记录 %3$d 天</string>
+    <string name="drawer_stat_notes">篇笔记</string>
+    <string name="drawer_stat_tags">个标签</string>
+    <string name="drawer_stat_streak">连续记录天</string>
     <string name="drawer_heat_title">记录热力图</string>
     <string name="drawer_heat_range">近12个月</string>
     <string name="drawer_heat_less">少</string>

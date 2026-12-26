@@ -262,6 +262,8 @@ fun NoteCard(
                     Spacer(modifier = Modifier.width(3.dp))
                     Text(
                         text = commentCount.toString(),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 12.sp,
                         color = SaltTheme.colors.subText
                     )

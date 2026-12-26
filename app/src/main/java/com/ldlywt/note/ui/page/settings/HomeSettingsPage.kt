@@ -262,6 +262,8 @@ private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = 
     Column(modifier = modifier) {
         Text(
             text = title,
+            maxLines = 1,
+            softWrap = false,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text
@@ -305,6 +307,8 @@ private fun SettingsRow(
             if (!trailingText.isNullOrBlank()) {
                 Text(
                     text = trailingText,
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 13.sp,
                     color = SaltTheme.colors.subText
                 )
@@ -402,6 +406,8 @@ private fun SettingsPopupRow(
                 if (selectedItem.isNotBlank()) {
                     Text(
                         text = selectedItem,
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 13.sp,
                         color = SaltTheme.colors.subText
                     )
@@ -586,6 +592,8 @@ private fun AccentColorPicker(
                 )
                 Text(
                     text = stringResource(selected.labelRes),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.primary,
@@ -666,6 +674,8 @@ private fun StyleThemePicker(
                 )
                 Text(
                     text = stringResource(selected.labelRes),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = styleColorsFor(selected)?.palette?.primary ?: LocalAppPalette.current.primary,

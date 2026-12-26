@@ -482,6 +482,8 @@ private fun PeriodTabs(
             ) {
                 Text(
                     text = stringResource(labelRes),
+                    maxLines = 1,
+                    softWrap = false,
                     fontSize = 12.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (active) palette.onBrand else palette.subText,
