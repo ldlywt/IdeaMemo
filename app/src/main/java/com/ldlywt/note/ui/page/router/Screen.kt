@@ -81,4 +81,16 @@ sealed class Screen {
 
     @Serializable
     object AiSummary : Screen()
+
+    /**
+     * AI 聊天页（独立全屏页）：问 AI / 快捷生成 / 历史会话都进这里。
+     * sessionId 指定要打开的历史会话；initialPrompt 进页自动发送（快捷生成）；
+     * newChat 为 true 时进页先开新对话。三者互斥，优先级 newChat > sessionId > initialPrompt。
+     */
+    @Serializable
+    data class AiChat(
+        val sessionId: Long? = null,
+        val initialPrompt: String? = null,
+        val newChat: Boolean = false,
+    ) : Screen()
 }

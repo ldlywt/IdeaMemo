@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
@@ -56,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,10 +113,11 @@ import java.util.Locale
 /**
  * AI 页（架构二 · 智能仪表盘）：洞察优先的单页信息架构。
  * - 顶部主题色渐变概览卡：本周笔记 / 现有标签 / 待处理（无标签）+ AI 洞察行
- *   （写作趋势与无标签提醒，点击直达对应动作）+「问 AI」聚焦底部输入框；
- * - 快捷生成：月度回顾 / 每周小结 / 待办梳理 / 标签清理 2×2 网格；
- * - 标签任务中心：三个批量操作以任务行卡聚合，进度与结果就地展开；
- * - 底部输入区常驻：发送后进入对话视图，左上角可返回洞察。
+ *   （写作趋势与无标签提醒，点击直达对应动作）+「问 AI」进独立聊天页；
+ * - 快捷生成：月度回顾 / 每周小结 / 待办梳理 / 标签清理 2×2 网格
+ *   （前三项进聊天页自动发送，标签清理就地展开预览）；
+ * - 标签任务中心：三个批量操作以任务行卡聚合，进度与结果就地展开。
+ * 对话本身在独立聊天页 [AiChatPage]，仪表盘不再塞对话区与输入框。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -136,10 +137,6 @@ fun AiSummaryPage(
     var showKeyDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showRangeDialog by remember { mutableStateOf(false) }
-    // 对话视图开关：仪表盘为默认主页，发送消息 / 打开历史后进入对话
-    var chatOpen by remember { mutableStateOf(false) }
-    // 「问 AI」按钮聚焦底部常驻输入框（现有对话入口）
-    val askFocusRequester = remember { FocusRequester() }
 
     // Plus 守卫：DataStore 是异步的，不能用 collectAsState(false) 的初始值判断，
     // 否则从侧边栏正常进入（已激活）时首帧仍为 false，会被误弹回导致跳不过去。
@@ -192,49 +189,145 @@ fun AiSummaryPage(
             )
         },
     ) {
+        // 仪表盘只放概览/快捷/任务/开关；对话与输入框在独立聊天页。
+        // （此前 Dashboard 的 LazyColumn fillMaxSize 与底部输入框同 Column 又没给 weight，
+        // 输入框被挤出屏幕——这次直接拆页，不再共存。）
+        Dashboard(
+            summaryState = uiState,
+            tagState = tagState,
+            tagStats = tagStats,
+            onQuickPrompt = { prompt ->
+                navController.navigate(Screen.AiChat(initialPrompt = prompt))
+            },
+            onAskAi = { navController.navigate(Screen.AiChat()) },
+            onRunGenerate = tagViewModel::generateMissingTags,
+            onRunOptimize = tagViewModel::regenerateAllTags,
+            onRunSimplify = tagViewModel::previewSimplifyTags,
+            onApplyPending = tagViewModel::applyPending,
+        )
+    }
+
+    if (showHistoryDialog) {
+        ChatHistoryDialog(
+            sessions = uiState.sessions,
+            currentSessionId = uiState.currentSessionId,
+            onSelect = { sessionId ->
+                showHistoryDialog = false
+                navController.navigate(Screen.AiChat(sessionId = sessionId))
+            },
+            onDelete = viewModel::deleteSession,
+            onClearAll = {
+                viewModel.clearAllSessions()
+                showHistoryDialog = false
+            },
+            onNewChat = {
+                showHistoryDialog = false
+                navController.navigate(Screen.AiChat(newChat = true))
+            },
+            onDismiss = { showHistoryDialog = false },
+        )
+    }
+
+    if (showRangeDialog) {
+        RangePickerDialog(
+            current = uiState.range,
+            rangeCounts = uiState.rangeCounts,
+            onSelect = viewModel::setRange,
+            onDismiss = { showRangeDialog = false },
+        )
+    }
+
+    if (showKeyDialog) {
+        ApiKeyDialog(
+            viewModel = keyViewModel,
+            configured = isConfigured,
+            onDismiss = { showKeyDialog = false },
+        )
+    }
+}
+
+
+/**
+ * AI 聊天页（独立全屏页）：点「问 AI」/ 快捷生成 / 历史会话进入。
+ * 顶部返回 +「AI 助手」标题 + 历史/Key 入口；中部消息气泡流（空状态给示例问题）；
+ * 底部胶囊输入框 + 发送。状态与发送逻辑全部复用 [AiSummaryViewModel]，
+ * 会话经 AiChatHistoryStore 持久化，与仪表盘共用同一份历史。
+ *
+ * 入口动作（newChat / sessionId / initialPrompt）等 historyLoaded 后再执行一次，
+ * 避免与 ViewModel 恢复最近会话的异步竞态（自动发送被恢复覆盖、历史被空列表写掉）。
+ */
+@OptIn(UnstableSaltApi::class)
+@Composable
+fun AiChatPage(
+    navController: NavHostController,
+    sessionId: Long? = null,
+    initialPrompt: String? = null,
+    newChat: Boolean = false,
+) {
+    val viewModel: AiSummaryViewModel = hiltViewModel()
+    val keyViewModel: AiSettingsViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+    val isConfigured by viewModel.isConfigured.collectAsState()
+    var showKeyDialog by remember { mutableStateOf(false) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
+    var showRangeDialog by remember { mutableStateOf(false) }
+    val inputFocusRequester = remember { FocusRequester() }
+
+    var entryActionApplied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(uiState.historyLoaded) {
+        if (!uiState.historyLoaded || entryActionApplied) return@LaunchedEffect
+        entryActionApplied = true
+        when {
+            newChat -> viewModel.newChat()
+            sessionId != null -> viewModel.selectSession(sessionId)
+            !initialPrompt.isNullOrBlank() -> viewModel.send(initialPrompt)
+        }
+        if (initialPrompt.isNullOrBlank()) {
+            runCatching { inputFocusRequester.requestFocus() }
+        }
+    }
+
+    RYScaffold(
+        title = stringResource(R.string.ai_dash_title),
+        navController = navController,
+        actions = {
+            IconButton(onClick = { showHistoryDialog = true }) {
+                Icon(
+                    imageVector = Icons.Outlined.History,
+                    contentDescription = stringResource(R.string.ai_chat_history),
+                    tint = SaltTheme.colors.text,
+                )
+            }
+            IconButton(onClick = { showKeyDialog = true }) {
+                Icon(
+                    imageVector = Icons.Outlined.VpnKey,
+                    contentDescription = stringResource(R.string.ai_key_title),
+                    tint = if (isConfigured) LocalAppPalette.current.primary else SaltTheme.colors.text,
+                )
+            }
+        },
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            val inChat = chatOpen && uiState.messages.isNotEmpty()
-            if (inChat) {
+            // 气泡流占剩余高度，输入框固定底部——weight 不能省，
+            // 否则 fillMaxSize 的列表会把输入框挤出屏幕（仪表盘旧 bug）。
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 ChatView(
                     uiState = uiState,
-                    onBack = { chatOpen = false },
                     onOpenRange = { showRangeDialog = true },
+                    onExamplePrompt = { viewModel.send(it) },
                     onShare = { title, markdown ->
                         AiShareHolder.set(title, markdown)
                         navController.navigate(Screen.ShareAi)
                     },
                 )
-            } else {
-                Dashboard(
-                    summaryState = uiState,
-                    tagState = tagState,
-                    tagStats = tagStats,
-                    onQuickPrompt = { prompt ->
-                        viewModel.send(prompt)
-                        chatOpen = true
-                    },
-                    onAskAi = { askFocusRequester.requestFocus() },
-                    onRunGenerate = tagViewModel::generateMissingTags,
-                    onRunOptimize = tagViewModel::regenerateAllTags,
-                    onRunSimplify = tagViewModel::previewSimplifyTags,
-                    onApplyPending = tagViewModel::applyPending,
-                )
             }
-
-            // 底部输入区常驻：白色「＋」新对话 + 白色圆角输入条 + 主题色发送键
             AiBottomInput(
-                focusRequester = askFocusRequester,
+                focusRequester = inputFocusRequester,
                 text = uiState.userInput,
                 onTextChange = viewModel::setUserInput,
                 isGenerating = uiState.isGenerating,
-                onNewChat = {
-                    viewModel.newChat()
-                    chatOpen = false
-                },
-                onSend = { input ->
-                    viewModel.send(input)
-                    chatOpen = true
-                },
+                onNewChat = { viewModel.newChat() },
+                onSend = { input -> viewModel.send(input) },
             )
         }
     }
@@ -243,10 +336,9 @@ fun AiSummaryPage(
         ChatHistoryDialog(
             sessions = uiState.sessions,
             currentSessionId = uiState.currentSessionId,
-            onSelect = { sessionId ->
-                viewModel.selectSession(sessionId)
+            onSelect = { selectedId ->
+                viewModel.selectSession(selectedId)
                 showHistoryDialog = false
-                chatOpen = true
             },
             onDelete = viewModel::deleteSession,
             onClearAll = {
@@ -256,7 +348,6 @@ fun AiSummaryPage(
             onNewChat = {
                 viewModel.newChat()
                 showHistoryDialog = false
-                chatOpen = false
             },
             onDismiss = { showHistoryDialog = false },
         )
@@ -430,8 +521,7 @@ private fun Dashboard(
 
 /**
  * 顶部概览卡：主题色对角渐变（深一号 → primary）+ 半透明圆装饰，圆角 24。
- * 三列真实数据（本周笔记 / 现有标签 / 待处理）+ AI 洞察行 +「问 AI」按钮
- * （聚焦底部常驻输入框，即现有对话入口）。
+ * 三列真实数据（本周笔记 / 现有标签 / 待处理）+ AI 洞察行 +「问 AI」按钮（进独立聊天页）。
  */
 @Composable
 private fun AiOverviewCard(
@@ -675,6 +765,7 @@ private fun QuickCard(
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = label,
+            maxLines = 1,
             softWrap = false,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -871,12 +962,12 @@ private fun TaskRow(
     }
 }
 
-/** 对话视图：顶部返回洞察 + 时间范围胶囊，下方为持续对话气泡流。 */
+/** 对话气泡流：顶部时间范围胶囊，下方持续对话；无消息时显示欢迎语 + 示例问题 chip。 */
 @Composable
 private fun ChatView(
     uiState: AiSummaryUiState,
-    onBack: () -> Unit,
     onOpenRange: () -> Unit,
+    onExamplePrompt: (String) -> Unit,
     onShare: (String, String) -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -893,37 +984,19 @@ private fun ChatView(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .shadow(elevation = 2.dp, shape = RoundedCornerShape(99.dp), clip = false)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(aiCardColor())
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = null,
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(15.dp),
-                )
-                Text(
-                    text = stringResource(R.string.ai_back_dashboard),
-                    fontSize = 12.5.sp,
-                    color = SaltTheme.colors.subText,
-                )
-            }
             Spacer(modifier = Modifier.weight(1f))
             RangeTrigger(
                 label = stringResource(uiState.range.labelRes),
                 noteCount = uiState.rangeNoteCount,
                 onClick = onOpenRange,
             )
+        }
+
+        if (uiState.messages.isEmpty() && !uiState.isGenerating) {
+            AiChatEmptyState(onExamplePrompt = onExamplePrompt)
         }
 
         LazyColumn(
@@ -938,6 +1011,85 @@ private fun ChatView(
             if (uiState.isGenerating) {
                 item { ChatThinkingRow() }
             }
+        }
+    }
+}
+
+
+/** 聊天空状态：欢迎语 + 示例问题 chip，点击直接发送。 */
+@Composable
+private fun AiChatEmptyState(onExamplePrompt: (String) -> Unit) {
+    val palette = LocalAppPalette.current
+    val examples = listOf(
+        stringResource(R.string.ai_chat_prompt_summary),
+        stringResource(R.string.ai_chat_prompt_focus),
+        stringResource(R.string.ai_chat_prompt_todo),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 28.dp, vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.primary.copy(alpha = if (palette.isDark) 0.20f else 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoAwesome,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.ai_chat_welcome_title),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = SaltTheme.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.ai_chat_welcome_sub),
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            color = SaltTheme.colors.subText,
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        examples.forEach { example ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(99.dp), clip = false)
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(aiCardColor())
+                    .clickable { onExamplePrompt(example) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = example,
+                    fontSize = 14.sp,
+                    color = SaltTheme.colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }

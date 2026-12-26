@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -130,7 +131,10 @@ fun AllNotePage(
     val memosViewModel = LocalMemosViewModel.current
     var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
-    val listState = rememberLazyListState()
+    // 滚动位置必须 saveable：进详情页 / 切 AI 分段后本页 composition 会被销毁，
+    // 普通 remember 会丢位置，返回时跳回顶部。LazyListState.Saver 随导航返回栈恢复。
+    val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val galleryState = rememberSaveable(saver = LazyStaggeredGridState.Saver) { LazyStaggeredGridState() }
     val coroutineScope = rememberCoroutineScope()
 
     var isGalleryMode by rememberSaveable { mutableStateOf(false) }
@@ -138,7 +142,9 @@ fun AllNotePage(
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<Long>() }
 
-    val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
+    // 初始值用 null：DataStore 未读出前不能拿默认值冒充用户排序，
+    // 否则返回首页时 effect 会误判排序变化而 scrollToTop。
+    val sortTime by SharedPreferencesUtils.sortTime.collectAsState(null)
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
     var lastScrolledSortTime by rememberSaveable { mutableStateOf<SortTime?>(null) }
@@ -169,10 +175,11 @@ fun AllNotePage(
     }
 
     LaunchedEffect(sortTime, noteState.notes) {
-        if (lastScrolledSortTime != sortTime) {
+        val currentSort = sortTime ?: return@LaunchedEffect
+        if (lastScrolledSortTime != currentSort) {
             scrollToTop(coroutineScope, listState)
             if (noteState.notes.isNotEmpty()) {
-                lastScrolledSortTime = sortTime
+                lastScrolledSortTime = currentSort
             }
         }
     }
@@ -284,6 +291,7 @@ fun AllNotePage(
                                     EmptyComponent(text = stringResource(R.string.gallery_empty_hint))
                                 } else {
                                     LazyVerticalStaggeredGrid(
+                                        state = galleryState,
                                         columns = StaggeredGridCells.Fixed(2),
                                         modifier = Modifier
                                             .fillMaxSize()

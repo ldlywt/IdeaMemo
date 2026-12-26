@@ -60,6 +60,8 @@ data class AiSummaryUiState(
     val sessions: List<ChatSession> = emptyList(),
     /** 当前正在进行的会话；为空表示尚未发送任何消息的新对话 */
     val currentSessionId: Long? = null,
+    /** 历史会话是否已从本地存储读完；聊天页据此再执行自动发送/打开指定会话，避免与恢复竞态。 */
+    val historyLoaded: Boolean = false,
 )
 
 @HiltViewModel
@@ -89,6 +91,7 @@ class AiSummaryViewModel @Inject constructor(
                     if (latest != null) {
                         syncMessageId(latest.messages)
                         _uiState.value = state.copy(
+                            historyLoaded = true,
                             sessions = stored,
                             currentSessionId = latest.id,
                             messages = latest.messages,
@@ -96,7 +99,7 @@ class AiSummaryViewModel @Inject constructor(
                         )
                         refreshRangeNoteCount()
                     } else {
-                        _uiState.value = state.copy(sessions = stored)
+                        _uiState.value = state.copy(sessions = stored, historyLoaded = true)
                     }
                 } else {
                     val stillExists = state.currentSessionId != null &&
