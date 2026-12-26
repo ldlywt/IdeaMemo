@@ -42,7 +42,7 @@
     <string name="tag_page_total">Tags · %1$d</string>
     <string name="tag_page_sub">%1$d categories · %2$d notes tagged</string>
     <string name="tag_page_years">Time</string>
-    <string name="tag_search_hint">Search tags</string>
+    <string name="tag_search_hint">Search tags / pinyin initials</string>
     <string name="tag_search_empty">No tags found for \"%1$s\"</string>
     <string name="tag_group_expand">Show all %1$d</string>
     <string name="tag_group_collapse">Collapse</string>
@@ -50,6 +50,11 @@
     <string name="tag_page_pinned">Pinned tags</string>
     <string name="tag_sort_count">By count</string>
     <string name="tag_page_empty">%1$d empty tags</string>
+    <string name="tag_page_common">Common tags</string>
+    <string name="tag_page_all">All tags</string>
+    <string name="tag_view_cloud">Cloud</string>
+    <string name="tag_view_grid">Grid</string>
+    <string name="tag_view_list">List</string>
     <string name="all_tag">All Tag</string>
     <string name="tag_List">Tag List</string>
     <string name="tag_rename">Rename tag</string>

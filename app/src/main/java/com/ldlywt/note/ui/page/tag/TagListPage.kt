@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,24 +31,22 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BubbleChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Label
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,15 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,21 +82,18 @@ import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.toDate
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
-import java.text.Collator
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
- * 标签页（重新设计）：
- * 1. 搜索框 + 排序按钮：输入即过滤；排序在本页内循环「按篇数 / 拼音 / 最近使用」，
- *    拼音与最近使用沿用既有 [TagSortMode] 语义，不改全局添加标签的排序偏好
- * 2. 概览头卡：标签总数 / 分类数 / 覆盖笔记数；有空标签时附清理入口（跳 AI 页标签清理）
- * 3. 热门标签：按篇数取前 8 横滑大卡（可用标签不足 5 个时不显示）
- * 4. 置顶标签横向胶囊、年份入口胶囊
- * 5. 一级分类分组卡：可折叠，默认每组显示前 5 个，可「展开全部」
- * 点击进标签详情，长按重命名，与改版前一致。
+ * 标签页（快速定位版）：
+ * 1. 标题 + 总数小字；粘性搜索框（标签名 + 拼音首字母）+ 排序切换（篇数/拼音/最近）
+ * 2. 常用区：置顶 + 篇数前列紧凑 chip 云，一屏直达，前三名带名次标记
+ * 3. 全部标签：拼音首字母分组（A-Z + #），chip 流式排列，右侧字母索引点击跳组
+ * 4. 三档视图：chip 云（默认）/ 紧凑网格 / 紧凑列表
+ * 5. 年份入口收一行小 chip；空标签灰显 + 清理入口跳 AI 页
+ * 点击进标签详情，长按重命名，与改版前一致（置顶/删除入口不在本页，未新造）。
  */
-@OptIn(UnstableSaltApi::class)
+@OptIn(UnstableSaltApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun TagListPage(
     navController: NavHostController,
@@ -105,56 +103,69 @@ fun TagListPage(
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
     val allYears = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     var renamingTag by remember { mutableStateOf<Tag?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(TagPageSort.COUNT) }
-    // 每个一级分组的展开状态（默认折叠，只显示前 5 个）
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    var viewMode by remember { mutableStateOf(TagViewMode.CLOUD) }
 
-    val pinnedTags = remember(tagList) {
-        tagList.filter { it.isCollected }.sortedByDescending { it.count }
-    }
-    // 热门标签：真实篇数前 8，空标签不参与
-    val hotTags = remember(tagList) {
+    val isSearching = searchQuery.isNotBlank()
+    val emptyTagCount = remember(tagList) { tagList.count { it.count <= 0 } }
+
+    // 篇数前三名次（常用区标记用）
+    val rankByTag = remember(tagList) {
         tagList.filter { it.count > 0 }
             .sortedWith(compareByDescending<Tag> { it.count }.thenBy { it.tag })
-            .take(HOT_TAG_COUNT)
+            .take(3)
+            .mapIndexed { index, tag -> tag.tag to index + 1 }
+            .toMap()
     }
-    val emptyTagCount = remember(tagList) { tagList.count { it.count <= 0 } }
-    // 按一级目录分组，组间顺序随当前排序方式
-    val groupedTags = remember(tagList, sortMode) {
-        val groups = tagList.groupBy { it.tag.substringBefore("/") }.toList()
-        when (sortMode) {
-            TagPageSort.COUNT -> groups.sortedWith(
-                compareByDescending<Pair<String, List<Tag>>> { (_, tags) -> tags.sumOf { it.count } }
-                    .thenBy { it.first }
-            )
-            TagPageSort.PINYIN -> groups.sortedWith { a, b ->
-                pinyinCollator.compare(
-                    a.first.removePrefix("#"),
-                    b.first.removePrefix("#")
-                )
-            }
-            TagPageSort.RECENT -> groups.sortedByDescending { (_, tags) ->
-                tags.maxOfOrNull { it.updateTime } ?: 0L
-            }
+    // 常用区：置顶在前（带图钉），篇数前列补足，一屏看完；标签太少时不显示，避免与全部区重复
+    val commonTags = remember(tagList) {
+        if (tagList.size <= COMMON_MIN_TOTAL) emptyList()
+        else {
+            val pinned = tagList.filter { it.isCollected }.sortedByDescending { it.count }
+            val rest = tagList.filter { !it.isCollected && it.count > 0 }
+                .sortedWith(compareByDescending<Tag> { it.count }.thenBy { it.tag })
+            (pinned + rest).take(COMMON_TAG_COUNT)
         }
     }
-    // 搜索结果：全路径匹配，平铺展示，顺序随当前排序方式
+    // 全部标签：拼音首字母分组 A-Z + #，组内顺序随排序方式
+    val letterGroups = remember(tagList, sortMode) {
+        tagList.groupBy { tagInitial(it.tag) }
+            .toList()
+            .sortedWith(compareBy { (letter, _) -> if (letter == "#") "{" else letter })
+            .map { (letter, tags) -> letter to sortTags(tags, sortMode) }
+    }
+    // 搜索结果：标签名或拼音首字母匹配，顺序随排序方式
     val searchResults = remember(searchQuery, tagList, sortMode) {
-        if (searchQuery.isBlank()) emptyList()
+        val query = searchQuery.trim()
+        if (query.isEmpty()) emptyList()
         else sortTags(
-            tagList.filter {
-                it.tag.removePrefix("#").contains(searchQuery.trim(), ignoreCase = true)
+            tagList.filter { tag ->
+                val name = tag.tag.removePrefix("#")
+                name.contains(query, ignoreCase = true) ||
+                    tagInitials(name).contains(query.lowercase())
             },
             sortMode
         )
     }
-    val isSearching = searchQuery.isNotBlank()
 
     LaunchedEffect(key1 = Unit) {
         allYears.clear()
         allYears.addAll(noteViewModel.getAllDistinctYears())
+    }
+
+    // 计算各字母组头在 LazyColumn 中的 item 下标，供索引条滚动定位
+    val groupHeaderIndex = remember(commonTags, allYears.size, emptyTagCount, letterGroups) {
+        var index = 0
+        if (commonTags.isNotEmpty()) index++
+        if (allYears.isNotEmpty()) index++
+        if (emptyTagCount > 0) index++
+        index++ // 「全部标签」标题行
+        letterGroups.mapIndexed { groupIndex, (letter, _) ->
+            letter to (index + groupIndex * 2)
+        }.toMap()
     }
 
     Column(
@@ -167,9 +178,18 @@ fun TagListPage(
             onBack = { navController.debouncedPopBackStack() },
             text = stringResource(R.string.tag),
             menuOnClick = onOpenDrawer,
+            actions = {
+                Text(
+                    text = stringResource(R.string.tag_page_total, tagList.size),
+                    fontSize = 13.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         )
 
-        // 搜索框 + 排序按钮：常驻标题栏下方
+        // 粘性搜索框 + 排序按钮：常驻标题栏下方
         TagSearchBar(
             query = searchQuery,
             onQueryChange = { searchQuery = it },
@@ -177,113 +197,119 @@ fun TagListPage(
             onSortClick = { sortMode = sortMode.next() }
         )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(top = 6.dp, start = 16.dp, end = 16.dp, bottom = 24.dp)
-        ) {
-            if (isSearching) {
-                // 搜索模式：匹配标签平铺展示
-                item {
-                    TagSearchResults(
-                        results = searchResults,
-                        query = searchQuery,
-                        onTagClick = { tag -> navController.navigate(Screen.TagDetail(tag.tag)) },
-                        onTagLongClick = { renamingTag = it }
-                    )
-                }
-                item { Spacer(Modifier.height(60.dp)) }
-                return@LazyColumn
-            }
-            // 1. 概览头卡
-            item {
-                TagOverviewHeader(tagList)
-            }
-            // 2. 空标签清理入口（接 AI 页既有标签清理，不在本页新造删除逻辑）
-            if (emptyTagCount > 0) {
-                item {
-                    EmptyTagCleanupCard(
-                        emptyCount = emptyTagCount,
-                        onClick = { navController.navigate(Screen.AiSummary) }
-                    )
-                }
-            }
-            // 3. 热门标签横滑大卡（标签太少时不显示）
-            if (hotTags.size >= HOT_TAG_MIN) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TagSectionHeader(
-                            icon = Icons.Outlined.LocalFireDepartment,
-                            title = stringResource(R.string.tag_page_hot),
-                            accent = semanticColor(
-                                light = Color(0xFFB97A0F),
-                                dark = Color(0xFFF2C14E)
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(
+                    top = 6.dp,
+                    start = 16.dp,
+                    end = if (isSearching) 16.dp else 38.dp,
+                    bottom = 24.dp
+                )
+            ) {
+                if (isSearching) {
+                    // 搜索模式：隐藏常用区与索引条，结果按当前视图展示
+                    item {
+                        if (searchResults.isEmpty()) {
+                            TagSearchEmpty(query = searchQuery.trim())
+                        } else {
+                            TagCollection(
+                                tags = searchResults,
+                                viewMode = viewMode,
+                                rankByTag = rankByTag,
+                                onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) },
+                                onTagLongClick = { renamingTag = it }
                             )
-                        )
-                        HotTagRow(
-                            tags = hotTags,
-                            onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) },
-                            onTagLongClick = { renamingTag = it }
-                        )
+                        }
+                    }
+                    item { Spacer(Modifier.height(60.dp)) }
+                    return@LazyColumn
+                }
+
+                // 1. 常用区 chip 云
+                if (commonTags.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TagSectionTitle(
+                                title = stringResource(R.string.tag_page_common),
+                                count = commonTags.size
+                            )
+                            TagChipCloud(
+                                tags = commonTags,
+                                rankByTag = rankByTag,
+                                onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) },
+                                onTagLongClick = { renamingTag = it }
+                            )
+                        }
                     }
                 }
-            }
-            // 4. 置顶标签
-            if (pinnedTags.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TagSectionHeader(
-                            icon = Icons.Rounded.PushPin,
-                            title = stringResource(R.string.tag_page_pinned),
-                            accent = LocalAppPalette.current.primary
-                        )
-                        PinnedTagRow(
-                            tags = pinnedTags,
-                            onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) }
-                        )
-                    }
-                }
-            }
-            // 5. 年份入口
-            if (allYears.isNotEmpty()) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TagSectionHeader(
-                            icon = Icons.Outlined.CalendarMonth,
-                            title = stringResource(R.string.tag_page_years),
-                            accent = semanticColor(
-                                light = Color(0xFF1E7FB8),
-                                dark = Color(0xFF5AB0E6)
-                            )
-                        )
+                // 2. 年份入口一行小 chip
+                if (allYears.isNotEmpty()) {
+                    item {
                         YearChipsRow(
                             years = allYears,
                             onYearClick = { year -> navController.navigate(Screen.YearDetail(year)) }
                         )
                     }
                 }
-            }
-            // 6. 分类分组卡（可折叠）
-            groupedTags.forEach { (parentTag, tags) ->
-                item(key = parentTag) {
-                    TagGroupCard(
-                        parentTag = parentTag.removePrefix("#"),
-                        parentKey = parentTag,
-                        tags = tags,
-                        sortMode = sortMode,
-                        expanded = expandedGroups[parentTag] ?: false,
-                        onToggleExpand = { expandedGroups[parentTag] = !(expandedGroups[parentTag] ?: false) },
-                        onTagClick = { tag ->
-                            navController.navigate(Screen.TagDetail(tag.tag))
-                        },
-                        onTagLongClick = { tag ->
-                            renamingTag = tag
-                        }
-                    )
+                // 3. 空标签清理小字行（跳 AI 页既有标签清理）
+                if (emptyTagCount > 0) {
+                    item {
+                        EmptyTagCleanupRow(
+                            emptyCount = emptyTagCount,
+                            onClick = { navController.navigate(Screen.AiSummary) }
+                        )
+                    }
                 }
+                // 4. 全部标签标题 + 视图切换
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TagSectionTitle(
+                            title = stringResource(R.string.tag_page_all),
+                            count = tagList.size,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TagViewSwitcher(
+                            viewMode = viewMode,
+                            onViewChange = { viewMode = it }
+                        )
+                    }
+                }
+                // 5. 字母分组：粘性组头 + 当前视图内容
+                letterGroups.forEach { (letter, tags) ->
+                    stickyHeader(key = "header-$letter") {
+                        LetterGroupHeader(letter = letter, count = tags.size)
+                    }
+                    item(key = "group-$letter") {
+                        TagCollection(
+                            tags = tags,
+                            viewMode = viewMode,
+                            rankByTag = emptyMap(),
+                            onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) },
+                            onTagLongClick = { renamingTag = it }
+                        )
+                    }
+                }
+
+                item { Spacer(Modifier.height(60.dp)) }
             }
 
-            item { Spacer(Modifier.height(60.dp)) }
+            // 右侧字母索引条：只显示有标签的字母，点击跳组
+            if (!isSearching && letterGroups.size > 1) {
+                LetterIndexRail(
+                    letters = letterGroups.map { it.first },
+                    onLetterClick = { letter ->
+                        groupHeaderIndex[letter]?.let { index ->
+                            scope.launch { listState.animateScrollToItem(index) }
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 4.dp)
+                )
+            }
         }
     }
 
@@ -300,7 +326,11 @@ fun TagListPage(
     }
 }
 
-/** 本页排序方式：默认按篇数（改版前行为），拼音/最近使用沿用既有标签排序语义。 */
+/** 常用区最多展示个数，及显示常用区所需的标签总数下限。 */
+private const val COMMON_TAG_COUNT = 15
+private const val COMMON_MIN_TOTAL = 12
+
+/** 本页排序方式：默认按篇数，拼音/最近使用沿用既有标签排序语义，不改全局偏好。 */
 private enum class TagPageSort {
     COUNT, PINYIN, RECENT;
 
@@ -311,10 +341,8 @@ private enum class TagPageSort {
     }
 }
 
-/** 中文拼音比较器，与 [TagSortMode.PINYIN] 的实现保持一致。 */
-private val pinyinCollator: Collator = Collator.getInstance(Locale.CHINA).apply {
-    strength = Collator.SECONDARY
-}
+/** 三档视图：chip 云（默认）/ 紧凑网格 / 紧凑列表，本页 remember 不落盘。 */
+private enum class TagViewMode { CLOUD, GRID, LIST }
 
 private fun sortTags(tags: List<Tag>, mode: TagPageSort): List<Tag> = when (mode) {
     TagPageSort.COUNT -> tags.sortedWith(
@@ -325,6 +353,61 @@ private fun sortTags(tags: List<Tag>, mode: TagPageSort): List<Tag> = when (mode
         compareByDescending<Tag> { it.updateTime }.thenByDescending { it.count }
     )
 }
+
+// ---------- 拼音首字母（无拼音库，用 GB2312 一级汉字区位码表提取） ----------
+
+/** GB2312 一级汉字按拼音排序的区位码分界（A-Z，无 I/U/V）。 */
+private val gb2312Boundary = intArrayOf(
+    -20319, -20283, -19775, -19218, -18710, -18526, -18239, -17922,
+    -17417, -16474, -16212, -15640, -15165, -14922, -14914, -14630,
+    -14149, -14090, -13318, -12838, -12556, -11847, -11055, -10247
+)
+private const val GB2312_LETTERS = "ABCDEFGHJKLMNOPQRSTWXYZ"
+
+/** 单字拼音首字母：英文取大写本身，汉字查 GB2312 表，其余返回 null。多音字取一级字表读音，可能不准。 */
+private fun charInitial(char: Char): Char? {
+    if (char in 'a'..'z' || char in 'A'..'Z') return char.uppercaseChar()
+    // 二级汉字不在一级字表内，补几个地名常用字
+    when (char) {
+        '圳' -> return 'Z'
+        '汕' -> return 'S'
+        '漳' -> return 'Z'
+        '衢' -> return 'Q'
+    }
+    if (char.code < 0x4E00) return null
+    val bytes = try {
+        char.toString().toByteArray(charset("GB2312"))
+    } catch (e: Exception) {
+        return null
+    }
+    if (bytes.size != 2) return null
+    val code = ((bytes[0].toInt() and 0xFF) shl 8) + (bytes[1].toInt() and 0xFF) - 65536
+    if (code < gb2312Boundary.first() || code > -10247) return null
+    for (i in gb2312Boundary.indices) {
+        val next = if (i + 1 < gb2312Boundary.size) gb2312Boundary[i + 1] else -10247
+        if (code >= gb2312Boundary[i] && code < next) return GB2312_LETTERS[i]
+    }
+    return null
+}
+
+/** 标签分组字母：首个有效字符的首字母 A-Z，否则 #。 */
+private fun tagInitial(tag: String): String {
+    val name = tag.removePrefix("#")
+    for (char in name) {
+        if (char == '/' || char == ' ') continue
+        return charInitial(char)?.toString() ?: "#"
+    }
+    return "#"
+}
+
+/** 标签名拼音首字母串（小写），供搜索匹配，如「碎碎记」-> "ssj"；非字母字符跳过。 */
+private fun tagInitials(name: String): String = buildString {
+    for (char in name) {
+        charInitial(char)?.let { append(it.lowercaseChar()) }
+    }
+}
+
+// ---------- 通用样式 ----------
 
 @Composable
 private fun tagCardColor(): Color {
@@ -365,450 +448,240 @@ private fun tagDotColor(tag: String): Color {
     return colors[(tag.hashCode() and Int.MAX_VALUE) % colors.size]
 }
 
-/** 40dp 圆角方形浅底 + 同色线性图标（统一设计语言）。 */
+/** 区块标题：标题 + 个数小字。 */
 @Composable
-private fun TagIconChip(icon: ImageVector, accent: Color) {
-    val isDark = LocalAppPalette.current.isDark
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-/** 区块标题：40dp 图标块 + 标题。 */
-@Composable
-private fun TagSectionHeader(icon: ImageVector, title: String, accent: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        TagIconChip(icon = icon, accent = accent)
-        Spacer(modifier = Modifier.width(10.dp))
+private fun TagSectionTitle(title: String, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text
+            color = SaltTheme.colors.text,
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = count.toString(),
+            fontSize = 12.sp,
+            color = SaltTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
 
-/** 概览头卡：40dp 图标块 + 标签总数 + 分类数与覆盖笔记数副行。 */
-@Composable
-private fun TagOverviewHeader(tagList: List<Tag>) {
-    val palette = LocalAppPalette.current
-    val categories = remember(tagList) {
-        tagList.map { it.tag.substringBefore("/") }.distinct().size
-    }
-    val covered = remember(tagList) { tagList.sumOf { it.count } }
+// ---------- 标签集合三视图 ----------
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tagCard()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TagIconChip(icon = Icons.Outlined.Label, accent = palette.primary)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(
-                text = stringResource(R.string.tag_page_total, tagList.size),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = stringResource(R.string.tag_page_sub, categories, covered),
-                fontSize = 11.5.sp,
-                color = SaltTheme.colors.subText
-            )
-        }
-    }
-}
-
-/** 空标签清理入口卡：点击跳 AI 页既有「标签清理」，本页不直接删除。 */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EmptyTagCleanupCard(emptyCount: Int, onClick: () -> Unit) {
-    val accent = semanticColor(light = Color(0xFFA85D5D), dark = Color(0xFFD98E8E))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tagCard()
-            .combinedClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TagIconChip(icon = Icons.Outlined.DeleteSweep, accent = accent)
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.tag_page_empty, emptyCount),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.ai_task_simplify),
-                fontSize = 11.5.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-            modifier = Modifier.size(18.dp)
-        )
-    }
-}
-
-/** 热门标签横滑大卡：标签色浅底渐变 + 图标块 + 标签名 + 篇数，点击/长按与列表一致。 */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun HotTagRow(
+private fun TagCollection(
     tags: List<Tag>,
+    viewMode: TagViewMode,
+    rankByTag: Map<String, Int>,
     onTagClick: (Tag) -> Unit,
     onTagLongClick: (Tag) -> Unit
 ) {
-    val isDark = LocalAppPalette.current.isDark
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    when (viewMode) {
+        TagViewMode.CLOUD -> TagChipCloud(tags, rankByTag, onTagClick, onTagLongClick)
+        TagViewMode.GRID -> TagGrid(tags, onTagClick, onTagLongClick)
+        TagViewMode.LIST -> TagCompactList(tags, onTagClick, onTagLongClick)
+    }
+}
+
+/** chip 云：流式排列，彩色圆点 + 名（可省略）+ 篇数（固定不压缩），置顶带图钉，前三带名次。 */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun TagChipCloud(
+    tags: List<Tag>,
+    rankByTag: Map<String, Int>,
+    onTagClick: (Tag) -> Unit,
+    onTagLongClick: (Tag) -> Unit
+) {
+    val palette = LocalAppPalette.current
+    val gold = semanticColor(light = Color(0xFFB97A0F), dark = Color(0xFFF2C14E))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        tags.forEachIndexed { index, tag ->
-            val accent = tagDotColor(tag.tag)
-            Column(
+        tags.forEach { tag ->
+            val isEmpty = tag.count <= 0
+            val rank = rankByTag[tag.tag]
+            Row(
                 modifier = Modifier
-                    .width(136.dp)
-                    .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                accent.copy(alpha = if (isDark) 0.30f else 0.20f),
-                                accent.copy(alpha = if (isDark) 0.12f else 0.06f)
-                            )
-                        )
-                    )
-                    .border(
-                        width = 0.5.dp,
-                        color = accent.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(20.dp)
-                    )
+                    .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
+                    .clip(CircleShape)
+                    .background(tagCardColor())
                     .combinedClickable(
                         onClick = { onTagClick(tag) },
                         onLongClick = { onTagLongClick(tag) }
                     )
-                    .padding(14.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tagCardColor().copy(alpha = 0.75f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Label,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "#${index + 1}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accent.copy(alpha = 0.8f)
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = tag.tag.removePrefix("#"),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = stringResource(R.string.calendar_note_count, tag.count),
-                    maxLines = 1,
-                    softWrap = false,
-                    fontSize = 11.5.sp,
-                    color = SaltTheme.colors.subText
-                )
-            }
-        }
-    }
-}
-
-/** 置顶标签：横向滚动胶囊，彩色圆点 + 主色强调。 */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PinnedTagRow(
-    tags: List<Tag>,
-    onTagClick: (Tag) -> Unit
-) {
-    val palette = LocalAppPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        tags.forEach { tag ->
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(palette.soft)
-                    .border(
-                        width = 0.5.dp,
-                        color = palette.primary.copy(alpha = 0.18f),
-                        shape = CircleShape
-                    )
-                    .combinedClickable(onClick = { onTagClick(tag) })
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 11.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (rank != null) {
+                    Text(
+                        text = "#$rank",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = gold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                }
                 Box(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(tagDotColor(tag.tag))
+                        .background(
+                            if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
+                            else tagDotColor(tag.tag)
+                        )
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Rounded.PushPin,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(13.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (tag.isCollected) {
+                    Icon(
+                        imageVector = Icons.Rounded.PushPin,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                }
                 Text(
                     text = tag.tag.removePrefix("#"),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = palette.primary,
+                    color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 170.dp)
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = tag.count.toString(),
-                    maxLines = 1,
-                    softWrap = false,
                     fontSize = 11.sp,
-                    color = palette.primary.copy(alpha = 0.7f)
+                    color = SaltTheme.colors.subText.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
     }
 }
 
-/** 年份入口：横向滚动白卡小胶囊，带日历图标。 */
-@Composable
-private fun YearChipsRow(
-    years: List<String>,
-    onYearClick: (String) -> Unit
-) {
-    val accent = semanticColor(light = Color(0xFF1E7FB8), dark = Color(0xFF5AB0E6))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        years.forEach { year ->
-            Row(
-                modifier = Modifier
-                    .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
-                    .background(tagCardColor())
-                    .clickable(showRipple = false) { onYearClick(year) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = year,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = SaltTheme.colors.text
-                )
-            }
-        }
-    }
-}
-
-/**
- * 一级分组卡：组标题（40dp 标签色图标块 + 名称 + 组总数徽章，标题可点击折叠）+ 行式标签列表。
- * 默认只显示前 [PREVIEW_TAG_COUNT] 个，更多时底部有「展开全部 / 收起」行。
- */
+/** 紧凑网格：3 列小卡，圆点 + 篇数一行，标签名一行。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TagGroupCard(
-    parentTag: String,
-    parentKey: String,
+private fun TagGrid(
     tags: List<Tag>,
-    sortMode: TagPageSort,
-    expanded: Boolean,
-    onToggleExpand: () -> Unit,
     onTagClick: (Tag) -> Unit,
-    onTagLongClick: (Tag) -> Unit,
+    onTagLongClick: (Tag) -> Unit
 ) {
     val palette = LocalAppPalette.current
-    val sortedTags = remember(tags, sortMode) { sortTags(tags, sortMode) }
-    val groupTotal = remember(tags) { tags.sumOf { it.count } }
-    val visibleTags = if (expanded || sortedTags.size <= PREVIEW_TAG_COUNT) sortedTags
-    else sortedTags.take(PREVIEW_TAG_COUNT)
-    val hasMore = sortedTags.size > PREVIEW_TAG_COUNT
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tags.chunked(3).forEach { rowTags ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowTags.forEach { tag ->
+                    val isEmpty = tag.count <= 0
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .shadow(elevation = 1.dp, shape = RoundedCornerShape(14.dp), clip = false)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(tagCardColor())
+                            .combinedClickable(
+                                onClick = { onTagClick(tag) },
+                                onLongClick = { onTagLongClick(tag) }
+                            )
+                            .padding(horizontal = 10.dp, vertical = 9.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
+                                        else tagDotColor(tag.tag)
+                                    )
+                            )
+                            if (tag.isCollected) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.PushPin,
+                                    contentDescription = null,
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                text = tag.count.toString(),
+                                fontSize = 11.sp,
+                                color = SaltTheme.colors.subText,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(
+                            text = tag.tag.removePrefix("#"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                // 补齐不满 3 列的行，保持等宽
+                repeat(3 - rowTags.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
 
+/** 紧凑列表：一张白卡内压缩行高，圆点 + 名 + 最近日期 + 篇数徽章。 */
+@Composable
+private fun TagCompactList(
+    tags: List<Tag>,
+    onTagClick: (Tag) -> Unit,
+    onTagLongClick: (Tag) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .tagCard()
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
     ) {
-        // 组标题：整体可点击切换折叠
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = onToggleExpand)
-                .padding(vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TagIconChip(icon = Icons.Outlined.Label, accent = tagDotColor(parentKey))
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = parentTag,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = groupTotal.toString(),
-                maxLines = 1,
-                softWrap = false,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(palette.soft)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            // 折叠/展开箭头（组内无更多内容时不显示）
-            if (hasMore || expanded) {
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp
-                    else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        // 行式标签列表（折叠时只显示前几个）
-        visibleTags.forEachIndexed { index, tag ->
-            TagListRow(
+        tags.forEachIndexed { index, tag ->
+            TagCompactRow(
                 tag = tag,
-                showDivider = index != visibleTags.lastIndex,
+                showDivider = index != tags.lastIndex,
                 onClick = { onTagClick(tag) },
                 onLongClick = { onTagLongClick(tag) }
             )
         }
-        // 展开全部 / 收起
-        if (hasMore) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(onClick = onToggleExpand)
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (expanded) stringResource(R.string.tag_group_collapse)
-                    else stringResource(R.string.tag_group_expand, sortedTags.size),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = palette.primary
-                )
-                Spacer(modifier = Modifier.width(2.dp))
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp
-                    else Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
     }
 }
 
-/** 组内默认显示的标签行数，超出折叠。 */
-private const val PREVIEW_TAG_COUNT = 5
-
-/** 热门标签最多展示个数，及显示该区所需的最少可用标签数。 */
-private const val HOT_TAG_COUNT = 8
-private const val HOT_TAG_MIN = 5
-
-/**
- * 组内标签行：彩色圆点（与抽屉 chip 同色组）+ 名称/最近使用日期 + 篇数徽章 + 箭头。
- * 点击进入标签详情，长按重命名；0 篇空标签整体灰显。
- * 最近使用日期取 Tag.updateTime（笔记保存触及该标签时刷新，与「最近使用」排序同源）。
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TagListRow(
+private fun TagCompactRow(
     tag: Tag,
     showDivider: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    displayNameOverride: String? = null,
+    onLongClick: () -> Unit
 ) {
     val palette = LocalAppPalette.current
     val isEmpty = tag.count <= 0
-    val displayName = displayNameOverride ?: tag.tag.removePrefix("#").substringAfter("/")
-
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(vertical = 9.dp),
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -821,61 +694,46 @@ private fun TagListRow(
                     )
             )
             Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = displayName,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (tag.isCollected) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.PushPin,
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
-                }
-                if (tag.updateTime > 0) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = tag.updateTime.toDate(),
-                        maxLines = 1,
-                        softWrap = false,
-                        fontSize = 11.sp,
-                        color = SaltTheme.colors.subText.copy(alpha = 0.8f)
-                    )
-                }
+            Text(
+                text = tag.tag.removePrefix("#"),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (tag.isCollected) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.Rounded.PushPin,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+            if (tag.updateTime > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = tag.updateTime.toDate(),
+                    fontSize = 11.sp,
+                    color = SaltTheme.colors.subText.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = tag.count.toString(),
-                maxLines = 1,
-                softWrap = false,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isEmpty) {
-                    SaltTheme.colors.subText.copy(alpha = 0.7f)
-                } else {
-                    SaltTheme.colors.subText
-                },
+                color = SaltTheme.colors.subText,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
                     .padding(horizontal = 8.dp, vertical = 2.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(16.dp)
             )
         }
         if (showDivider) {
@@ -890,7 +748,235 @@ private fun TagListRow(
     }
 }
 
-/** 搜索栏：白卡搜索框（输入即过滤）+ 排序按钮（点击循环切换排序方式）。 */
+/** 字母组头：字母徽章 + 个数，粘性停靠，底色与页面一致防穿透。 */
+@Composable
+private fun LetterGroupHeader(letter: String, count: Int) {
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SaltTheme.colors.background)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(palette.soft),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = letter,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.primary,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = count.toString(),
+            fontSize = 12.sp,
+            color = SaltTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/** 右侧字母索引条：半透明白卡竖排字母，点击滚动到对应组。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LetterIndexRail(
+    letters: List<String>,
+    onLetterClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(tagCardColor().copy(alpha = 0.85f))
+            .border(
+                width = 0.5.dp,
+                color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(50)
+            )
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        letters.forEach { letter ->
+            Text(
+                text = letter,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.subText,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .width(22.dp)
+                    .combinedClickable { onLetterClick(letter) }
+                    .padding(vertical = 2.dp)
+            )
+        }
+    }
+}
+
+/** 视图切换三档小分段：云 / 网格 / 列表，选中主题浅底。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TagViewSwitcher(
+    viewMode: TagViewMode,
+    onViewChange: (TagViewMode) -> Unit
+) {
+    val palette = LocalAppPalette.current
+    val options = listOf(
+        Triple(TagViewMode.CLOUD, Icons.Outlined.BubbleChart, R.string.tag_view_cloud),
+        Triple(TagViewMode.GRID, Icons.Rounded.GridView, R.string.tag_view_grid),
+        Triple(TagViewMode.LIST, Icons.Rounded.ViewList, R.string.tag_view_list)
+    )
+    Row(
+        modifier = Modifier
+            .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
+            .clip(CircleShape)
+            .background(tagCardColor())
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEach { (mode, icon, labelRes) ->
+            val selected = mode == viewMode
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) palette.soft else Color.Transparent)
+                    .combinedClickable { onViewChange(mode) }
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = stringResource(labelRes),
+                    tint = if (selected) palette.primary else SaltTheme.colors.subText,
+                    modifier = Modifier.size(15.dp)
+                )
+                if (selected) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(labelRes),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 年份入口：一行小 chip 横滑，带「时间」小字标签。 */
+@Composable
+private fun YearChipsRow(
+    years: List<String>,
+    onYearClick: (String) -> Unit
+) {
+    val accent = semanticColor(light = Color(0xFF1E7FB8), dark = Color(0xFF5AB0E6))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Outlined.CalendarMonth,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(
+            text = stringResource(R.string.tag_page_years),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = SaltTheme.colors.text,
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            years.forEach { year ->
+                Row(
+                    modifier = Modifier
+                        .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
+                        .clip(CircleShape)
+                        .background(tagCardColor())
+                        .clickable(showRipple = false) { onYearClick(year) }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = year,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = SaltTheme.colors.text,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 空标签清理小字行：点击跳 AI 页既有「标签清理」，本页不直接删除。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
+    val accent = semanticColor(light = Color(0xFFA85D5D), dark = Color(0xFFD98E8E))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.DeleteSweep,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.tag_page_empty, emptyCount),
+            fontSize = 12.5.sp,
+            color = SaltTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.ai_task_simplify),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+/** 搜索栏：白卡搜索框（输入即过滤，支持拼音首字母）+ 排序按钮（点击循环切换）。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TagSearchBar(
@@ -917,7 +1003,6 @@ private fun TagSearchBar(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 搜索图标：圆底托 + 描边放大镜
             Box(
                 modifier = Modifier
                     .size(30.dp)
@@ -938,7 +1023,9 @@ private fun TagSearchBar(
                     Text(
                         text = stringResource(R.string.tag_search_hint),
                         fontSize = 14.sp,
-                        color = SaltTheme.colors.subText
+                        color = SaltTheme.colors.subText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 BasicTextField(
@@ -969,7 +1056,6 @@ private fun TagSearchBar(
             }
         }
         Spacer(modifier = Modifier.width(8.dp))
-        // 排序按钮：图标 + 当前方式，点击循环切换
         Row(
             modifier = Modifier
                 .shadow(elevation = 2.dp, shape = RoundedCornerShape(16.dp), clip = false)
@@ -997,66 +1083,43 @@ private fun TagSearchBar(
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = SaltTheme.colors.text,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
 }
 
-/** 搜索结果：匹配标签平铺成一张白卡，名称显示完整「父/子」路径。 */
+/** 搜索无结果空状态。 */
 @Composable
-private fun TagSearchResults(
-    results: List<Tag>,
-    query: String,
-    onTagClick: (Tag) -> Unit,
-    onTagLongClick: (Tag) -> Unit,
-) {
+private fun TagSearchEmpty(query: String) {
     val palette = LocalAppPalette.current
-    if (results.isEmpty()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 80.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(palette.soft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.SearchOff,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.tag_search_empty, query),
-                fontSize = 13.sp,
-                color = SaltTheme.colors.subText
-            )
-        }
-        return
-    }
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .tagCard()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(top = 80.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        results.forEachIndexed { index, tag ->
-            TagListRow(
-                tag = tag,
-                showDivider = index != results.lastIndex,
-                displayNameOverride = tag.tag.removePrefix("#"),
-                onClick = { onTagClick(tag) },
-                onLongClick = { onTagLongClick(tag) }
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(palette.soft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.SearchOff,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(28.dp)
             )
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.tag_search_empty, query),
+            fontSize = 13.sp,
+            color = SaltTheme.colors.subText,
+            textAlign = TextAlign.Center
+        )
     }
 }

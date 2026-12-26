@@ -39,7 +39,7 @@
     <string name="tag_page_total">標籤 · %1$d 個</string>
     <string name="tag_page_sub">%1$d 個分類 · 覆蓋 %2$d 條筆記</string>
     <string name="tag_page_years">時間</string>
-    <string name="tag_search_hint">搜尋標籤</string>
+    <string name="tag_search_hint">搜尋標籤 / 拼音首字母</string>
     <string name="tag_search_empty">沒有找到「%1$s」相關的標籤</string>
     <string name="tag_group_expand">展開全部 %1$d 個</string>
     <string name="tag_group_collapse">收起</string>
@@ -47,6 +47,11 @@
     <string name="tag_page_pinned">置頂標籤</string>
     <string name="tag_sort_count">按篇數</string>
     <string name="tag_page_empty">%1$d 個空標籤</string>
+    <string name="tag_page_common">常用標籤</string>
+    <string name="tag_page_all">全部標籤</string>
+    <string name="tag_view_cloud">雲</string>
+    <string name="tag_view_grid">網格</string>
+    <string name="tag_view_list">列表</string>
     <string name="all_tag">所有標籤</string>
     <string name="tag_List">標籤管理</string>
     <string name="tag_rename">重新命名標籤</string>

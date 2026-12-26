@@ -42,7 +42,7 @@
     <string name="tag_page_total">标签 · %1$d 个</string>
     <string name="tag_page_sub">%1$d 个分类 · 覆盖 %2$d 条笔记</string>
     <string name="tag_page_years">时间</string>
-    <string name="tag_search_hint">搜索标签</string>
+    <string name="tag_search_hint">搜索标签 / 拼音首字母</string>
     <string name="tag_search_empty">没有找到「%1$s」相关的标签</string>
     <string name="tag_group_expand">展开全部 %1$d 个</string>
     <string name="tag_group_collapse">收起</string>
@@ -50,6 +50,11 @@
     <string name="tag_page_pinned">置顶标签</string>
     <string name="tag_sort_count">按篇数</string>
     <string name="tag_page_empty">%1$d 个空标签</string>
+    <string name="tag_page_common">常用标签</string>
+    <string name="tag_page_all">全部标签</string>
+    <string name="tag_view_cloud">云</string>
+    <string name="tag_view_grid">网格</string>
+    <string name="tag_view_list">列表</string>
     <string name="all_tag">所有标签</string>
     <string name="tag_List">标签管理</string>
     <string name="tag_rename">重命名标签</string>
