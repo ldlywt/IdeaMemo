@@ -711,4 +711,23 @@
     <string name="welcome_pure_desc">0廣告，0冗餘，甚至連權限都不用開。</string>
     <string name="welcome_pure_title">純粹簡潔</string>
     <string name="desktop_select_note_hint">選擇一條筆記在此查看</string>
+    <string name="welcome2_title">想法稍縱即逝，\n卡片替你記住</string>
+    <string name="welcome2_sub">IdeaMemo 是輕量卡片筆記：無帳號、無廣告、無伺服器，打開就能記。</string>
+    <string name="welcome2_demo_hint">試試看：點一個標籤</string>
+    <string name="welcome2_tag_idea">#靈感</string>
+    <string name="welcome2_tag_life">#生活</string>
+    <string name="welcome2_tag_work">#工作</string>
+    <string name="welcome2_tag_read">#讀書</string>
+    <string name="welcome2_ex_idea">#靈感 做一個會自己同步的口袋筆記本</string>
+    <string name="welcome2_ex_life">#生活 Less is more. 傍晚散步，晚霞很橙</string>
+    <string name="welcome2_ex_work">#工作 這週發 4.0，然後喘口氣</string>
+    <string name="welcome2_ex_read">#讀書 「注意力是最稀有的慷慨。」</string>
+    <string name="welcome2_demo_note">筆記裡寫 #標籤 就自動歸檔，不用管資料夾。</string>
+    <string name="welcome2_trust1_title">資料在自己手裡</string>
+    <string name="welcome2_trust1_desc">本地優先，筆記存在你的裝置上；開源，隨時匯出。</string>
+    <string name="welcome2_trust2_title">同步自己做主</string>
+    <string name="welcome2_trust2_desc">用你自己的 WebDAV 或 S3 儲存備份與同步。</string>
+    <string name="welcome2_trust3_title">AI 可選，不綁架</string>
+    <string name="welcome2_trust3_desc">可選 AI 助手，自帶 API Key，Key 只存本機。</string>
+    <string name="welcome2_footer">無廣告 · 無帳號 · 免權限 · 隨時匯出</string>
 </resources>
