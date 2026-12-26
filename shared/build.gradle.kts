@@ -58,6 +58,15 @@ kotlin {
             api(libs.androidx.datastore.preferences.core)
             api(libs.ktor.client.core)
             api(libs.koin.core)
+            // 页面层（阶段 5）：导航图/ViewModel 进 shared，桌面与 Android 共用；
+            // 日历换 KMP 版（kotlinx-datetime），ktor-server 供局域网分享两端共用。
+            api(libs.androidx.navigation.compose.kmp)
+            api(libs.androidx.lifecycle.viewmodel.compose)
+            api(libs.androidx.lifecycle.runtime.compose.kmp)
+            api(libs.koin.compose)
+            api(libs.koin.compose.viewmodel)
+            api(libs.calendar.compose.multiplatform)
+            api(libs.kotlinx.datetime)
         }
         androidMain.dependencies {
             // Ktor CIO 引擎（AI 仓库，Android/桌面同引擎）
@@ -71,6 +80,15 @@ kotlin {
             // Android 专有：SAF 导入导出入口
             implementation(libs.androidx.documentfile)
             implementation(libs.androidx.annotation)
+            // 页面平台 actual（阶段 5）：ActivityResult 选文件/拍照、FileProvider、
+            // AppCompat 语言/夜模式、生物识别、局域网分享服务端
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.biometric)
+            implementation(libs.androidx.biometric.ktx)
+            implementation(libs.ktor.server.core)
+            implementation(libs.ktor.server.cio)
         }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
@@ -82,6 +100,9 @@ kotlin {
             implementation(libs.simple.xml)
             implementation(libs.jsoup)
             implementation(libs.zt.zip)
+            // 局域网分享服务端（桌面同样可当服务端）
+            implementation(libs.ktor.server.core)
+            implementation(libs.ktor.server.cio)
         }
     }
 }

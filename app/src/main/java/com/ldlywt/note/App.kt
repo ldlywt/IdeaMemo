@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import com.ldlywt.note.di.appModule
+import com.ldlywt.note.di.pageModule
 import com.ldlywt.note.di.sharedModule
+import com.ldlywt.note.platform.AndroidPlatformHooks
+import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.platform.AndroidPlatform
 import com.ldlywt.note.utils.SettingsPreferences
 import org.koin.android.ext.koin.androidContext
@@ -34,16 +37,19 @@ class App : Application() {
         // 阶段 2：shared 平台层初始化 + Koin DI（原 Hilt）。
         // 必须在任何偏好/DataStore 访问之前完成。
         AndroidPlatform.init(this)
+        // 悬浮球服务在 :app，shared 平台层经钩子启停（阶段 5）
+        AndroidPlatformHooks.floatingBallStarter = { FloatingBallManager.start(this) }
+        AndroidPlatformHooks.floatingBallStopper = { FloatingBallManager.stop(this) }
         startKoin {
             androidContext(this@App)
-            modules(sharedModule, appModule)
+            modules(sharedModule, pageModule, appModule)
         }
 
         // 冷启动时同步 JVM 默认 Locale 到 App 内已保存的语言（兼容 Locale.getDefault() 相关格式化）
         syncDefaultLocale()
 
         // 初始化系统深色状态，并主动监听运行时 uiMode 变化（兼容不传播配置变化的国产 ROM）
-        SettingsPreferences.updateSystemDark(SettingsPreferences.isSystemDarkNow(this))
+        SettingsPreferences.updateSystemDark(SettingsPreferences.isSystemDarkNow())
         registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: Configuration) {
                 SettingsPreferences.updateSystemDark(

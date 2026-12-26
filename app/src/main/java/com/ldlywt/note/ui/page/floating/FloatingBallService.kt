@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.floating
 
+import com.ldlywt.note.shared.resources.*
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -252,13 +254,13 @@ class FloatingBallService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_quick_memo)
-            .setContentTitle(R.string.floating_ball_notification_title.str)
-            .setContentText(R.string.floating_ball_notification_text.str)
+            .setContentTitle(Res.string.floating_ball_notification_title.str)
+            .setContentText(Res.string.floating_ball_notification_text.str)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(0, R.string.floating_ball_stop.str, stopIntent)
+            .addAction(0, Res.string.floating_ball_stop.str, stopIntent)
             .build()
     }
 
@@ -266,7 +268,7 @@ class FloatingBallService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                R.string.floating_ball_channel_name.str,
+                Res.string.floating_ball_channel_name.str,
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 setShowBadge(false)

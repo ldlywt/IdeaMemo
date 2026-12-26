@@ -1,12 +1,13 @@
 package com.ldlywt.note.ui.page.floating
 
+import com.ldlywt.note.shared.resources.*
+
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.ldlywt.note.App
-import com.ldlywt.note.R
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -44,7 +45,7 @@ class QuickMemoActivity : AppCompatActivity() {
                             val defaultTag = SharedPreferencesUtils.defaultTag.first()
                             tagNoteRepo.insertOrUpdate(Note(content = content.withDefaultTag(defaultTag)))
                         }
-                        toast(R.string.quick_memo_saved.str)
+                        toast(Res.string.quick_memo_saved.str)
                         finish()
                     }
                 )

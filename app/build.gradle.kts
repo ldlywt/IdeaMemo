@@ -138,8 +138,7 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
     implementation(libs.material)
 
-    // navigation component
-    implementation(libs.androidx.navigation.compose)
+    // 导航已迁 shared（KMP navigation-compose，阶段 5），经 :shared 传递
 
     // 阶段 2：Hilt -> Koin（shared 的 sharedModule + app 的 appModule）
     implementation(libs.koin.android)
@@ -182,12 +181,11 @@ dependencies {
     implementation(libs.okhttp)
     // zt-zip / simple-xml / jsoup 已随导入导出与 sardine 迁入 shared jvmCommon
 
-    implementation("com.kizitonwose.calendar:compose:2.6.0")
+    // 日历已换 KMP 版 compose-multiplatform（shared，阶段 5），
+    // Android 版 java.time 构件与之同包名冲突，必须删除。
     // 阶段 4：SaltUI 已由 shared Material3 复刻组件层替代，依赖删除
     // Kotlin
-    implementation("androidx.biometric:biometric:1.4.0-alpha02")
-    // Kotlin
-    implementation("androidx.biometric:biometric-ktx:1.4.0-alpha02")
+    // 生物识别已迁 shared androidMain（阶段 5），经 :shared 传递
     // 阶段 4：Markwon + vendor markdowntext 已由 shared 跨平台 Markdown 渲染替代，依赖删除
 
 

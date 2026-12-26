@@ -1,0 +1,317 @@
+package com.ldlywt.note.component
+
+import com.ldlywt.note.ui.theme.AppTheme
+
+import com.ldlywt.note.platform.exportMarkdownToTarget
+import com.ldlywt.note.platform.rememberExportTarget
+import com.ldlywt.note.platform.rememberSaveFilePicker
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import androidx.navigation.NavHostController
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.utils.copy
+import com.ldlywt.note.utils.lunchIo
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toTime
+import com.ldlywt.note.utils.toast
+import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.shared.resources.*
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * 笔记卡片「...」按钮弹出的浮动菜单（参考图风格）：带图标的操作项 + 底部字数/时间信息。
+ * 复用 [NoteSheetAction] 控制不同页面可见的操作，长按与「...」按钮共用同一套逻辑。
+ */
+@Composable
+fun NoteActionMenu(
+    expanded: Boolean,
+    navHostController: NavHostController,
+    noteShowBean: NoteShowBean,
+    onDismissRequest: () -> Unit,
+    anchorX: Int = 0,
+    anchorY: Int = 0,
+    onCommentClick: ((NoteShowBean) -> Unit)? = null,
+    onNoteDeleted: (() -> Unit)? = null,
+    actions: Set<NoteSheetAction> = NoteSheetAction.All,
+) {
+    val viewModel = LocalMemosViewModel.current
+    val scope = rememberCoroutineScope()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var aiTagBusy by remember { mutableStateOf(false) }
+    val note = noteShowBean.note
+    val isCollected = note.isCollected
+    val hasTag = TopicUtils.pattern.containsMatchIn(note.content)
+    val fileName = if (note.content.length > 4) note.content.take(4) else note.content
+
+    val exportLauncher = rememberSaveFilePicker(
+        suggestedName = "$fileName.md",
+        mimeType = "text/markdown",
+    ) { target ->
+        rememberExportTarget(target)
+        lunchIo {
+            exportMarkdownToTarget(list = arrayListOf(noteShowBean), target = target)
+            toast(Res.string.excute_success.str)
+        }
+    }
+
+    // 菜单宽度 210dp + 右侧 padding 8dp，高度按内容自适应；锚点为「...」按钮的屏幕坐标。
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val positionProvider = object : PopupPositionProvider {
+        override fun calculatePosition(
+            anchorBounds: IntRect,
+            windowSize: IntSize,
+            layoutDirection: LayoutDirection,
+            popupContentSize: IntSize
+        ): IntOffset {
+            val menuWidthPx = with(density) { 218.dp.toPx() }.toInt()
+            val margin = with(density) { 8.dp.toPx() }.toInt()
+            // 水平：右边缘对齐按钮右边缘，超出屏幕则贴右/贴左
+            var x = anchorX + 28 - menuWidthPx
+            x = x.coerceAtLeast(margin).coerceAtMost(windowSize.width - menuWidthPx - margin)
+            // 垂直：优先在按钮下方弹出；下方空间不足则翻到按钮上方
+            var y = anchorY + 28 + 4
+            if (y + popupContentSize.height > windowSize.height - margin) {
+                y = anchorY - popupContentSize.height - 4
+            }
+            y = y.coerceAtLeast(margin).coerceAtMost(windowSize.height - popupContentSize.height - margin)
+            return IntOffset(x, y)
+        }
+    }
+
+    // 菜单展开状态与删除确认框状态相互独立：点击「删除」时会先关闭菜单
+    // （expanded=false），确认框必须仍能组合显示，因此用 `if (expanded)` 只包裹 Popup，
+    // 不能用 `if (!expanded) return` 提前退出整个函数，否则确认框永远不显示。
+    if (expanded) Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)
+    ) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = AppTheme.colors.popup),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            modifier = Modifier
+                .padding(end = 8.dp)
+                .width(210.dp)
+        ) {
+            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                if (NoteSheetAction.Share in actions) {
+                    MenuRow(
+                        icon = Icons.Outlined.Share,
+                        text = stringResource(Res.string.share),
+                        onClick = {
+                            onDismissRequest()
+                            navHostController.navigate(Screen.Share(note.noteId))
+                        }
+                    )
+                }
+                if (NoteSheetAction.Export in actions) {
+                    MenuRow(
+                        icon = Icons.Outlined.FileDownload,
+                        text = stringResource(Res.string.export),
+                        onClick = {
+                            onDismissRequest()
+                            scope.launch {
+                                withIO { exportLauncher() }
+                            }
+                        }
+                    )
+                }
+                // 收藏 / 取消收藏：复用 Note.isCollected 字段
+                val collectLabel = stringResource(if (isCollected) Res.string.note_uncollect else Res.string.note_collect)
+                MenuRow(
+                    icon = if (isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+                    text = collectLabel,
+                    onClick = {
+                        onDismissRequest()
+                        val updated = note.copy(isCollected = !isCollected)
+                        viewModel.insertOrUpdate(updated)
+                        toast(collectLabel)
+                    }
+                )
+                // AI 生成标签：仅对尚无 #标签 的笔记显示；已有标签则跳过，不改动原内容
+                if (!hasTag) {
+                    MenuRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        text = stringResource(if (aiTagBusy) Res.string.ai_generating else Res.string.ai_tag_item),
+                        onClick = {
+                            onDismissRequest()
+                            if (aiTagBusy) return@MenuRow
+                            scope.launch {
+                                val key = SharedPreferencesUtils.deepSeekApiKey.first()
+                                if (key.isNullOrBlank()) {
+                                    toast(Res.string.ai_key_missing_hint.str)
+                                    return@launch
+                                }
+                                aiTagBusy = true
+                                val result = runCatching { viewModel.generateAiTag(note) }
+                                aiTagBusy = false
+                                result.onSuccess { tag ->
+                                    if (tag != null) {
+                                        toast(Res.string.ai_tag_item_done.str(tag))
+                                    } else {
+                                        toast(Res.string.ai_tag_item_skip.str)
+                                    }
+                                }.onFailure { t ->
+                                    toast(Res.string.ai_tag_item_failed.str(t.message ?: ""))
+                                }
+                            }
+                        }
+                    )
+                }
+                if (NoteSheetAction.Comment in actions) {
+                    MenuRow(
+                        icon = Icons.Outlined.Edit,
+                        text = stringResource(Res.string.comment),
+                        onClick = {
+                            onDismissRequest()
+                            onCommentClick?.invoke(noteShowBean)
+                        }
+                    )
+                }
+                if (NoteSheetAction.Copy in actions) {
+                    MenuRow(
+                        icon = Icons.Outlined.ContentCopy,
+                        text = stringResource(Res.string.copy),
+                        onClick = {
+                            onDismissRequest()
+                            copy(note)
+                        }
+                    )
+                }
+                if (NoteSheetAction.Delete in actions) {
+                    MenuRow(
+                        icon = Icons.Outlined.DeleteOutline,
+                        text = stringResource(Res.string.delete),
+                        danger = true,
+                        onClick = {
+                            onDismissRequest()
+                            showDeleteConfirm = true
+                        }
+                    )
+                }
+
+                // 底部：字数 / 创建时间 / 最后编辑时间
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                        .height(1.dp)
+                        .background(AppTheme.colors.stroke)
+                )
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
+                    Text(
+                        text = stringResource(Res.string.note_word_count, note.content.length),
+                        fontSize = 11.sp,
+                        color = AppTheme.colors.subText
+                    )
+                    Text(
+                        text = stringResource(Res.string.note_created_at, note.createTime.toTime()),
+                        fontSize = 11.sp,
+                        color = AppTheme.colors.subText
+                    )
+                    if (note.updateTime - note.createTime > 1000) {
+                        Text(
+                            text = stringResource(Res.string.note_last_edited, note.updateTime.toTime()),
+                            fontSize = 11.sp,
+                            color = AppTheme.colors.subText
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    ConfirmDialog(
+        visible = showDeleteConfirm,
+        title = stringResource(Res.string.delete_to_trash_title),
+        content = stringResource(Res.string.delete_to_trash_message),
+        onDismissRequest = { showDeleteConfirm = false },
+        onConfirmRequest = {
+            showDeleteConfirm = false
+            scope.launch {
+                viewModel.deleteNote(note, noteShowBean.tagList)
+                onNoteDeleted?.invoke()
+            }
+        }
+    )
+}
+
+@Composable
+private fun MenuRow(
+    icon: ImageVector,
+    text: String,
+    danger: Boolean = false,
+    onClick: () -> Unit
+) {
+    val tint = if (danger) Color(0xFFD34242) else AppTheme.colors.text
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Normal,
+            color = tint
+        )
+    }
+}

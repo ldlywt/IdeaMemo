@@ -1,0 +1,169 @@
+package com.ldlywt.note.component
+
+import com.ldlywt.note.ui.theme.AppTheme
+
+import com.ldlywt.note.platform.exportMarkdownToTarget
+import com.ldlywt.note.platform.rememberExportTarget
+import com.ldlywt.note.platform.rememberSaveFilePicker
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.stringResource
+import androidx.navigation.NavHostController
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.utils.copy
+import com.ldlywt.note.utils.lunchIo
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
+import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.shared.resources.*
+import kotlinx.coroutines.launch
+
+
+/**
+ * 长按笔记后底部弹框里可用的操作项。
+ * 允许调用方按页面场景裁剪，例如日历页只需要「复制 / 分享 / 删除」。
+ */
+enum class NoteSheetAction {
+    Comment, Copy, Share, Delete, Export;
+
+    companion object {
+        /** 默认展示全部操作项，保持原有行为。 */
+        val All: Set<NoteSheetAction> = enumValues<NoteSheetAction>().toSet()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActionBottomSheet(
+    navHostController: NavHostController,
+    noteShowBean: NoteShowBean,
+    show: Boolean,
+    onCommentClick: ((NoteShowBean) -> Unit)? = null,
+    onNoteDeleted: (() -> Unit)? = null,
+    actions: Set<NoteSheetAction> = NoteSheetAction.All,
+    onDismissRequest: () -> Unit
+) {
+
+    val viewModel = LocalMemosViewModel.current
+    val skipPartiallyExpanded by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val bottomSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = skipPartiallyExpanded
+    )
+    val fileName = if (noteShowBean.note.content.length > 4) noteShowBean.note.content.take(4) else noteShowBean.note.content
+
+    val exportMarkDownLauncher = rememberSaveFilePicker(
+        suggestedName = "$fileName.md",
+        mimeType = "text/markdown",
+    ) { target ->
+        rememberExportTarget(target)
+        lunchIo {
+            exportMarkdownToTarget(list = arrayListOf(noteShowBean), target = target)
+            toast(Res.string.excute_success.str)
+        }
+    }
+
+    // Sheet content
+    if (show) {
+        ModalBottomSheet(
+            containerColor = AppTheme.colors.popup,
+            onDismissRequest = onDismissRequest,
+            sheetState = bottomSheetState,
+            dragHandle = { AppDragHandle() }
+        ) {
+            LazyColumn(Modifier.fillMaxWidth()) {
+                if (NoteSheetAction.Comment in actions) {
+                    item {
+                        AppItem(
+                            onClick = {
+                                onCommentClick?.invoke(noteShowBean)
+                                onDismissRequest()
+                            },
+                            text = stringResource(Res.string.comment)
+                        )
+                    }
+                }
+
+                if (NoteSheetAction.Copy in actions) {
+                    item {
+                        AppItem(
+                            onClick = {
+                                copy(noteShowBean.note)
+                                onDismissRequest()
+                            },
+                            text = stringResource(Res.string.copy)
+                        )
+                    }
+                }
+
+                if (NoteSheetAction.Share in actions) {
+                    item {
+                        AppItem(
+                            onClick = {
+                                navHostController.navigate(Screen.Share(noteShowBean.note.noteId))
+                                onDismissRequest()
+                            },
+                            text = stringResource(Res.string.share)
+                        )
+                    }
+                }
+
+                if (NoteSheetAction.Delete in actions) {
+                    item {
+                        AppItem(
+                            onClick = {
+                                showDeleteConfirm = true
+                                onDismissRequest()
+                            },
+                            text = stringResource(Res.string.delete)
+                        )
+                    }
+                }
+
+                if (NoteSheetAction.Export in actions) {
+                    item {
+                        AppItem(
+                            onClick = {
+                                scope.launch {
+                                    withIO {
+                                        exportMarkDownLauncher()
+                                    }
+                                    onDismissRequest()
+                                }
+                            },
+                            text = stringResource(Res.string.export)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    ConfirmDialog(
+        visible = showDeleteConfirm,
+        title = stringResource(Res.string.delete_to_trash_title),
+        content = stringResource(Res.string.delete_to_trash_message),
+        onDismissRequest = { showDeleteConfirm = false },
+        onConfirmRequest = {
+            showDeleteConfirm = false
+            scope.launch {
+                // 软删除：标记 is_deleted，数据进入回收站
+                viewModel.deleteNote(noteShowBean.note, noteShowBean.tagList)
+                onNoteDeleted?.invoke()
+            }
+        }
+    )
+}

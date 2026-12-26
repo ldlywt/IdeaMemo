@@ -36,6 +36,10 @@ okio = "3.9.0"
 documentfile = "1.0.1"
 annotation = "1.9.1"
 ztZip = "1.15"
+calendar = "2.6.0"
+kotlinxDatetime = "0.6.1"
+appcompat = "1.7.0"
+biometric = "1.4.0-alpha02"
 simpleXml = "2.7.1"
 
 [libraries]
@@ -122,6 +126,17 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coil3-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil3" }
 coil3-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil3" }
+# 阶段 5：导航/生命周期/Koin ViewModel 的 KMP 构件（同版本换多平台坐标）
+androidx-navigation-compose-kmp = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
+androidx-lifecycle-runtime-compose-kmp = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntimeKtx" }
+# 日历 KMP 版（compose-multiplatform，kotlinx-datetime；2.6.0 与 Compose UI 1.7 对齐）
+calendar-compose-multiplatform = { module = "com.kizitonwose.calendar:compose-multiplatform", version.ref = "calendar" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-biometric-ktx = { module = "androidx.biometric:biometric-ktx", version.ref = "biometric" }
+
 # Markdown 跨平台渲染（阶段 4，替换 Markwon；0.34.0 与 CMP 1.8.0/Kotlin 2.1 对齐）
 markdown-renderer = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "markdownRenderer" }
 markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdownRenderer" }

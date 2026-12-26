@@ -5,21 +5,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
-import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.lifecycleScope
 import com.ldlywt.note.biometric.AppBioMetricManager
 import com.ldlywt.note.biometric.BiometricAuthListener
-import com.ldlywt.note.state.NoteState
-import com.ldlywt.note.ui.page.LocalMemosState
-import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
-import com.ldlywt.note.ui.page.NoteViewModel
+import com.ldlywt.note.platform.AndroidPlatformHooks
 import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.router.App
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
@@ -43,6 +34,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AndroidPlatformHooks.registerActivity(this)
         // 设置全局异常捕获处理
 //        setGlobalExceptionHandler()
 
@@ -84,10 +76,9 @@ class MainActivity : AppCompatActivity() {
 
     // 提取公共的 setContent 逻辑
     private fun setupContent() {
+        // 阶段 5：SettingsProvider 已迁入 shared App 根布局
         setContent {
-            SettingsProvider {
-                App()
-            }
+            App()
         }
     }
 
@@ -99,24 +90,6 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             setupContent()
-        }
-    }
-
-
-    @Composable
-    fun SettingsProvider(
-        noteViewModel: NoteViewModel = koinViewModel(),
-        content: @Composable () -> Unit
-    ) {
-        val state: NoteState by noteViewModel.state.collectAsState(Dispatchers.IO)
-        val tags by noteViewModel.tags.collectAsState(Dispatchers.IO)
-
-        CompositionLocalProvider(
-            LocalMemosViewModel provides noteViewModel,
-            LocalMemosState provides state,
-            LocalTags provides tags,
-        ) {
-            content()
         }
     }
 
