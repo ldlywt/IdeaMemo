@@ -1,0 +1,7 @@
+Version 4.0 redesign:
+* New note detail page: immersive header, follow-up timeline, floating capsule bar
+* New editor: rendered Markdown editing (WYSIWYG, no source shown), format toolbar and tag suggestions
+* New AI chat interface: context scope, reference note cards, history drawer
+* Tag page quick locate: frequent tag cloud, pinyin-initial groups and letter index
+* Redesigned data management and calendar pages; home scroll position preserved
+* Detail polish and bug fixes
