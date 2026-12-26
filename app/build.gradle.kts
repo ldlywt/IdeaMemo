@@ -1,4 +1,5 @@
 
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -10,6 +11,33 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
     id("kotlin-parcelize") // Add this line
 }
+
+// local.properties 仅在本机存在；CI 上通过环境变量提供签名信息，避免把密钥写进仓库。
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(localKey: String, envKey: String): String? =
+    localProperties.getProperty(localKey)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
+val releaseKeystoreFile: File? = signingValue("key.file", "RELEASE_KEYSTORE_FILE")
+    ?.let { file(it) }
+    ?.takeIf { it.exists() && it.length() > 0 }
+
+val hasReleaseSigning = releaseKeystoreFile != null &&
+    !signingValue("keyAlias", "RELEASE_KEY_ALIAS").isNullOrBlank() &&
+    !signingValue("keyPassword", "RELEASE_KEY_PASSWORD").isNullOrBlank() &&
+    !signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD").isNullOrBlank()
+
+println(
+    if (hasReleaseSigning) {
+        "Signing: 使用 release 签名证书 ${releaseKeystoreFile?.name}"
+    } else {
+        "Signing: 未检测到可用的 release 签名证书，回退使用 debug 签名"
+    }
+)
 
 android {
     namespace = "com.ldlywt.note"
@@ -45,30 +73,18 @@ android {
     }
 
     signingConfigs {
-        create("release") {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
 
-            //加载资源
-            val properties = Properties()
-            val inputStream = project.rootProject.file("local.properties").inputStream()
-            properties.load(inputStream)
-
-            //读取文件
-            val sdkDir = properties.getProperty("key.file")
-            storeFile = file(sdkDir)
-
-            //读取字段
-            val key_keyAlias = properties.getProperty("keyAlias")
-            val key_keyPassword = properties.getProperty("keyPassword")
-            val key_storePassword = properties.getProperty("storePassword")
-
-            storePassword = key_storePassword
-            keyAlias = key_keyAlias
-            keyPassword = key_keyPassword
-
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
-            enableV4Signing = true
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
         }
     }
 
@@ -81,7 +97,7 @@ android {
         release {
             isShrinkResources = true
             isMinifyEnabled = true
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -90,7 +106,7 @@ android {
         debug {
             isShrinkResources = false
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
 
     }
