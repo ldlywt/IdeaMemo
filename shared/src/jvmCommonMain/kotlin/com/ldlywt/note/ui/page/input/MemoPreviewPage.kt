@@ -104,7 +104,12 @@ import kotlin.math.max
  * - 评论改「追记」时间线；底部悬浮胶囊栏，点评论展开输入。
  */
 @Composable
-fun MemoPreviewPage(memoId: Long) {
+fun MemoPreviewPage(
+    memoId: Long,
+    // 桌面三栏右栏嵌入（阶段 5b）：返回/删除后关闭右栏而非 pop 导航栈
+    embedded: Boolean = false,
+    onClose: (() -> Unit)? = null,
+) {
     val memosViewModel = LocalMemosViewModel.current
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
     val commentList by remember(memoId) { memosViewModel.getCommentsByParentId(memoId) }.collectAsState(initial = emptyList())
@@ -271,7 +276,7 @@ fun MemoPreviewPage(memoId: Long) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) {
-                    navController.debouncedPopBackStack()
+                    if (embedded) onClose?.invoke() else navController.debouncedPopBackStack()
                 }
                 Spacer(Modifier.width(10.dp))
                 if (scrolled) {
@@ -329,7 +334,7 @@ fun MemoPreviewPage(memoId: Long) {
             anchorX = menuAnchorX,
             anchorY = menuAnchorY,
             onCommentClick = { showCommentInput = true },
-            onNoteDeleted = { navController.debouncedPopBackStack() },
+            onNoteDeleted = { if (embedded) onClose?.invoke() else navController.debouncedPopBackStack() },
             onDismissRequest = { menuExpanded = false }
         )
 

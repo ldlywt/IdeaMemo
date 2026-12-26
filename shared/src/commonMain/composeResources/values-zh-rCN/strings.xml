@@ -710,4 +710,5 @@
     <string name="format_code">代码</string>
     <string name="format_link">链接</string>
     <string name="format_divider">分割线</string>
+    <string name="desktop_select_note_hint">选择一条笔记在此查看</string>
 </resources>

@@ -710,4 +710,5 @@
     <string name="welcome_privacy_title">隱私無憂</string>
     <string name="welcome_pure_desc">0廣告，0冗餘，甚至連權限都不用開。</string>
     <string name="welcome_pure_title">純粹簡潔</string>
+    <string name="desktop_select_note_hint">選擇一條筆記在此查看</string>
 </resources>

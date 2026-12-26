@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ldlywt.note.platform.DesktopShortcut
+import com.ldlywt.note.platform.DesktopShortcutBus
 import com.ldlywt.note.platform.ToastBus
 import com.ldlywt.note.platform.isDesktop
 import com.ldlywt.note.state.NoteState
@@ -148,6 +150,14 @@ fun App() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     NavHostContainer(navController = navController)
                     // 桌面 Toast 走 Snackbar 总线（Android 直接系统 Toast，不进总线）
+                    // 桌面 Esc 返回上一页（在主页时无上一页则忽略）
+                    LaunchedEffect(navController) {
+                        DesktopShortcutBus.events.collect { shortcut ->
+                            if (shortcut == DesktopShortcut.ESCAPE) {
+                                navController.debouncedPopBackStack()
+                            }
+                        }
+                    }
                     val snackbarHostState = remember { SnackbarHostState() }
                     LaunchedEffect(snackbarHostState) {
                         ToastBus.messages.collect { message ->

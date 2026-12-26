@@ -1,11 +1,18 @@
 package com.ldlywt.note.desktop
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.ldlywt.note.desktop.di.desktopModule
+import com.ldlywt.note.platform.DesktopShortcut
+import com.ldlywt.note.platform.DesktopShortcutBus
 import com.ldlywt.note.di.pageModule
 import com.ldlywt.note.di.sharedModule
 import com.ldlywt.note.shared.SharedInfo
@@ -23,11 +30,28 @@ fun main() {
     // 首次启动引导笔记（与 Android MainActivity 一致）
     GlobalContext.get().get<FirstTimeManager>().generateIntroduceNoteList()
     application {
-        val state = rememberWindowState(size = DpSize(1100.dp, 750.dp))
+        val state = rememberWindowState(size = DpSize(1280.dp, 800.dp))
         Window(
             onCloseRequest = ::exitApplication,
             state = state,
             title = SharedInfo.APP_NAME,
+            // 桌面快捷键（阶段 5b）：Ctrl+N 新建、Ctrl+F 搜索、Esc 返回
+            onKeyEvent = { event ->
+                if (event.type != KeyEventType.KeyDown) {
+                    false
+                } else when {
+                    event.isCtrlPressed && event.key == Key.N -> {
+                        DesktopShortcutBus.emit(DesktopShortcut.NEW_NOTE); true
+                    }
+                    event.isCtrlPressed && event.key == Key.F -> {
+                        DesktopShortcutBus.emit(DesktopShortcut.SEARCH); true
+                    }
+                    event.key == Key.Escape -> {
+                        DesktopShortcutBus.emit(DesktopShortcut.ESCAPE); true
+                    }
+                    else -> false
+                }
+            },
         ) {
             App()
         }

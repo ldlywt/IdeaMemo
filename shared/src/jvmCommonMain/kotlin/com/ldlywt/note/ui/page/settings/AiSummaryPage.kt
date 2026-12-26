@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.component.LocalNoteDetailHandler
+
 import com.ldlywt.note.component.AppItemEditPassword
 import com.ldlywt.note.component.AppPopupMenu
 import com.ldlywt.note.component.AppText
@@ -165,6 +167,7 @@ fun AiSummaryPage(
     isEmbedded: Boolean = false,
 ) {
     val viewModel: AiSummaryViewModel = koinViewModel()
+    val detailHandler = LocalNoteDetailHandler.current
     val keyViewModel: AiSettingsViewModel = koinViewModel()
     val tagViewModel: AiTagViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -395,7 +398,9 @@ fun AiChatPage(
                             navController.navigate(Screen.ShareAi)
                         },
                         onOpenNote = { noteId ->
-                            navController.navigate(Screen.MemoPreview(noteId))
+                            if (detailHandler?.invoke(noteId) != true) {
+                                navController.navigate(Screen.MemoPreview(noteId))
+                            }
                         },
                         onSaveNote = { message ->
                             viewModel.saveAnswerAsNote(message) { saved ->

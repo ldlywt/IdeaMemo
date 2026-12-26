@@ -34,6 +34,7 @@ fun NoteCard(
     commentCount: Int = 0,
 ) {
     val note = noteShowBean.note
+    val detailHandler = LocalNoteDetailHandler.current
     NoteCard(
         noteShowBean = noteShowBean,
         from = from,
@@ -52,7 +53,9 @@ fun NoteCard(
             null
         },
         onNoteClick = { targetId ->
-            navHostController.navigate(route = Screen.MemoPreview(targetId))
+            if (detailHandler?.invoke(targetId) != true) {
+                navHostController.navigate(route = Screen.MemoPreview(targetId))
+            }
         },
         onTagClick = { tag ->
             navHostController.navigate(Screen.TagDetail(tag))

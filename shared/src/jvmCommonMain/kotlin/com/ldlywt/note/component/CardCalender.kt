@@ -29,6 +29,7 @@ fun CardCalender(
     onNoteDeleted: (NoteShowBean) -> Unit = {},
 ) {
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+    val detailHandler = LocalNoteDetailHandler.current
     CardCalender(
         noteShowBean = noteShowBean,
         modifier = modifier,
@@ -36,7 +37,9 @@ fun CardCalender(
         createTimeText = noteShowBean.note.createTime.toMinute(),
         autoLink = autoLinkEnabled,
         onNoteClick = { noteId ->
-            navHostController.navigate(route = Screen.MemoPreview(noteId))
+            if (detailHandler?.invoke(noteId) != true) {
+                navHostController.navigate(route = Screen.MemoPreview(noteId))
+            }
         },
         onTagClick = { tag ->
             navHostController.navigate(Screen.TagDetail(tag))

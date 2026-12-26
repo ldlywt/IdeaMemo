@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.component.LocalNoteDetailHandler
+
 import com.ldlywt.note.component.AppPopupMenu
 import com.ldlywt.note.component.AppPopupMenuItem
 import com.ldlywt.note.component.AppTextButton
@@ -128,6 +130,7 @@ fun AllNotePage(
     onExternalShareDraftConsumed: () -> Unit = {}
 ) {
     val noteState: NoteState = LocalMemosState.current
+    val detailHandler = LocalNoteDetailHandler.current
     val memosViewModel = LocalMemosViewModel.current
     var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
@@ -298,7 +301,9 @@ fun AllNotePage(
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
                                             GalleryItem(noteBean) {
-                                                navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
+                                                if (detailHandler?.invoke(noteBean.note.noteId) != true) {
+                                                    navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
+                                                }
                                             }
                                         }
                                         item {

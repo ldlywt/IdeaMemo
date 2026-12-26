@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import com.ldlywt.note.component.LocalNoteDetailHandler
+
 import com.ldlywt.note.component.MarkdownText
 import com.ldlywt.note.ui.theme.AppTheme
 
@@ -85,6 +87,7 @@ fun ExplorePage(
     onBack: (() -> Unit)? = null,
 ) {
     val noteState = LocalMemosState.current
+    val detailHandler = LocalNoteDetailHandler.current
     val scope = rememberCoroutineScope()
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val walkNotes = viewModel.shuffledList
@@ -191,7 +194,9 @@ fun ExplorePage(
                             autoLink = autoLink,
                             navHostController = navHostController,
                             onWriteThought = {
-                                navHostController.navigate(Screen.MemoPreview(note.noteId))
+                                if (detailHandler?.invoke(note.noteId) != true) {
+                                    navHostController.navigate(Screen.MemoPreview(note.noteId))
+                                }
                             },
                         )
                     }
@@ -263,6 +268,7 @@ private fun WalkNoteCard(
     navHostController: NavHostController,
     onWriteThought: () -> Unit,
 ) {
+    val detailHandler = LocalNoteDetailHandler.current
     val createdDate = Instant.ofEpochMilli(note.createTime)
         .atZone(ZoneId.systemDefault()).toLocalDate()
     val dateText = createdDate.format(DateTimeFormatter.ofPattern("yyyy M.d E", Locale.getDefault()))
@@ -289,7 +295,7 @@ private fun WalkNoteCard(
                     ),
                 ),
             )
-            .clickable { navHostController.navigate(Screen.MemoPreview(note.noteId)) }
+            .clickable { if (detailHandler?.invoke(note.noteId) != true) navHostController.navigate(Screen.MemoPreview(note.noteId)) }
             .padding(18.dp),
     ) {
         // 日期 + 相对时间
