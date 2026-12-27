@@ -2078,10 +2078,10 @@ private fun AiBottomInput(
             .background(AppTheme.colors.background)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.Bottom) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(44.dp)
                     .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
                     .clip(CircleShape)
                     .background(aiCardColor())

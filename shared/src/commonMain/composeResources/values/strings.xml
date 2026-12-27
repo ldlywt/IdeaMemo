@@ -587,7 +587,7 @@
     <string name="ai_chat_history_empty">No conversations yet</string>
     <string name="ai_chat_session_messages">%1$d messages</string>
     <string name="ai_chat_delete_session">Delete conversation</string>
-    <string name="ai_chat_clear_all_history">Clear all history</string>
+    <string name="ai_chat_clear_all_history">Clear</string>
     <string name="ai_tag_apply_hint">Apply to overwrite the original tags on these notes?</string>
     <string name="ai_tag_apply">Apply (%1$d)</string>
     <string name="ai_tag_applying">Applying…</string>

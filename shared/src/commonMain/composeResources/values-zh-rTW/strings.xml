@@ -565,7 +565,7 @@
     <string name="ai_chat_history_empty">還沒有對話歷史</string>
     <string name="ai_chat_session_messages">%1$d 則訊息</string>
     <string name="ai_chat_delete_session">刪除這則對話</string>
-    <string name="ai_chat_clear_all_history">清空全部歷史</string>
+    <string name="ai_chat_clear_all_history">清空</string>
     <string name="ai_tag_apply_hint">是否套用？套用後將以新標籤覆蓋這些筆記原本的標籤</string>
     <string name="ai_tag_apply">是否套用（%1$d 則）</string>
     <string name="ai_tag_applying">正在套用…</string>
