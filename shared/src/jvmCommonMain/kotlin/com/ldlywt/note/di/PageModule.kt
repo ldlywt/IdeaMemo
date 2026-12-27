@@ -3,6 +3,7 @@ package com.ldlywt.note.di
 import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.ai.AiTagViewModel
+import com.ldlywt.note.backup.SyncEngine
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.input.MemoInputViewModel
@@ -20,6 +21,11 @@ import org.koin.dsl.module
  */
 val pageModule = module {
     single { FirstTimeManager(get()) }
+
+    // 双端同步引擎：依赖的 TagNoteRepo/SyncManager/S3BackupManager
+    // 由 Android appModule 与桌面 desktopModule 分别提供单例，
+    // 引擎本身两端共用（阶段 1 桌面先接 UI，手机端后续复用）。
+    single { SyncEngine(get(), get(), get()) }
 
     viewModel { NoteViewModel(get(), get()) }
     viewModel { DataManagerViewModel(get(), get(), get()) }

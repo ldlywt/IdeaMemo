@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import androidx.navigation.NavHostController
+import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.AppPopupMenu
 import com.ldlywt.note.component.AppPopupMenuItem
@@ -95,7 +97,6 @@ import com.ldlywt.note.ui.page.main.DrawerAccentLakeBlue
 import com.ldlywt.note.ui.page.main.DrawerAccentPink
 import com.ldlywt.note.ui.page.main.DrawerAccentPurple
 import com.ldlywt.note.ui.page.main.DrawerAccentTeal
-import com.ldlywt.note.ui.page.main.DrawerBackupCard
 import com.ldlywt.note.ui.page.main.DrawerBrandColor
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
@@ -127,7 +128,7 @@ import org.jetbrains.compose.resources.stringResource
  * 结构：用户卡（头像占位 + 名称 + 已记录篇数）→ 热力图卡（近 17 周 +
  * 连续记录天数）→ 主导航（带计数，选中态主题色渐变）→ 发现与工具 →
  * #标签分组树（彩色点/计数/子标签展开，点击中栏过滤，拖拽打标落点登记，
- * 右键置顶/重命名/层级/删除）→ 备份状态卡。
+ * 右键置顶/重命名/层级/删除）→ 底部固定同步状态指示。
  */
 
 /** 热力图周数：17 周在 220–380dp 栏宽内格子约 7–15dp，可读且不横滚。 */
@@ -140,6 +141,8 @@ internal fun DesktopLeftColumn(
     onSectionChange: (DesktopSection) -> Unit,
     filterTag: String?,
     onTagFilter: (String) -> Unit,
+    syncState: SyncState,
+    onSyncClick: () -> Unit,
 ) {
     val notes = LocalMemosState.current.notes
     val viewModel = LocalMemosViewModel.current
@@ -155,8 +158,6 @@ internal fun DesktopLeftColumn(
     val noTagNotes by viewModel.getNotesWithoutTagFlow()
         .collectAsState(initial = emptyList())
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
-    val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
-    val lastBackupService by SharedPreferencesUtils.lastBackupService.collectAsState("")
 
     // 热力图 / streak 共用一份按天计数（createTime，与手机抽屉 streak 同口径）
     val zone = remember { ZoneId.systemDefault() }
@@ -196,8 +197,9 @@ internal fun DesktopLeftColumn(
     var hierarchyTag by remember { mutableStateOf<Tag?>(null) }
     var deletingTag by remember { mutableStateOf<Tag?>(null) }
 
+    Column(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
     ) {
         item {
@@ -367,14 +369,17 @@ internal fun DesktopLeftColumn(
             )
         }
         item {
-            Spacer(Modifier.height(14.dp))
-            DrawerBackupCard(
-                lastBackupTime = lastBackupTime,
-                lastBackupService = lastBackupService,
-                onClick = { navController.navigate(Screen.DataManager) },
-            )
             Spacer(Modifier.height(16.dp))
         }
+    }
+    // 同步状态指示固定在左栏底部（不随标签列表滚动）：
+    // 已同步/同步中/冲突/失败重试/未配置，点击按状态进引导、冲突、重试或历史。
+    HorizontalDivider(color = AppTheme.colors.stroke)
+    DesktopSyncIndicator(
+        state = syncState,
+        onClick = onSyncClick,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+    )
     }
 
     renamingTag?.let { tag ->
@@ -421,6 +426,8 @@ internal fun DesktopLeftColumn(
 internal fun DesktopLeftRail(
     section: DesktopSection,
     onSectionChange: (DesktopSection) -> Unit,
+    syncState: SyncState,
+    onSyncClick: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
     val items = listOf(
@@ -487,6 +494,8 @@ internal fun DesktopLeftRail(
                 )
             }
         }
+        Spacer(Modifier.weight(1f))
+        DesktopSyncRailButton(state = syncState, onClick = onSyncClick)
     }
 }
 

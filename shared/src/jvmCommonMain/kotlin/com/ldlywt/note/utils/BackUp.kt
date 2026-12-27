@@ -421,10 +421,18 @@ object BackUp {
         return destFile
     }
 
+    /**
+     * 导入 HTML ZIP 备份。[dedupeExisting] 为双端同步拉取专用：
+     * 跳过本地已存在的同款笔记（创建时间秒级 + 标题 + 正文一致），
+     * 这样整库备份式拉取可重复执行而不产生重复笔记；
+     * 同一笔记两端都改过时正文不同，两份都会保留（冲突两份都留）。
+     * 手动导入保持默认 false，行为与旧版一致（照单全收）。
+     */
     suspend fun importFromHtmlZip(
         input: InputStream,
         tagNoteRepo: TagNoteRepo,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        dedupeExisting: Boolean = false
     ): Result<Int> = withContext(Dispatchers.IO) {
             var tempDir: File? = null
             try {
@@ -539,12 +547,29 @@ object BackUp {
                     onProgress(0.1f + 0.4f * (index + 1).toFloat() / parseTotal)
                 }
 
+                // 同步拉取去重键：HTML 里创建时间只到秒，本地原笔记带毫秒，
+                // 统一截到秒比对；正文/标题去首尾空白，容忍导出换行重组差异。
+                fun dedupeKey(note: Note): Triple<Long, String, String> = Triple(
+                    note.createTime / 1000,
+                    note.noteTitle?.trim().orEmpty(),
+                    note.content.trim(),
+                )
+                val existingKeys: MutableSet<Triple<Long, String, String>>? =
+                    if (dedupeExisting) {
+                        tagNoteRepo.queryAllNoteList().mapTo(mutableSetOf()) { dedupeKey(it) }
+                    } else {
+                        null
+                    }
+
                 var importedCount = 0
                 val insertTotal = notes.size.coerceAtLeast(1)
                 notes.forEachIndexed { index, (note, tagList) ->
                     try {
-                        tagNoteRepo.insertWithExplicitTags(note, tagList)
-                        importedCount++
+                        val key = dedupeKey(note)
+                        if (existingKeys == null || existingKeys.add(key)) {
+                            tagNoteRepo.insertWithExplicitTags(note, tagList)
+                            importedCount++
+                        }
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }

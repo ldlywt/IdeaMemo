@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.ldlywt.note.backup.SyncEngine
+import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.component.AppItemEdit
 import com.ldlywt.note.component.AppText
 import com.ldlywt.note.component.AppTextButton
@@ -101,12 +103,11 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.context.GlobalContext
 import java.awt.Cursor
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * 桌面独立骨架（深度优化阶段 1，用户已确认设计稿）。
@@ -161,6 +162,24 @@ fun DesktopShell(navController: NavHostController) {
     var pendingSwitch by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     var showBatchTagDialog by remember { mutableStateOf(false) }
+
+    // 双端同步（阶段 1）：引擎状态驱动左栏底部指示/工具栏状态片/冲突弹窗
+    val syncEngine = remember { GlobalContext.get().get<SyncEngine>() }
+    val syncState by syncEngine.state.collectAsState()
+    var showSyncSetup by remember { mutableStateOf(false) }
+    var showSyncHistory by remember { mutableStateOf(false) }
+    // 冲突弹窗被用户暂关时记下远端版本，避免同一冲突反复弹；左栏指示可再打开
+    var conflictDismissedVersion by remember { mutableStateOf<Long?>(null) }
+
+    /** 同步指示点击：未配置→引导，冲突→冲突弹窗，失败→重试，其余→历史。 */
+    fun onSyncClick() {
+        when (syncState) {
+            SyncState.NotConfigured -> showSyncSetup = true
+            is SyncState.Conflict -> conflictDismissedVersion = null
+            is SyncState.Failed -> scope.launch { syncEngine.syncNow() }
+            else -> showSyncHistory = true
+        }
+    }
 
     // 快捷键 collector 只启动一次，列表/选中态经 rememberUpdatedState 取最新值
     val latestNotes by rememberUpdatedState(notes)
@@ -233,6 +252,25 @@ fun DesktopShell(navController: NavHostController) {
         if (notes.any { it.note.noteId == pending }) {
             selectedNoteId = pending
             pendingNewNoteId = null
+        }
+    }
+
+    // 启动自动同步：已配置且自动同步开启时拉取一轮（冲突则弹冲突窗）；
+    // 未配置且没处理过引导时弹首次同步引导；已配置的老用户直接标记引导完成。
+    LaunchedEffect(Unit) {
+        syncEngine.refresh()
+        val provider = syncEngine.configuredProvider()
+        val onboardingDone = SharedPreferencesUtils.syncOnboardingDone.first()
+        when {
+            provider == null && !onboardingDone -> showSyncSetup = true
+            provider != null -> {
+                if (!onboardingDone) {
+                    SharedPreferencesUtils.updateSyncOnboardingDone(true)
+                }
+                if (syncEngine.isAutoSyncEnabled()) {
+                    syncEngine.syncNow()
+                }
+            }
         }
     }
 
@@ -350,6 +388,47 @@ fun DesktopShell(navController: NavHostController) {
         )
     }
 
+    // 同步引导 / 历史 / 冲突弹窗
+    if (showSyncSetup) {
+        DesktopSyncSetupDialog(
+            engine = syncEngine,
+            onDismiss = {
+                showSyncSetup = false
+                // 选择稍后设置也标记引导完成，不再每次启动打扰；
+                // 左栏底部「未配置同步」指示可随时重新打开。
+                scope.launch {
+                    SharedPreferencesUtils.updateSyncOnboardingDone(true)
+                    syncEngine.refresh()
+                }
+            },
+            onConfigured = {
+                showSyncSetup = false
+                scope.launch { syncEngine.refresh() }
+            },
+        )
+    }
+    if (showSyncHistory) {
+        DesktopSyncHistoryDialog(
+            engine = syncEngine,
+            onDismiss = { showSyncHistory = false },
+            onReconfigure = {
+                showSyncHistory = false
+                showSyncSetup = true
+            },
+        )
+    }
+    (syncState as? SyncState.Conflict)?.let { conflict ->
+        if (conflictDismissedVersion != conflict.info.remoteVersionAt) {
+            DesktopSyncConflictDialog(
+                engine = syncEngine,
+                info = conflict.info,
+                onDismiss = {
+                    conflictDismissedVersion = conflict.info.remoteVersionAt
+                },
+            )
+        }
+    }
+
     CompositionLocalProvider(
         LocalDesktopNoteInteractions provides interactions,
         LocalNoteDetailHandler provides { noteId ->
@@ -369,7 +448,8 @@ fun DesktopShell(navController: NavHostController) {
                 showQuickInput = true
             },
             onSearch = { navController.navigate(Screen.Search) },
-            onSyncClick = { navController.navigate(Screen.DataManager) },
+            syncState = syncState,
+            onSyncClick = { onSyncClick() },
         )
         HorizontalDivider(color = AppTheme.colors.stroke)
 
@@ -395,6 +475,8 @@ fun DesktopShell(navController: NavHostController) {
                             onSectionChange = { selectSection(it) },
                             filterTag = interactions.filterTag,
                             onTagFilter = { key -> toggleTagFilter(key) },
+                            syncState = syncState,
+                            onSyncClick = { onSyncClick() },
                         )
                     }
                     ColumnDivider { dragDp ->
@@ -405,6 +487,8 @@ fun DesktopShell(navController: NavHostController) {
                     DesktopLeftRail(
                         section = section,
                         onSectionChange = { selectSection(it) },
+                        syncState = syncState,
+                        onSyncClick = { onSyncClick() },
                     )
                     ColumnDivider(draggable = false) {}
                 }
@@ -550,9 +634,9 @@ private fun DesktopToolbar(
     onNewNote: () -> Unit,
     onQuickRecord: () -> Unit,
     onSearch: () -> Unit,
+    syncState: SyncState,
     onSyncClick: () -> Unit,
 ) {
-    val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
@@ -584,7 +668,7 @@ private fun DesktopToolbar(
             onClick = onSearch,
         )
         Spacer(modifier = Modifier.weight(1f))
-        // 同步状态：与左栏备份卡同源（lastBackupTime），无记录显示尚未备份
+        // 同步状态片：与左栏底部指示同源（SyncEngine 状态），点击行为一致
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
@@ -596,18 +680,32 @@ private fun DesktopToolbar(
             Icon(
                 imageVector = Icons.Outlined.CloudUpload,
                 contentDescription = null,
-                tint = if (lastBackupTime > 0L) palette.primary else AppTheme.colors.subText,
+                tint = when (syncState) {
+                    is SyncState.Failed -> AppTheme.colors.error
+                    is SyncState.Conflict -> Color(0xFFE08A00)
+                    SyncState.NotConfigured -> AppTheme.colors.subText
+                    else -> palette.primary
+                },
                 modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (lastBackupTime > 0L) {
-                    val timeText = Instant.ofEpochMilli(lastBackupTime)
-                        .atZone(ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-                    stringResource(Res.string.data_overview_last_backup, timeText)
-                } else {
-                    stringResource(Res.string.data_overview_never_backup)
+                text = when (val current = syncState) {
+                    SyncState.NotConfigured ->
+                        stringResource(Res.string.desktop_sync_not_configured)
+                    is SyncState.Idle -> if (current.lastSyncAt > 0L) {
+                        stringResource(
+                            Res.string.desktop_sync_synced_at,
+                            formatSyncTime(current.lastSyncAt),
+                        )
+                    } else {
+                        stringResource(Res.string.desktop_sync_never)
+                    }
+                    is SyncState.Syncing -> syncStageLabel(current.stage)
+                    is SyncState.Conflict ->
+                        stringResource(Res.string.desktop_sync_conflict_short)
+                    is SyncState.Failed ->
+                        stringResource(Res.string.desktop_sync_failed_retry)
                 },
                 fontSize = 12.sp,
                 color = AppTheme.colors.subText,

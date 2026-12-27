@@ -1,5 +1,14 @@
 package com.ldlywt.note.desktop
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -10,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.ldlywt.note.backup.SyncEngine
+import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.db.AppDatabase
 import com.ldlywt.note.db.desktopDataDir
 import com.ldlywt.note.desktop.di.desktopModule
@@ -19,12 +30,17 @@ import com.ldlywt.note.di.pageModule
 import com.ldlywt.note.di.sharedModule
 import com.ldlywt.note.shared.SharedInfo
 import com.ldlywt.note.shared.resources.Res
+import com.ldlywt.note.shared.resources.desktop_sync_close_now
+import com.ldlywt.note.shared.resources.desktop_sync_closing
 import com.ldlywt.note.shared.resources.ic_launcher
 import com.ldlywt.note.ui.page.desktop.DesktopShell
 import com.ldlywt.note.ui.page.router.App
 import com.ldlywt.note.utils.FirstTimeManager
-import org.jetbrains.compose.resources.painterResource
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import java.awt.Dimension
@@ -52,8 +68,26 @@ fun main() {
     GlobalContext.get().get<FirstTimeManager>().generateIntroduceNoteList()
     application {
         val state = rememberWindowState(size = DpSize(1280.dp, 800.dp))
+        // 关闭自动推送（双端同步阶段 1）：拦截关窗，先把本地修改推到云端再退出；
+        // 未配置/自动同步关闭时 pushOnClose 立即返回，关窗无感知。
+        // 推送期间弹「关闭前正在同步」并提供直接关闭，120 秒超时兜底退出，
+        // 避免网络卡住时窗口关不掉。冲突时不覆盖远端，下次启动弹冲突窗处理。
+        val syncEngine = remember { GlobalContext.get().get<SyncEngine>() }
+        val syncState by syncEngine.state.collectAsState()
+        val closeScope = rememberCoroutineScope()
+        var closing by remember { mutableStateOf(false) }
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = {
+                if (!closing) {
+                    closing = true
+                    closeScope.launch {
+                        runCatching {
+                            withTimeoutOrNull(120_000) { syncEngine.pushOnClose() }
+                        }
+                        exitApplication()
+                    }
+                }
+            },
             state = state,
             title = SharedInfo.APP_NAME,
             // 窗口/任务栏图标（shared 的 launcher 资源，与安装包 icon.ico 同源）
@@ -93,6 +127,23 @@ fun main() {
         ) {
             // 窄窗断点下限：再小三栏/覆盖编辑都排不开
             window.minimumSize = Dimension(720, 480)
+            if (closing && syncState is SyncState.Syncing) {
+                AlertDialog(
+                    onDismissRequest = {},
+                    title = { Text(stringResource(Res.string.desktop_sync_closing)) },
+                    text = {
+                        val progress = (syncState as SyncState.Syncing).progress
+                        Text(
+                            if (progress != null) "${(progress * 100).toInt()}%" else "…"
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { exitApplication() }) {
+                            Text(stringResource(Res.string.desktop_sync_close_now))
+                        }
+                    },
+                )
+            }
             // 桌面入口走独立 DesktopShell 三栏骨架（shared jvmMain）；
             // App 只提供主题/状态/二级页面导航，Android 仍走默认 MainScreen。
             App { navController -> DesktopShell(navController) }

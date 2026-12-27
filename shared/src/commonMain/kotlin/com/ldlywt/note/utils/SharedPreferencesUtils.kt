@@ -60,6 +60,16 @@ object SharedPreferencesUtils {
         val S3_AUTO_COUNT = intPreferencesKey("s3_auto_count")
         val LAST_BACKUP_TIME = longPreferencesKey("last_backup_time")
         val LAST_BACKUP_SERVICE = stringPreferencesKey("last_backup_service")
+        // 双端同步引擎（SyncEngine）：通道选择、自动同步开关、首次引导、
+        // 上次同步的远端/本地版本基线与同步历史。全部为新增 key，
+        // 老用户无此数据时走默认值，不影响既有 WebDAV/S3 配置。
+        val SYNC_PROVIDER = stringPreferencesKey("sync_provider")
+        val SYNC_AUTO_ENABLED = booleanPreferencesKey("sync_auto_enabled")
+        val SYNC_ONBOARDING_DONE = booleanPreferencesKey("sync_onboarding_done")
+        val SYNC_LAST_SYNC_AT = longPreferencesKey("sync_last_sync_at")
+        val SYNC_LAST_REMOTE_VERSION = longPreferencesKey("sync_last_remote_version")
+        val SYNC_LAST_LOCAL_VERSION = longPreferencesKey("sync_last_local_version")
+        val SYNC_HISTORY = stringPreferencesKey("sync_history")
     }
 
     private object DeepSeekKeys {
@@ -286,6 +296,82 @@ object SharedPreferencesUtils {
     suspend fun updateDefaultTag(tag: String?) {
         val normalized = tag?.trim()?.removePrefix("#")?.trim().orEmpty()
         updatePreference(PreferencesKeys.DEFAULT_TAG, normalized.ifBlank { null })
+    }
+
+    // ---- 双端同步引擎 ----
+
+    /** 同步通道：webdav / s3；空字符串表示未选（引擎按已配置通道推断）。 */
+    val syncProvider: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.SYNC_PROVIDER, "").map { it.orEmpty() }
+
+    /** 自动同步开关：启动拉取 + 关闭推送。默认开启，配置完成后即生效。 */
+    val syncAutoEnabled: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_AUTO_ENABLED, true)
+
+    /** 桌面首次启动同步引导是否已处理（完成配置或选择稍后设置）。 */
+    val syncOnboardingDone: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_ONBOARDING_DONE, false)
+
+    /** 上次同步成功的时间戳（毫秒），0 表示从未同步。 */
+    val syncLastSyncAt: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_SYNC_AT] ?: 0L }
+
+    /**
+     * 上次同步完成时的远端版本时间戳（S3 索引 updatedAt / WebDAV 最新备份文件
+     * 修改时间）。远端版本大于它 = 手机端在上次同步后有新数据。
+     */
+    val syncLastRemoteVersion: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] ?: 0L }
+
+    /**
+     * 上次同步完成时的本地版本（本地笔记最大 updateTime）。
+     * 本地版本大于它 = 本机在上次同步后有新修改；两边同时变大即冲突。
+     */
+    val syncLastLocalVersion: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] ?: 0L }
+
+    /** 同步历史原始文本：一行一条 `时间|方向|通道|结果|详情`，最新在前，最多 50 条。 */
+    val syncHistoryRaw: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.SYNC_HISTORY, "").map { it.orEmpty() }
+
+    suspend fun updateSyncProvider(provider: String) {
+        updatePreference(PreferencesKeys.SYNC_PROVIDER, provider)
+    }
+
+    suspend fun updateSyncAutoEnabled(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_AUTO_ENABLED, enabled)
+    }
+
+    suspend fun updateSyncOnboardingDone(done: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_ONBOARDING_DONE, done)
+    }
+
+    /** 同步成功后推进版本基线：远端/本地版本与同步时间一次写入，避免半更新。 */
+    suspend fun recordSyncBaseline(remoteVersion: Long, localVersion: Long) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.SYNC_LAST_SYNC_AT] = currentTimeMillis()
+            preferences[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] = remoteVersion
+            preferences[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] = localVersion
+        }
+    }
+
+    /** 切换同步通道时重置版本基线：新通道按首次同步逻辑重新判定拉取/冲突。 */
+    suspend fun resetSyncBaseline() {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.SYNC_LAST_SYNC_AT] = 0L
+            preferences[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] = 0L
+            preferences[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] = 0L
+        }
+    }
+
+    /** 追加一条同步历史（最新在前，截断到 50 条）。详情中的分隔符由调用方清洗。 */
+    suspend fun appendSyncHistory(entry: String) {
+        sharedPreferences.edit { preferences ->
+            val existing = preferences[PreferencesKeys.SYNC_HISTORY]
+                ?.lines()?.filter { it.isNotBlank() }.orEmpty()
+            preferences[PreferencesKeys.SYNC_HISTORY] =
+                (listOf(entry) + existing).take(50).joinToString("\n")
+        }
     }
 
     suspend fun updateSearchHistory(history: List<String>) {

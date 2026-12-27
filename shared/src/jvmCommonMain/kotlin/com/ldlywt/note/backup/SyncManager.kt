@@ -6,7 +6,6 @@ import com.ldlywt.note.platform.logInfo
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.thegrizzlylabs.sardineandroid.DavResource
 import com.thegrizzlylabs.sardineandroid.impl.OkHttpSardine
-import com.thegrizzlylabs.sardineandroid.impl.SardineException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -58,20 +57,35 @@ class SyncManager(
         }
     }
 
-    suspend fun checkConnection(url: String, account: String, pwd: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
-        val sardine = OkHttpSardine()
-        sardine.setCredentials(account, pwd, true)
-        return@withContext try {
-            sardine.exists(url)
+    /**
+     * 只测试连通性与凭据，不写入也不清除任何配置。
+     * 桌面首次同步引导的「测试连接」走这里：填错时不会把已有配置清掉，
+     * 测试通过后再由调用方决定是否保存（与 S3 的 test/testAndSave 对齐）。
+     */
+    suspend fun testConnection(url: String, account: String, pwd: String): Pair<Boolean, String> =
+        withContext(Dispatchers.IO) {
+            val sardine = OkHttpSardine()
+            sardine.setCredentials(account, pwd, true)
+            try {
+                sardine.exists(url)
+                Pair(true, successMessage())
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Pair(false, e.message.toString())
+            }
+        }
+
+    suspend fun checkConnection(url: String, account: String, pwd: String): Pair<Boolean, String> {
+        val result = testConnection(url, account, pwd)
+        return if (result.first) {
             SharedPreferencesUtils.updateDavServerUrl(url)
             SharedPreferencesUtils.updateDavUserName(account)
             SharedPreferencesUtils.updateDavPassword(pwd)
             SharedPreferencesUtils.updateDavLoginSuccess(true)
-            Pair(true, successMessage())
-        } catch (e: SardineException) {
-            e.printStackTrace()
+            result
+        } else {
             SharedPreferencesUtils.clearDavConfig()
-            Pair(false, e.message.toString())
+            result
         }
     }
 
