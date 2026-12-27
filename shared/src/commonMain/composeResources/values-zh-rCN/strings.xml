@@ -102,6 +102,9 @@
     <string name="dyas">天数</string>
     <string name="characters">字数</string>
     <string name="gallery">相册浏览</string>
+    <string name="image_long_badge">长图</string>
+    <string name="gallery_columns_3">3 列</string>
+    <string name="gallery_columns_4">4 列</string>
     <string name="random_walk">随机漫步</string>
     <string name="tos_tips">在此之前，请阅读并同意服务条款与隐私政策。</string>
     <string name="browse_tos_tips_service">《服务条款》</string>
