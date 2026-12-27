@@ -1,0 +1,164 @@
+name: Build IdeaMemo
+
+on:
+  # 手动触发：在 Actions 页面选择只打 Android / 桌面 / 全部，产出 Artifacts
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "打包目标"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - android
+          - desktop
+  # 打 v* 标签自动打包并发布 GitHub Release
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore signing keystore
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$STORE_PASSWORD" ]; then
+            mkdir -p keystore
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/noteKeyStore.jks
+            echo "keystore_file=keystore/noteKeyStore.jks" >> "$GITHUB_OUTPUT"
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置签名 Secrets，本次仅构建 debug APK"
+          fi
+
+      - name: Build APK
+        shell: bash
+        env:
+          KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_file }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
+            ./gradlew :app:assembleRelease :app:assembleDebug --no-daemon
+          else
+            ./gradlew :app:assembleDebug --no-daemon
+          fi
+
+      - name: Collect APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          find app/build/outputs/apk -name '*.apk' -type f -exec cp {} dist/ \;
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+  desktop-windows:
+    name: Windows Desktop (zip / exe / msi)
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'desktop'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # 免安装目录是主交付物，必须先成功
+      - name: Build portable distribution
+        shell: bash
+        run: ./gradlew :desktopApp:createDistributable --no-daemon
+
+      # EXE/MSI 依赖 jpackage + .NET csc + WiX，失败不阻断主交付
+      - name: Build EXE installer
+        continue-on-error: true
+        shell: bash
+        run: ./gradlew :desktopApp:packageExe --no-daemon
+
+      - name: Build MSI installer
+        continue-on-error: true
+        shell: bash
+        run: ./gradlew :desktopApp:packageMsi --no-daemon
+
+      - name: Collect Windows artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $version = if ($env:GITHUB_REF_NAME -match '^v(\d+\.\d+\.\d+)') { $Matches[1] } else { '4.0.0' }
+          $appDir = 'desktopApp/build/compose/binaries/main/app/IdeaMemo'
+          Compress-Archive -Path "$appDir\*" -DestinationPath "dist/IdeaMemo-$version-windows-x64-portable.zip" -CompressionLevel Optimal
+          Get-ChildItem 'desktopApp/build/compose/binaries/main/exe' -Filter '*.exe' -ErrorAction SilentlyContinue | Copy-Item -Destination dist/
+          Get-ChildItem 'desktopApp/build/compose/binaries/main/msi' -Filter '*.msi' -ErrorAction SilentlyContinue | Copy-Item -Destination dist/
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [android, desktop-windows]
+    if: >-
+      always() && !cancelled() &&
+      needs.android.result != 'failure' && needs.desktop-windows.result != 'failure' &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          merge-multiple: true
+          path: dist
+          if-no-files-found: ignore
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: false

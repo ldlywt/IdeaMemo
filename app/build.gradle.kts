@@ -41,30 +41,35 @@ android {
     }
 
     signingConfigs {
-        create("release") {
+        // 本地从 local.properties 读取；CI 从环境变量 / Secrets 读取。
+        // 两者都缺失时不创建 release signingConfig，避免 GitHub Actions 配置阶段崩溃。
+        val localProps = Properties().apply {
+            val localFile = project.rootProject.file("local.properties")
+            if (localFile.exists()) localFile.inputStream().use { load(it) }
+        }
+        val env = System.getenv()
+        val keyPath = env["KEYSTORE_FILE"] ?: localProps.getProperty("key.file")
+        val keyAliasValue = env["KEY_ALIAS"] ?: localProps.getProperty("keyAlias")
+        val keyPasswordValue = env["KEY_PASSWORD"] ?: localProps.getProperty("keyPassword")
+        val storePasswordValue = env["STORE_PASSWORD"] ?: localProps.getProperty("storePassword")
+        val keystoreFile = keyPath?.takeIf { it.isNotBlank() }
+            ?.let { project.rootProject.file(it) }
+            ?.takeIf { it.exists() }
 
-            //加载资源
-            val properties = Properties()
-            val inputStream = project.rootProject.file("local.properties").inputStream()
-            properties.load(inputStream)
+        if (keystoreFile != null && !keyAliasValue.isNullOrBlank() &&
+            !keyPasswordValue.isNullOrBlank() && !storePasswordValue.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = keystoreFile
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
 
-            //读取文件
-            val sdkDir = properties.getProperty("key.file")
-            storeFile = file(sdkDir)
-
-            //读取字段
-            val key_keyAlias = properties.getProperty("keyAlias")
-            val key_keyPassword = properties.getProperty("keyPassword")
-            val key_storePassword = properties.getProperty("storePassword")
-
-            storePassword = key_storePassword
-            keyAlias = key_keyAlias
-            keyPassword = key_keyPassword
-
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
-            enableV4Signing = true
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
         }
     }
 
