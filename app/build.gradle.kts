@@ -18,18 +18,20 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-fun signingValue(localKey: String, envKey: String): String? =
+// 兼容多套环境变量命名：本仓库 build.yml 使用 KEYSTORE_FILE / STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD，
+// 新的 CI 工作流使用 RELEASE_ 前缀，两套都能识别。
+fun signingValue(localKey: String, vararg envKeys: String): String? =
     localProperties.getProperty(localKey)?.takeIf { it.isNotBlank() }
-        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+        ?: envKeys.firstNotNullOfOrNull { System.getenv(it)?.takeIf { v -> v.isNotBlank() } }
 
-val releaseKeystoreFile: File? = signingValue("key.file", "RELEASE_KEYSTORE_FILE")
+val releaseKeystoreFile: File? = signingValue("key.file", "RELEASE_KEYSTORE_FILE", "KEYSTORE_FILE")
     ?.let { file(it) }
     ?.takeIf { it.exists() && it.length() > 0 }
 
 val hasReleaseSigning = releaseKeystoreFile != null &&
-    !signingValue("keyAlias", "RELEASE_KEY_ALIAS").isNullOrBlank() &&
-    !signingValue("keyPassword", "RELEASE_KEY_PASSWORD").isNullOrBlank() &&
-    !signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD").isNullOrBlank()
+    !signingValue("keyAlias", "RELEASE_KEY_ALIAS", "KEY_ALIAS").isNullOrBlank() &&
+    !signingValue("keyPassword", "RELEASE_KEY_PASSWORD", "KEY_PASSWORD").isNullOrBlank() &&
+    !signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD", "STORE_PASSWORD").isNullOrBlank()
 
 println(
     if (hasReleaseSigning) {
@@ -76,9 +78,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = releaseKeystoreFile
-                storePassword = signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD")
+                storePassword = signingValue("storePassword", "RELEASE_KEYSTORE_PASSWORD", "STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "RELEASE_KEY_ALIAS", "KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "RELEASE_KEY_PASSWORD", "KEY_PASSWORD")
 
                 enableV1Signing = true
                 enableV2Signing = true
