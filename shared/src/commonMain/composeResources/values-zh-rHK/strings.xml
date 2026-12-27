@@ -715,7 +715,7 @@
     <string name="welcome_pure_title">純粹簡潔</string>
     <string name="desktop_select_note_hint">選擇一條筆記在此編輯</string>
     <string name="desktop_quick_record">快速記錄</string>
-    <string name="desktop_shortcut_hint">Ctrl+K 快速尋找 · Ctrl+N 新增 · ↑/↓ 切換筆記 · Ctrl+S 儲存 · Delete 移入回收站</string>
+    <string name="desktop_shortcut_hint">Ctrl+N 新建 · ↑/↓ 切換筆記 · Ctrl+S 儲存 · Delete 移入回收筒</string>
     <string name="desktop_open">開啟</string>
     <string name="desktop_filter_by_tag">按此標籤篩選</string>
     <string name="desktop_filter_empty">該標籤下暫無筆記</string>
@@ -750,17 +750,9 @@
     <string name="desktop_streak_none">還沒有連續記錄，今天記一篇吧</string>
     <string name="desktop_no_tags_hint">暫無標籤，在筆記裡寫 #標籤 即可建立</string>
     <string name="desktop_notes_count">%1$d 篇</string>
-    <string name="desktop_quick_enter_hint">Ctrl+Enter 儲存 · Enter 換行 · 句首 #標籤 歸類</string>
+    <string name="desktop_quick_enter_hint">回車儲存 · Shift+回車換行 · 支援 #標籤</string>
     <string name="desktop_today">今天</string>
     <string name="desktop_yesterday">昨天</string>
-    <string name="desktop_timeline">時間線</string>
-    <string name="desktop_views">檢視</string>
-    <string name="desktop_quick_find">快速尋找</string>
-    <string name="desktop_quick_find_hint">搜尋標題、正文或 #標籤…</string>
-    <string name="desktop_quick_find_empty">沒有相符的筆記</string>
-    <string name="desktop_quick_find_recent">最近的筆記</string>
-    <string name="desktop_heat_day_selected">%1$s · %2$d 篇 · 再按一次取消篩選</string>
-    <string name="desktop_filter_empty_day">這一天沒有記錄</string>
     <string name="desktop_save">儲存</string>
     <string name="desktop_saved">已儲存</string>
     <string name="desktop_unsaved">未儲存</string>
@@ -876,11 +868,4 @@
     <string name="ai_tag_backup_note">本機留有 %1$s 的改前備份</string>
     <string name="ai_tag_restore_backup">恢復改前備份</string>
     <string name="ai_chat_preset_title">可以這樣問</string>
-    <string name="desktop_layout">佈局</string>
-    <string name="desktop_layout_single">單列</string>
-    <string name="desktop_layout_double">雙列</string>
-    <string name="desktop_layout_triple">三列</string>
-    <string name="desktop_compact_mode">緊湊模式</string>
-    <string name="desktop_select">選擇</string>
-    <string name="desktop_deselect">取消選擇</string>
 </resources>

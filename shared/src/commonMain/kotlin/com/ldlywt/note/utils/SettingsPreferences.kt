@@ -36,8 +36,6 @@ object SettingsPreferences {
         val AUTO_LINK = booleanPreferencesKey("auto_link")
         val FLOATING_BALL = booleanPreferencesKey("floating_ball")
         val SHOW_COMMENT_CARD = booleanPreferencesKey("show_comment_card")
-        val DESKTOP_TIMELINE_COLUMNS = intPreferencesKey("desktop_timeline_columns")
-        val DESKTOP_COMPACT_CARDS = booleanPreferencesKey("desktop_compact_cards")
     }
 
     /** Available text scale percentages applied to the whole app. */
@@ -66,18 +64,6 @@ object SettingsPreferences {
 
     /** 是否在首页把评论作为独立卡片单独展示（默认开启，与历史行为一致）。 */
     val showCommentCard = themePreferences.getBoolean(PreferencesKeys.SHOW_COMMENT_CARD, true)
-
-    /**
-     * 桌面时间线列数（Memos 式改版阶段 3）：1 单列 / 2 双列 / 3 三列，
-     * 默认单列。仅桌面中栏读取，手机端不读此键、行为不变；写入时钳制 1..3。
-     */
-    val desktopTimelineColumns =
-        themePreferences.getInt(PreferencesKeys.DESKTOP_TIMELINE_COLUMNS, 1)
-            .map { it.coerceIn(1, 3) }
-
-    /** 桌面时间线紧凑卡片模式（阶段 3）：收紧内边距/限行/图片高，默认关闭。 */
-    val desktopCompactCards =
-        themePreferences.getBoolean(PreferencesKeys.DESKTOP_COMPACT_CARDS, false)
 
     // ---- 系统深色模式实时状态 ----
     // 部分国产 ROM 上 AppCompatDelegate / isSystemInDarkTheme() 无法感知运行时的 uiMode 变化，
@@ -135,14 +121,6 @@ object SettingsPreferences {
 
     suspend fun changeShowCommentCard(enabled: Boolean) {
         updatePreference(PreferencesKeys.SHOW_COMMENT_CARD, enabled)
-    }
-
-    suspend fun changeDesktopTimelineColumns(columns: Int) {
-        updatePreference(PreferencesKeys.DESKTOP_TIMELINE_COLUMNS, columns.coerceIn(1, 3))
-    }
-
-    suspend fun changeDesktopCompactCards(enabled: Boolean) {
-        updatePreference(PreferencesKeys.DESKTOP_COMPACT_CARDS, enabled)
     }
 }
 

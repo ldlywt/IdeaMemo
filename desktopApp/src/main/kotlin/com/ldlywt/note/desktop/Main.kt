@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
@@ -93,9 +92,8 @@ fun main() {
             title = SharedInfo.APP_NAME,
             // 窗口/任务栏图标（shared 的 launcher 资源，与安装包 icon.ico 同源）
             icon = painterResource(Res.drawable.ic_launcher),
-            // 桌面快捷键：Ctrl+K 快速查找（Memos 式浮层）、Ctrl+N 新建、
-            // Ctrl+F 全屏搜索、Ctrl+S 保存、↑/↓ 切换笔记、Delete 移入回收站、
-            // Esc 关闭浮层/右栏/返回。
+            // 桌面快捷键（DesktopShell 阶段 1）：Ctrl+N 新建、Ctrl+F 搜索、
+            // Ctrl+S 保存、↑/↓ 切换笔记、Delete 移入回收站、Esc 关闭右栏/返回。
             // Window.onKeyEvent 只收到未被聚焦组件消费的按键：编辑区/搜索框聚焦时
             // 方向键与 Delete 由文本框消费，不会误触发切笔记/删笔记。
             onKeyEvent = { event ->
@@ -107,9 +105,6 @@ fun main() {
                     }
                     event.isCtrlPressed && event.key == Key.F -> {
                         DesktopShortcutBus.emit(DesktopShortcut.SEARCH); true
-                    }
-                    (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.K -> {
-                        DesktopShortcutBus.emit(DesktopShortcut.QUICK_FIND); true
                     }
                     event.isCtrlPressed && event.key == Key.S -> {
                         DesktopShortcutBus.emit(DesktopShortcut.SAVE); true

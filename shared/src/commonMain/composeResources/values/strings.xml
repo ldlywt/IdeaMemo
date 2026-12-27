@@ -715,7 +715,7 @@
     <string name="donate_list">Donor List</string>
     <string name="desktop_select_note_hint">Select a note to edit it here</string>
     <string name="desktop_quick_record">Quick record</string>
-    <string name="desktop_shortcut_hint">Ctrl+K quick find · Ctrl+N new · ↑/↓ switch notes · Ctrl+S save · Delete to recycle bin</string>
+    <string name="desktop_shortcut_hint">Ctrl+N new · ↑/↓ switch notes · Ctrl+S save · Delete to recycle bin</string>
     <string name="desktop_open">Open</string>
     <string name="desktop_filter_by_tag">Filter by this tag</string>
     <string name="desktop_filter_empty">No notes with this tag</string>
@@ -750,17 +750,9 @@
     <string name="desktop_streak_none">No streak yet — record something today</string>
     <string name="desktop_no_tags_hint">No tags yet. Add #tag in a note to create one.</string>
     <string name="desktop_notes_count">%1$d notes</string>
-    <string name="desktop_quick_enter_hint">Ctrl+Enter to save · Enter for a new line · leading #tag files the card</string>
+    <string name="desktop_quick_enter_hint">Enter to save · Shift+Enter for a new line · #tag supported</string>
     <string name="desktop_today">Today</string>
     <string name="desktop_yesterday">Yesterday</string>
-    <string name="desktop_timeline">Timeline</string>
-    <string name="desktop_views">Views</string>
-    <string name="desktop_quick_find">Quick find</string>
-    <string name="desktop_quick_find_hint">Search title, content or #tag…</string>
-    <string name="desktop_quick_find_empty">No matching notes</string>
-    <string name="desktop_quick_find_recent">Recent notes</string>
-    <string name="desktop_heat_day_selected">%1$s · %2$d notes · click again to clear</string>
-    <string name="desktop_filter_empty_day">No notes on this day</string>
     <string name="desktop_save">Save</string>
     <string name="desktop_saved">Saved</string>
     <string name="desktop_unsaved">Unsaved</string>
@@ -876,11 +868,4 @@
     <string name="ai_tag_backup_note">A backup from %1$s is kept on this device</string>
     <string name="ai_tag_restore_backup">Restore backup</string>
     <string name="ai_chat_preset_title">Try asking</string>
-    <string name="desktop_layout">Layout</string>
-    <string name="desktop_layout_single">Single column</string>
-    <string name="desktop_layout_double">Two columns</string>
-    <string name="desktop_layout_triple">Three columns</string>
-    <string name="desktop_compact_mode">Compact mode</string>
-    <string name="desktop_select">Select</string>
-    <string name="desktop_deselect">Deselect</string>
 </resources>

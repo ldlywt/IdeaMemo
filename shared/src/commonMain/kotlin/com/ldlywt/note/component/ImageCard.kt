@@ -47,13 +47,10 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.coilImageModel
 
 /**
- * @param maxImageHeight 单图高度封顶。默认 240dp（手机/通用卡片）；
- *   桌面时间线卡片传 180dp，让 item 图片更克制、不抢正文。
+ * @param maxImageHeight 图片区高度封顶。默认 240dp（手机/通用卡片）；
+ *   桌面首页卡片传更小的值（如 180dp），让 item 图片更克制、不抢正文。
  * @param maxImageWidth 图片区宽度封顶，null 为不限制（拉满卡片内容区）；
- *   桌面中栏较宽时传 420dp，避免单图/网格横向拉满整卡。
- * @param maxGridHeight 多图网格总高封顶，默认跟随 [maxImageHeight]
- *   （手机端行为不变）；桌面时间线单独传 104dp，网格压成一条缩略带，
- *   6 张以上仍只露 6 格、末格 +N（N 为未露出的张数）。
+ *   桌面中栏较宽时传有限值（如 420dp），避免单图/网格横向拉满整卡。
  */
 @Composable
 fun ImageCard(
@@ -61,7 +58,6 @@ fun ImageCard(
     onImageClick: (paths: List<String>, index: Int) -> Unit = { _, _ -> },
     maxImageHeight: Dp = CARD_IMAGE_MAX_HEIGHT,
     maxImageWidth: Dp? = null,
-    maxGridHeight: Dp = maxImageHeight,
 ) {
     val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
     if (images.isEmpty()) return
@@ -72,7 +68,7 @@ fun ImageCard(
     if (images.size == 1) {
         SingleImage(path = paths[0], maxHeight = maxImageHeight, maxWidth = maxImageWidth, onClick = { onClick(0) })
     } else {
-        ImageGrid(paths = paths, maxHeight = maxGridHeight, maxWidth = maxImageWidth, onImageClick = onClick)
+        ImageGrid(paths = paths, maxHeight = maxImageHeight, maxWidth = maxImageWidth, onImageClick = onClick)
     }
 }
 
@@ -179,9 +175,7 @@ private fun ImageGrid(paths: List<String>, maxHeight: Dp, maxWidth: Dp?, onImage
     ) {
         val width = this.maxWidth
         // 网格总高按可用宽度等比缩放（以 320dp 内容宽为参考宽度），封顶为
-        // maxHeight：默认 240dp 与 master 一致；桌面时间线经 maxGridHeight
-        // 单独传 104dp，2/3/4/5/6+ 各布局总高都封顶在该值内（3 图按
-        // 216/240 比例缩放后更低），6 张以上末格 +N 不变。
+        // maxHeight：默认 240dp 与 master 一致，桌面首页传 180dp 时网格同步收紧。
         val gridHeight = minOf(maxHeight, width * (maxHeight / 320.dp))
         when {
             paths.size == 2 -> {
