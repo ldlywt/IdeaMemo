@@ -78,9 +78,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
-            ./gradlew :app:assembleRelease :app:assembleDebug --no-daemon
+            bash ./gradlew :app:assembleRelease :app:assembleDebug --no-daemon
           else
-            ./gradlew :app:assembleDebug --no-daemon
+            bash ./gradlew :app:assembleDebug --no-daemon
           fi
 
       - name: Collect APK
