@@ -34,6 +34,7 @@ import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
+import com.ldlywt.note.ui.page.settings.AiTagOrganizePage
 import com.ldlywt.note.ui.page.settings.DonatePage
 import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.GalleryPage
@@ -234,6 +235,10 @@ fun NavHostContainer(
             AiSummaryPage(navController = navController)
         }
 
+        composable<Screen.AiTagOrganize> {
+            AiTagOrganizePage(navController = navController)
+        }
+
         composable<Screen.AiChat> { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.AiChat>()
             AiChatPage(
@@ -241,6 +246,11 @@ fun NavHostContainer(
                 sessionId = args.sessionId,
                 initialPrompt = args.initialPrompt,
                 newChat = args.newChat,
+                rangeName = args.rangeName,
+                tag = args.tag,
+                pinnedNoteIds = args.pinnedNoteIds,
+                pinnedOnly = args.pinnedOnly,
+                showPresets = args.showPresets,
             )
         }
 

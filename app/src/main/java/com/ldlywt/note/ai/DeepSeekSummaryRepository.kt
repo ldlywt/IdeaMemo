@@ -160,6 +160,21 @@ class DeepSeekSummaryRepository @Inject constructor() {
         return sanitizeTagToken(reply) ?: error("AI 未返回有效标签，请重试")
     }
 
+    /**
+     * 为每日洞察生成文案：入参只有本地规则算出的真实事实与候选笔记片段，
+     * 只输出「发现」与「反问」两行；调用方校验数字来源，防编造。
+     */
+    suspend fun generateInsightText(facts: String, excerpts: String): String = chat(
+        messages = listOf(
+            ChatRequest.Message(role = "system", content = INSIGHT_SYSTEM_PROMPT.trimIndent()),
+            ChatRequest.Message(
+                role = "user",
+                content = "本地统计事实：$facts\n\n相关笔记片段：\n$excerpts",
+            ),
+        ),
+        maxTokens = 200,
+    )
+
     /** 规范化单个标签 token：去 #、去空白与换行、只保留符合 TopicUtils 正则的字符、限制长度。 */
     private fun sanitizeTagToken(raw: String): String? {
         val cleaned = raw.trim().trim('#').trim().replace(Regex("\\s+"), "")
@@ -256,6 +271,13 @@ class DeepSeekSummaryRepository @Inject constructor() {
             只依据用户随本次提问提供的「参考笔记」回答，不补充外部事实，不臆测笔记未写明的意图；
             对话历史仅用于理解上下文、追问与指代（如「它」「上面那条」）。
             使用简体中文，准确、简洁、有条理，可用简短 Markdown 分点；笔记不足时如实说明，不要编造。
+        """
+        const val INSIGHT_SYSTEM_PROMPT = """
+            你是 IdeaMemo 私人笔记助手。用户会给你本地统计出的真实事实和相关笔记片段。
+            只依据这些事实与片段写两行，使用简体中文，语气温和、不夸张：
+            发现：一句话指出这个发现，不要出现事实里没有的数字、日期或事件。
+            反问：一个能引发用户回想或行动的简短问题。
+            只输出这两行，不要解释、不要 Markdown、不要额外内容。
         """
         const val TAG_SUGGEST_PROMPT = """
             你是 IdeaMemo 的标签助手。根据一条笔记内容，生成 1 个最贴切的简短标签。
