@@ -65,6 +65,8 @@ Requires JDK 17 and compileSdk 36; minimum Android 8.0 (API 26). Stack: Kotlin +
 
 Issues and PRs are welcome: fork this repo → create a branch → commit your changes → open a Pull Request.
 
+See [RELEASE.md](RELEASE.md) for the contributing and release guide, and the [Changelog](CHANGELOG.md) ([中文](CHANGELOG-CN.md)) for release notes.
+
 Thanks to: [ReadYou](https://github.com/Ashinch/ReadYou) · [MoeMemosAndroid](https://github.com/mudkipme/MoeMemosAndroid) · [Animius](https://github.com/lanlinju/Animius) · [SaltUI](https://github.com/Moriafly/SaltUI) · [memos](https://github.com/usememos/memos)
 
 ## ☕️ Support
