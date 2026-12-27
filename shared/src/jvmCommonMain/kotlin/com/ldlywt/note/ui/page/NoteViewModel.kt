@@ -127,6 +127,14 @@ class NoteViewModel constructor(
     }
 
 
+    /**
+     * 新建一条空笔记并返回 id（桌面 Ctrl+N / 工具栏「新建」进右栏原地编辑）。
+     * 空笔记与编辑页 isNew 语义一致；放弃编辑时由 DesktopShell 清理空卡片。
+     */
+    suspend fun createEmptyNote(): Long = withContext(Dispatchers.IO) {
+        tagNoteRepo.insertOrUpdate(Note(content = ""))
+    }
+
     fun getNoteListByTagFlow(tagName: String): Flow<List<NoteShowBean>> = tagNoteRepo.getNoteListWithByTag(tagName)
 
     /** 侧边栏「无标签」入口：查询没有任何标签的笔记。 */

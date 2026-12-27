@@ -60,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -134,6 +135,10 @@ import java.util.Locale
 fun MemoInputPage(
     memoId: Long,
     memoInputViewModel: MemoInputViewModel = koinViewModel(),
+    // 桌面三栏右栏原地编辑（DesktopShell 阶段 1）：保存/返回/放弃改为回调关闭右栏，
+    // 不 pop 导航栈；Android 与桌面二级页为默认 false，行为不变。
+    embedded: Boolean = false,
+    onClose: (() -> Unit)? = null,
 ) {
     val noteState = LocalMemosState.current
     val palette = LocalAppPalette.current
@@ -142,6 +147,11 @@ fun MemoInputPage(
     val snackbarState = remember { SnackbarHostState() }
     val navController = LocalRootNavController.current
     val memosViewModel = LocalMemosViewModel.current
+
+    /** 退出编辑：嵌入右栏时回调 Shell 关闭右栏，否则原导航返回。 */
+    fun closeEditor() {
+        if (embedded) onClose?.invoke() else navController.debouncedPopBackStack()
+    }
     val memo = remember { noteState.notes.find { it.note.noteId == memoId } }
     val initialContent = remember { memo?.note?.content ?: "" }
     val initialTitle = remember { memo?.note?.noteTitle ?: "" }
@@ -194,7 +204,7 @@ fun MemoInputPage(
             else -> {
                 focusManager.clearFocus()
                 focusRequester.freeFocus()
-                navController.debouncedPopBackStack()
+                closeEditor()
             }
         }
     }
@@ -243,7 +253,24 @@ fun MemoInputPage(
             memosViewModel.insertOrUpdate(this, removedAttachments)
             memoInputViewModel.clearAttachments()
         }
-        navController.debouncedPopBackStack()
+        closeEditor()
+    }
+
+    // 桌面 Ctrl+S 保存（仅嵌入右栏时）：与顶栏「完成」同一 submit 路径。
+    // collector 只启动一次，submit/canSubmit 经 rememberUpdatedState 取最新闭包，
+    // 避免捕获首帧的附件快照。
+    val latestSubmit by rememberUpdatedState { submit() }
+    val latestCanSubmit by rememberUpdatedState(
+        text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank()
+    )
+    if (embedded) {
+        LaunchedEffect(Unit) {
+            com.ldlywt.note.platform.DesktopShortcutBus.events.collect { shortcut ->
+                if (shortcut == com.ldlywt.note.platform.DesktopShortcut.SAVE && latestCanSubmit) {
+                    latestSubmit()
+                }
+            }
+        }
     }
 
     // # 标签联想：光标前最近的 # 片段（与速记输入一致的规则）
@@ -681,7 +708,7 @@ fun MemoInputPage(
                     showDiscardDialog = false
                     focusManager.clearFocus()
                     focusRequester.freeFocus()
-                    navController.debouncedPopBackStack()
+                    closeEditor()
                 }) { Text(stringResource(Res.string.edit_discard)) }
             },
             dismissButton = {

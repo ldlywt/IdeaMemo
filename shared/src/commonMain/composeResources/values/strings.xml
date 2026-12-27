@@ -710,7 +710,9 @@
     <string name="format_link">Link</string>
     <string name="format_divider">Divider</string>
     <string name="donate_list">Donor List</string>
-    <string name="desktop_select_note_hint">Select a note to view it here</string>
+    <string name="desktop_select_note_hint">Select a note to edit it here</string>
+    <string name="desktop_quick_record">Quick record</string>
+    <string name="desktop_shortcut_hint">Ctrl+N new · ↑/↓ switch notes · Ctrl+S save · Delete to recycle bin</string>
     <string name="welcome2_title">Ideas fade fast.\nCards remember them.</string>
     <string name="welcome2_sub">IdeaMemo is a lightweight card-note app. No account, no ads, no servers — just write.</string>
     <string name="welcome2_demo_hint">Try it: tap a tag</string>

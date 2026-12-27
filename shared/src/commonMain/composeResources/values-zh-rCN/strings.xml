@@ -710,7 +710,9 @@
     <string name="format_code">代码</string>
     <string name="format_link">链接</string>
     <string name="format_divider">分割线</string>
-    <string name="desktop_select_note_hint">选择一条笔记在此查看</string>
+    <string name="desktop_select_note_hint">选择一条笔记在此编辑</string>
+    <string name="desktop_quick_record">快速记录</string>
+    <string name="desktop_shortcut_hint">Ctrl+N 新建 · ↑/↓ 切换笔记 · Ctrl+S 保存 · Delete 移入回收站</string>
     <string name="welcome2_title">想法稍纵即逝，\n卡片替你记住</string>
     <string name="welcome2_sub">IdeaMemo 是轻量卡片笔记：无账号、无广告、无服务器，打开就能记。</string>
     <string name="welcome2_demo_hint">试试看：点一个标签</string>

@@ -710,7 +710,9 @@
     <string name="welcome_privacy_title">隱私無憂</string>
     <string name="welcome_pure_desc">0廣告，0冗餘，甚至連權限都不用開。</string>
     <string name="welcome_pure_title">純粹簡潔</string>
-    <string name="desktop_select_note_hint">選擇一條筆記在此查看</string>
+    <string name="desktop_select_note_hint">選擇一條筆記在此編輯</string>
+    <string name="desktop_quick_record">快速記錄</string>
+    <string name="desktop_shortcut_hint">Ctrl+N 新建 · ↑/↓ 切換筆記 · Ctrl+S 儲存 · Delete 移入回收筒</string>
     <string name="welcome2_title">想法稍縱即逝，\n卡片替你記住</string>
     <string name="welcome2_sub">IdeaMemo 是輕量卡片筆記：無帳號、無廣告、無伺服器，打開就能記。</string>
     <string name="welcome2_demo_hint">試試看：點一個標籤</string>

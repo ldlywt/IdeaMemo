@@ -118,7 +118,8 @@ fun MainScreen(navController: NavHostController) {
                     showInputDialog = true
                 }
                 DesktopShortcut.SEARCH -> navController.navigate(Screen.Search)
-                DesktopShortcut.ESCAPE -> Unit
+                // 其余快捷键（SAVE/方向键/Delete）由 DesktopShell/编辑页消费
+                else -> Unit
             }
         }
     }

@@ -376,7 +376,8 @@ class TagNoteRepo(
         return tagNoteDao.getTagListByNoteId(noteId)
     }
 
-    fun insertOrUpdate(card: Note) {
+    /** 插入或更新笔记，返回笔记 id（新建时为自增 id，桌面新建进右栏编辑用）。 */
+    fun insertOrUpdate(card: Note): Long {
         val tagList = TopicUtils.getTopicListByString(card.content)
         // REPLACE 插入会让 Room 删除旧笔记行并级联删除旧标签关联，先记录旧标签用于修正计数
         val oldTagNames = if (card.noteId == 0L) emptyList() else runBlocking { noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) }
@@ -400,6 +401,7 @@ class TagNoteRepo(
             }
         }
         recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
+        return noteId
     }
 
     /**

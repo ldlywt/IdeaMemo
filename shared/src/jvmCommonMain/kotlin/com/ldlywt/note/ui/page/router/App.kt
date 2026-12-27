@@ -93,8 +93,15 @@ fun NavHostController.debouncedPopBackStack() {
     }
 }
 
+/**
+ * 应用根布局。Android 走默认 [mainContent] = null 的原移动路径（MainScreen）；
+ * 桌面入口传入独立 DesktopShell（shared jvmMain，Android 不编译该文件），
+ * 主题 / 状态注入 / 二级页面导航 / Toast 仍共用本文件，不复制。
+ */
 @Composable
-fun App() {
+fun App(
+    mainContent: (@Composable (NavHostController) -> Unit)? = null,
+) {
     val navController = rememberNavController()
     val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
@@ -148,7 +155,7 @@ fun App() {
         AppTheme(colors = colors, isDarkTheme = darkTheme) {
             SettingsProvider {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    NavHostContainer(navController = navController)
+                    NavHostContainer(navController = navController, mainContent = mainContent)
                     // 桌面 Toast 走 Snackbar 总线（Android 直接系统 Toast，不进总线）
                     // 桌面 Esc 返回上一页（在主页时无上一页则忽略）
                     LaunchedEffect(navController) {
@@ -218,6 +225,7 @@ private fun modalExit(): ExitTransition =
 @Composable
 fun NavHostContainer(
     navController: NavHostController,
+    mainContent: (@Composable (NavHostController) -> Unit)? = null,
 ) {
     val firstLaunch by SettingsPreferences.firstLaunch.collectAsState(null)
     if (firstLaunch == null) return
@@ -265,7 +273,12 @@ fun NavHostContainer(
         }
 
         composable<Screen.Main> {
-            MainScreen(navController = navController)
+            // 桌面注入 DesktopShell 三栏骨架；Android 为 null，走原 MainScreen
+            if (mainContent != null) {
+                mainContent(navController)
+            } else {
+                MainScreen(navController = navController)
+            }
         }
 
         composable<Screen.RandomWalk> {
