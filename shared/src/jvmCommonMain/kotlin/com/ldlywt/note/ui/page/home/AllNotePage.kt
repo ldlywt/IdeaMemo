@@ -9,7 +9,9 @@ import com.ldlywt.note.component.AppPopupMenuItem
 import com.ldlywt.note.component.AppTextButton
 import com.ldlywt.note.ui.theme.AppTheme
 
+import com.ldlywt.note.platform.AppPointerButton
 import com.ldlywt.note.platform.PlatformBackHandler
+import com.ldlywt.note.platform.appPointerButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -94,7 +96,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
@@ -1190,13 +1191,14 @@ private fun DesktopNoteCardChrome(
                         val down = awaitPointerEvent(PointerEventPass.Initial)
                         if (down.type != PointerEventType.Press) continue
                         val change = down.changes.firstOrNull() ?: continue
+                        val button = down.appPointerButton()
                         when {
-                            down.button == PointerButton.Secondary -> {
+                            button == AppPointerButton.Secondary -> {
                                 change.consume()
                                 menuOffset = change.position
                                 menuExpanded = true
                             }
-                            down.button != null && down.button != PointerButton.Primary -> Unit
+                            button != null && button != AppPointerButton.Primary -> Unit
                             down.keyboardModifiers.isCtrlPressed ||
                                 down.keyboardModifiers.isMetaPressed ||
                                 down.keyboardModifiers.isShiftPressed -> {
