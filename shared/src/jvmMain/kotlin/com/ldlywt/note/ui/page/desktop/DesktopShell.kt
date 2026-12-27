@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,23 +26,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
@@ -100,26 +92,9 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.input.MemoInputPage
-import com.ldlywt.note.ui.page.main.DrawerAccentBlue
-import com.ldlywt.note.ui.page.main.DrawerAccentGold
-import com.ldlywt.note.ui.page.main.DrawerAccentGrayRed
-import com.ldlywt.note.ui.page.main.DrawerAccentLakeBlue
-import com.ldlywt.note.ui.page.main.DrawerAccentPink
-import com.ldlywt.note.ui.page.main.DrawerAccentPurple
-import com.ldlywt.note.ui.page.main.DrawerAccentTeal
-import com.ldlywt.note.ui.page.main.DrawerBackupCard
-import com.ldlywt.note.ui.page.main.DrawerBrandColor
-import com.ldlywt.note.ui.page.main.DrawerCard
-import com.ldlywt.note.ui.page.main.DrawerGroupTitle
-import com.ldlywt.note.ui.page.main.DrawerNavGroup
-import com.ldlywt.note.ui.page.main.DrawerNavItem
-import com.ldlywt.note.ui.page.main.DrawerTagSection
-import com.ldlywt.note.ui.page.router.COLLECTED_KEY
-import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.ExplorePage
-import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.theme.AppTheme
@@ -140,7 +115,8 @@ import java.time.format.DateTimeFormatter
  *
  * 位置：shared 的 jvmMain——只参与桌面 target 编译，Android 完全看不到本文件，
  * 手机端 MainScreen 路径不变。页面 / ViewModel / 状态全部复用 shared 既有实现：
- * 左栏复用抽屉卡片组件（导航 / 热力图 / 标签云 / 备份卡），中栏复用各页面
+ * 左栏为 v2 独立实现（DesktopLeftColumn.kt：用户卡 / 热力图 / 渐变导航 /
+ * 标签分组树），中栏复用各页面
  * （AllNotePage / TagListPage / CalenderPage / ExplorePage / AiSummaryPage /
  * SettingsPage），右栏复用 MemoInputPage 的 embedded 原地编辑。
  *
@@ -156,7 +132,7 @@ import java.time.format.DateTimeFormatter
  * Ctrl+N 新建进右栏、Ctrl+F 搜索页、Ctrl+S 保存（编辑页消费）、
  * ↑/↓ 切换笔记、Delete 移入回收站（先确认）、Esc 关闭右栏。
  */
-private enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS }
+internal enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS }
 
 private val WIDE_BREAKPOINT = 1150.dp
 private val NARROW_BREAKPOINT = 860.dp
@@ -678,202 +654,6 @@ private fun ToolbarButton(
                 maxLines = 1,
                 softWrap = false,
             )
-        }
-    }
-}
-
-/** 左栏完整版：导航 / 热力图 / 标签云 / 发现工具 / 备份状态（复用抽屉卡片）。 */
-@Composable
-private fun DesktopLeftColumn(
-    navController: NavHostController,
-    section: DesktopSection,
-    onSectionChange: (DesktopSection) -> Unit,
-    filterTag: String?,
-    onTagFilter: (String) -> Unit,
-) {
-    val noteCount = LocalMemosState.current.notes.size
-    val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
-    val tagCount = LocalTags.current.count { it.tag.isNotBlank() && !it.isCityTag }
-    val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
-    val lastBackupService by SharedPreferencesUtils.lastBackupService.collectAsState("")
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            DrawerCard {
-                DrawerNavGroup(
-                    items = listOf(
-                        DrawerNavItem(
-                            label = stringResource(Res.string.nav_home),
-                            icon = Icons.Outlined.Home,
-                            accent = DrawerBrandColor,
-                            count = noteCount,
-                            selected = section == DesktopSection.NOTES,
-                            onClick = { onSectionChange(DesktopSection.NOTES) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.nav_tag),
-                            icon = Icons.AutoMirrored.Outlined.Label,
-                            accent = DrawerAccentLakeBlue,
-                            count = tagCount,
-                            selected = section == DesktopSection.TAGS,
-                            onClick = { onSectionChange(DesktopSection.TAGS) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.nav_calendar),
-                            icon = Icons.Outlined.Event,
-                            accent = DrawerAccentTeal,
-                            selected = section == DesktopSection.CALENDAR,
-                            onClick = { onSectionChange(DesktopSection.CALENDAR) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.tab_review),
-                            icon = Icons.Outlined.Explore,
-                            accent = DrawerAccentPurple,
-                            selected = section == DesktopSection.REVIEW,
-                            onClick = { onSectionChange(DesktopSection.REVIEW) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.home_tab_ai),
-                            icon = Icons.Outlined.Bolt,
-                            accent = DrawerAccentBlue,
-                            selected = section == DesktopSection.AI,
-                            onClick = { onSectionChange(DesktopSection.AI) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.nav_settings),
-                            icon = Icons.Outlined.Settings,
-                            accent = DrawerAccentGrayRed,
-                            selected = section == DesktopSection.SETTINGS,
-                            onClick = { onSectionChange(DesktopSection.SETTINGS) },
-                        ),
-                    )
-                )
-            }
-        }
-        item {
-            DrawerCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.drawer_heat_title),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppTheme.colors.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(Res.string.drawer_heat_range),
-                        fontSize = 12.sp,
-                        color = AppTheme.colors.subText,
-                    )
-                }
-                HeatContent()
-            }
-        }
-        item {
-            // 标签云点击在中栏内过滤（阶段 2），不再跳全屏 TagDetail
-            DrawerTagSection(
-                onTagClick = { tag -> onTagFilter(tag.tag) },
-                onNoTagClick = { onTagFilter(NO_TAG_KEY) },
-            )
-        }
-        item {
-            DrawerCard {
-                DrawerGroupTitle(title = stringResource(Res.string.drawer_discover))
-                DrawerNavGroup(
-                    items = listOf(
-                        DrawerNavItem(
-                            label = stringResource(Res.string.nav_favorite),
-                            icon = Icons.Outlined.Star,
-                            accent = DrawerAccentGold,
-                            count = collectedCount,
-                            selected = filterTag == COLLECTED_KEY,
-                            onClick = { onTagFilter(COLLECTED_KEY) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.home_tab_statistics),
-                            icon = Icons.Outlined.BarChart,
-                            accent = DrawerAccentBlue,
-                            onClick = { navController.navigate(Screen.Statistics) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.recycle_bin),
-                            icon = Icons.Outlined.DeleteOutline,
-                            accent = DrawerAccentGrayRed,
-                            onClick = { navController.navigate(Screen.RecycleBin) },
-                        ),
-                        DrawerNavItem(
-                            label = stringResource(Res.string.gallery),
-                            icon = Icons.Outlined.Photo,
-                            accent = DrawerAccentPink,
-                            onClick = { navController.navigate(Screen.Gallery) },
-                        ),
-                    )
-                )
-            }
-        }
-        item {
-            DrawerBackupCard(
-                lastBackupTime = lastBackupTime,
-                lastBackupService = lastBackupService,
-                onClick = { navController.navigate(Screen.DataManager) },
-            )
-        }
-        item { Spacer(Modifier.height(16.dp)) }
-    }
-}
-
-/** 左栏收起版（860–1150dp 与窄窗）：只留导航图标轨。 */
-@Composable
-private fun DesktopLeftRail(
-    section: DesktopSection,
-    onSectionChange: (DesktopSection) -> Unit,
-) {
-    val palette = LocalAppPalette.current
-    val items = listOf(
-        Triple(DesktopSection.NOTES, Icons.Outlined.Home, Res.string.nav_home),
-        Triple(DesktopSection.TAGS, Icons.AutoMirrored.Outlined.Label, Res.string.nav_tag),
-        Triple(DesktopSection.CALENDAR, Icons.Outlined.Event, Res.string.nav_calendar),
-        Triple(DesktopSection.REVIEW, Icons.Outlined.Explore, Res.string.tab_review),
-        Triple(DesktopSection.AI, Icons.Outlined.Bolt, Res.string.home_tab_ai),
-        Triple(DesktopSection.SETTINGS, Icons.Outlined.Settings, Res.string.nav_settings),
-    )
-    Column(
-        modifier = Modifier
-            .width(60.dp)
-            .fillMaxHeight()
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        items.forEach { (target, icon, labelRes) ->
-            val selected = section == target
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (selected) palette.primary.copy(alpha = 0.14f)
-                        else Color.Transparent
-                    )
-                    .clickable { onSectionChange(target) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = stringResource(labelRes),
-                    tint = if (selected) palette.primary else AppTheme.colors.subText,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
         }
     }
 }

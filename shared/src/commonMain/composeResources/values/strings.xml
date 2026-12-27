@@ -738,4 +738,12 @@
     <string name="welcome2_trust3_title">AI only if you want it</string>
     <string name="welcome2_trust3_desc">Optional AI assistant with your own API key, stored only on this device.</string>
     <string name="welcome2_footer">No ads · No account · No permissions · Export anytime</string>
+    <string name="desktop_recorded_notes">%1$d notes recorded</string>
+    <string name="desktop_no_notes_yet">No notes yet — write your first one</string>
+    <string name="desktop_heat_range">Last %1$d weeks</string>
+    <string name="desktop_heat_total">%1$d notes in the last %2$d weeks</string>
+    <string name="desktop_heat_day">%1$s · %2$d notes</string>
+    <string name="desktop_streak_days">%1$d-day streak</string>
+    <string name="desktop_streak_none">No streak yet — record something today</string>
+    <string name="desktop_no_tags_hint">No tags yet. Add #tag in a note to create one.</string>
 </resources>

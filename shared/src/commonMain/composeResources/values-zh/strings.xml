@@ -738,4 +738,12 @@
     <string name="welcome2_trust3_title">AI 可选，不绑架</string>
     <string name="welcome2_trust3_desc">可选 AI 助手，自带 API Key，Key 只存本机。</string>
     <string name="welcome2_footer">无广告 · 无账号 · 免权限 · 随时导出</string>
+    <string name="desktop_recorded_notes">已记录 %1$d 篇笔记</string>
+    <string name="desktop_no_notes_yet">还没有记录，写下第一篇吧</string>
+    <string name="desktop_heat_range">近 %1$d 周</string>
+    <string name="desktop_heat_total">近 %2$d 周记录 %1$d 篇</string>
+    <string name="desktop_heat_day">%1$s · %2$d 篇</string>
+    <string name="desktop_streak_days">连续记录 %1$d 天</string>
+    <string name="desktop_streak_none">还没有连续记录，今天记一篇吧</string>
+    <string name="desktop_no_tags_hint">暂无标签，在笔记里写 #标签 即可创建</string>
 </resources>
