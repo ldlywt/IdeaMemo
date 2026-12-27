@@ -46,8 +46,15 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var s3BackupManager: com.ldlywt.note.backup.S3BackupManager
 
+    @Inject
+    lateinit var syncEngine: com.ldlywt.note.backup.SyncEngine
+
+    /** 旋转等配置变化重建时不重复触发启动自动拉取。 */
+    private var isRecreated = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isRecreated = savedInstanceState != null
         // 设置全局异常捕获处理
 //        setGlobalExceptionHandler()
 
@@ -94,6 +101,13 @@ class MainActivity : AppCompatActivity() {
                 App()
             }
         }
+        // 双端同步：解锁进入主界面后自动拉取（开关/仅 Wi-Fi 由引擎内部判定；
+        // 撞到冲突时主页全局弹窗处理，不覆盖任何一边）
+        if (!isRecreated) {
+            lifecycleScope.launch {
+                syncEngine.autoPullOnLaunch()
+            }
+        }
     }
 
     private suspend fun handleAuthentication() {
@@ -126,11 +140,20 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    /** 应用正常退出时触发一次 S3 自动备份（开关开启且未达每日上限时才执行）。 */
+    /**
+     * 应用正常退出时：双端同步自动推送（开关/仅 Wi-Fi 由引擎内部判定，
+     * 远端也有新数据时不覆盖、留冲突下次启动处理）；
+     * 同步通道不是 S3 时，旧版 S3 自动备份（开关+每日上限）照常执行，
+     * 通道是 S3 时由同步推送覆盖，避免退出时重复上传。
+     */
     override fun onDestroy() {
         if (isFinishing) {
             (application as? com.ldlywt.note.App)?.applicationScope?.launch(Dispatchers.IO) {
-                s3BackupManager.autoBackupOnExit()
+                val provider = syncEngine.configuredProvider()
+                syncEngine.pushOnExit()
+                if (provider != com.ldlywt.note.backup.SyncProvider.S3) {
+                    s3BackupManager.autoBackupOnExit()
+                }
             }
         }
         super.onDestroy()

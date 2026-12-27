@@ -666,6 +666,33 @@ class S3BackupManager @Inject constructor(
         tasks.all { it.await() }.also { progress.report(1f, force = true) }
     }
 
+    /** 远端同步版本：索引 updatedAt（远端版本时间戳）与云端笔记数。 */
+    data class RemoteSyncVersion(val updatedAt: Long, val noteCount: Int)
+
+    /**
+     * 读取远端同步版本（只拉 sync/index.json 一个小对象），与桌面端同名方法一致。
+     * 未配置或云端从未同步（无索引）返回 null；网络/凭据错误向上抛，
+     * 由同步引擎区分「云端为空」与「连不上」，避免误判为首次推送覆盖。
+     */
+    suspend fun remoteSyncVersion(): RemoteSyncVersion? = withContext(Dispatchers.IO) {
+        val client = currentClient() ?: return@withContext null
+        val prefix = normalizedPrefix()
+        try {
+            val index = json.decodeFromString<S3SyncIndex>(
+                client.getObject("${prefix}sync/index.json").decodeToString()
+            )
+            RemoteSyncVersion(updatedAt = index.updatedAt, noteCount = index.notes.size)
+        } catch (e: Exception) {
+            // 索引不存在（404/NoSuchKey）= 云端还没有同步数据；其余错误原样抛
+            val message = e.message.orEmpty()
+            if ("404" in message || "NoSuchKey" in message || "Not Found" in message) {
+                null
+            } else {
+                throw e
+            }
+        }
+    }
+
     // ---- 自动同步 ----
 
     /**

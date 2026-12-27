@@ -1,6 +1,7 @@
 package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -99,6 +100,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.SortTime
 import com.ldlywt.note.ui.page.input.ChatInputDialog
+import com.ldlywt.note.ui.page.data.SyncViewModel
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
@@ -129,6 +131,9 @@ fun AllNotePage(
 ) {
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
+    // 云朵同步角标状态（引擎单例，启动自动拉取/冲突都会实时反映到顶栏）
+    val syncViewModel: SyncViewModel = hiltViewModel()
+    val syncState by syncViewModel.syncState.collectAsState()
     var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
     // 滚动位置必须 saveable：进详情页 / 切 AI 分段后本页 composition 会被销毁，
@@ -201,6 +206,12 @@ fun AllNotePage(
                     onSelectTab = { if (it == 1) onSwitchToAi() },
                     onSearch = {
                         navController.navigate(Screen.Search) {
+                            launchSingleTop = true
+                        }
+                    },
+                    syncState = syncState,
+                    onSyncClick = {
+                        navController.navigate(Screen.SyncSettings) {
                             launchSingleTop = true
                         }
                     },

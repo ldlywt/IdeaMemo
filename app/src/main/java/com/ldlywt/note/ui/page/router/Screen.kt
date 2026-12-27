@@ -58,6 +58,10 @@ sealed class Screen {
     @Serializable
     object S3Config : Screen()
 
+    /** 双端同步设置页（状态/开关/手动拉推/设备名/断开/历史）。 */
+    @Serializable
+    object SyncSettings : Screen()
+
     @Serializable
     object Statistics : Screen()
 

@@ -57,6 +57,20 @@ object SharedPreferencesUtils {
         val S3_AUTO_COUNT = intPreferencesKey("s3_auto_count")
         val LAST_BACKUP_TIME = longPreferencesKey("last_backup_time")
         val LAST_BACKUP_SERVICE = stringPreferencesKey("last_backup_service")
+        // 双端同步引擎（SyncEngine）：通道选择、自动拉取/推送、仅 Wi-Fi、设备名、
+        // 断开标记、上次同步的远端/本地版本基线与同步历史。key 名与桌面端
+        // （shared SharedPreferencesUtils）保持一致，两端语义相同；
+        // 全部为新增 key，老用户无此数据时走默认值，不影响既有 WebDAV/S3 配置。
+        val SYNC_PROVIDER = stringPreferencesKey("sync_provider")
+        val SYNC_AUTO_PULL = booleanPreferencesKey("sync_auto_pull")
+        val SYNC_AUTO_PUSH = booleanPreferencesKey("sync_auto_push")
+        val SYNC_WIFI_ONLY = booleanPreferencesKey("sync_wifi_only")
+        val SYNC_DEVICE_NAME = stringPreferencesKey("sync_device_name")
+        val SYNC_DISCONNECTED = booleanPreferencesKey("sync_disconnected")
+        val SYNC_LAST_SYNC_AT = longPreferencesKey("sync_last_sync_at")
+        val SYNC_LAST_REMOTE_VERSION = longPreferencesKey("sync_last_remote_version")
+        val SYNC_LAST_LOCAL_VERSION = longPreferencesKey("sync_last_local_version")
+        val SYNC_HISTORY = stringPreferencesKey("sync_history")
     }
 
     private object DeepSeekKeys {
@@ -283,6 +297,109 @@ object SharedPreferencesUtils {
     suspend fun updateDefaultTag(tag: String?) {
         val normalized = tag?.trim()?.removePrefix("#")?.trim().orEmpty()
         updatePreference(PreferencesKeys.DEFAULT_TAG, normalized.ifBlank { null })
+    }
+
+    // ---- 双端同步引擎 ----
+
+    /** 同步通道：webdav / s3；空字符串表示未选（引擎按已配置通道推断）。 */
+    val syncProvider: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.SYNC_PROVIDER, "").map { it.orEmpty() }
+
+    /** 自动拉取：App 启动（解锁后）自动检查并拉取远端新数据。默认开启。 */
+    val syncAutoPull: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_AUTO_PULL, true)
+
+    /** 自动推送：App 正常退出时把本地修改推送到云端。默认开启。 */
+    val syncAutoPush: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_AUTO_PUSH, true)
+
+    /** 仅 Wi-Fi 下自动同步（手动同步不受限）。默认关闭。 */
+    val syncWifiOnly: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_WIFI_ONLY, false)
+
+    /** 本机设备名：同步设置页展示并记入同步历史；空表示用机型名。 */
+    val syncDeviceName: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.SYNC_DEVICE_NAME, "").map { it.orEmpty() }
+
+    /**
+     * 是否已断开同步：断开后即使 WebDAV/S3 仍有配置也不自动/手动同步，
+     * 直到用户在同步设置页重新选择通道。避免「断开」被通道推断绕过。
+     */
+    val syncDisconnected: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.SYNC_DISCONNECTED, false)
+
+    /** 上次同步成功的时间戳（毫秒），0 表示从未同步。 */
+    val syncLastSyncAt: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_SYNC_AT] ?: 0L }
+
+    /**
+     * 上次同步完成时的远端版本时间戳（S3 索引 updatedAt / WebDAV 最新备份文件
+     * 修改时间）。远端版本大于它 = 电脑端在上次同步后有新数据。
+     */
+    val syncLastRemoteVersion: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] ?: 0L }
+
+    /**
+     * 上次同步完成时的本地版本（本地笔记最大 updateTime）。
+     * 本地版本大于它 = 本机在上次同步后有新修改；两边同时变大即冲突。
+     */
+    val syncLastLocalVersion: Flow<Long> =
+        sharedPreferences.data.map { it[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] ?: 0L }
+
+    /** 同步历史原始文本：一行一条 `时间|方向|通道|结果|详情`，最新在前，最多 50 条。 */
+    val syncHistoryRaw: Flow<String> = sharedPreferences
+        .getString(PreferencesKeys.SYNC_HISTORY, "").map { it.orEmpty() }
+
+    suspend fun updateSyncProvider(provider: String) {
+        updatePreference(PreferencesKeys.SYNC_PROVIDER, provider)
+    }
+
+    suspend fun updateSyncAutoPull(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_AUTO_PULL, enabled)
+    }
+
+    suspend fun updateSyncAutoPush(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_AUTO_PUSH, enabled)
+    }
+
+    suspend fun updateSyncWifiOnly(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_WIFI_ONLY, enabled)
+    }
+
+    suspend fun updateSyncDeviceName(name: String) {
+        updatePreference(PreferencesKeys.SYNC_DEVICE_NAME, name.trim().ifBlank { null })
+    }
+
+    suspend fun updateSyncDisconnected(disconnected: Boolean) {
+        updatePreference(PreferencesKeys.SYNC_DISCONNECTED, disconnected)
+    }
+
+    /** 同步成功后推进版本基线：远端/本地版本与同步时间一次写入，避免半更新。 */
+    suspend fun recordSyncBaseline(remoteVersion: Long, localVersion: Long) {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.SYNC_LAST_SYNC_AT] = System.currentTimeMillis()
+            preferences[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] = remoteVersion
+            preferences[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] = localVersion
+        }
+    }
+
+    /** 切换同步通道或断开时重置版本基线：新通道按首次同步逻辑重新判定拉取/冲突。 */
+    suspend fun resetSyncBaseline() {
+        sharedPreferences.edit { preferences ->
+            preferences[PreferencesKeys.SYNC_LAST_SYNC_AT] = 0L
+            preferences[PreferencesKeys.SYNC_LAST_REMOTE_VERSION] = 0L
+            preferences[PreferencesKeys.SYNC_LAST_LOCAL_VERSION] = 0L
+        }
+    }
+
+    /** 追加一条同步历史（最新在前，截断到 50 条）。详情中的分隔符由调用方清洗。 */
+    suspend fun appendSyncHistory(entry: String) {
+        sharedPreferences.edit { preferences ->
+            val existing = preferences[PreferencesKeys.SYNC_HISTORY]
+                ?.lines()?.filter { it.isNotBlank() }.orEmpty()
+            preferences[PreferencesKeys.SYNC_HISTORY] =
+                (listOf(entry) + existing).take(50).joinToString("\n")
+        }
     }
 
     suspend fun updateSearchHistory(history: List<String>) {

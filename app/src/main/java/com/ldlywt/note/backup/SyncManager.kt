@@ -87,7 +87,15 @@ class SyncManager(
         }
     }
 
-    suspend fun downloadFileByPath(webPath: String, localDir: String): String? = withContext(Dispatchers.IO) {
+    /**
+     * 下载 WebDAV 文件到本地目录。[quiet] 为双端同步引擎专用：失败只返回 null
+     * 不弹 toast，由引擎统一置失败状态（自动同步不应在后台弹提示）。
+     */
+    suspend fun downloadFileByPath(
+        webPath: String,
+        localDir: String,
+        quiet: Boolean = false,
+    ): String? = withContext(Dispatchers.IO) {
         try {
 
             val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
@@ -107,7 +115,7 @@ class SyncManager(
             }
             localPath
         } catch (e: Exception) {
-            toast(e.message.toString())
+            if (!quiet) toast(e.message.toString())
             e.printStackTrace()
             null
         }
@@ -152,6 +160,21 @@ class SyncManager(
             e.printStackTrace()
             toast(e.message.toString())
             emptyList()
+        }
+    }
+
+    /**
+     * 列目录的严格版（双端同步引擎探远端版本用）：失败向上抛、不弹 toast，
+     * 引擎据此区分「云端为空」与「连不上」，避免网络错误时误判为空并推送覆盖。
+     * 目录不存在（404）视为空目录返回空表——首次同步时 IdeaMemo/ 还没建。
+     */
+    suspend fun listAllFileStrict(dir: String): List<DavData> = withContext(Dispatchers.IO) {
+        val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+        val sardine = getSardine()
+        try {
+            sardine.list(davServerUrl + dir).map { DavData(it) }
+        } catch (e: SardineException) {
+            if (e.statusCode == 404) emptyList() else throw e
         }
     }
 

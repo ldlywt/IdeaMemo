@@ -58,6 +58,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.ui.page.data.SyncConflictDialog
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
@@ -107,6 +108,9 @@ fun MainScreen(navController: NavHostController) {
             showExitDialog = true
         }
     }
+
+    // 双端同步冲突全局弹窗：启动自动拉取/退出推送撞到冲突时在主页直接弹出处理
+    SyncConflictDialog()
 
     ConfirmDialog(
         visible = showExitDialog,

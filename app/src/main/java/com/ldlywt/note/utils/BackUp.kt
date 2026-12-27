@@ -135,9 +135,27 @@ object BackUp {
         onProgress: (Float) -> Unit = {}
     ) = withContext(Dispatchers.IO) {
         val context = App.instance
-        val total = list.size.coerceAtLeast(1)
         context.contentResolver.openOutputStream(uri)?.use { stream ->
-            val zipOut = ZipOutputStream(BufferedOutputStream(stream))
+            exportHtmlZip(list, stream, includeAttachments, onProgress)
+        }
+        Unit
+    }
+
+    /**
+     * 流式版整库导出（双端同步推送/冲突副本用，格式与 Uri 版完全一致：
+     * IdeaMemo.html + file/{日期}/{noteId}/附件，桌面端可直接导入）。
+     * 调用方负责关闭 [output]；本方法只 finish ZIP 不关闭底层流。
+     */
+    suspend fun exportHtmlZip(
+        list: List<NoteShowBean>,
+        output: java.io.OutputStream,
+        includeAttachments: Boolean = true,
+        onProgress: (Float) -> Unit = {}
+    ) = withContext(Dispatchers.IO) {
+        val total = list.size.coerceAtLeast(1)
+        run {
+            val buffered = BufferedOutputStream(output)
+            val zipOut = ZipOutputStream(buffered)
             try {
                 // 1. 生成 HTML 内容
                 val htmlContent = generateHtml(list)
@@ -173,7 +191,9 @@ object BackUp {
                 onProgress(0.15f + 0.85f * (index + 1).toFloat() / total)
                 }
             } finally {
-                zipOut.close()
+                // 只 finish 不 close：底层流由调用方关闭，但缓冲层必须刷到底
+                zipOut.finish()
+                buffered.flush()
             }
         }
     }
@@ -436,6 +456,29 @@ object BackUp {
         context: Context,
         uri: Uri,
         onProgress: (Float) -> Unit = {}
+    ): Result<Int> {
+        val entryPoint =
+            EntryPointAccessors.fromApplication(context, AppEntryPoint::class.java)
+        val input = context.contentResolver.openInputStream(uri)
+            ?: return Result.failure(Exception("Unable to open zip file"))
+        return input.use {
+            importFromHtmlZip(context, it, entryPoint.tagNoteRepo(), onProgress)
+        }
+    }
+
+    /**
+     * 导入 HTML ZIP 备份（流式版，双端同步拉取用；手动导入走 Uri 版）。
+     * [dedupeExisting] 为同步拉取专用：跳过本地已存在的同款笔记
+     * （创建时间秒级 + 标题 + 正文一致），整库备份式拉取可重复执行而不产生重复；
+     * 同一笔记两端都改过时正文不同，两份都会保留（冲突两份都留）。
+     * 手动导入保持默认 false，行为与旧版一致（照单全收）。
+     */
+    suspend fun importFromHtmlZip(
+        context: Context,
+        input: java.io.InputStream,
+        tagNoteRepo: com.ldlywt.note.db.repo.TagNoteRepo,
+        onProgress: (Float) -> Unit = {},
+        dedupeExisting: Boolean = false
     ): Result<Int> = withContext(Dispatchers.IO) {
             var tempDir: File? = null
             try {
@@ -445,9 +488,7 @@ object BackUp {
                 val dir = File(context.cacheDir, "html_import_${System.currentTimeMillis()}")
                 tempDir = dir
                 dir.mkdirs()
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    ZipUtil.unpack(inputStream, dir)
-                } ?: return@withContext Result.failure(Exception("Unable to open zip file"))
+                ZipUtil.unpack(input, dir)
                 onProgress(0.1f)
                 val htmlFile =
                     findFirstHtmlFileAndPrintAll(dir) ?: return@withContext Result.failure(
@@ -555,16 +596,29 @@ object BackUp {
                     onProgress(0.1f + 0.4f * (index + 1).toFloat() / parseTotal)
                 }
 
-                val entryPoint =
-                    EntryPointAccessors.fromApplication(context, AppEntryPoint::class.java)
-                val tagNoteRepo = entryPoint.tagNoteRepo()
+                // 同步拉取去重键：HTML 里创建时间只到秒，本地原笔记带毫秒，
+                // 统一截到秒比对；正文/标题去首尾空白，容忍导出换行重组差异。
+                fun dedupeKey(note: Note): Triple<Long, String, String> = Triple(
+                    note.createTime / 1000,
+                    note.noteTitle?.trim().orEmpty(),
+                    note.content.trim(),
+                )
+                val existingKeys: MutableSet<Triple<Long, String, String>>? =
+                    if (dedupeExisting) {
+                        tagNoteRepo.queryAllNoteList().mapTo(mutableSetOf()) { dedupeKey(it) }
+                    } else {
+                        null
+                    }
 
                 var importedCount = 0
                 val insertTotal = notes.size.coerceAtLeast(1)
                 notes.forEachIndexed { index, (note, tagList) ->
                     try {
-                        tagNoteRepo.insertWithExplicitTags(note, tagList)
-                        importedCount++
+                        val key = dedupeKey(note)
+                        if (existingKeys == null || existingKeys.add(key)) {
+                            tagNoteRepo.insertWithExplicitTags(note, tagList)
+                            importedCount++
+                        }
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }

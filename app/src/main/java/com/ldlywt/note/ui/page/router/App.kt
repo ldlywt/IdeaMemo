@@ -27,6 +27,7 @@ import com.ldlywt.note.ui.page.PictureDisplayPage
 import com.ldlywt.note.ui.page.WelcomePage
 import com.ldlywt.note.ui.page.data.DataManagerPage
 import com.ldlywt.note.ui.page.data.S3ConfigPage
+import com.ldlywt.note.ui.page.data.SyncSettingsPage
 import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
@@ -215,6 +216,9 @@ fun NavHostContainer(
         }
         composable<Screen.S3Config> {
             S3ConfigPage(navController = navController)
+        }
+        composable<Screen.SyncSettings> {
+            SyncSettingsPage(navController = navController)
         }
         composable<Screen.Statistics> {
             StatisticsPage(navController = navController)

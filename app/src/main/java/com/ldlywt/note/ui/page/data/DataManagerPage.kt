@@ -452,6 +452,21 @@ fun DataManagerPage(
                     lastBackupService = lastBackupService.value
                 )
             }
+            item { DataSectionLabel(R.string.sync_section.str) }
+            item {
+                DataGroupCard {
+                    DataRow(
+                        icon = Icons.Outlined.Sync,
+                        title = R.string.sync_title.str,
+                        desc = R.string.sync_entry_desc.str,
+                        onClick = {
+                            navController.navigate(Screen.SyncSettings) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+            }
             item { DataSectionLabel(R.string.data_section_export.str) }
             item {
                 DataGroupCard {

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.backup.SyncState
+import com.ldlywt.note.component.SyncCloudButton
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 
@@ -42,6 +44,7 @@ import com.moriafly.salt.ui.SaltTheme
  * 参考图风格顶部栏：左圆形菜单按钮 + 中间「笔记 / AI」分段胶囊 + 右圆形搜索（可选）/ 更多按钮。
  * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入（不同页面内容不同）；
  * [onSearch] 为空时不展示搜索按钮（如 AI 页）。
+ * [syncState] 非空时在搜索左侧展示云朵同步状态角标，点击走 [onSyncClick] 进同步设置页。
  */
 @Composable
 fun WorkBuddyTopBar(
@@ -49,6 +52,8 @@ fun WorkBuddyTopBar(
     onOpenDrawer: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onSearch: (() -> Unit)? = null,
+    syncState: SyncState? = null,
+    onSyncClick: (() -> Unit)? = null,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
@@ -99,6 +104,11 @@ fun WorkBuddyTopBar(
                     onClick = { onSelectTab(1) }
                 )
             }
+        }
+
+        // 右：云朵同步状态角标（页面提供状态时展示）
+        if (syncState != null && onSyncClick != null) {
+            SyncCloudButton(state = syncState, onClick = onSyncClick)
         }
 
         // 右：搜索圆形按钮（页面提供回调时展示）
