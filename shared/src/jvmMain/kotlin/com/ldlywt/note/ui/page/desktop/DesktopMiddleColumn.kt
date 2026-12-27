@@ -1,0 +1,1372 @@
+package com.ldlywt.note.ui.page.desktop
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Comment
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed as isShiftKeyPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.bean.Note
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.component.AudioPlayerCard
+import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.DesktopNoteInteractions
+import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
+import com.ldlywt.note.component.MarkdownText
+import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.ui.page.LocalMemosState
+import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.ui.page.router.COLLECTED_KEY
+import com.ldlywt.note.ui.page.router.NO_TAG_KEY
+import com.ldlywt.note.ui.theme.AppTheme
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.SortTime
+import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.utils.copy
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * 桌面中栏 v2（改造阶段 2）：笔记分区专用，不再复用手机端 AllNotePage。
+ *
+ * 位置：shared 的 jvmMain——只参与桌面 target 编译，Android 完全看不到本文件，
+ * 手机端首页路径不变。数据全部真实：笔记来自 LocalMemosState（排序由
+ * NoteViewModel 按 sortTime 流驱动），标签过滤与左栏共用
+ * [DesktopNoteInteractions.filterTag]，速记经 NoteViewModel.insertOrUpdate
+ * 落库（正文 #标签由数据层 TopicUtils 解析建关联，与手机端同一条路）。
+ *
+ * 结构：标题行（当前过滤 + 篇数 + 排序菜单）→ 顶部速记框（回车成卡、
+ * Shift+回车换行、#标签实时解析成胶囊并支持补全点选）→ 笔记卡片混排
+ * （有图为封面图卡、纯语音为波形卡、其余文本卡，按排序时间字段分日期组）。
+ *
+ * 交互保留阶段 2 全部能力：悬停操作条、右键菜单、Ctrl/Shift 多选、
+ * 横向拖卡到左栏标签打标、选中/多选高亮；卡片顺序同步到
+ * [DesktopNoteInteractions.visibleNoteIds]，↑/↓ 快捷键按当前过滤列表切换。
+ * 语音播放复用现有 AudioPlayerCard（JVM AudioPlayback：wav 内嵌播放，
+ * m4a 等格式回退系统播放器，与详情页一致）。
+ */
+@Composable
+internal fun DesktopNotesColumn(
+    focusQuickInput: Boolean,
+    onQuickInputFocused: () -> Unit,
+) {
+    val noteState = LocalMemosState.current
+    val viewModel = LocalMemosViewModel.current
+    val interactions = LocalDesktopNoteInteractions.current
+    val filterTag = interactions?.filterTag
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
+    val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
+    val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
+
+    // 与 AllNotePage 同口径：评论卡显隐开关 + 左栏标签/收藏/无标签栏内过滤
+    val displayNotes = remember(noteState.notes, showCommentCard, filterTag) {
+        val base = if (showCommentCard) {
+            noteState.notes
+        } else {
+            noteState.notes.filter { it.note.parentNoteId == null }
+        }
+        when {
+            filterTag == null -> base
+            filterTag == COLLECTED_KEY -> base.filter { it.note.isCollected }
+            filterTag == NO_TAG_KEY -> base.filter { bean ->
+                bean.tagList.none { it.tag.isNotBlank() && !it.isCityTag }
+            }
+            else -> {
+                val name = filterTag.removePrefix("#")
+                // tagList 含父标签（#a/b 同时关联 #a），按父标签过滤天然含子标签
+                base.filter { bean ->
+                    bean.tagList.any { it.tag.removePrefix("#") == name }
+                }
+            }
+        }
+    }
+    val displayIds = remember(displayNotes) { displayNotes.map { it.note.noteId } }
+    val commentCountMap = remember(noteState.notes) {
+        noteState.notes
+            .mapNotNull { it.note.parentNoteId }
+            .groupingBy { it }
+            .eachCount()
+    }
+
+    // ↑/↓ 快捷键按当前展示顺序切换（过滤后不跳到列表外的笔记）
+    if (interactions != null) {
+        SideEffect { interactions.visibleNoteIds = displayIds }
+        DisposableEffect(interactions) {
+            onDispose { interactions.visibleNoteIds = emptyList() }
+        }
+    }
+
+    var pendingDeleteBean by remember { mutableStateOf<NoteShowBean?>(null) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        DesktopNotesHeader(
+            filterTag = filterTag,
+            count = displayNotes.size,
+            sortTime = sortTime,
+            onSortChange = { target ->
+                scope.launch {
+                    SharedPreferencesUtils.updateSortTime(target)
+                    listState.scrollToItem(0)
+                }
+            },
+            onClearFilter = { interactions?.filterTag = null },
+        )
+        DesktopQuickInput(
+            focusSignal = focusQuickInput,
+            onFocused = onQuickInputFocused,
+            filterTag = filterTag,
+            onSubmit = { content ->
+                // 收藏过滤下速记直接收藏、真实标签过滤下自动带上该标签，
+                // 保证新卡片出现在当前列表里而不是存完就「消失」
+                val parsed = TopicUtils.getTopicListByString(content)
+                    .map { it.tag.removePrefix("#") }
+                val tagName = filterTag
+                    ?.takeIf { it != COLLECTED_KEY && it != NO_TAG_KEY }
+                    ?.removePrefix("#")
+                val finalContent = if (tagName != null && tagName !in parsed) {
+                    "#$tagName $content"
+                } else {
+                    content
+                }
+                viewModel.insertOrUpdate(
+                    Note(
+                        content = finalContent,
+                        isCollected = filterTag == COLLECTED_KEY,
+                    )
+                )
+                toast(Res.string.quick_memo_saved.str())
+                scope.launch { listState.animateScrollToItem(0) }
+            },
+        )
+
+        if (displayNotes.isEmpty()) {
+            EmptyComponent(
+                modifier = Modifier.fillMaxSize(),
+                text = stringResource(
+                    if (filterTag != null) {
+                        Res.string.desktop_filter_empty
+                    } else {
+                        Res.string.desktop_no_notes_yet
+                    }
+                ),
+            )
+        } else {
+            val useUpdateTime = sortTime == SortTime.UPDATE_TIME_DESC ||
+                sortTime == SortTime.UPDATE_TIME_ASC
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 2.dp,
+                    bottom = 88.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                itemsIndexed(
+                    displayNotes,
+                    key = { _, bean -> bean.note.noteId },
+                ) { index, noteBean ->
+                    val day = noteDay(noteBean, useUpdateTime)
+                    val previousDay = displayNotes.getOrNull(index - 1)
+                        ?.let { noteDay(it, useUpdateTime) }
+                    Column {
+                        if (day != previousDay) {
+                            DesktopDayHeader(day = day)
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        val card: @Composable () -> Unit = {
+                            DesktopNoteCardV2(
+                                noteBean = noteBean,
+                                commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
+                                autoLink = autoLink,
+                                onClick = {
+                                    interactions?.handleCardClick(
+                                        noteBean.note.noteId, false, false, displayIds
+                                    )
+                                },
+                                onTagClick = { tag ->
+                                    interactions?.filterTag = tag
+                                },
+                            )
+                        }
+                        if (interactions != null) {
+                            DesktopNoteCardChromeV2(
+                                noteBean = noteBean,
+                                interactions = interactions,
+                                orderedIds = displayIds,
+                                onToggleCollect = {
+                                    viewModel.insertOrUpdate(
+                                        noteBean.note.copy(
+                                            isCollected = !noteBean.note.isCollected
+                                        )
+                                    )
+                                },
+                                onDeleteRequest = { pendingDeleteBean = noteBean },
+                                content = card,
+                            )
+                        } else {
+                            card()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDeleteBean?.let { bean ->
+        ConfirmDialog(
+            visible = true,
+            title = stringResource(Res.string.delete_to_trash_title),
+            content = stringResource(Res.string.delete_to_trash_message),
+            onDismissRequest = { pendingDeleteBean = null },
+            onConfirmRequest = {
+                pendingDeleteBean = null
+                interactions?.removeFromMultiSelection(listOf(bean.note.noteId))
+                scope.launch { viewModel.moveNoteToTrash(bean.note) }
+            },
+        )
+    }
+}
+
+/** 笔记在当前排序口径下的日期（分组与卡片时间共用同一字段）。 */
+private fun noteDay(bean: NoteShowBean, useUpdateTime: Boolean): LocalDate {
+    val millis = if (useUpdateTime) bean.note.updateTime else bean.note.createTime
+    return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+}
+
+/** 标题行：当前过滤名 + 篇数 + 清除过滤 + 排序菜单（原首页「更多」里的排序入口）。 */
+@Composable
+private fun DesktopNotesHeader(
+    filterTag: String?,
+    count: Int,
+    sortTime: SortTime,
+    onSortChange: (SortTime) -> Unit,
+    onClearFilter: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    var sortMenuExpanded by remember { mutableStateOf(false) }
+    val title = when (filterTag) {
+        null -> stringResource(Res.string.nav_home)
+        COLLECTED_KEY -> stringResource(Res.string.nav_favorite)
+        NO_TAG_KEY -> stringResource(Res.string.no_tag)
+        else -> "#${filterTag.removePrefix("#")}"
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            color = AppTheme.colors.text,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(Res.string.desktop_notes_count, count),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(AppTheme.colors.subText.copy(alpha = 0.10f))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        if (filterTag != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(palette.soft)
+                    .clickable(onClick = onClearFilter),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(Res.string.clear),
+                    tint = palette.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Box {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable { sortMenuExpanded = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Sort,
+                    contentDescription = stringResource(Res.string.home_sort),
+                    tint = AppTheme.colors.subText,
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = stringResource(sortLabelRes(sortTime)),
+                    fontSize = 12.5.sp,
+                    color = AppTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            AppPopupMenu(
+                expanded = sortMenuExpanded,
+                onDismissRequest = { sortMenuExpanded = false },
+                modifier = Modifier.width(210.dp),
+            ) {
+                SortTime.entries.forEach { option ->
+                    AppPopupMenuItem(
+                        onClick = {
+                            sortMenuExpanded = false
+                            onSortChange(option)
+                        },
+                        text = stringResource(sortLabelRes(option)),
+                        selected = option == sortTime,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun sortLabelRes(sortTime: SortTime) = when (sortTime) {
+    SortTime.UPDATE_TIME_DESC -> Res.string.update_time_desc
+    SortTime.UPDATE_TIME_ASC -> Res.string.update_time_asc
+    SortTime.CREATE_TIME_DESC -> Res.string.create_time_desc
+    SortTime.CREATE_TIME_ASC -> Res.string.create_time_asc
+}
+
+/**
+ * 顶部速记框：输入回车成卡（Shift+回车换行），正文 #标签实时解析为胶囊预览，
+ * 输入 #片段时给出已有标签补全（点选补全并加空格）。保存后清空并保持焦点，
+ * 可连续速记；工具栏「快速记录」经 [focusSignal] 把焦点拉到这里。
+ */
+@Composable
+private fun DesktopQuickInput(
+    focusSignal: Boolean,
+    onFocused: () -> Unit,
+    filterTag: String?,
+    onSubmit: (String) -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    var value by remember { mutableStateOf(TextFieldValue("")) }
+    val focusRequester = remember { FocusRequester() }
+    val allTags = LocalTags.current
+
+    LaunchedEffect(focusSignal) {
+        if (focusSignal) {
+            focusRequester.requestFocus()
+            onFocused()
+        }
+    }
+
+    fun submit() {
+        val content = value.text.trim()
+        if (content.isEmpty()) return
+        onSubmit(content)
+        value = TextFieldValue("")
+    }
+
+    // 光标前正在输入的 #片段（无空格/换行），用于标签补全
+    val fragment = remember(value) {
+        val before = value.text.substring(0, value.selection.start.coerceIn(0, value.text.length))
+        val hashIndex = before.lastIndexOf('#')
+        if (hashIndex < 0) {
+            null
+        } else {
+            val candidate = before.substring(hashIndex + 1)
+            if (candidate.any { it == ' ' || it == '\n' }) null else candidate
+        }
+    }
+    val suggestions = remember(fragment, allTags) {
+        if (fragment == null) {
+            emptyList()
+        } else {
+            allTags
+                .filter { it.tag.isNotBlank() && !it.isCityTag }
+                .map { it.tag.removePrefix("#") }
+                .filter {
+                    it.contains(fragment, ignoreCase = true) &&
+                        !it.equals(fragment, ignoreCase = true)
+                }
+                .distinct()
+                .take(6)
+        }
+    }
+    val parsedTags = remember(value.text) {
+        TopicUtils.getTopicListByString(value.text)
+            .map { it.tag.removePrefix("#") }
+            .distinct()
+    }
+    val canSubmit = value.text.isNotBlank()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (palette.isDark) AppTheme.colors.subBackground else Color.White
+            )
+            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { focusRequester.requestFocus() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(palette.soft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Bolt,
+                    contentDescription = stringResource(Res.string.desktop_quick_record),
+                    tint = palette.primary,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 34.dp, max = 120.dp)
+                    .focusRequester(focusRequester)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                            !event.isShiftKeyPressed
+                        ) {
+                            submit()
+                            true
+                        } else {
+                            false
+                        }
+                    },
+                textStyle = AppTheme.textStyles.paragraph.copy(
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    color = AppTheme.colors.text,
+                ),
+                cursorBrush = SolidColor(palette.primary),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (value.text.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.quick_memo_hint),
+                                fontSize = 15.sp,
+                                color = AppTheme.colors.subText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (canSubmit) palette.primary
+                        else AppTheme.colors.subText.copy(alpha = 0.12f)
+                    )
+                    .clickable(enabled = canSubmit) { submit() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Send,
+                    contentDescription = stringResource(Res.string.quick_memo_save),
+                    tint = if (canSubmit) Color.White else AppTheme.colors.subText,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+        }
+        if (suggestions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(start = 40.dp),
+            ) {
+                items(suggestions, key = { it }) { suggestion ->
+                    Text(
+                        text = "#$suggestion",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(palette.soft)
+                            .clickable {
+                                val cursor = value.selection.start
+                                    .coerceIn(0, value.text.length)
+                                val before = value.text.substring(0, cursor)
+                                val hashIndex = before.lastIndexOf('#')
+                                if (hashIndex >= 0) {
+                                    val completed = value.text.substring(0, hashIndex) +
+                                        "#$suggestion " + value.text.substring(cursor)
+                                    val newCursor = hashIndex + suggestion.length + 2
+                                    value = TextFieldValue(
+                                        text = completed,
+                                        selection = TextRange(newCursor),
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.padding(start = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // 已解析出的标签胶囊（与落库后关联的标签一致，含父标签展开）
+            parsedTags.take(4).forEach { tag ->
+                Text(
+                    text = "#$tag",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = palette.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.soft)
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+            if (parsedTags.size > 4) {
+                Text(
+                    text = "+${parsedTags.size - 4}",
+                    fontSize = 11.sp,
+                    color = palette.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = stringResource(Res.string.desktop_quick_enter_hint),
+                fontSize = 11.5.sp,
+                color = AppTheme.colors.subText.copy(alpha = 0.85f),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // 真实标签过滤下提示新卡会自动带上该标签
+            val tagName = filterTag
+                ?.takeIf { it != COLLECTED_KEY && it != NO_TAG_KEY }
+                ?.removePrefix("#")
+            if (tagName != null && tagName !in parsedTags) {
+                Text(
+                    text = "#$tagName",
+                    fontSize = 11.sp,
+                    color = AppTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+}
+
+/** 日期分组头：今天 / 昨天 / yyyy-MM-dd（跨年带年份，本年只显 MM-dd）。 */
+@Composable
+private fun DesktopDayHeader(day: LocalDate) {
+    val today = remember { LocalDate.now() }
+    val label = when (day) {
+        today -> stringResource(Res.string.desktop_today)
+        today.minusDays(1) -> stringResource(Res.string.desktop_yesterday)
+        else -> day.format(
+            DateTimeFormatter.ofPattern(
+                if (day.year == today.year) "MM-dd" else "yyyy-MM-dd"
+            )
+        )
+    }
+    Text(
+        text = label,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = AppTheme.colors.subText,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.padding(start = 2.dp, top = 4.dp),
+    )
+}
+
+/**
+ * 笔记卡片混排：
+ * - 有图片 → 封面图卡（首图大图封面 + 图数角标 + 其余图缩略行 + 标题/摘要）；
+ * - 无图有语音 → 语音波形卡（波形播放条 + 时长 + 正文转写文本）；
+ * - 其余 → 文本卡（标题 + Markdown 摘要）。
+ * 封面卡带语音时在摘要下同样挂波形条；底部统一时间/标签/评论/收藏行。
+ */
+@Composable
+private fun DesktopNoteCardV2(
+    noteBean: NoteShowBean,
+    commentCount: Int,
+    autoLink: Boolean,
+    onClick: () -> Unit,
+    onTagClick: (String) -> Unit,
+) {
+    val note = noteBean.note
+    val palette = LocalAppPalette.current
+    val images = remember(note.attachments) {
+        note.attachments.filter { it.type == Attachment.Type.IMAGE && it.path.isNotBlank() }
+    }
+    val audios = remember(note.attachments) {
+        note.attachments.filter { it.type == Attachment.Type.AUDIO && it.path.isNotBlank() }
+    }
+    val files = remember(note.attachments) {
+        note.attachments.filter {
+            it.type != Attachment.Type.IMAGE && it.type != Attachment.Type.AUDIO
+        }
+    }
+    val isVoiceCard = images.isEmpty() && audios.isNotEmpty()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (palette.isDark) AppTheme.colors.subBackground else Color.White
+            )
+            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick),
+    ) {
+        if (images.isNotEmpty()) {
+            Box {
+                AsyncImage(
+                    model = File(images.first().path),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
+                        .heightIn(max = 280.dp),
+                )
+                // 底部渐隐，让封面与下方文字区衔接不生硬
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    (if (palette.isDark) {
+                                        AppTheme.colors.subBackground
+                                    } else {
+                                        Color.White
+                                    }).copy(alpha = 0.55f),
+                                )
+                            )
+                        )
+                )
+                if (images.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color.Black.copy(alpha = 0.45f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Photo,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = images.size.toString(),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 13.dp),
+        ) {
+            if (!note.noteTitle.isNullOrBlank()) {
+                Text(
+                    text = note.noteTitle!!,
+                    fontSize = 16.5.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.colors.text,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(5.dp))
+            }
+
+            if (isVoiceCard) {
+                // 语音波形卡：波形 + 时长 + 点击播放（现有 JVM 播放），
+                // 下方正文即语音转写文本（数据层转写存于 content）
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    audios.forEach { attachment ->
+                        AudioPlayerCard(
+                            attachment = attachment,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                if (note.content.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(9.dp))
+                    MarkdownText(
+                        markdown = note.content,
+                        maxLines = 4,
+                        style = AppTheme.textStyles.paragraph.copy(
+                            fontSize = 14.5.sp,
+                            lineHeight = 22.sp,
+                            color = AppTheme.colors.text,
+                        ),
+                        onTagClick = onTagClick,
+                        autoLink = autoLink,
+                    )
+                }
+            } else {
+                if (note.content.isNotBlank()) {
+                    MarkdownText(
+                        markdown = note.content,
+                        maxLines = if (images.isNotEmpty()) 3 else 6,
+                        style = AppTheme.textStyles.paragraph.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 23.sp,
+                            color = AppTheme.colors.text,
+                        ),
+                        onTagClick = onTagClick,
+                        autoLink = autoLink,
+                    )
+                }
+                if (images.size > 1) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(images.drop(1).take(6), key = { it.path }) { image ->
+                            AsyncImage(
+                                model = File(image.path),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(RoundedCornerShape(10.dp)),
+                            )
+                        }
+                    }
+                }
+                if (audios.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        audios.forEach { attachment ->
+                            AudioPlayerCard(
+                                attachment = attachment,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (noteBean.parentNote != null) {
+                Spacer(modifier = Modifier.height(9.dp))
+                Text(
+                    text = noteBean.parentNote.content,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    color = AppTheme.colors.subText,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AppTheme.colors.background)
+                        .padding(11.dp),
+                )
+            }
+
+            if (files.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(9.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    files.take(3).forEach { file ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(AppTheme.colors.background)
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AttachFile,
+                                contentDescription = null,
+                                tint = AppTheme.colors.subText,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = file.fileName.ifBlank {
+                                    file.description.ifBlank {
+                                        File(file.path).name
+                                    }
+                                },
+                                fontSize = 12.5.sp,
+                                color = AppTheme.colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(11.dp))
+            DesktopCardFooter(
+                noteBean = noteBean,
+                commentCount = commentCount,
+                onTagClick = onTagClick,
+            )
+        }
+    }
+}
+
+/** 卡片底部行：时间 + 标签胶囊（点击中栏过滤）+ 评论数 + 收藏标记。 */
+@Composable
+private fun DesktopCardFooter(
+    noteBean: NoteShowBean,
+    commentCount: Int,
+    onTagClick: (String) -> Unit,
+) {
+    val note = noteBean.note
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = remember(note.createTime, note.updateTime) {
+                formatCardTime(note.createTime)
+            },
+            fontSize = 12.sp,
+            color = AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+        )
+        val displayTags = noteBean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
+        if (displayTags.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                displayTags.take(2).forEach { tag ->
+                    Text(
+                        text = "#${tag.tag.removePrefix("#")}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(RoundedCornerShape(50))
+                            .background(palette.soft)
+                            .clickable { onTagClick(tag.tag) }
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+                if (displayTags.size > 2) {
+                    Text(
+                        text = "+${displayTags.size - 2}",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = palette.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(palette.soft)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
+        }
+        if (commentCount > 0) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.Outlined.Comment,
+                contentDescription = stringResource(Res.string.comment_count, commentCount),
+                tint = AppTheme.colors.subText,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(
+                text = commentCount.toString(),
+                fontSize = 12.sp,
+                color = AppTheme.colors.subText,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (note.isCollected) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = stringResource(Res.string.note_collect),
+                tint = palette.primary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+/** 卡片时间：今天 HH:mm、昨天带日期、今年 MM-dd HH:mm、跨年 yyyy-MM-dd。 */
+private fun formatCardTime(millis: Long): String {
+    val zone = ZoneId.systemDefault()
+    val dateTime = Instant.ofEpochMilli(millis).atZone(zone)
+    val today = LocalDate.now(zone)
+    val pattern = when {
+        dateTime.toLocalDate() == today -> "HH:mm"
+        dateTime.year == today.year -> "MM-dd HH:mm"
+        else -> "yyyy-MM-dd"
+    }
+    return dateTime.format(DateTimeFormatter.ofPattern(pattern))
+}
+
+/**
+ * 桌面卡片外壳 v2：选中/多选高亮、悬停操作条（收藏/编辑/复制/删除）、
+ * 右键菜单、Ctrl/Shift 多选拦截、横向拖拽打标。与阶段 2 AllNotePage 内的
+ * DesktopNoteCardChrome 同语义，描边对齐 v2 卡片（无外边距、圆角 18）。
+ * 指针处理走 Initial pass：修饰键点击与右键在此消费不触发卡片点击；
+ * 普通点击不消费仍由卡片 clickable 打开；横向拖动超 slop 后才消费移动，
+ * 纵向滚动与卡内按钮（播放/标签）点击不受影响。
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DesktopNoteCardChromeV2(
+    noteBean: NoteShowBean,
+    interactions: DesktopNoteInteractions,
+    orderedIds: List<Long>,
+    onToggleCollect: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val noteId = noteBean.note.noteId
+    val palette = LocalAppPalette.current
+    val isOpen = interactions.selectedNoteId == noteId
+    val isMultiSelected = noteId in interactions.multiSelectedIds
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    var menuExpanded by remember { mutableStateOf(false) }
+    var menuOffset by remember { mutableStateOf(Offset.Zero) }
+    val rootPosition = remember { mutableStateOf(Offset.Zero) }
+
+    Box(
+        modifier = Modifier
+            .hoverable(hoverSource)
+            .onGloballyPositioned { rootPosition.value = it.positionInRoot() }
+            .pointerInput(noteId, orderedIds) {
+                val slop = viewConfiguration.touchSlop
+                awaitPointerEventScope {
+                    while (true) {
+                        val down = awaitPointerEvent(PointerEventPass.Initial)
+                        if (down.type != PointerEventType.Press) continue
+                        val change = down.changes.firstOrNull() ?: continue
+                        when {
+                            down.button == PointerButton.Secondary -> {
+                                change.consume()
+                                menuOffset = change.position
+                                menuExpanded = true
+                            }
+                            down.button != null && down.button != PointerButton.Primary -> Unit
+                            down.keyboardModifiers.isCtrlPressed ||
+                                down.keyboardModifiers.isMetaPressed ||
+                                down.keyboardModifiers.isShiftPressed -> {
+                                change.consume()
+                                interactions.handleCardClick(
+                                    noteId = noteId,
+                                    ctrlPressed = down.keyboardModifiers.isCtrlPressed ||
+                                        down.keyboardModifiers.isMetaPressed,
+                                    shiftPressed = down.keyboardModifiers.isShiftPressed,
+                                    orderedIds = orderedIds,
+                                )
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                    if (event.type == PointerEventType.Release ||
+                                        event.changes.none { it.pressed }
+                                    ) break
+                                }
+                            }
+                            else -> {
+                                val start = change.position
+                                var dragging = false
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val move = event.changes
+                                            .firstOrNull { it.id == change.id } ?: break
+                                        when (event.type) {
+                                            PointerEventType.Move -> {
+                                                val delta = move.position - start
+                                                if (!dragging &&
+                                                    delta.getDistance() > slop &&
+                                                    abs(delta.x) > abs(delta.y)
+                                                ) {
+                                                    dragging = true
+                                                    val ids =
+                                                        if (noteId in interactions.multiSelectedIds) {
+                                                            interactions.multiSelectedIds.toList()
+                                                        } else {
+                                                            listOf(noteId)
+                                                        }
+                                                    interactions.startDrag(
+                                                        ids,
+                                                        rootPosition.value + move.position,
+                                                    )
+                                                }
+                                                if (dragging) {
+                                                    move.consume()
+                                                    interactions.updateDrag(
+                                                        rootPosition.value + move.position
+                                                    )
+                                                }
+                                            }
+                                            PointerEventType.Release -> {
+                                                if (dragging) {
+                                                    move.consume()
+                                                    interactions.endDrag()
+                                                    dragging = false
+                                                }
+                                                break
+                                            }
+                                            else -> if (!move.pressed) break
+                                        }
+                                    }
+                                } finally {
+                                    if (dragging) interactions.cancelDrag()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+    ) {
+        content()
+
+        if (isOpen || isMultiSelected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        if (isMultiSelected) palette.primary.copy(alpha = 0.06f)
+                        else Color.Transparent,
+                        RoundedCornerShape(18.dp)
+                    )
+                    .border(
+                        width = 2.dp,
+                        color = if (isMultiSelected) palette.primary
+                        else palette.primary.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+            )
+        }
+        if (isMultiSelected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 10.dp, top = 10.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(palette.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = hovered && !interactions.isDragging,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 10.dp, end = 10.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(AppTheme.colors.popup)
+                    .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(50))
+                    .padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HoverActionButtonV2(
+                    icon = if (noteBean.note.isCollected) Icons.Filled.Star
+                    else Icons.Outlined.StarBorder,
+                    label = stringResource(
+                        if (noteBean.note.isCollected) Res.string.note_uncollect
+                        else Res.string.note_collect
+                    ),
+                    tint = if (noteBean.note.isCollected) palette.primary
+                    else AppTheme.colors.text,
+                    onClick = onToggleCollect,
+                )
+                HoverActionButtonV2(
+                    icon = Icons.Outlined.Edit,
+                    label = stringResource(Res.string.edit),
+                    onClick = {
+                        interactions.handleCardClick(noteId, false, false, orderedIds)
+                    },
+                )
+                HoverActionButtonV2(
+                    icon = Icons.Outlined.ContentCopy,
+                    label = stringResource(Res.string.copy),
+                    onClick = { copy(noteBean.note) },
+                )
+                HoverActionButtonV2(
+                    icon = Icons.Outlined.DeleteOutline,
+                    label = stringResource(Res.string.delete),
+                    tint = Color(0xFFD34242),
+                    onClick = onDeleteRequest,
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        menuOffset.x.roundToInt(),
+                        menuOffset.y.roundToInt()
+                    )
+                }
+                .size(1.dp)
+        ) {
+            AppPopupMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.width(190.dp),
+            ) {
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        interactions.handleCardClick(noteId, false, false, orderedIds)
+                    },
+                    text = stringResource(Res.string.desktop_open),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.Edit),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        onToggleCollect()
+                    },
+                    text = stringResource(
+                        if (noteBean.note.isCollected) Res.string.note_uncollect
+                        else Res.string.note_collect
+                    ),
+                    iconPainter = rememberVectorPainter(
+                        if (noteBean.note.isCollected) Icons.Filled.Star
+                        else Icons.Outlined.StarBorder
+                    ),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        copy(noteBean.note)
+                    },
+                    text = stringResource(Res.string.copy),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.ContentCopy),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        onDeleteRequest()
+                    },
+                    text = stringResource(Res.string.delete),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.DeleteOutline),
+                    iconColor = Color(0xFFD34242),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoverActionButtonV2(
+    icon: ImageVector,
+    label: String,
+    tint: Color = AppTheme.colors.text,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(17.dp),
+        )
+    }
+}

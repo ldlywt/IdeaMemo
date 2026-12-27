@@ -89,7 +89,6 @@ import com.ldlywt.note.shared.resources.*
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
-import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.router.Screen
@@ -116,8 +115,9 @@ import java.time.format.DateTimeFormatter
  * 位置：shared 的 jvmMain——只参与桌面 target 编译，Android 完全看不到本文件，
  * 手机端 MainScreen 路径不变。页面 / ViewModel / 状态全部复用 shared 既有实现：
  * 左栏为 v2 独立实现（DesktopLeftColumn.kt：用户卡 / 热力图 / 渐变导航 /
- * 标签分组树），中栏复用各页面
- * （AllNotePage / TagListPage / CalenderPage / ExplorePage / AiSummaryPage /
+ * 标签分组树），中栏笔记分区为 v2 独立实现（DesktopMiddleColumn.kt：
+ * 顶部速记框 + 封面图卡/语音波形卡/文本卡混排），其余分区复用各页面
+ * （TagListPage / CalenderPage / ExplorePage / AiSummaryPage /
  * SettingsPage），右栏复用 MemoInputPage 的 embedded 原地编辑。
  *
  * 布局：顶部工具栏常驻；三栏常驻（左导航、中列表、右编辑），栏宽可拖；
@@ -248,16 +248,19 @@ fun DesktopShell(navController: NavHostController) {
                     latestSelectedId != null -> guardedSwitch { closeEditor() }
                 }
                 DesktopShortcut.NEXT_NOTE, DesktopShortcut.PREV_NOTE -> {
-                    val list = latestNotes
-                    if (list.isNotEmpty()) {
-                        val current = list.indexOfFirst { it.note.noteId == latestSelectedId }
+                    // v2 中栏同步了过滤后的展示顺序，优先按它切换；
+                    // 不在笔记分区（visibleNoteIds 为空）时回退全量列表
+                    val visibleIds = interactions.visibleNoteIds
+                    val ids = visibleIds.ifEmpty { latestNotes.map { it.note.noteId } }
+                    if (ids.isNotEmpty()) {
+                        val current = ids.indexOf(latestSelectedId)
                         val next = when {
                             current < 0 -> 0
                             shortcut == DesktopShortcut.NEXT_NOTE ->
-                                (current + 1).coerceAtMost(list.lastIndex)
+                                (current + 1).coerceAtMost(ids.lastIndex)
                             else -> (current - 1).coerceAtLeast(0)
                         }
-                        requestSelectNote(list[next].note.noteId)
+                        requestSelectNote(ids[next])
                     }
                 }
                 DesktopShortcut.DELETE_NOTE -> when {
@@ -414,7 +417,7 @@ fun DesktopShell(navController: NavHostController) {
                         showQuickInput = showQuickInput,
                         onShowQuickInputChange = { showQuickInput = it },
                     )
-                    // 多选批量条：悬浮在中栏底部（速记输入框上方）
+                    // 多选批量条：悬浮在中栏底部（v2 速记框在顶部，底部只留边距）
                     if (interactions.multiSelectedIds.isNotEmpty()) {
                         val multiIds = interactions.multiSelectedIds
                         val multiBeans = notes.filter { it.note.noteId in multiIds }
@@ -433,7 +436,7 @@ fun DesktopShell(navController: NavHostController) {
                             onClear = { interactions.clearMultiSelection() },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .padding(bottom = 96.dp),
+                                .padding(bottom = 28.dp),
                         )
                     }
                 }
@@ -658,7 +661,7 @@ private fun ToolbarButton(
     }
 }
 
-/** 中栏：按左栏分区复用既有页面；抽屉按钮在桌面无抽屉，回调为空。 */
+/** 中栏：笔记分区走 v2 独立中栏，其余分区复用既有页面；抽屉按钮在桌面无抽屉，回调为空。 */
 @Composable
 private fun DesktopMiddleColumn(
     navController: NavHostController,
@@ -668,12 +671,10 @@ private fun DesktopMiddleColumn(
     onShowQuickInputChange: (Boolean) -> Unit,
 ) {
     when (section) {
-        DesktopSection.NOTES -> AllNotePage(
-            navController = navController,
-            onOpenDrawer = {},
-            onSwitchToAi = { onSectionChange(DesktopSection.AI) },
-            externalShowInputDialog = showQuickInput,
-            onExternalShowInputDialogChange = onShowQuickInputChange,
+        DesktopSection.NOTES -> DesktopNotesColumn(
+            // 工具栏「快速记录」把焦点拉到顶部速记框，聚焦后即清信号
+            focusQuickInput = showQuickInput,
+            onQuickInputFocused = { onShowQuickInputChange(false) },
         )
         DesktopSection.TAGS -> TagListPage(navController = navController, onOpenDrawer = {})
         DesktopSection.CALENDAR -> CalenderPage(navController = navController, onOpenDrawer = {})

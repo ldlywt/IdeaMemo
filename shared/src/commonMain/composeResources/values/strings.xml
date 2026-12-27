@@ -746,4 +746,8 @@
     <string name="desktop_streak_days">%1$d-day streak</string>
     <string name="desktop_streak_none">No streak yet — record something today</string>
     <string name="desktop_no_tags_hint">No tags yet. Add #tag in a note to create one.</string>
+    <string name="desktop_notes_count">%1$d notes</string>
+    <string name="desktop_quick_enter_hint">Enter to save · Shift+Enter for a new line · #tag supported</string>
+    <string name="desktop_today">Today</string>
+    <string name="desktop_yesterday">Yesterday</string>
 </resources>

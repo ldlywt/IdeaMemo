@@ -32,6 +32,12 @@ class DesktopNoteInteractions {
     /** 中栏标签过滤：null 不过滤；否则为标签名 / NO_TAG_KEY / COLLECTED_KEY。 */
     var filterTag by mutableStateOf<String?>(null)
 
+    /**
+     * 中栏当前展示的笔记 id（已应用标签过滤的顺序，v2 中栏同步）；
+     * ↑/↓ 快捷键按此顺序切换，空表示中栏不在笔记分区、回退全量列表。
+     */
+    var visibleNoteIds by mutableStateOf<List<Long>>(emptyList())
+
     /** Ctrl/Shift 多选集合（批量删除/加标签/收藏）。 */
     var multiSelectedIds by mutableStateOf<Set<Long>>(emptySet())
         private set
