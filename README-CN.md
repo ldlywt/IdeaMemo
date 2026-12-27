@@ -65,6 +65,8 @@
 
 欢迎 Issue 与 PR：Fork 本仓库 → 新建分支 → 提交修改 → 发起 Pull Request。
 
+开发者提交规范、签名配置与 GitHub Actions 发版流程见 [提交与发版指南](RELEASE.md)。
+
 鸣谢：[ReadYou](https://github.com/Ashinch/ReadYou) · [MoeMemosAndroid](https://github.com/mudkipme/MoeMemosAndroid) · [Animius](https://github.com/lanlinju/Animius) · [SaltUI](https://github.com/Moriafly/SaltUI) · [memos](https://github.com/usememos/memos)
 
 ## ☕️ 支持作者
