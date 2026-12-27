@@ -1,18 +1,18 @@
 name: Build IdeaMemo
 
 on:
-  # 手动触发：在 Actions 页面选择只打 Android / 桌面 / 全部，产出 Artifacts
+  # 手动触发：默认只打 Android；需要电脑版时在 Actions 页面选 desktop / all
   workflow_dispatch:
     inputs:
       target:
-        description: "打包目标"
+        description: "打包目标（默认仅 Android）"
         required: true
-        default: all
+        default: android
         type: choice
         options:
-          - all
           - android
           - desktop
+          - all
   # 打 v* 标签自动打包并发布 GitHub Release
   push:
     tags:
