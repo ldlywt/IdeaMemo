@@ -1,7 +1,8 @@
-@file:OptIn(UnstableSaltApi::class)
+@file:OptIn(UnstableSaltApi::class, ExperimentalFoundationApi::class)
 
 package com.ldlywt.note.ui.page.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +47,11 @@ import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.LONG_IMAGE_MAX_ASPECT
+import com.ldlywt.note.component.LongImageBadge
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.component.fillFromDrawable
+import com.ldlywt.note.component.rememberImageAspectRatio
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -64,6 +72,8 @@ private data class GalleryPalette(
     val placeholder: Color,
     val text: Color,
     val subText: Color,
+    val soft: Color,
+    val onBrand: Color,
 )
 
 @Composable
@@ -78,6 +88,8 @@ private fun rememberGalleryPalette(): GalleryPalette {
             placeholder = SaltTheme.colors.subBackground,
             text = SaltTheme.colors.text,
             subText = SaltTheme.colors.subText,
+            soft = appPalette.soft,
+            onBrand = appPalette.onStrong,
         )
     } else {
         GalleryPalette(
@@ -87,6 +99,8 @@ private fun rememberGalleryPalette(): GalleryPalette {
             placeholder = Color(0xFFE8E6E1),
             text = SaltTheme.colors.text,
             subText = Color(0xFF6B7280),
+            soft = appPalette.soft,
+            onBrand = appPalette.onStrong,
         )
     }
 }
@@ -107,6 +121,8 @@ fun GalleryPage(
     val noteState = LocalMemosState.current
     val memos = remember { mutableStateMapOf<String, List<GalleryItem>>() }
     val palette = rememberGalleryPalette()
+    // 相册密度：3 / 4 列可切，旋转与进程重建后保持
+    var columns by rememberSaveable { mutableIntStateOf(3) }
 
     LaunchedEffect(Unit) {
         val galleryList = mutableListOf<GalleryItem>()
@@ -138,6 +154,15 @@ fun GalleryPage(
                 navHostController.debouncedPopBackStack()
             },
             text = stringResource(R.string.gallery),
+            actions = {
+                if (memos.isNotEmpty()) {
+                    GalleryDensityToggle(
+                        columns = columns,
+                        palette = palette,
+                        onColumnsChange = { columns = it }
+                    )
+                }
+            }
         )
 
         if (memos.isEmpty()) {
@@ -182,56 +207,91 @@ fun GalleryPage(
             val latestDate = sortedMonths.values.flatten().maxByOrNull { it.localDate }?.localDate
             val latestText = latestDate?.let { "${it.monthValue} 月 ${it.dayOfMonth} 日" } ?: "—"
 
+            // 月份分组 + 吸顶分组头；横向边距放在各 item 内部，
+            // 保证吸顶头背景能铺满整行、照片不会从两侧边距里透出来
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
                     .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
             ) {
                 item(key = "overview") {
-                    GalleryCard(palette = palette) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = "记忆速览",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.brand
-                            )
-                            Text(
-                                text = "$totalPhotos 张照片",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.text
-                            )
-                            Text(
-                                text = "跨越 ${sortedMonths.size} 个月 · 最近更新 $latestText",
-                                fontSize = 12.sp,
-                                color = palette.subText
-                            )
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        GalleryCard(palette = palette) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = "记忆速览",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.brand
+                                )
+                                Text(
+                                    text = "$totalPhotos 张照片",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.text
+                                )
+                                Text(
+                                    text = "跨越 ${sortedMonths.size} 个月 · 最近更新 $latestText",
+                                    fontSize = 12.sp,
+                                    color = palette.subText
+                                )
+                            }
                         }
                     }
                 }
 
-                items(sortedMonths.toList(), key = { it.first }) { (month, list) ->
-                    GalleryMonthCard(
-                        month = formatGalleryMonth(month),
-                        items = list,
-                        palette = palette,
-                        onPhotoClick = { index ->
-                            val monthImageList = list.map { it.path }
-                            val timestamps = list.map { it.note.note.createTime }
-                            navHostController.navigate(
-                                route = Screen.PictureDisplay(monthImageList, index, timestamps)
-                            )
-                        },
-                    )
+                sortedMonths.forEach { (month, list) ->
+                    stickyHeader(key = "header-$month") {
+                        GalleryMonthHeader(
+                            month = formatGalleryMonth(month),
+                            count = list.size,
+                            palette = palette
+                        )
+                    }
+                    // 统一 1:1 格子；末行用等宽占位补齐，不再拉满整行
+                    val rows = list.chunked(columns)
+                    items(
+                        count = rows.size,
+                        key = { rowIndex -> "row-$month-$columns-$rowIndex" }
+                    ) { rowIndex ->
+                        val rowItems = rows[rowIndex]
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            rowItems.forEachIndexed { columnIndex, photo ->
+                                val absoluteIndex = rowIndex * columns + columnIndex
+                                GalleryPhotoCell(
+                                    path = photo.path,
+                                    palette = palette,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        val monthImageList = list.map { it.path }
+                                        val timestamps = list.map { it.note.note.createTime }
+                                        navHostController.navigate(
+                                            route = Screen.PictureDisplay(
+                                                monthImageList,
+                                                absoluteIndex,
+                                                timestamps
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                            repeat(columns - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -257,64 +317,109 @@ private fun GalleryCard(
     )
 }
 
+/** 吸顶月份分组头：页面底色铺满整行，滚动时照片从其下方穿过不透出。 */
 @Composable
-private fun GalleryMonthCard(
+private fun GalleryMonthHeader(
     month: String,
-    items: List<GalleryItem>,
+    count: Int,
     palette: GalleryPalette,
-    onPhotoClick: (Int) -> Unit,
 ) {
-    GalleryCard(palette = palette) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = month,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.text,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${items.size} 张",
-                    fontSize = 12.sp,
-                    color = palette.subText,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SaltTheme.colors.background)
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = month,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.text,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = "$count 张",
+            fontSize = 12.sp,
+            color = palette.subText,
+        )
+    }
+}
+
+/** 3 / 4 列密度切换：主题色胶囊分段控件，放在标题栏右侧。 */
+@Composable
+private fun GalleryDensityToggle(
+    columns: Int,
+    palette: GalleryPalette,
+    onColumnsChange: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(palette.soft)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(3, 4).forEach { option ->
+            val selected = columns == option
+            Text(
+                text = stringResource(
+                    if (option == 3) R.string.gallery_columns_3 else R.string.gallery_columns_4
+                ),
+                fontSize = 12.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) palette.onBrand else palette.subText,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) palette.brand else Color.Transparent)
+                    .clickable { onColumnsChange(option) }
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+/** 相册格子：统一 1:1 裁切；长图锚定顶部并带长图角标。 */
+@Composable
+private fun GalleryPhotoCell(
+    path: String,
+    palette: GalleryPalette,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val aspectState = rememberImageAspectRatio(path)
+    val isLong = aspectState.value?.let { it < LONG_IMAGE_MAX_ASPECT } == true
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.placeholder)
+            .clickable { onClick() },
+    ) {
+        AsyncImage(
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alignment = if (isLong) Alignment.TopCenter else Alignment.Center,
+            model = path,
+            contentDescription = null,
+            onSuccess = { state ->
+                aspectState.fillFromDrawable(
+                    state.result.drawable.intrinsicWidth,
+                    state.result.drawable.intrinsicHeight,
+                    path
                 )
             }
-            items.chunked(3).forEachIndexed { rowIndex, rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    rowItems.forEachIndexed { columnIndex, photo ->
-                        val absoluteIndex = rowIndex * 3 + columnIndex
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(palette.placeholder)
-                                .clickable { onPhotoClick(absoluteIndex) },
-                        ) {
-                            AsyncImage(
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                model = photo.path,
-                                contentDescription = null
-                            )
-                        }
-                    }
-                }
-            }
+        )
+        if (isLong) {
+            LongImageBadge(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+            )
         }
     }
 }

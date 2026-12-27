@@ -84,6 +84,14 @@ fun NoteCard(
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
     val palette = LocalAppPalette.current
+    // 卡片总高封顶约 470dp：有图时图片区最高 240dp，正文收紧限行
+    // （有标题 3 行 / 无标题 4 行）；无图保持原 8 行。展开后不限行（用户主动操作）。
+    val hasImage = note.attachments.any { it.type == Attachment.Type.IMAGE }
+    val collapsedMaxLines = when {
+        !hasImage -> 8
+        note.noteTitle.isNullOrBlank() -> 4
+        else -> 3
+    }
     Card(
         shape = RoundedCornerShape(20.dp),
         // 浅灰底白卡（与数据管理 / 日历页一致）；深色与风格主题走主题色
@@ -136,7 +144,7 @@ fun NoteCard(
             Box(modifier = Modifier.fillMaxWidth()) {
                 MarkdownText(
                     markdown = note.content,
-                    maxLines = if (isExpanded) 8 else Int.MAX_VALUE,
+                    maxLines = if (isExpanded) collapsedMaxLines else Int.MAX_VALUE,
                     style = SaltTheme.textStyles.paragraph.copy(
                         fontSize = 15.sp,
                         lineHeight = 24.sp,
@@ -162,8 +170,10 @@ fun NoteCard(
                     )
                 }
             }
-            // 添加展开/收起按钮
-            if (note.content.length > 200) {
+            // 添加展开/收起按钮（有图限行更紧，阈值相应放宽，避免正文被截断却无入口）
+            if (note.content.length > if (hasImage) 120 else 200 ||
+                note.content.count { it == '\n' } >= collapsedMaxLines
+            ) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = if (isExpanded) stringResource(R.string.read_more) else stringResource(R.string.collapse),
@@ -201,7 +211,7 @@ fun NoteCard(
                 }
             }
 
-            if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
+            if (hasImage) {
                 Spacer(modifier = Modifier.height(10.dp))
                 ImageCard(note, navHostController)
             }
