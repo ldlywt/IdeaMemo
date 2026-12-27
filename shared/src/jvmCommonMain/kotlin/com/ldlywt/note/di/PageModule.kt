@@ -1,5 +1,7 @@
 package com.ldlywt.note.di
 
+import com.ldlywt.note.ai.AiInsightEngine
+import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.ai.AiTagViewModel
@@ -36,4 +38,7 @@ val pageModule = module {
     viewModel { AiSettingsViewModel(get()) }
     viewModel { AiSummaryViewModel(get(), get()) }
     viewModel { AiTagViewModel(get(), get()) }
+    // AI 洞察（v3）：引擎单例（每日一条、缓存/失败日期在 AiInsightStore），VM 供首屏/聊天页共用
+    single { AiInsightEngine(get(), get()) }
+    viewModel { AiInsightViewModel(get()) }
 }

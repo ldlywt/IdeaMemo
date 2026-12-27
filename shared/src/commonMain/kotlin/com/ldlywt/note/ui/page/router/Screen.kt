@@ -82,6 +82,10 @@ sealed class Screen {
     @Serializable
     object AiSummary : Screen()
 
+    /** 标签整理二级页：首屏快捷提问唯一入口进入，优化/精简/补标签都在这里。 */
+    @Serializable
+    object AiTagOrganize : Screen()
+
     /**
      * AI 聊天页（独立全屏页）：问 AI / 快捷生成 / 历史会话都进这里。
      * sessionId 指定要打开的历史会话；initialPrompt 进页自动发送（快捷生成）；
@@ -92,5 +96,14 @@ sealed class Screen {
         val sessionId: Long? = null,
         val initialPrompt: String? = null,
         val newChat: Boolean = false,
+        /** 快捷提问自带的时间范围（SummaryRange.name）；非空表示开新对话并用此范围。 */
+        val rangeName: String? = null,
+        /** 快捷提问自带的标签范围；null = 全部标签（不叠加历史会话标签）。 */
+        val tag: String? = null,
+        /** 洞察深聊引用的笔记 id；pinnedOnly 时只参考这些笔记。 */
+        val pinnedNoteIds: List<Long> = emptyList(),
+        val pinnedOnly: Boolean = false,
+        /** 提问梳理入口：空状态展示预设问题 chips（月度回顾/待办梳理等）。 */
+        val showPresets: Boolean = false,
     ) : Screen()
 }

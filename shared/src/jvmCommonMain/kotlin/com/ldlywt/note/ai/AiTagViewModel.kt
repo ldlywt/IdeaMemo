@@ -1,7 +1,12 @@
 package com.ldlywt.note.ai
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ldlywt.note.platform.createPreferencesDataStore
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -11,8 +16,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 data class AiTagUiState(
     val isRunning: Boolean = false,
@@ -65,6 +74,35 @@ private data class PendingTagEdit(
     val usedAi: Boolean = false,
 )
 
+/** 改前备份：应用标签变更前快照受影响笔记的原文，仅保留最近一次，可一键恢复。 */
+@Serializable
+data class AiTagBackup(
+    val createdAt: Long,
+    /** noteId -> 应用前原文 */
+    val originalContents: Map<Long, String>,
+)
+
+// 存储名与 key 与 Android 版一致：桌面在数据目录建同名 DataStore 文件（KMP），各端独立。
+private const val AI_TAG_BACKUP_DATASTORE = "AI_TAG_BACKUP_DATASTORE"
+
+object AiTagBackupStore {
+    private val key = stringPreferencesKey("tag_backup_json")
+    private val json = Json { ignoreUnknownKeys = true }
+    private val dataStore: DataStore<Preferences> = createPreferencesDataStore(AI_TAG_BACKUP_DATASTORE)
+
+    val backup: kotlinx.coroutines.flow.Flow<AiTagBackup?> = dataStore.data.map { prefs ->
+        prefs[key]?.let { runCatching { json.decodeFromString<AiTagBackup>(it) }.getOrNull() }
+    }
+
+    suspend fun save(backup: AiTagBackup) {
+        dataStore.edit { it[key] = json.encodeToString(backup) }
+    }
+
+    suspend fun clear() {
+        dataStore.edit { it.remove(key) }
+    }
+}
+
 /**
  * 按笔记内容重新生成标签：
  *
@@ -86,6 +124,10 @@ class AiTagViewModel constructor(
     private val _stats = MutableStateFlow(AiTagStats())
     val stats: StateFlow<AiTagStats> = _stats.asStateFlow()
 
+    /** 上次应用前的标签备份（改前快照）；非空时标签整理页提供一键恢复。 */
+    private val _tagBackup = MutableStateFlow<AiTagBackup?>(null)
+    val tagBackup: StateFlow<AiTagBackup?> = _tagBackup.asStateFlow()
+
     /** 当前预览结果对应的待应用变更；用户点击「是否应用」时才写回。 */
     private var pendingEdits: List<PendingTagEdit> = emptyList()
     /** 精简标签预览对应的「旧标签 → 复用标签」映射。 */
@@ -93,6 +135,50 @@ class AiTagViewModel constructor(
 
     init {
         refreshStats()
+        viewModelScope.launch {
+            AiTagBackupStore.backup.collect { _tagBackup.value = it }
+        }
+    }
+
+    /** 应用前快照受影响笔记原文（只保留最近一次备份）。 */
+    private suspend fun backupBeforeApply(originals: Map<Long, String>) {
+        if (originals.isEmpty()) return
+        runCatching {
+            AiTagBackupStore.save(
+                AiTagBackup(createdAt = System.currentTimeMillis(), originalContents = originals),
+            )
+        }
+    }
+
+    /** 恢复上次改前备份：把快照原文逐条写回（标签关联随正文重建），恢复后清备份。 */
+    fun restoreTagBackup() {
+        if (_uiState.value.isRunning || _uiState.value.isApplying) return
+        val backup = _tagBackup.value ?: return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isApplying = true)
+            val restored = withContext(Dispatchers.IO) {
+                val notesById = tagNoteRepo.queryAllNoteList()
+                    .filter { !it.isDeleted }
+                    .associateBy { it.noteId }
+                var count = 0
+                backup.originalContents.forEach { (noteId, content) ->
+                    val note = notesById[noteId] ?: return@forEach
+                    runCatching { tagNoteRepo.updateNoteContent(note, content) }
+                        .onSuccess { count++ }
+                }
+                count
+            }
+            AiTagBackupStore.clear()
+            _uiState.value = _uiState.value.copy(
+                isApplying = false,
+                applied = false,
+                pendingCount = 0,
+                changes = emptyList(),
+                summary = null,
+                message = "已恢复改前备份：$restored 条笔记回到应用标签变更前的原文",
+            )
+            refreshStats()
+        }
     }
 
     /** 统计无标签笔记、现有标签与有效笔记总数，供工作区概览展示。 */
@@ -431,10 +517,18 @@ class AiTagViewModel constructor(
         if (edits.isEmpty()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isApplying = true)
-            val applied = withContext(Dispatchers.IO) {
-                val notesById = tagNoteRepo.queryAllNoteList()
+            val notesById = withContext(Dispatchers.IO) {
+                tagNoteRepo.queryAllNoteList()
                     .filter { !it.isDeleted }
                     .associateBy { it.noteId }
+            }
+            // 改前备份：先快照将被覆盖的原文，确认后仍可一键恢复
+            backupBeforeApply(
+                edits.mapNotNull { edit ->
+                    notesById[edit.noteId]?.let { edit.noteId to it.content }
+                }.toMap(),
+            )
+            val applied = withContext(Dispatchers.IO) {
                 var count = 0
                 edits.forEach { edit ->
                     val note = notesById[edit.noteId] ?: return@forEach
@@ -465,6 +559,20 @@ class AiTagViewModel constructor(
         if (mapping.isEmpty() && _uiState.value.pendingCount == 0) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isApplying = true)
+            // 改前备份：快照含待合并标签的笔记原文（空标签清理不改正文，无需备份）
+            val originals = withContext(Dispatchers.IO) {
+                if (mapping.isEmpty()) {
+                    emptyMap()
+                } else {
+                    tagNoteRepo.queryAllNoteList()
+                        .filter { note ->
+                            !note.isDeleted && TopicUtils.getTopicListByString(note.content)
+                                .any { it.tag.removePrefix("#").trim().trim('/') in mapping }
+                        }
+                        .associate { it.noteId to it.content }
+                }
+            }
+            backupBeforeApply(originals)
             val merged = withContext(Dispatchers.IO) {
                 if (mapping.isNotEmpty()) {
                     tagNoteRepo.applyTagMapping(mapping)
