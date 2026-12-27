@@ -450,7 +450,9 @@ fun DesktopShell(navController: NavHostController) {
                     }
                     val leftOccupied = if (showFullLeft) leftWidthDp.dp + 6.dp else 66.dp
                     val effectiveEditorWidth = editorWidthDp.dp.coerceAtMost(
-                        (maxWidth - leftOccupied - 366.dp)
+                        // 此处已在 Row 与 ColumnDivider 两层嵌套作用域内，
+                        // maxWidth 必须显式取外层 BoxWithConstraints 的接收者（K2 不再隐式回溯）
+                        (this@BoxWithConstraints.maxWidth - leftOccupied - 366.dp)
                             .coerceAtLeast(EDITOR_WIDTH_RANGE.start)
                     )
                     Box(
