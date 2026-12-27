@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -65,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -83,7 +82,6 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextRange
@@ -93,7 +91,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
@@ -103,6 +100,7 @@ import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.DesktopNoteInteractions
 import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.component.ImageCard
 import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.component.MarkdownText
 import com.ldlywt.note.shared.resources.*
@@ -141,7 +139,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * 结构：标题行（当前过滤 + 篇数 + 排序菜单）→ 顶部速记框（回车成卡、
  * Shift+回车换行、#标签实时解析成胶囊并支持补全点选）→ 笔记卡片混排
- * （有图为封面图卡、纯语音为波形卡、其余文本卡，按排序时间字段分日期组）。
+ * （有图为图片卡、纯语音为波形卡、其余文本卡，按排序时间字段分日期组）。
  *
  * 交互保留阶段 2 全部能力：悬停操作条、右键菜单、Ctrl/Shift 多选、
  * 横向拖卡到左栏标签打标、选中/多选高亮；卡片顺序同步到
@@ -205,7 +203,9 @@ internal fun DesktopNotesColumn(
 
     var pendingDeleteBean by remember { mutableStateOf<NoteShowBean?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    // 中栏随窗口变宽时内容限宽居中，避免卡片（尤其图片）被拉满整屏
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(modifier = Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
         DesktopNotesHeader(
             filterTag = filterTag,
             count = displayNotes.size,
@@ -320,6 +320,7 @@ internal fun DesktopNotesColumn(
                 }
             }
         }
+    }
     }
 
     pendingDeleteBean?.let { bean ->
@@ -734,10 +735,10 @@ private fun DesktopDayHeader(day: LocalDate) {
 
 /**
  * 笔记卡片混排：
- * - 有图片 → 封面图卡（首图大图封面 + 图数角标 + 其余图缩略行 + 标题/摘要）；
+ * - 有图片 → 图片卡（共享 ImageCard：单图限高 240dp、多图静态网格，与手机一致）；
  * - 无图有语音 → 语音波形卡（波形播放条 + 时长 + 正文转写文本）；
  * - 其余 → 文本卡（标题 + Markdown 摘要）。
- * 封面卡带语音时在摘要下同样挂波形条；底部统一时间/标签/评论/收藏行。
+ * 图片卡带语音时在摘要下同样挂波形条；底部统一时间/标签/评论/收藏行。
  */
 @Composable
 private fun DesktopNoteCardV2(
@@ -773,62 +774,15 @@ private fun DesktopNoteCardV2(
             .clickable(onClick = onClick),
     ) {
         if (images.isNotEmpty()) {
-            Box {
-                AsyncImage(
-                    model = File(images.first().path),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .heightIn(max = 280.dp),
-                )
-                // 底部渐隐，让封面与下方文字区衔接不生硬
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(36.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    (if (palette.isDark) {
-                                        AppTheme.colors.subBackground
-                                    } else {
-                                        Color.White
-                                    }).copy(alpha = 0.55f),
-                                )
-                            )
-                        )
-                )
-                if (images.size > 1) {
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(Color.Black.copy(alpha = 0.45f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Photo,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = images.size.toString(),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
+            // 与手机端一致的共享图片区：单图分类限高 240dp、多图静态网格 +N，
+            // 不再用 16:9 封面（aspectRatio 在 heightIn 外层时宽屏封顶失效，
+            // 图片会随中栏宽度撑满整屏高）。点图打开笔记（右栏查看）。
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+            ) {
+                ImageCard(note = note, onImageClick = { _, _ -> onClick() })
             }
         }
 
@@ -888,21 +842,6 @@ private fun DesktopNoteCardV2(
                         onTagClick = onTagClick,
                         autoLink = autoLink,
                     )
-                }
-                if (images.size > 1) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(images.drop(1).take(6), key = { it.path }) { image ->
-                            AsyncImage(
-                                model = File(image.path),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(10.dp)),
-                            )
-                        }
-                    }
                 }
                 if (audios.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(10.dp))
