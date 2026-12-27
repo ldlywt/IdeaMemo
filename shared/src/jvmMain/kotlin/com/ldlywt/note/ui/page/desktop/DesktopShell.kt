@@ -90,7 +90,6 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.home.CalenderPage
-import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.ExplorePage
@@ -118,7 +117,8 @@ import java.time.format.DateTimeFormatter
  * 标签分组树），中栏笔记分区为 v2 独立实现（DesktopMiddleColumn.kt：
  * 顶部速记框 + 封面图卡/语音波形卡/文本卡混排），其余分区复用各页面
  * （TagListPage / CalenderPage / ExplorePage / AiSummaryPage /
- * SettingsPage），右栏复用 MemoInputPage 的 embedded 原地编辑。
+ * SettingsPage），右栏为 v2 文档式编辑（DesktopRightColumn.kt：
+ * 预览/编辑切换、标签元信息行、待办勾选回写）。
  *
  * 布局：顶部工具栏常驻；三栏常驻（左导航、中列表、右编辑），栏宽可拖；
  * 窗口断点：≥1150dp 左栏完整，860–1150dp 左栏收成图标轨，
@@ -137,7 +137,7 @@ internal enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS
 private val WIDE_BREAKPOINT = 1150.dp
 private val NARROW_BREAKPOINT = 860.dp
 private val LEFT_WIDTH_RANGE = 220.dp..380.dp
-private val EDITOR_WIDTH_RANGE = 320.dp..760.dp
+private val EDITOR_WIDTH_RANGE = 380.dp..820.dp
 
 @Composable
 fun DesktopShell(navController: NavHostController) {
@@ -153,7 +153,7 @@ fun DesktopShell(navController: NavHostController) {
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     // 栏宽（dp 数值）：阶段 1 先 rememberSaveable，跨启动持久化留后续阶段
     var leftWidthDp by rememberSaveable { mutableFloatStateOf(300f) }
-    var editorWidthDp by rememberSaveable { mutableFloatStateOf(440f) }
+    var editorWidthDp by rememberSaveable { mutableFloatStateOf(480f) }
 
     // 阶段 2：桌面交互状态（注入三栏共享组件）+ 编辑 dirty 上提守卫
     val interactions = remember { DesktopNoteInteractions() }
@@ -227,7 +227,7 @@ fun DesktopShell(navController: NavHostController) {
     }
 
     // 新建空笔记落库后等列表流刷出该条，再打开右栏编辑
-    // （MemoInputPage 按 id 在 LocalMemosState 里找笔记，提前打开会找不到）
+    // （右栏按 id 在 LocalMemosState 里找笔记，提前打开会找不到）
     LaunchedEffect(notes, pendingNewNoteId) {
         val pending = pendingNewNoteId ?: return@LaunchedEffect
         if (notes.any { it.note.noteId == pending }) {
@@ -284,6 +284,7 @@ fun DesktopShell(navController: NavHostController) {
             val id = selectedNoteId
             val bean = notes.firstOrNull { it.note.noteId == id }
             if (bean != null) {
+                dirtyNoteId = null
                 // 删除后选中相邻一条（优先下一条），列表为空则关闭右栏
                 val index = notes.indexOf(bean)
                 selectedNoteId = notes.getOrNull(index + 1)?.note?.noteId
@@ -458,8 +459,10 @@ fun DesktopShell(navController: NavHostController) {
                             .fillMaxHeight()
                     ) {
                         DesktopEditorPane(
+                            navController = navController,
                             selectedNoteId = selectedNoteId,
                             onClose = { closeEditor() },
+                            onDeleteRequest = { showDeleteConfirm = true },
                             onNewNote = { createNoteInEditor() },
                             onDirtyChange = { id, dirty ->
                                 dirtyNoteId = when {
@@ -481,8 +484,10 @@ fun DesktopShell(navController: NavHostController) {
                         .background(AppTheme.colors.background)
                 ) {
                     DesktopEditorPane(
+                        navController = navController,
                         selectedNoteId = selectedNoteId,
                         onClose = { closeEditor() },
+                        onDeleteRequest = { showDeleteConfirm = true },
                         onNewNote = { createNoteInEditor() },
                         onDirtyChange = { id, dirty ->
                             dirtyNoteId = when {
@@ -692,20 +697,23 @@ private fun DesktopMiddleColumn(
     }
 }
 
-/** 右栏原地编辑区：选中笔记直接进 MemoInputPage embedded，未选中显示提示。 */
+/** 右栏文档式编辑区（v2 阶段 3）：选中笔记进 DesktopDocumentPane，未选中显示提示。 */
 @Composable
 private fun DesktopEditorPane(
+    navController: NavHostController,
     selectedNoteId: Long?,
     onClose: () -> Unit,
+    onDeleteRequest: () -> Unit,
     onNewNote: () -> Unit,
     onDirtyChange: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     if (selectedNoteId != null) {
         key(selectedNoteId) {
-            MemoInputPage(
-                memoId = selectedNoteId,
-                embedded = true,
+            DesktopDocumentPane(
+                noteId = selectedNoteId,
+                navController = navController,
                 onClose = onClose,
+                onDeleteRequest = onDeleteRequest,
                 onDirtyChange = { dirty -> onDirtyChange(selectedNoteId, dirty) },
             )
         }

@@ -750,4 +750,14 @@
     <string name="desktop_quick_enter_hint">Enter to save · Shift+Enter for a new line · #tag supported</string>
     <string name="desktop_today">Today</string>
     <string name="desktop_yesterday">Yesterday</string>
+    <string name="desktop_save">Save</string>
+    <string name="desktop_saved">Saved</string>
+    <string name="desktop_unsaved">Unsaved</string>
+    <string name="desktop_tag_invalid">Tags can only contain letters, numbers, CJK characters and /</string>
+    <string name="desktop_todo_progress">To-dos %1$d/%2$d</string>
+    <string name="desktop_outline">Outline</string>
+    <string name="desktop_ai_empty">Write something first, then let AI tag it</string>
+    <string name="desktop_reading_minutes">~%1$d min read</string>
+    <string name="desktop_format_todo">To-do</string>
+    <string name="desktop_save_first">Save first, then let AI tag it</string>
 </resources>

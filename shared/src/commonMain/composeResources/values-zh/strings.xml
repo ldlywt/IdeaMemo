@@ -750,4 +750,14 @@
     <string name="desktop_quick_enter_hint">回车保存 · Shift+回车换行 · 支持 #标签</string>
     <string name="desktop_today">今天</string>
     <string name="desktop_yesterday">昨天</string>
+    <string name="desktop_save">保存</string>
+    <string name="desktop_saved">已保存</string>
+    <string name="desktop_unsaved">未保存</string>
+    <string name="desktop_tag_invalid">标签只能包含文字、字母、数字和 /</string>
+    <string name="desktop_todo_progress">待办 %1$d/%2$d</string>
+    <string name="desktop_outline">目录</string>
+    <string name="desktop_ai_empty">先写点内容，再让 AI 打标</string>
+    <string name="desktop_reading_minutes">约 %1$d 分钟</string>
+    <string name="desktop_format_todo">待办</string>
+    <string name="desktop_save_first">先保存，再让 AI 打标</string>
 </resources>
