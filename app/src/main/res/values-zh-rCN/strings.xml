@@ -615,7 +615,7 @@
     <string name="ai_chat_history_empty">还没有对话历史</string>
     <string name="ai_chat_session_messages">%1$d 条消息</string>
     <string name="ai_chat_delete_session">删除这条对话</string>
-    <string name="ai_chat_clear_all_history">清空全部历史</string>
+    <string name="ai_chat_clear_all_history">清空</string>
     <string name="ai_tag_apply_hint">是否应用？应用后将用新标签覆盖这些笔记原来的标签</string>
     <string name="ai_tag_apply">是否应用（%1$d 条）</string>
     <string name="ai_tag_applying">正在应用…</string>
