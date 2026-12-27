@@ -1,5 +1,11 @@
 package com.ldlywt.note.ui.page.desktop
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -129,9 +136,13 @@ import java.time.LocalDate
  * 紧凑卡片流，见 DesktopMiddleColumn.kt）。回收站/随机漫步/AI 复用既有
  * 页面内嵌中栏，不再跳全屏。
  *
- * 布局：顶部工具栏常驻；三栏常驻（左导航、中列表、右编辑），栏宽可拖；
- * 窗口断点：≥1150dp 左栏完整，860–1150dp 左栏收成图标轨，
- * <860dp 右栏不再常驻、选中笔记时以全宽覆盖层打开编辑。
+ * 布局：顶部工具栏常驻；左导航 + 中央时间线常驻，栏宽可拖；
+ * 窗口断点：≥1150dp 左栏完整，<1150dp 左栏收成图标轨。
+ *
+ * Memos 式改版阶段 3 详情抽屉：右栏不再常驻占位（无选中时时间线
+ * 占满剩余宽度），点卡后详情/编辑从右侧滑出覆盖在时间线之上
+ * （带阴影与左分隔线、左边缘可拖宽，窄窗 <860dp 全宽），关闭/Esc
+ * 滑回；无遮罩，抽屉打开时仍可点另一张卡切换（未保存守卫不变）。
  *
  * 阶段 2 交互：悬停操作/右键菜单/Ctrl+Shift 多选批量条/拖卡到左栏标签打标/
  * 中栏选中高亮/标签云栏内过滤/切换笔记未保存确认，经 DesktopNoteInteractions
@@ -169,6 +180,11 @@ fun DesktopShell(navController: NavHostController) {
     // 栏宽（dp 数值）：阶段 1 先 rememberSaveable，跨启动持久化留后续阶段
     var leftWidthDp by rememberSaveable { mutableFloatStateOf(300f) }
     var editorWidthDp by rememberSaveable { mutableFloatStateOf(480f) }
+    // 阶段 3 详情抽屉：保留最近打开的笔记 id，关闭滑出动画期间内容不闪空
+    var drawerNoteId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(selectedNoteId) {
+        if (selectedNoteId != null) drawerNoteId = selectedNoteId
+    }
 
     // 阶段 2：桌面交互状态（注入三栏共享组件）+ 编辑 dirty 上提守卫
     val interactions = remember { DesktopNoteInteractions() }
@@ -500,7 +516,7 @@ fun DesktopShell(navController: NavHostController) {
                 .onGloballyPositioned { boxRootPosition = it.positionInRoot() }
         ) {
             val showFullLeft = maxWidth >= WIDE_BREAKPOINT
-            val showResidentEditor = maxWidth >= NARROW_BREAKPOINT
+            val drawerFullWidth = maxWidth < NARROW_BREAKPOINT
 
             Row(modifier = Modifier.fillMaxSize()) {
                 if (showFullLeft) {
@@ -572,27 +588,51 @@ fun DesktopShell(navController: NavHostController) {
                     }
                 }
 
-                if (showResidentEditor) {
-                    ColumnDivider { dragDp ->
-                        // 分隔线左移 = 编辑区变宽
-                        editorWidthDp = (editorWidthDp.dp - dragDp)
-                            .coerceIn(EDITOR_WIDTH_RANGE).value
+            }
+
+            // 阶段 3 详情抽屉：点卡右侧滑出覆盖时间线，关闭/Esc 滑回；
+            // 无选中时不占位，时间线占满。窄窗全宽，宽窗左边缘可拖宽。
+            val effectiveEditorWidth = if (drawerFullWidth) {
+                maxWidth
+            } else {
+                editorWidthDp.dp.coerceAtMost(
+                    (maxWidth - 360.dp).coerceAtLeast(EDITOR_WIDTH_RANGE.start)
+                )
+            }
+            AnimatedVisibility(
+                visible = selectedNoteId != null,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(),
+                enter = slideInHorizontally(
+                    animationSpec = tween(240),
+                    initialOffsetX = { it },
+                ) + fadeIn(animationSpec = tween(240)),
+                exit = slideOutHorizontally(
+                    animationSpec = tween(200),
+                    targetOffsetX = { it },
+                ) + fadeOut(animationSpec = tween(200)),
+            ) {
+                Row(modifier = Modifier.fillMaxHeight()) {
+                    if (!drawerFullWidth) {
+                        ColumnDivider { dragDp ->
+                            // 分隔线左移 = 抽屉变宽
+                            editorWidthDp = (editorWidthDp.dp - dragDp)
+                                .coerceIn(EDITOR_WIDTH_RANGE).value
+                        }
                     }
-                    val leftOccupied = if (showFullLeft) leftWidthDp.dp + 6.dp else 66.dp
-                    val effectiveEditorWidth = editorWidthDp.dp.coerceAtMost(
-                        // 此处已在 Row 与 ColumnDivider 两层嵌套作用域内，
-                        // maxWidth 必须显式取外层 BoxWithConstraints 的接收者（K2 不再隐式回溯）
-                        (this@BoxWithConstraints.maxWidth - leftOccupied - 366.dp)
-                            .coerceAtLeast(EDITOR_WIDTH_RANGE.start)
-                    )
                     Box(
                         modifier = Modifier
                             .width(effectiveEditorWidth)
                             .fillMaxHeight()
+                            .shadow(elevation = 16.dp)
+                            .background(AppTheme.colors.background)
                     ) {
                         DesktopEditorPane(
                             navController = navController,
-                            selectedNoteId = selectedNoteId,
+                            // 打开/切换立即用选中 id（不等 LaunchedEffect，
+                            // 避免滑入首帧闪占位）；关闭动画期回退保留 id
+                            selectedNoteId = selectedNoteId ?: drawerNoteId,
                             onClose = { closeEditor() },
                             onDeleteRequest = { showDeleteConfirm = true },
                             onNewNote = { createNoteInEditor() },
@@ -605,30 +645,6 @@ fun DesktopShell(navController: NavHostController) {
                             },
                         )
                     }
-                }
-            }
-
-            // 窄窗：右栏收起，选中笔记时全宽覆盖编辑（返回/Esc 关闭）
-            if (!showResidentEditor && selectedNoteId != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(AppTheme.colors.background)
-                ) {
-                    DesktopEditorPane(
-                        navController = navController,
-                        selectedNoteId = selectedNoteId,
-                        onClose = { closeEditor() },
-                        onDeleteRequest = { showDeleteConfirm = true },
-                        onNewNote = { createNoteInEditor() },
-                        onDirtyChange = { id, dirty ->
-                            dirtyNoteId = when {
-                                dirty -> id
-                                dirtyNoteId == id -> null
-                                else -> dirtyNoteId
-                            }
-                        },
-                    )
                 }
             }
 
@@ -839,6 +855,9 @@ private fun DesktopMiddleColumn(
             onQuickInputFocused = { onShowQuickInputChange(false) },
             filterDay = filterDay,
             onClearDayFilter = onClearDayFilter,
+            onShareNote = { noteId ->
+                navController.navigate(Screen.Share(noteId))
+            },
         )
         DesktopSection.TAGS -> TagListPage(navController = navController, onOpenDrawer = {})
         DesktopSection.CALENDAR -> CalenderPage(navController = navController, onOpenDrawer = {})
@@ -860,7 +879,7 @@ private fun DesktopMiddleColumn(
     }
 }
 
-/** 右栏文档式编辑区（v2 阶段 3）：选中笔记进 DesktopDocumentPane，未选中显示提示。 */
+/** 详情抽屉内容（文档式编辑）：选中笔记进 DesktopDocumentPane；抽屉关闭时整块滑出不占位。 */
 @Composable
 private fun DesktopEditorPane(
     navController: NavHostController,

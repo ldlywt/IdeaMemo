@@ -876,4 +876,11 @@
     <string name="ai_tag_backup_note">本機留有 %1$s 的改前備份</string>
     <string name="ai_tag_restore_backup">恢復改前備份</string>
     <string name="ai_chat_preset_title">可以這樣問</string>
+    <string name="desktop_layout">版面配置</string>
+    <string name="desktop_layout_single">單欄</string>
+    <string name="desktop_layout_double">雙欄</string>
+    <string name="desktop_layout_triple">三欄</string>
+    <string name="desktop_compact_mode">緊湊模式</string>
+    <string name="desktop_select">選取</string>
+    <string name="desktop_deselect">取消選取</string>
 </resources>

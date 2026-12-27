@@ -876,4 +876,11 @@
     <string name="ai_tag_backup_note">A backup from %1$s is kept on this device</string>
     <string name="ai_tag_restore_backup">Restore backup</string>
     <string name="ai_chat_preset_title">Try asking</string>
+    <string name="desktop_layout">Layout</string>
+    <string name="desktop_layout_single">Single column</string>
+    <string name="desktop_layout_double">Two columns</string>
+    <string name="desktop_layout_triple">Three columns</string>
+    <string name="desktop_compact_mode">Compact mode</string>
+    <string name="desktop_select">Select</string>
+    <string name="desktop_deselect">Deselect</string>
 </resources>

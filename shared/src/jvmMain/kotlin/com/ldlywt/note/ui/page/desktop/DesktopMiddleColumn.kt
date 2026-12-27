@@ -12,6 +12,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,20 +32,32 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.ViewColumn
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,8 +108,11 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.AppItemEdit
 import com.ldlywt.note.component.AppPopupMenu
 import com.ldlywt.note.component.AppPopupMenuItem
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
 import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.DesktopNoteInteractions
@@ -103,6 +120,10 @@ import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.ImageCard
 import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.component.MarkdownText
+import com.ldlywt.note.component.RYDialog
+import com.ldlywt.note.platform.exportMarkdownToTarget
+import com.ldlywt.note.platform.rememberExportTarget
+import com.ldlywt.note.platform.rememberSaveFilePicker
 import com.ldlywt.note.shared.resources.*
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -116,6 +137,7 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.SortTime
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.copy
+import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import java.io.File
@@ -125,6 +147,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,6 +172,13 @@ import org.jetbrains.compose.resources.stringResource
  * [DesktopNoteInteractions.visibleNoteIds]，↑/↓ 快捷键按当前过滤列表切换。
  * 语音播放复用现有 AudioPlayerCard（JVM AudioPlayback：wav 内嵌播放，
  * m4a 等格式回退系统播放器，与详情页一致）。
+ *
+ * Memos 式改版阶段 3：卡片图片单图限宽 420dp/限高 180dp、多图网格
+ * 限高 104dp + 末格 +N（桌面专属参数，手机端默认不变）；右键菜单补齐
+ * 加标签/AI 标签/复制/分享/导出/按标签筛选/多选/删除与字数时间信息
+ * （悬停条「...」同菜单）；标题行可切单/双/三列与紧凑模式并持久化
+ * （SettingsPreferences 桌面键），点卡详情抽屉见 DesktopShell。
+ * 颜色全跟随主题色（橙色主题即橙色系）。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -157,6 +187,7 @@ internal fun DesktopNotesColumn(
     onQuickInputFocused: () -> Unit,
     filterDay: LocalDate?,
     onClearDayFilter: () -> Unit,
+    onShareNote: (Long) -> Unit = {},
 ) {
     val noteState = LocalMemosState.current
     val viewModel = LocalMemosViewModel.current
@@ -168,6 +199,9 @@ internal fun DesktopNotesColumn(
     val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
+    // 阶段 3：列数/紧凑模式持久化（桌面专属键，重启保持；手机端不读）
+    val timelineColumns by SettingsPreferences.desktopTimelineColumns.collectAsState(1)
+    val compactCards by SettingsPreferences.desktopCompactCards.collectAsState(false)
 
     // 与 AllNotePage 同口径：评论卡显隐开关 + 左栏标签/收藏/无标签栏内过滤；
     // 热力图日期过滤按 createTime（与热力图计数同口径），与标签过滤叠加
@@ -217,10 +251,17 @@ internal fun DesktopNotesColumn(
     }
 
     var pendingDeleteBean by remember { mutableStateOf<NoteShowBean?>(null) }
+    var pendingTagBean by remember { mutableStateOf<NoteShowBean?>(null) }
 
-    // 中栏随窗口变宽时内容限宽居中，避免卡片（尤其图片）被拉满整屏
+    // 中栏随窗口变宽时内容限宽居中，避免卡片（尤其图片）被拉满整屏；
+    // 双/三列时放宽上限让每列保持可读宽度，窄窗下按实际宽度均分
+    val contentMaxWidth = when (timelineColumns) {
+        2 -> 1120.dp
+        3 -> 1560.dp
+        else -> 720.dp
+    }
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    Column(modifier = Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxHeight().widthIn(max = contentMaxWidth).fillMaxWidth()) {
         DesktopNotesHeader(
             filterTag = filterTag,
             filterDay = filterDay,
@@ -234,6 +275,14 @@ internal fun DesktopNotesColumn(
                 }
             },
             onClearFilter = { interactions?.filterTag = null },
+            columns = timelineColumns,
+            compact = compactCards,
+            onColumnsChange = { target ->
+                scope.launch { SettingsPreferences.changeDesktopTimelineColumns(target) }
+            },
+            onCompactChange = { enabled ->
+                scope.launch { SettingsPreferences.changeDesktopCompactCards(enabled) }
+            },
         )
         DesktopQuickInput(
             focusSignal = focusQuickInput,
@@ -285,6 +334,9 @@ internal fun DesktopNotesColumn(
             val dayGroups = remember(displayNotes, useUpdateTime) {
                 displayNotes.groupBy { noteDay(it, useUpdateTime) }
             }
+            // 单/双/三列：同一天内按列数分行（行内等宽、顶对齐），
+            // 吸顶日期头与排序/过滤口径不变；紧凑模式收紧行列间距
+            val columnGap = if (compactCards) 6.dp else 10.dp
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -294,48 +346,51 @@ internal fun DesktopNotesColumn(
                     top = 2.dp,
                     bottom = 40.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compactCards) 6.dp else 8.dp),
             ) {
                 dayGroups.forEach { (day, dayNotes) ->
                     stickyHeader(key = "day-$day") {
                         DesktopDayHeader(day = day, count = dayNotes.size)
                     }
+                    val rows = dayNotes.chunked(timelineColumns)
                     items(
-                        dayNotes,
-                        key = { bean -> bean.note.noteId },
-                    ) { noteBean ->
-                        val card: @Composable () -> Unit = {
-                            DesktopNoteCardV2(
-                                noteBean = noteBean,
-                                commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
-                                autoLink = autoLink,
-                                onClick = {
-                                    interactions?.handleCardClick(
-                                        noteBean.note.noteId, false, false, displayIds
+                        rows,
+                        key = { row ->
+                            "row-$timelineColumns-" +
+                                row.joinToString("-") { it.note.noteId.toString() }
+                        },
+                    ) { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(columnGap),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            row.forEach { noteBean ->
+                                Box(modifier = Modifier.weight(1f)) {
+                                    DesktopTimelineCardCell(
+                                        noteBean = noteBean,
+                                        commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
+                                        autoLink = autoLink,
+                                        compact = compactCards,
+                                        interactions = interactions,
+                                        orderedIds = displayIds,
+                                        onToggleCollect = {
+                                            viewModel.insertOrUpdate(
+                                                noteBean.note.copy(
+                                                    isCollected = !noteBean.note.isCollected
+                                                )
+                                            )
+                                        },
+                                        onDeleteRequest = { pendingDeleteBean = noteBean },
+                                        onAddTagRequest = { pendingTagBean = noteBean },
+                                        onShareNote = onShareNote,
                                     )
-                                },
-                                onTagClick = { tag ->
-                                    interactions?.filterTag = tag
-                                },
-                            )
-                        }
-                        if (interactions != null) {
-                            DesktopNoteCardChromeV2(
-                                noteBean = noteBean,
-                                interactions = interactions,
-                                orderedIds = displayIds,
-                                onToggleCollect = {
-                                    viewModel.insertOrUpdate(
-                                        noteBean.note.copy(
-                                            isCollected = !noteBean.note.isCollected
-                                        )
-                                    )
-                                },
-                                onDeleteRequest = { pendingDeleteBean = noteBean },
-                                content = card,
-                            )
-                        } else {
-                            card()
+                                }
+                            }
+                            // 末行不满列时占位，保持各列等宽不对齐拉伸
+                            repeat(timelineColumns - row.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -357,6 +412,156 @@ internal fun DesktopNotesColumn(
             },
         )
     }
+
+    // 右键「加标签」：点选已有标签或输入新标签，落库走 addTagToNotes
+    // （正文补 #标签 token，与拖拽打标/批量加标签同一条路）
+    pendingTagBean?.let { bean ->
+        DesktopCardTagDialog(
+            onDismiss = { pendingTagBean = null },
+            onPickTag = { tag ->
+                pendingTagBean = null
+                scope.launch {
+                    val applied = viewModel.addTagToNotes(listOf(bean.note.noteId), tag)
+                    if (applied > 0) {
+                        toast(
+                            Res.string.desktop_tag_applied.str(
+                                applied, tag.removePrefix("#")
+                            )
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * 时间线卡片单元：卡片本体 + 桌面外壳（悬停/右键/多选/拖拽）。
+ * 单/双/三列共用，列宽由外层 Row weight 均分。
+ */
+@Composable
+private fun DesktopTimelineCardCell(
+    noteBean: NoteShowBean,
+    commentCount: Int,
+    autoLink: Boolean,
+    compact: Boolean,
+    interactions: DesktopNoteInteractions?,
+    orderedIds: List<Long>,
+    onToggleCollect: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    onAddTagRequest: () -> Unit,
+    onShareNote: (Long) -> Unit,
+) {
+    val card: @Composable () -> Unit = {
+        DesktopNoteCardV2(
+            noteBean = noteBean,
+            commentCount = commentCount,
+            autoLink = autoLink,
+            compact = compact,
+            onClick = {
+                interactions?.handleCardClick(
+                    noteBean.note.noteId, false, false, orderedIds
+                )
+            },
+            onTagClick = { tag ->
+                interactions?.filterTag = tag
+            },
+        )
+    }
+    if (interactions != null) {
+        DesktopNoteCardChromeV2(
+            noteBean = noteBean,
+            interactions = interactions,
+            orderedIds = orderedIds,
+            onToggleCollect = onToggleCollect,
+            onDeleteRequest = onDeleteRequest,
+            onAddTagRequest = onAddTagRequest,
+            onShareNote = onShareNote,
+            content = card,
+        )
+    } else {
+        card()
+    }
+}
+
+/** 单卡加标签弹框：点选已有标签立即应用，或输入新标签名确认（同批量加标签）。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DesktopCardTagDialog(
+    onDismiss: () -> Unit,
+    onPickTag: (String) -> Unit,
+) {
+    val tags = LocalTags.current
+        .filter { it.tag.isNotBlank() && !it.isCityTag }
+        .take(30)
+    var input by remember { mutableStateOf("") }
+    val normalized = input.trim().removePrefix("#").trim('/')
+    val palette = LocalAppPalette.current
+    RYDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = {
+            AppText(
+                text = stringResource(Res.string.desktop_add_tag),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppTheme.colors.text,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (tags.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        tags.forEach { tag ->
+                            Text(
+                                text = "#${tag.tag.removePrefix("#")}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.primary,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(palette.soft)
+                                    .clickable { onPickTag(tag.tag) }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+                AppItemEdit(
+                    text = input,
+                    onChange = { input = it.replace("#", "").replace("\n", "") },
+                    modifier = Modifier.fillMaxWidth(),
+                    hint = stringResource(Res.string.desktop_new_tag_hint),
+                )
+            }
+        },
+        confirmButton = {
+            AppTextButton(
+                onClick = { if (normalized.isNotBlank()) onPickTag(normalized) },
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.confirm),
+                enabled = normalized.isNotBlank(),
+            )
+        },
+        dismissButton = {
+            AppTextButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.cancel),
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground,
+            )
+        },
+    )
 }
 
 /** 笔记在当前排序口径下的日期（分组与卡片时间共用同一字段）。 */
@@ -365,7 +570,7 @@ private fun noteDay(bean: NoteShowBean, useUpdateTime: Boolean): LocalDate {
     return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 }
 
-/** 标题行：时间线/当前过滤名 + 篇数 + 日期筛选片 + 清除过滤 + 排序菜单。 */
+/** 标题行：时间线/当前过滤名 + 篇数 + 日期筛选片 + 清除过滤 + 布局（列数/紧凑）+ 排序菜单。 */
 @Composable
 private fun DesktopNotesHeader(
     filterTag: String?,
@@ -375,9 +580,14 @@ private fun DesktopNotesHeader(
     sortTime: SortTime,
     onSortChange: (SortTime) -> Unit,
     onClearFilter: () -> Unit,
+    columns: Int,
+    compact: Boolean,
+    onColumnsChange: (Int) -> Unit,
+    onCompactChange: (Boolean) -> Unit,
 ) {
     val palette = LocalAppPalette.current
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    var layoutMenuExpanded by remember { mutableStateOf(false) }
     val title = when (filterTag) {
         null -> stringResource(Res.string.desktop_timeline)
         COLLECTED_KEY -> stringResource(Res.string.nav_favorite)
@@ -459,6 +669,73 @@ private fun DesktopNotesHeader(
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        // 布局菜单（阶段 3）：单/双/三列 + 紧凑模式，选中态主题色对勾，
+        // 选择经 SettingsPreferences 持久化、重启保持
+        Box {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (compact) palette.soft else Color.Transparent
+                    )
+                    .clickable { layoutMenuExpanded = true }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ViewColumn,
+                    contentDescription = stringResource(Res.string.desktop_layout),
+                    tint = if (compact) palette.primary else AppTheme.colors.subText,
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = stringResource(
+                        when (columns) {
+                            2 -> Res.string.desktop_layout_double
+                            3 -> Res.string.desktop_layout_triple
+                            else -> Res.string.desktop_layout_single
+                        }
+                    ),
+                    fontSize = 12.5.sp,
+                    color = if (compact) palette.primary else AppTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            AppPopupMenu(
+                expanded = layoutMenuExpanded,
+                onDismissRequest = { layoutMenuExpanded = false },
+                modifier = Modifier.width(210.dp),
+            ) {
+                listOf(
+                    1 to Res.string.desktop_layout_single,
+                    2 to Res.string.desktop_layout_double,
+                    3 to Res.string.desktop_layout_triple,
+                ).forEach { (value, labelRes) ->
+                    AppPopupMenuItem(
+                        onClick = {
+                            layoutMenuExpanded = false
+                            onColumnsChange(value)
+                        },
+                        text = stringResource(labelRes),
+                        selected = columns == value,
+                    )
+                }
+                HorizontalDivider(
+                    color = AppTheme.colors.stroke,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        layoutMenuExpanded = false
+                        onCompactChange(!compact)
+                    },
+                    text = stringResource(Res.string.desktop_compact_mode),
+                    selected = compact,
+                )
+            }
+        }
         Box {
             Row(
                 modifier = Modifier
@@ -835,8 +1112,9 @@ private fun DesktopDayHeader(day: LocalDate, count: Int) {
 
 /**
  * 笔记卡片混排：
- * - 有图片 → 图片卡（共享 ImageCard，桌面首页收紧为限高 180dp、限宽 420dp，
- *   多图小网格，图片不拉满整卡、不抢正文；其余 v2 布局不变）；
+ * - 有图片 → 图片卡（共享 ImageCard 桌面专属参数：单图限宽 420dp/限高
+ *   180dp，多图网格限高 104dp、6 张以上末格 +N；紧凑模式再收紧为
+ *   单图 128dp/网格 76dp。手机端默认 240dp 不受影响）；
  * - 无图有语音 → 语音波形卡（波形播放条 + 时长 + 正文转写文本）；
  * - 其余 → 文本卡（标题 + Markdown 摘要）。
  * 图片卡带语音时在摘要下同样挂波形条；底部统一时间/标签/评论/收藏行。
@@ -846,6 +1124,7 @@ private fun DesktopNoteCardV2(
     noteBean: NoteShowBean,
     commentCount: Int,
     autoLink: Boolean,
+    compact: Boolean = false,
     onClick: () -> Unit,
     onTagClick: (String) -> Unit,
 ) {
@@ -875,18 +1154,24 @@ private fun DesktopNoteCardV2(
             .clickable(onClick = onClick),
     ) {
         if (images.isNotEmpty()) {
-            // 共享图片区，桌面首页单独收紧：单图/网格限高 180dp、限宽 420dp
-            // 左对齐不拉满整卡（手机端默认 240dp 不受影响）。点图打开笔记（右栏查看）。
+            // 共享图片区桌面专属参数：单图限宽 420dp/限高 180dp、多图网格
+            // 限高 104dp（+N），左对齐不拉满整卡；紧凑模式单图 128dp/
+            // 网格 76dp。手机端默认 240dp 不受影响。点图打开详情抽屉。
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp)
+                    .padding(
+                        start = if (compact) 10.dp else 12.dp,
+                        end = if (compact) 10.dp else 12.dp,
+                        top = if (compact) 8.dp else 10.dp,
+                    )
             ) {
                 ImageCard(
                     note = note,
                     onImageClick = { _, _ -> onClick() },
-                    maxImageHeight = 180.dp,
+                    maxImageHeight = if (compact) 128.dp else 180.dp,
                     maxImageWidth = 420.dp,
+                    maxGridHeight = if (compact) 76.dp else 104.dp,
                 )
             }
         }
@@ -894,19 +1179,22 @@ private fun DesktopNoteCardV2(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(
+                    horizontal = if (compact) 11.dp else 14.dp,
+                    vertical = if (compact) 7.dp else 10.dp,
+                ),
         ) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = note.noteTitle!!,
-                    fontSize = 15.5.sp,
-                    lineHeight = 21.sp,
+                    fontSize = if (compact) 14.sp else 15.5.sp,
+                    lineHeight = if (compact) 19.sp else 21.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.text,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(if (compact) 3.dp else 5.dp))
             }
 
             if (isVoiceCard) {
@@ -921,13 +1209,13 @@ private fun DesktopNoteCardV2(
                     }
                 }
                 if (note.content.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(9.dp))
+                    Spacer(modifier = Modifier.height(if (compact) 6.dp else 9.dp))
                     MarkdownText(
                         markdown = note.content,
-                        maxLines = 4,
+                        maxLines = if (compact) 2 else 4,
                         style = AppTheme.textStyles.paragraph.copy(
-                            fontSize = 14.5.sp,
-                            lineHeight = 22.sp,
+                            fontSize = if (compact) 13.sp else 14.5.sp,
+                            lineHeight = if (compact) 18.5.sp else 22.sp,
                             color = AppTheme.colors.text,
                         ),
                         onTagClick = onTagClick,
@@ -938,10 +1226,15 @@ private fun DesktopNoteCardV2(
                 if (note.content.isNotBlank()) {
                     MarkdownText(
                         markdown = note.content,
-                        maxLines = if (images.isNotEmpty()) 3 else 5,
+                        maxLines = when {
+                            compact && images.isNotEmpty() -> 2
+                            compact -> 3
+                            images.isNotEmpty() -> 3
+                            else -> 5
+                        },
                         style = AppTheme.textStyles.paragraph.copy(
-                            fontSize = 14.5.sp,
-                            lineHeight = 21.sp,
+                            fontSize = if (compact) 13.sp else 14.5.sp,
+                            lineHeight = if (compact) 18.5.sp else 21.sp,
                             color = AppTheme.colors.text,
                         ),
                         onTagClick = onTagClick,
@@ -949,7 +1242,7 @@ private fun DesktopNoteCardV2(
                     )
                 }
                 if (audios.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(if (compact) 6.dp else 10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         audios.forEach { attachment ->
                             AudioPlayerCard(
@@ -962,10 +1255,10 @@ private fun DesktopNoteCardV2(
             }
 
             if (noteBean.parentNote != null) {
-                Spacer(modifier = Modifier.height(9.dp))
+                Spacer(modifier = Modifier.height(if (compact) 6.dp else 9.dp))
                 Text(
                     text = noteBean.parentNote.content,
-                    maxLines = 3,
+                    maxLines = if (compact) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
@@ -979,9 +1272,9 @@ private fun DesktopNoteCardV2(
             }
 
             if (files.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(9.dp))
+                Spacer(modifier = Modifier.height(if (compact) 6.dp else 9.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    files.take(3).forEach { file ->
+                    files.take(if (compact) 1 else 3).forEach { file ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -1012,7 +1305,7 @@ private fun DesktopNoteCardV2(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(if (compact) 5.dp else 8.dp))
             DesktopCardFooter(
                 noteBean = noteBean,
                 commentCount = commentCount,
@@ -1129,8 +1422,10 @@ private fun formatCardTime(millis: Long): String {
 }
 
 /**
- * 桌面卡片外壳 v2：选中/多选高亮、悬停操作条（收藏/编辑/复制/删除）、
- * 右键菜单、Ctrl/Shift 多选拦截、横向拖拽打标。与阶段 2 AllNotePage 内的
+ * 桌面卡片外壳 v2：选中/多选高亮、悬停操作条（收藏/编辑/复制/删除/更多）、
+ * 右键菜单（阶段 3 补齐：打开/收藏/加标签/AI 标签/复制/分享/导出/
+ * 按标签筛选/多选/删除 + 字数与创建/编辑时间，悬停「...」同菜单）、
+ * Ctrl/Shift 多选拦截、横向拖拽打标。与阶段 2 AllNotePage 内的
  * DesktopNoteCardChrome 同语义，描边对齐紧凑卡片（无外边距、圆角 14）。
  * 指针处理走 Initial pass：修饰键点击与右键在此消费不触发卡片点击；
  * 普通点击不消费仍由卡片 clickable 打开；横向拖动超 slop 后才消费移动，
@@ -1144,9 +1439,26 @@ private fun DesktopNoteCardChromeV2(
     orderedIds: List<Long>,
     onToggleCollect: () -> Unit,
     onDeleteRequest: () -> Unit,
+    onAddTagRequest: () -> Unit,
+    onShareNote: (Long) -> Unit,
     content: @Composable () -> Unit,
 ) {
     val noteId = noteBean.note.noteId
+    val viewModel = LocalMemosViewModel.current
+    val scope = rememberCoroutineScope()
+    var aiTagBusy by remember { mutableStateOf(false) }
+    // 导出 Markdown：与卡片「...」菜单（NoteActionMenu）同一条路
+    val exportFileName = noteBean.note.content.take(4).ifBlank { "note" }
+    val exportLauncher = rememberSaveFilePicker(
+        suggestedName = "$exportFileName.md",
+        mimeType = "text/markdown",
+    ) { target ->
+        rememberExportTarget(target)
+        lunchIo {
+            exportMarkdownToTarget(list = arrayListOf(noteBean), target = target)
+            toast(Res.string.excute_success.str)
+        }
+    }
     val palette = LocalAppPalette.current
     val isOpen = interactions.selectedNoteId == noteId
     val isMultiSelected = noteId in interactions.multiSelectedIds
@@ -1155,11 +1467,15 @@ private fun DesktopNoteCardChromeV2(
     var menuExpanded by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(Offset.Zero) }
     val rootPosition = remember { mutableStateOf(Offset.Zero) }
+    val cardSize = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
 
     Box(
         modifier = Modifier
             .hoverable(hoverSource)
-            .onGloballyPositioned { rootPosition.value = it.positionInRoot() }
+            .onGloballyPositioned {
+                rootPosition.value = it.positionInRoot()
+                cardSize.value = it.size
+            }
             .pointerInput(noteId, orderedIds) {
                 val slop = viewConfiguration.touchSlop
                 awaitPointerEventScope {
@@ -1330,9 +1646,21 @@ private fun DesktopNoteCardChromeV2(
                     tint = Color(0xFFD34242),
                     onClick = onDeleteRequest,
                 )
+                HoverActionButtonV2(
+                    icon = Icons.Rounded.MoreHoriz,
+                    label = stringResource(Res.string.more),
+                    onClick = {
+                        menuOffset = Offset(
+                            cardSize.value.width.toFloat(),
+                            44f,
+                        )
+                        menuExpanded = true
+                    },
+                )
             }
         }
 
+        // 右键 / 悬停「...」共用菜单（阶段 3 补齐，与手机卡片菜单同口径）
         Box(
             modifier = Modifier
                 .offset {
@@ -1343,10 +1671,14 @@ private fun DesktopNoteCardChromeV2(
                 }
                 .size(1.dp)
         ) {
+            val note = noteBean.note
+            val hasTag = TopicUtils.pattern.containsMatchIn(note.content)
+            val firstTag = noteBean.tagList
+                .firstOrNull { it.tag.isNotBlank() && !it.isCityTag }?.tag
             AppPopupMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
-                modifier = Modifier.width(190.dp),
+                modifier = Modifier.width(228.dp),
             ) {
                 AppPopupMenuItem(
                     onClick = {
@@ -1362,21 +1694,130 @@ private fun DesktopNoteCardChromeV2(
                         onToggleCollect()
                     },
                     text = stringResource(
-                        if (noteBean.note.isCollected) Res.string.note_uncollect
+                        if (note.isCollected) Res.string.note_uncollect
                         else Res.string.note_collect
                     ),
                     iconPainter = rememberVectorPainter(
-                        if (noteBean.note.isCollected) Icons.Filled.Star
+                        if (note.isCollected) Icons.Filled.Star
                         else Icons.Outlined.StarBorder
                     ),
                 )
                 AppPopupMenuItem(
                     onClick = {
                         menuExpanded = false
-                        copy(noteBean.note)
+                        onAddTagRequest()
+                    },
+                    text = stringResource(Res.string.desktop_add_tag),
+                    iconPainter = rememberVectorPainter(
+                        Icons.AutoMirrored.Outlined.Label
+                    ),
+                )
+                // AI 生成标签：仅尚无 #标签 时显示（与 NoteActionMenu 一致）
+                if (!hasTag) {
+                    AppPopupMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            if (!aiTagBusy) scope.launch {
+                                val key = SharedPreferencesUtils.deepSeekApiKey.first()
+                                if (key.isNullOrBlank()) {
+                                    toast(Res.string.ai_key_missing_hint.str)
+                                    return@launch
+                                }
+                                aiTagBusy = true
+                                val result = runCatching {
+                                    viewModel.generateAiTag(note)
+                                }
+                                aiTagBusy = false
+                                result.onSuccess { tag ->
+                                    if (tag != null) {
+                                        toast(Res.string.ai_tag_item_done.str(tag))
+                                    } else {
+                                        toast(Res.string.ai_tag_item_skip.str)
+                                    }
+                                }.onFailure { t ->
+                                    toast(
+                                        Res.string.ai_tag_item_failed.str(
+                                            t.message ?: ""
+                                        )
+                                    )
+                                }
+                            }
+                        },
+                        text = stringResource(
+                            if (aiTagBusy) Res.string.ai_generating
+                            else Res.string.ai_tag_item
+                        ),
+                        iconPainter = rememberVectorPainter(
+                            Icons.Outlined.AutoAwesome
+                        ),
+                    )
+                }
+                HorizontalDivider(
+                    color = AppTheme.colors.stroke,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        copy(note)
                     },
                     text = stringResource(Res.string.copy),
                     iconPainter = rememberVectorPainter(Icons.Outlined.ContentCopy),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        onShareNote(noteId)
+                    },
+                    text = stringResource(Res.string.share),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.Share),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        exportLauncher()
+                    },
+                    text = stringResource(Res.string.export),
+                    iconPainter = rememberVectorPainter(
+                        Icons.Outlined.FileDownload
+                    ),
+                )
+                if (firstTag != null) {
+                    AppPopupMenuItem(
+                        onClick = {
+                            menuExpanded = false
+                            interactions.filterTag = firstTag
+                        },
+                        text = stringResource(Res.string.desktop_filter_by_tag) +
+                            " #${firstTag.removePrefix("#")}",
+                        iconPainter = rememberVectorPainter(
+                            Icons.Outlined.FilterList
+                        ),
+                    )
+                }
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        interactions.handleCardClick(
+                            noteId = noteId,
+                            ctrlPressed = true,
+                            shiftPressed = false,
+                            orderedIds = orderedIds,
+                        )
+                    },
+                    text = stringResource(
+                        if (isMultiSelected) Res.string.desktop_deselect
+                        else Res.string.desktop_select
+                    ),
+                    iconPainter = rememberVectorPainter(
+                        if (isMultiSelected) Icons.Rounded.CheckCircle
+                        else Icons.Rounded.RadioButtonUnchecked
+                    ),
+                    iconColor = if (isMultiSelected) palette.primary else null,
+                )
+                HorizontalDivider(
+                    color = AppTheme.colors.stroke,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                 )
                 AppPopupMenuItem(
                     onClick = {
@@ -1387,10 +1828,49 @@ private fun DesktopNoteCardChromeV2(
                     iconPainter = rememberVectorPainter(Icons.Outlined.DeleteOutline),
                     iconColor = Color(0xFFD34242),
                 )
+                HorizontalDivider(
+                    color = AppTheme.colors.stroke,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+                // 底部信息：字数 / 创建 / 最后编辑（与手机卡片菜单一致）
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            Res.string.note_word_count, note.content.length
+                        ),
+                        fontSize = 11.sp,
+                        color = AppTheme.colors.subText,
+                    )
+                    Text(
+                        text = stringResource(
+                            Res.string.note_created_at,
+                            formatMenuTime(note.createTime),
+                        ),
+                        fontSize = 11.sp,
+                        color = AppTheme.colors.subText,
+                    )
+                    if (note.updateTime - note.createTime > 1000) {
+                        Text(
+                            text = stringResource(
+                                Res.string.note_last_edited,
+                                formatMenuTime(note.updateTime),
+                            ),
+                            fontSize = 11.sp,
+                            color = AppTheme.colors.subText,
+                        )
+                    }
+                }
             }
         }
     }
 }
+
+/** 右键菜单底部时间：yyyy-MM-dd HH:mm。 */
+private fun formatMenuTime(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
 
 @Composable
 private fun HoverActionButtonV2(
