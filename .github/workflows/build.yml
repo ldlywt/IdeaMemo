@@ -44,8 +44,9 @@ jobs:
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          # yes 在 sdkmanager 关闭 stdin 时会因 SIGPIPE 报错，在 pipefail 下导致误判失败
+          { yes || true; } | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          { yes || true; } | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null 2>&1
 
       - uses: gradle/actions/setup-gradle@v4
 
