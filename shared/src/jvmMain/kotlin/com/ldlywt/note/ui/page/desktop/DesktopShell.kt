@@ -95,6 +95,7 @@ import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.ExplorePage
+import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.theme.AppTheme
@@ -108,6 +109,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
 import java.awt.Cursor
+import java.time.LocalDate
 
 /**
  * 桌面独立骨架（深度优化阶段 1，用户已确认设计稿）。
@@ -121,6 +123,12 @@ import java.awt.Cursor
  * SettingsPage），右栏为 v2 文档式编辑（DesktopRightColumn.kt：
  * 预览/编辑切换、标签元信息行、待办勾选回写）。
  *
+ * Memos 式改版阶段 1+2：左栏为快速查找（Ctrl+K 浮层）+ 视图（时间线/
+ * 收藏/随机漫步/AI/回收站）+ 日历热力图（点天筛选时间线）+ #标签计数树；
+ * 中央为时间线（顶部编辑器 Ctrl+Enter 存卡、句首 #标签 归类，按天分组的
+ * 紧凑卡片流，见 DesktopMiddleColumn.kt）。回收站/随机漫步/AI 复用既有
+ * 页面内嵌中栏，不再跳全屏。
+ *
  * 布局：顶部工具栏常驻；三栏常驻（左导航、中列表、右编辑），栏宽可拖；
  * 窗口断点：≥1150dp 左栏完整，860–1150dp 左栏收成图标轨，
  * <860dp 右栏不再常驻、选中笔记时以全宽覆盖层打开编辑。
@@ -130,10 +138,12 @@ import java.awt.Cursor
  * 注入共享组件（手机端 holder 为 null 不受影响）。
  *
  * 快捷键经 DesktopShortcutBus 消费（窗口层捕获见 desktopApp Main.kt）：
- * Ctrl+N 新建进右栏、Ctrl+F 搜索页、Ctrl+S 保存（编辑页消费）、
- * ↑/↓ 切换笔记、Delete 移入回收站（先确认）、Esc 关闭右栏。
+ * Ctrl+K 快速查找、Ctrl+N 新建进右栏、Ctrl+F 全屏搜索页、
+ * Ctrl+S 保存（编辑页消费）、↑/↓ 切换笔记、Delete 移入回收站（先确认）、
+ * Esc 先关快速查找、再关右栏。
  */
-internal enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS }
+// NOTES=时间线、REVIEW=随机漫步（复用 ExplorePage）；RECYCLE 追加在末尾保持既有 ordinal 稳定
+internal enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS, RECYCLE }
 
 private val WIDE_BREAKPOINT = 1150.dp
 private val NARROW_BREAKPOINT = 860.dp
@@ -151,6 +161,10 @@ fun DesktopShell(navController: NavHostController) {
     var selectedNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingNewNoteId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showQuickInput by rememberSaveable { mutableStateOf(false) }
+    // Memos 式阶段 1：Ctrl+K 快速查找浮层 + 热力图点天筛选（epochDay 存 saveable）
+    var showQuickFind by rememberSaveable { mutableStateOf(false) }
+    var filterDayEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    val filterDay = filterDayEpochDay?.let { LocalDate.ofEpochDay(it) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     // 栏宽（dp 数值）：阶段 1 先 rememberSaveable，跨启动持久化留后续阶段
     var leftWidthDp by rememberSaveable { mutableFloatStateOf(300f) }
@@ -184,6 +198,7 @@ fun DesktopShell(navController: NavHostController) {
     // 快捷键 collector 只启动一次，列表/选中态经 rememberUpdatedState 取最新值
     val latestNotes by rememberUpdatedState(notes)
     val latestSelectedId by rememberUpdatedState(selectedNoteId)
+    val latestShowQuickFind by rememberUpdatedState(showQuickFind)
 
     /** 切换守卫：右栏有未保存修改时先弹放弃确认，确认后才执行 [action]。 */
     fun guardedSwitch(action: () -> Unit) {
@@ -209,9 +224,31 @@ fun DesktopShell(navController: NavHostController) {
     }
 
     fun selectSection(target: DesktopSection) {
-        // 回到「笔记」主页视为看全部，清除标签过滤
-        if (target == DesktopSection.NOTES) interactions.filterTag = null
+        // 回到「时间线」视为看全部，清除标签与日期过滤
+        if (target == DesktopSection.NOTES) {
+            interactions.filterTag = null
+            filterDayEpochDay = null
+        }
         sectionIndex = target.ordinal
+    }
+
+    /** 热力图点天：切到时间线并按该天（createTime 口径）筛选，再点同一天取消。 */
+    fun toggleDayFilter(day: LocalDate) {
+        filterDayEpochDay = if (filterDayEpochDay == day.toEpochDay()) {
+            null
+        } else {
+            day.toEpochDay()
+        }
+        sectionIndex = DesktopSection.NOTES.ordinal
+    }
+
+    /** 快速查找选中：清过滤保证该卡在时间线可见，打开进右栏编辑。 */
+    fun openFromQuickFind(noteId: Long) {
+        showQuickFind = false
+        interactions.filterTag = null
+        filterDayEpochDay = null
+        sectionIndex = DesktopSection.NOTES.ordinal
+        requestSelectNote(noteId)
     }
 
     /** 左栏标签云/收藏/无标签：中栏内过滤（再点一次取消），不跳全屏。 */
@@ -280,7 +317,9 @@ fun DesktopShell(navController: NavHostController) {
             when (shortcut) {
                 DesktopShortcut.NEW_NOTE -> createNoteInEditor()
                 DesktopShortcut.SEARCH -> navController.navigate(Screen.Search)
+                DesktopShortcut.QUICK_FIND -> showQuickFind = true
                 DesktopShortcut.ESCAPE -> when {
+                    latestShowQuickFind -> showQuickFind = false
                     interactions.multiSelectedIds.isNotEmpty() ->
                         interactions.clearMultiSelection()
                     latestSelectedId != null -> guardedSwitch { closeEditor() }
@@ -436,6 +475,7 @@ fun DesktopShell(navController: NavHostController) {
             true
         },
     ) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -447,7 +487,7 @@ fun DesktopShell(navController: NavHostController) {
                 sectionIndex = DesktopSection.NOTES.ordinal
                 showQuickInput = true
             },
-            onSearch = { navController.navigate(Screen.Search) },
+            onSearch = { showQuickFind = true },
             syncState = syncState,
             onSyncClick = { onSyncClick() },
         )
@@ -475,6 +515,9 @@ fun DesktopShell(navController: NavHostController) {
                             onSectionChange = { selectSection(it) },
                             filterTag = interactions.filterTag,
                             onTagFilter = { key -> toggleTagFilter(key) },
+                            onQuickFind = { showQuickFind = true },
+                            filterDay = filterDay,
+                            onDayFilter = { day -> toggleDayFilter(day) },
                             syncState = syncState,
                             onSyncClick = { onSyncClick() },
                         )
@@ -487,6 +530,7 @@ fun DesktopShell(navController: NavHostController) {
                     DesktopLeftRail(
                         section = section,
                         onSectionChange = { selectSection(it) },
+                        onQuickFind = { showQuickFind = true },
                         syncState = syncState,
                         onSyncClick = { onSyncClick() },
                     )
@@ -501,6 +545,8 @@ fun DesktopShell(navController: NavHostController) {
                         onSectionChange = { selectSection(it) },
                         showQuickInput = showQuickInput,
                         onShowQuickInputChange = { showQuickInput = it },
+                        filterDay = filterDay,
+                        onClearDayFilter = { filterDayEpochDay = null },
                     )
                     // 多选批量条：悬浮在中栏底部（v2 速记框在顶部，底部只留边距）
                     if (interactions.multiSelectedIds.isNotEmpty()) {
@@ -625,10 +671,19 @@ fun DesktopShell(navController: NavHostController) {
             }
         }
     }
+    // Ctrl+K 快速查找浮层：覆盖整个三栏（含工具栏），选中打开进右栏
+    if (showQuickFind) {
+        DesktopQuickFind(
+            notes = notes,
+            onDismiss = { showQuickFind = false },
+            onOpenNote = { noteId -> openFromQuickFind(noteId) },
+        )
+    }
+    }
     }
 }
 
-/** 顶部工具栏：新建 / 快速记录 / 搜索 + 右侧同步状态（点击进数据管理）。 */
+/** 顶部工具栏：新建 / 快速记录 / 快速查找（Ctrl+K）+ 右侧同步状态。 */
 @Composable
 private fun DesktopToolbar(
     onNewNote: () -> Unit,
@@ -662,8 +717,8 @@ private fun DesktopToolbar(
         )
         ToolbarButton(
             icon = Icons.Outlined.Search,
-            label = stringResource(Res.string.search_hint),
-            shortcutHint = "Ctrl+F",
+            label = stringResource(Res.string.desktop_quick_find),
+            shortcutHint = "Ctrl+K",
             emphasized = false,
             onClick = onSearch,
         )
@@ -766,7 +821,7 @@ private fun ToolbarButton(
     }
 }
 
-/** 中栏：笔记分区走 v2 独立中栏，其余分区复用既有页面；抽屉按钮在桌面无抽屉，回调为空。 */
+/** 中栏：时间线走独立中栏（顶部编辑器+紧凑卡片流），其余视图复用既有页面内嵌。 */
 @Composable
 private fun DesktopMiddleColumn(
     navController: NavHostController,
@@ -774,12 +829,16 @@ private fun DesktopMiddleColumn(
     onSectionChange: (DesktopSection) -> Unit,
     showQuickInput: Boolean,
     onShowQuickInputChange: (Boolean) -> Unit,
+    filterDay: LocalDate?,
+    onClearDayFilter: () -> Unit,
 ) {
     when (section) {
         DesktopSection.NOTES -> DesktopNotesColumn(
-            // 工具栏「快速记录」把焦点拉到顶部速记框，聚焦后即清信号
+            // 工具栏「快速记录」把焦点拉到顶部编辑器，聚焦后即清信号
             focusQuickInput = showQuickInput,
             onQuickInputFocused = { onShowQuickInputChange(false) },
+            filterDay = filterDay,
+            onClearDayFilter = onClearDayFilter,
         )
         DesktopSection.TAGS -> TagListPage(navController = navController, onOpenDrawer = {})
         DesktopSection.CALENDAR -> CalenderPage(navController = navController, onOpenDrawer = {})
@@ -794,6 +853,10 @@ private fun DesktopMiddleColumn(
             isEmbedded = true,
         )
         DesktopSection.SETTINGS -> SettingsPage(navController = navController, onOpenDrawer = {})
+        DesktopSection.RECYCLE -> RecycleBinPage(
+            navController = navController,
+            onBack = { onSectionChange(DesktopSection.NOTES) },
+        )
     }
 }
 

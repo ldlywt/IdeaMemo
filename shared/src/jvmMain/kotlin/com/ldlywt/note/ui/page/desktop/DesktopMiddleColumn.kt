@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.desktop
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,16 +29,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -64,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -71,7 +70,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed as isShiftKeyPressed
+import androidx.compose.ui.input.key.isCtrlPressed as isCtrlKeyPressed
+import androidx.compose.ui.input.key.isMetaPressed as isMetaKeyPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -137,9 +137,12 @@ import org.jetbrains.compose.resources.stringResource
  * [DesktopNoteInteractions.filterTag]，速记经 NoteViewModel.insertOrUpdate
  * 落库（正文 #标签由数据层 TopicUtils 解析建关联，与手机端同一条路）。
  *
- * 结构：标题行（当前过滤 + 篇数 + 排序菜单）→ 顶部速记框（回车成卡、
- * Shift+回车换行、#标签实时解析成胶囊并支持补全点选）→ 笔记卡片混排
- * （有图为图片卡、纯语音为波形卡、其余文本卡，按排序时间字段分日期组）。
+ * Memos 式改版阶段 2 结构：标题行（当前过滤 + 篇数 + 排序菜单）→
+ * 顶部编辑器（Ctrl+Enter 存卡、Enter 换行，句首 #标签 为归类标签并以
+ * 实心胶囊区分、正文 #标签 实时解析并支持补全点选）→ 按天分组的紧凑
+ * 卡片流（吸顶日期头带当日篇数；有图为图片卡、纯语音为波形卡、其余
+ * 文本卡）。左栏热力图点天经 [filterDay] 按 createTime 筛选本流，
+ * 与标签/收藏过滤可叠加，各自在标题行可清除。
  *
  * 交互保留阶段 2 全部能力：悬停操作条、右键菜单、Ctrl/Shift 多选、
  * 横向拖卡到左栏标签打标、选中/多选高亮；卡片顺序同步到
@@ -147,10 +150,13 @@ import org.jetbrains.compose.resources.stringResource
  * 语音播放复用现有 AudioPlayerCard（JVM AudioPlayback：wav 内嵌播放，
  * m4a 等格式回退系统播放器，与详情页一致）。
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DesktopNotesColumn(
     focusQuickInput: Boolean,
     onQuickInputFocused: () -> Unit,
+    filterDay: LocalDate?,
+    onClearDayFilter: () -> Unit,
 ) {
     val noteState = LocalMemosState.current
     val viewModel = LocalMemosViewModel.current
@@ -163,12 +169,21 @@ internal fun DesktopNotesColumn(
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
 
-    // 与 AllNotePage 同口径：评论卡显隐开关 + 左栏标签/收藏/无标签栏内过滤
-    val displayNotes = remember(noteState.notes, showCommentCard, filterTag) {
-        val base = if (showCommentCard) {
+    // 与 AllNotePage 同口径：评论卡显隐开关 + 左栏标签/收藏/无标签栏内过滤；
+    // 热力图日期过滤按 createTime（与热力图计数同口径），与标签过滤叠加
+    val displayNotes = remember(noteState.notes, showCommentCard, filterTag, filterDay) {
+        val visible = if (showCommentCard) {
             noteState.notes
         } else {
             noteState.notes.filter { it.note.parentNoteId == null }
+        }
+        val base = if (filterDay == null) {
+            visible
+        } else {
+            visible.filter { bean ->
+                Instant.ofEpochMilli(bean.note.createTime)
+                    .atZone(ZoneId.systemDefault()).toLocalDate() == filterDay
+            }
         }
         when {
             filterTag == null -> base
@@ -208,6 +223,8 @@ internal fun DesktopNotesColumn(
     Column(modifier = Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
         DesktopNotesHeader(
             filterTag = filterTag,
+            filterDay = filterDay,
+            onClearDayFilter = onClearDayFilter,
             count = displayNotes.size,
             sortTime = sortTime,
             onSortChange = { target ->
@@ -223,7 +240,7 @@ internal fun DesktopNotesColumn(
             onFocused = onQuickInputFocused,
             filterTag = filterTag,
             onSubmit = { content ->
-                // 收藏过滤下速记直接收藏、真实标签过滤下自动带上该标签，
+                // 收藏过滤下速记直接收藏；真实标签过滤下把该标签放到句首归类，
                 // 保证新卡片出现在当前列表里而不是存完就「消失」
                 val parsed = TopicUtils.getTopicListByString(content)
                     .map { it.tag.removePrefix("#") }
@@ -241,6 +258,10 @@ internal fun DesktopNotesColumn(
                         isCollected = filterTag == COLLECTED_KEY,
                     )
                 )
+                // 正在看过去某天时新卡（今天）不在该日流里，清日期过滤让它可见
+                if (filterDay != null && filterDay != LocalDate.now()) {
+                    onClearDayFilter()
+                }
                 toast(Res.string.quick_memo_saved.str())
                 scope.launch { listState.animateScrollToItem(0) }
             },
@@ -250,16 +271,20 @@ internal fun DesktopNotesColumn(
             EmptyComponent(
                 modifier = Modifier.fillMaxSize(),
                 text = stringResource(
-                    if (filterTag != null) {
-                        Res.string.desktop_filter_empty
-                    } else {
-                        Res.string.desktop_no_notes_yet
+                    when {
+                        filterDay != null -> Res.string.desktop_filter_empty_day
+                        filterTag != null -> Res.string.desktop_filter_empty
+                        else -> Res.string.desktop_no_notes_yet
                     }
                 ),
             )
         } else {
             val useUpdateTime = sortTime == SortTime.UPDATE_TIME_DESC ||
                 sortTime == SortTime.UPDATE_TIME_ASC
+            // 按天分组（保持当前排序的先后）：吸顶日期头 + 紧凑卡片流
+            val dayGroups = remember(displayNotes, useUpdateTime) {
+                displayNotes.groupBy { noteDay(it, useUpdateTime) }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -267,22 +292,18 @@ internal fun DesktopNotesColumn(
                     start = 16.dp,
                     end = 16.dp,
                     top = 2.dp,
-                    bottom = 88.dp,
+                    bottom = 40.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                itemsIndexed(
-                    displayNotes,
-                    key = { _, bean -> bean.note.noteId },
-                ) { index, noteBean ->
-                    val day = noteDay(noteBean, useUpdateTime)
-                    val previousDay = displayNotes.getOrNull(index - 1)
-                        ?.let { noteDay(it, useUpdateTime) }
-                    Column {
-                        if (day != previousDay) {
-                            DesktopDayHeader(day = day)
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
+                dayGroups.forEach { (day, dayNotes) ->
+                    stickyHeader(key = "day-$day") {
+                        DesktopDayHeader(day = day, count = dayNotes.size)
+                    }
+                    items(
+                        dayNotes,
+                        key = { bean -> bean.note.noteId },
+                    ) { noteBean ->
                         val card: @Composable () -> Unit = {
                             DesktopNoteCardV2(
                                 noteBean = noteBean,
@@ -344,10 +365,12 @@ private fun noteDay(bean: NoteShowBean, useUpdateTime: Boolean): LocalDate {
     return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 }
 
-/** 标题行：当前过滤名 + 篇数 + 清除过滤 + 排序菜单（原首页「更多」里的排序入口）。 */
+/** 标题行：时间线/当前过滤名 + 篇数 + 日期筛选片 + 清除过滤 + 排序菜单。 */
 @Composable
 private fun DesktopNotesHeader(
     filterTag: String?,
+    filterDay: LocalDate?,
+    onClearDayFilter: () -> Unit,
     count: Int,
     sortTime: SortTime,
     onSortChange: (SortTime) -> Unit,
@@ -356,7 +379,7 @@ private fun DesktopNotesHeader(
     val palette = LocalAppPalette.current
     var sortMenuExpanded by remember { mutableStateOf(false) }
     val title = when (filterTag) {
-        null -> stringResource(Res.string.nav_home)
+        null -> stringResource(Res.string.desktop_timeline)
         COLLECTED_KEY -> stringResource(Res.string.nav_favorite)
         NO_TAG_KEY -> stringResource(Res.string.no_tag)
         else -> "#${filterTag.removePrefix("#")}"
@@ -405,6 +428,33 @@ private fun DesktopNotesHeader(
                     contentDescription = stringResource(Res.string.clear),
                     tint = palette.primary,
                     modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        if (filterDay != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.soft)
+                    .clickable(onClick = onClearDayFilter)
+                    .padding(start = 9.dp, end = 6.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = filterDay.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(Res.string.clear),
+                    tint = palette.primary,
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }
@@ -460,9 +510,12 @@ private fun sortLabelRes(sortTime: SortTime) = when (sortTime) {
 }
 
 /**
- * 顶部速记框：输入回车成卡（Shift+回车换行），正文 #标签实时解析为胶囊预览，
- * 输入 #片段时给出已有标签补全（点选补全并加空格）。保存后清空并保持焦点，
- * 可连续速记；工具栏「快速记录」经 [focusSignal] 把焦点拉到这里。
+ * 时间线顶部编辑器（Memos 式阶段 2）：Ctrl+Enter 存卡、Enter 换行；
+ * 句首连续 #标签 为归类标签（实心胶囊），正文其它 #标签 为普通标签
+ * （浅底胶囊），两者都由数据层 TopicUtils 解析建关联、与手机端同一条路；
+ * 输入 #片段时给出已有标签补全（点选补全并加空格）。保存后清空并保持
+ * 焦点，可连续记录；工具栏「快速记录」经 [focusSignal] 把焦点拉到这里。
+ * 聚焦时描边切主题色，右下保存钮与 Ctrl+Enter 同效。
  */
 @Composable
 private fun DesktopQuickInput(
@@ -473,6 +526,7 @@ private fun DesktopQuickInput(
 ) {
     val palette = LocalAppPalette.current
     var value by remember { mutableStateOf(TextFieldValue("")) }
+    var focused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val allTags = LocalTags.current
 
@@ -521,104 +575,83 @@ private fun DesktopQuickInput(
             .map { it.tag.removePrefix("#") }
             .distinct()
     }
+    // 句首归类标签：正文开头连续的 #标签（含父级展开，与落库关联一致）
+    val leadingTags = remember(value.text) {
+        val leading = Regex("""^\s*(#[^\s#]+(?:\s+#[^\s#]+)*)""")
+            .find(value.text)?.groupValues?.get(1).orEmpty()
+        TopicUtils.getTopicListByString(leading)
+            .map { it.tag.removePrefix("#") }
+            .distinct()
+    }
     val canSubmit = value.text.isNotBlank()
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(
                 if (palette.isDark) AppTheme.colors.subBackground else Color.White
             )
-            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(16.dp))
+            .border(
+                width = if (focused) 1.dp else 0.5.dp,
+                color = if (focused) {
+                    palette.primary.copy(alpha = 0.65f)
+                } else {
+                    AppTheme.colors.stroke
+                },
+                shape = RoundedCornerShape(14.dp),
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) { focusRequester.requestFocus() }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(palette.soft),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Bolt,
-                    contentDescription = stringResource(Res.string.desktop_quick_record),
-                    tint = palette.primary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 34.dp, max = 120.dp)
-                    .focusRequester(focusRequester)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type == KeyEventType.KeyDown &&
-                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                            !event.isShiftKeyPressed
-                        ) {
-                            submit()
-                            true
-                        } else {
-                            false
-                        }
-                    },
-                textStyle = AppTheme.textStyles.paragraph.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    color = AppTheme.colors.text,
-                ),
-                cursorBrush = SolidColor(palette.primary),
-                decorationBox = { innerTextField ->
-                    Box {
-                        if (value.text.isEmpty()) {
-                            Text(
-                                text = stringResource(Res.string.quick_memo_hint),
-                                fontSize = 15.sp,
-                                color = AppTheme.colors.subText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
+        BasicTextField(
+            value = value,
+            onValueChange = { value = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 42.dp, max = 140.dp)
+                .focusRequester(focusRequester)
+                .onFocusChanged { focused = it.isFocused }
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown &&
+                        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                        (event.isCtrlKeyPressed || event.isMetaKeyPressed)
+                    ) {
+                        submit()
+                        true
+                    } else {
+                        false
                     }
                 },
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (canSubmit) palette.primary
-                        else AppTheme.colors.subText.copy(alpha = 0.12f)
-                    )
-                    .clickable(enabled = canSubmit) { submit() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.Send,
-                    contentDescription = stringResource(Res.string.quick_memo_save),
-                    tint = if (canSubmit) Color.White else AppTheme.colors.subText,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-        }
+            textStyle = AppTheme.textStyles.paragraph.copy(
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                color = AppTheme.colors.text,
+            ),
+            cursorBrush = SolidColor(palette.primary),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (value.text.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.quick_memo_hint),
+                            fontSize = 15.sp,
+                            color = AppTheme.colors.subText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
         if (suggestions.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 40.dp),
             ) {
                 items(suggestions, key = { it }) { suggestion ->
                     Text(
@@ -651,24 +684,22 @@ private fun DesktopQuickInput(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.padding(start = 40.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 已解析出的标签胶囊（与落库后关联的标签一致，含父标签展开）
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 标签胶囊：句首归类标签实心、正文标签浅底（与落库关联一致）
             parsedTags.take(4).forEach { tag ->
+                val isLeading = tag in leadingTags
                 Text(
                     text = "#$tag",
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = palette.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isLeading) Color.White else palette.primary,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
                         .padding(end = 6.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(palette.soft)
+                        .background(if (isLeading) palette.primary else palette.soft)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
@@ -682,6 +713,25 @@ private fun DesktopQuickInput(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
+            // 真实标签过滤下提示新卡句首会自动带上该归类标签
+            val tagName = filterTag
+                ?.takeIf { it != COLLECTED_KEY && it != NO_TAG_KEY }
+                ?.removePrefix("#")
+            if (tagName != null && tagName !in parsedTags) {
+                Text(
+                    text = "#$tagName",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(palette.primary.copy(alpha = 0.55f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
             Text(
                 text = stringResource(Res.string.desktop_quick_enter_hint),
                 fontSize = 11.5.sp,
@@ -691,27 +741,48 @@ private fun DesktopQuickInput(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            // 真实标签过滤下提示新卡会自动带上该标签
-            val tagName = filterTag
-                ?.takeIf { it != COLLECTED_KEY && it != NO_TAG_KEY }
-                ?.removePrefix("#")
-            if (tagName != null && tagName !in parsedTags) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (canSubmit) palette.primary
+                        else AppTheme.colors.subText.copy(alpha = 0.12f)
+                    )
+                    .clickable(enabled = canSubmit) { submit() }
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "#$tagName",
-                    fontSize = 11.sp,
-                    color = AppTheme.colors.subText,
+                    text = stringResource(Res.string.desktop_save),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (canSubmit) Color.White else AppTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Ctrl+Enter",
+                    fontSize = 10.5.sp,
+                    color = if (canSubmit) {
+                        Color.White.copy(alpha = 0.8f)
+                    } else {
+                        AppTheme.colors.subText
+                    },
                     maxLines = 1,
                     softWrap = false,
                 )
             }
         }
     }
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 }
 
-/** 日期分组头：今天 / 昨天 / yyyy-MM-dd（跨年带年份，本年只显 MM-dd）。 */
+/** 吸顶日期分组头：今天 / 昨天 / MM-dd（跨年带年份）+ 当日篇数 + 分隔线。 */
 @Composable
-private fun DesktopDayHeader(day: LocalDate) {
+private fun DesktopDayHeader(day: LocalDate, count: Int) {
+    val palette = LocalAppPalette.current
     val today = remember { LocalDate.now() }
     val label = when (day) {
         today -> stringResource(Res.string.desktop_today)
@@ -722,15 +793,44 @@ private fun DesktopDayHeader(day: LocalDate) {
             )
         )
     }
-    Text(
-        text = label,
-        fontSize = 12.5.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = AppTheme.colors.subText,
-        maxLines = 1,
-        softWrap = false,
-        modifier = Modifier.padding(start = 2.dp, top = 4.dp),
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppTheme.colors.background)
+            .padding(start = 2.dp, top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (day == today) palette.primary else palette.muted),
+        )
+        Spacer(modifier = Modifier.width(7.dp))
+        Text(
+            text = label,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (day == today) palette.primary else AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Spacer(modifier = Modifier.width(7.dp))
+        Text(
+            text = stringResource(Res.string.desktop_notes_count, count),
+            fontSize = 11.sp,
+            color = AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(0.5.dp)
+                .background(AppTheme.colors.stroke),
+        )
+    }
 }
 
 /**
@@ -767,11 +867,11 @@ private fun DesktopNoteCardV2(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(
                 if (palette.isDark) AppTheme.colors.subBackground else Color.White
             )
-            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(18.dp))
+            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
     ) {
         if (images.isNotEmpty()) {
@@ -780,7 +880,7 @@ private fun DesktopNoteCardV2(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp)
             ) {
                 ImageCard(
                     note = note,
@@ -794,13 +894,13 @@ private fun DesktopNoteCardV2(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 13.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
                     text = note.noteTitle!!,
-                    fontSize = 16.5.sp,
-                    lineHeight = 23.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.text,
                     maxLines = 2,
@@ -838,10 +938,10 @@ private fun DesktopNoteCardV2(
                 if (note.content.isNotBlank()) {
                     MarkdownText(
                         markdown = note.content,
-                        maxLines = if (images.isNotEmpty()) 3 else 6,
+                        maxLines = if (images.isNotEmpty()) 3 else 5,
                         style = AppTheme.textStyles.paragraph.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 23.sp,
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp,
                             color = AppTheme.colors.text,
                         ),
                         onTagClick = onTagClick,
@@ -912,7 +1012,7 @@ private fun DesktopNoteCardV2(
                 }
             }
 
-            Spacer(modifier = Modifier.height(11.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             DesktopCardFooter(
                 noteBean = noteBean,
                 commentCount = commentCount,
@@ -1031,7 +1131,7 @@ private fun formatCardTime(millis: Long): String {
 /**
  * 桌面卡片外壳 v2：选中/多选高亮、悬停操作条（收藏/编辑/复制/删除）、
  * 右键菜单、Ctrl/Shift 多选拦截、横向拖拽打标。与阶段 2 AllNotePage 内的
- * DesktopNoteCardChrome 同语义，描边对齐 v2 卡片（无外边距、圆角 18）。
+ * DesktopNoteCardChrome 同语义，描边对齐紧凑卡片（无外边距、圆角 14）。
  * 指针处理走 Initial pass：修饰键点击与右键在此消费不触发卡片点击；
  * 普通点击不消费仍由卡片 clickable 打开；横向拖动超 slop 后才消费移动，
  * 纵向滚动与卡内按钮（播放/标签）点击不受影响。
@@ -1156,13 +1256,13 @@ private fun DesktopNoteCardChromeV2(
                     .background(
                         if (isMultiSelected) palette.primary.copy(alpha = 0.06f)
                         else Color.Transparent,
-                        RoundedCornerShape(18.dp)
+                        RoundedCornerShape(14.dp)
                     )
                     .border(
                         width = 2.dp,
                         color = if (isMultiSelected) palette.primary
                         else palette.primary.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(14.dp)
                     )
             )
         }

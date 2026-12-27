@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -40,7 +39,9 @@ import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -125,10 +126,12 @@ import org.jetbrains.compose.resources.stringResource
  * 热力图与连续记录天数按笔记 createTime 现算（与手机抽屉 streak 同口径）。
  * 颜色全部跟随 LocalAppPalette（用户选橙色主题即橙色热力图/渐变选中态）。
  *
- * 结构：用户卡（头像占位 + 名称 + 已记录篇数）→ 热力图卡（近 17 周 +
- * 连续记录天数）→ 主导航（带计数，选中态主题色渐变）→ 发现与工具 →
- * #标签分组树（彩色点/计数/子标签展开，点击中栏过滤，拖拽打标落点登记，
- * 右键置顶/重命名/层级/删除）→ 底部固定同步状态指示。
+ * Memos 式改版阶段 1 结构：用户卡 → 快速查找（Ctrl+K）→ 视图（时间线/
+ * 收藏/随机漫步/AI/回收站，带真实计数，选中态主题色渐变）→ 日历热力图卡
+ * （近 17 周 + 连续记录天数，点天筛选中央时间线，再点取消）→ #标签分组树
+ * （彩色点/计数/子标签展开，点击中栏过滤，拖拽打标落点登记，右键置顶/
+ * 重命名/层级/删除）→ 发现与工具（标签页/日历/统计/相册/设置）→
+ * 底部固定同步状态指示。
  */
 
 /** 热力图周数：17 周在 220–380dp 栏宽内格子约 7–15dp，可读且不横滚。 */
@@ -141,6 +144,9 @@ internal fun DesktopLeftColumn(
     onSectionChange: (DesktopSection) -> Unit,
     filterTag: String?,
     onTagFilter: (String) -> Unit,
+    onQuickFind: () -> Unit,
+    filterDay: LocalDate?,
+    onDayFilter: (LocalDate) -> Unit,
     syncState: SyncState,
     onSyncClick: () -> Unit,
 ) {
@@ -212,39 +218,34 @@ internal fun DesktopLeftColumn(
         }
         item {
             Spacer(Modifier.height(10.dp))
-            DesktopHeatCard(dayCounts = dayCounts, streakDays = streakDays)
+            DesktopQuickFindButton(onClick = onQuickFind)
         }
         item {
             Spacer(Modifier.height(14.dp))
+            DesktopSectionTitle(title = stringResource(Res.string.desktop_views))
             Column {
                 DesktopNavRow(
-                    label = stringResource(Res.string.nav_home),
+                    label = stringResource(Res.string.desktop_timeline),
                     icon = Icons.Outlined.Home,
                     accent = DrawerBrandColor,
                     count = noteCount,
-                    // 标签过滤中时「笔记」不亮渐变，选中态只落在标签行/收藏上
-                    selected = section == DesktopSection.NOTES && filterTag == null,
+                    // 标签/日期过滤中时「时间线」不亮渐变，选中态落在过滤行上
+                    selected = section == DesktopSection.NOTES &&
+                        filterTag == null && filterDay == null,
                     onClick = { onSectionChange(DesktopSection.NOTES) },
                 )
                 DesktopNavRow(
-                    label = stringResource(Res.string.nav_tag),
-                    icon = Icons.AutoMirrored.Outlined.Label,
-                    accent = DrawerAccentLakeBlue,
-                    count = allTags.size,
-                    selected = section == DesktopSection.TAGS,
-                    onClick = { onSectionChange(DesktopSection.TAGS) },
+                    label = stringResource(Res.string.nav_favorite),
+                    icon = Icons.Outlined.Star,
+                    accent = DrawerAccentGold,
+                    count = collectedCount,
+                    selected = section == DesktopSection.NOTES &&
+                        filterTag == COLLECTED_KEY,
+                    onClick = { onTagFilter(COLLECTED_KEY) },
                 )
                 DesktopNavRow(
-                    label = stringResource(Res.string.nav_calendar),
-                    icon = Icons.Outlined.Event,
-                    accent = DrawerAccentTeal,
-                    count = null,
-                    selected = section == DesktopSection.CALENDAR,
-                    onClick = { onSectionChange(DesktopSection.CALENDAR) },
-                )
-                DesktopNavRow(
-                    label = stringResource(Res.string.tab_review),
-                    icon = Icons.Outlined.Explore,
+                    label = stringResource(Res.string.random_walk),
+                    icon = Icons.Outlined.Shuffle,
                     accent = DrawerAccentPurple,
                     count = null,
                     selected = section == DesktopSection.REVIEW,
@@ -259,52 +260,23 @@ internal fun DesktopLeftColumn(
                     onClick = { onSectionChange(DesktopSection.AI) },
                 )
                 DesktopNavRow(
-                    label = stringResource(Res.string.nav_settings),
-                    icon = Icons.Outlined.Settings,
+                    label = stringResource(Res.string.recycle_bin),
+                    icon = Icons.Outlined.DeleteOutline,
                     accent = DrawerAccentGrayRed,
-                    count = null,
-                    selected = section == DesktopSection.SETTINGS,
-                    onClick = { onSectionChange(DesktopSection.SETTINGS) },
+                    count = deletedNotes.size,
+                    selected = section == DesktopSection.RECYCLE,
+                    onClick = { onSectionChange(DesktopSection.RECYCLE) },
                 )
             }
         }
         item {
             Spacer(Modifier.height(14.dp))
-            DesktopSectionTitle(title = stringResource(Res.string.drawer_discover))
-            Column {
-                DesktopNavRow(
-                    label = stringResource(Res.string.nav_favorite),
-                    icon = Icons.Outlined.Star,
-                    accent = DrawerAccentGold,
-                    count = collectedCount,
-                    selected = filterTag == COLLECTED_KEY,
-                    onClick = { onTagFilter(COLLECTED_KEY) },
-                )
-                DesktopNavRow(
-                    label = stringResource(Res.string.home_tab_statistics),
-                    icon = Icons.Outlined.BarChart,
-                    accent = DrawerAccentBlue,
-                    count = null,
-                    selected = false,
-                    onClick = { navController.navigate(Screen.Statistics) },
-                )
-                DesktopNavRow(
-                    label = stringResource(Res.string.recycle_bin),
-                    icon = Icons.Outlined.DeleteOutline,
-                    accent = DrawerAccentGrayRed,
-                    count = deletedNotes.size,
-                    selected = false,
-                    onClick = { navController.navigate(Screen.RecycleBin) },
-                )
-                DesktopNavRow(
-                    label = stringResource(Res.string.gallery),
-                    icon = Icons.Outlined.Photo,
-                    accent = DrawerAccentPink,
-                    count = null,
-                    selected = false,
-                    onClick = { navController.navigate(Screen.Gallery) },
-                )
-            }
+            DesktopHeatCard(
+                dayCounts = dayCounts,
+                streakDays = streakDays,
+                selectedDay = filterDay,
+                onDayClick = onDayFilter,
+            )
         }
         item {
             Spacer(Modifier.height(14.dp))
@@ -329,7 +301,7 @@ internal fun DesktopLeftColumn(
             item {
                 DesktopNoTagRow(
                     count = noTagNotes.size,
-                    selected = filterTag == NO_TAG_KEY,
+                    selected = section == DesktopSection.NOTES && filterTag == NO_TAG_KEY,
                     onClick = { onTagFilter(NO_TAG_KEY) },
                 )
             }
@@ -349,7 +321,7 @@ internal fun DesktopLeftColumn(
                 node = node,
                 depth = depth,
                 expanded = node.path in expandedTags,
-                selected = filterTag == node.tag.tag,
+                selected = section == DesktopSection.NOTES && filterTag == node.tag.tag,
                 onClick = { onTagFilter(node.tag.tag) },
                 onToggleExpand = {
                     expandedTags = if (node.path in expandedTags) {
@@ -369,6 +341,50 @@ internal fun DesktopLeftColumn(
             )
         }
         item {
+            Spacer(Modifier.height(14.dp))
+            DesktopSectionTitle(title = stringResource(Res.string.drawer_discover))
+            Column {
+                DesktopNavRow(
+                    label = stringResource(Res.string.nav_tag),
+                    icon = Icons.AutoMirrored.Outlined.Label,
+                    accent = DrawerAccentLakeBlue,
+                    count = allTags.size,
+                    selected = section == DesktopSection.TAGS,
+                    onClick = { onSectionChange(DesktopSection.TAGS) },
+                )
+                DesktopNavRow(
+                    label = stringResource(Res.string.nav_calendar),
+                    icon = Icons.Outlined.Event,
+                    accent = DrawerAccentTeal,
+                    count = null,
+                    selected = section == DesktopSection.CALENDAR,
+                    onClick = { onSectionChange(DesktopSection.CALENDAR) },
+                )
+                DesktopNavRow(
+                    label = stringResource(Res.string.home_tab_statistics),
+                    icon = Icons.Outlined.BarChart,
+                    accent = DrawerAccentBlue,
+                    count = null,
+                    selected = false,
+                    onClick = { navController.navigate(Screen.Statistics) },
+                )
+                DesktopNavRow(
+                    label = stringResource(Res.string.gallery),
+                    icon = Icons.Outlined.Photo,
+                    accent = DrawerAccentPink,
+                    count = null,
+                    selected = false,
+                    onClick = { navController.navigate(Screen.Gallery) },
+                )
+                DesktopNavRow(
+                    label = stringResource(Res.string.nav_settings),
+                    icon = Icons.Outlined.Settings,
+                    accent = DrawerAccentGrayRed,
+                    count = null,
+                    selected = section == DesktopSection.SETTINGS,
+                    onClick = { onSectionChange(DesktopSection.SETTINGS) },
+                )
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -426,16 +442,18 @@ internal fun DesktopLeftColumn(
 internal fun DesktopLeftRail(
     section: DesktopSection,
     onSectionChange: (DesktopSection) -> Unit,
+    onQuickFind: () -> Unit,
     syncState: SyncState,
     onSyncClick: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
     val items = listOf(
-        Triple(DesktopSection.NOTES, Icons.Outlined.Home, Res.string.nav_home),
+        Triple(DesktopSection.NOTES, Icons.Outlined.Home, Res.string.desktop_timeline),
         Triple(DesktopSection.TAGS, Icons.AutoMirrored.Outlined.Label, Res.string.nav_tag),
         Triple(DesktopSection.CALENDAR, Icons.Outlined.Event, Res.string.nav_calendar),
-        Triple(DesktopSection.REVIEW, Icons.Outlined.Explore, Res.string.tab_review),
+        Triple(DesktopSection.REVIEW, Icons.Outlined.Shuffle, Res.string.random_walk),
         Triple(DesktopSection.AI, Icons.Outlined.Bolt, Res.string.home_tab_ai),
+        Triple(DesktopSection.RECYCLE, Icons.Outlined.DeleteOutline, Res.string.recycle_bin),
         Triple(DesktopSection.SETTINGS, Icons.Outlined.Settings, Res.string.nav_settings),
     )
     Column(
@@ -461,6 +479,22 @@ internal fun DesktopLeftRail(
             )
         }
         Spacer(Modifier.height(6.dp))
+        // 快速查找（Ctrl+K）：图标轨版与完整左栏同入口
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.soft)
+                .clickable(onClick = onQuickFind),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(Res.string.desktop_quick_find),
+                tint = palette.primary,
+                modifier = Modifier.size(21.dp),
+            )
+        }
         items.forEach { (target, icon, labelRes) ->
             val selected = section == target
             val interactionSource = remember { MutableInteractionSource() }
@@ -517,6 +551,57 @@ private fun Modifier.desktopCard(): Modifier = this
     .clip(RoundedCornerShape(16.dp))
     .background(AppTheme.colors.subBackground)
     .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(16.dp))
+
+/** 快速查找入口（Memos 式侧边栏顶部）：搜索框样式 + Ctrl+K 键帽，点击开浮层。 */
+@Composable
+private fun DesktopQuickFindButton(onClick: () -> Unit) {
+    val palette = LocalAppPalette.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(AppTheme.colors.subBackground)
+            .border(
+                0.5.dp,
+                if (hovered) palette.primary.copy(alpha = 0.55f) else AppTheme.colors.stroke,
+                RoundedCornerShape(12.dp),
+            )
+            .hoverable(interactionSource)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = stringResource(Res.string.desktop_quick_find),
+            tint = palette.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(Res.string.desktop_quick_find),
+            fontSize = 13.5.sp,
+            color = AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "Ctrl+K",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(AppTheme.colors.subText.copy(alpha = 0.10f))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
 
 /**
  * 用户卡：头像占位（主题色渐变 + 人像图标，App 无账号/头像数据，不造假图）+
@@ -637,11 +722,17 @@ private fun DesktopUserCard(
 /**
  * 热力图卡：近 [HEAT_WEEKS] 周按天格子（周一为一周之首），色阶取 palette.heat
  * （橙色主题即橙色系），分级阈值与 NoteViewModel.convertToLevelMap 一致
- * （1–2 / 3–4 / 5–7 / 8+）。悬停格子显示该日日期与篇数，移开恢复区间总篇数；
- * 底部一行连续记录天数（0 天如实提示，不显示假 streak）+ 少→多图例。
+ * （1–2 / 3–4 / 5–7 / 8+）。悬停格子显示该日日期与篇数；点击格子按该天
+ * 筛选中央时间线（选中格主题色描边，说明行提示再点取消），移开恢复区间
+ * 总篇数；底部一行连续记录天数（0 天如实提示，不显示假 streak）+ 少→多图例。
  */
 @Composable
-private fun DesktopHeatCard(dayCounts: Map<LocalDate, Int>, streakDays: Int) {
+private fun DesktopHeatCard(
+    dayCounts: Map<LocalDate, Int>,
+    streakDays: Int,
+    selectedDay: LocalDate?,
+    onDayClick: (LocalDate) -> Unit,
+) {
     val palette = LocalAppPalette.current
     val today = remember { LocalDate.now() }
     val startDate = remember(today) { heatStartDate(today) }
@@ -678,17 +769,32 @@ private fun DesktopHeatCard(dayCounts: Map<LocalDate, Int>, streakDays: Int) {
             dayCounts = dayCounts,
             today = today,
             startDate = startDate,
+            selectedDay = selectedDay,
             onHoverDate = { hoveredDate = it },
+            onDayClick = onDayClick,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = hoveredDate?.let { date ->
-                stringResource(
-                    Res.string.desktop_heat_day,
-                    date.format(dateFormatter),
-                    dayCounts[date] ?: 0,
+            text = when {
+                hoveredDate != null && hoveredDate == selectedDay -> stringResource(
+                    Res.string.desktop_heat_day_selected,
+                    hoveredDate!!.format(dateFormatter),
+                    dayCounts[hoveredDate] ?: 0,
                 )
-            } ?: stringResource(Res.string.desktop_heat_total, rangeTotal, HEAT_WEEKS),
+                hoveredDate != null -> stringResource(
+                    Res.string.desktop_heat_day,
+                    hoveredDate!!.format(dateFormatter),
+                    dayCounts[hoveredDate] ?: 0,
+                )
+                selectedDay != null -> stringResource(
+                    Res.string.desktop_heat_day_selected,
+                    selectedDay.format(dateFormatter),
+                    dayCounts[selectedDay] ?: 0,
+                )
+                else -> stringResource(
+                    Res.string.desktop_heat_total, rangeTotal, HEAT_WEEKS
+                )
+            },
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
@@ -760,7 +866,9 @@ private fun DesktopHeatGrid(
     dayCounts: Map<LocalDate, Int>,
     today: LocalDate,
     startDate: LocalDate,
+    selectedDay: LocalDate?,
     onHoverDate: (LocalDate?) -> Unit,
+    onDayClick: (LocalDate) -> Unit,
 ) {
     val palette = LocalAppPalette.current
     val containerSource = remember { MutableInteractionSource() }
@@ -800,17 +908,23 @@ private fun DesktopHeatGrid(
                                     .clip(RoundedCornerShape(3.dp))
                                     .background(heatColor(dayCounts[date] ?: 0, palette))
                                     .then(
-                                        if (date == today) {
-                                            Modifier.border(
-                                                1.5.dp,
+                                        when {
+                                            // 选中日描边最重，今天次之
+                                            date == selectedDay -> Modifier.border(
+                                                2.dp,
                                                 palette.primary,
                                                 RoundedCornerShape(3.dp),
                                             )
-                                        } else {
-                                            Modifier
+                                            date == today -> Modifier.border(
+                                                1.5.dp,
+                                                palette.primary.copy(alpha = 0.65f),
+                                                RoundedCornerShape(3.dp),
+                                            )
+                                            else -> Modifier
                                         }
                                     )
-                                    .hoverable(cellSource),
+                                    .hoverable(cellSource)
+                                    .clickable { onDayClick(date) },
                             )
                         }
                     }

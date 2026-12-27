@@ -61,7 +61,11 @@ import com.ldlywt.note.utils.coilImageModel
 import kotlinx.coroutines.launch
 
 @Composable
-fun RecycleBinPage(navController: NavHostController) {
+fun RecycleBinPage(
+    navController: NavHostController,
+    // 桌面三栏内嵌时由 Shell 注入（返回时间线）；手机端为 null，走原导航返回
+    onBack: (() -> Unit)? = null,
+) {
     val viewModel = LocalMemosViewModel.current
     val deletedNotes by viewModel.deletedNotes.collectAsState()
     val scope = rememberCoroutineScope()
@@ -77,7 +81,7 @@ fun RecycleBinPage(navController: NavHostController) {
             .statusBarsPadding()
     ) {
         TitleBar(
-            onBack = { navController.debouncedPopBackStack() },
+            onBack = { onBack?.invoke() ?: navController.debouncedPopBackStack() },
             text = Res.string.recycle_bin.str
         )
 
