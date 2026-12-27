@@ -12,8 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.component.NoteCardWithMenu
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 
@@ -25,7 +25,7 @@ fun LocationDetailPage(location: String, navController: NavHostController) {
     RYScaffold(title = location, onBack = { navController.debouncedPopBackStack() }) {
         LazyColumn {
             items(count = list.size, key = { it }) { index ->
-                NoteCard(noteShowBean = list[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
+                NoteCardWithMenu(noteShowBean = list[index], navHostController = navController, from = NoteCardFrom.TAG_DETAIL)
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

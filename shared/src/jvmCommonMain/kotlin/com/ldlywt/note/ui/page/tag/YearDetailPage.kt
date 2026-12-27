@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.bean.NoteShowBean
-import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.component.NoteCardWithMenu
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.component.AppDragHandle
 import com.ldlywt.note.utils.toMM
@@ -138,7 +138,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
     ) {
         LazyColumn {
             items(count = filterYearList.size, key = { it }) { index ->
-                NoteCard(noteShowBean = filterYearList[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
+                NoteCardWithMenu(noteShowBean = filterYearList[index], navHostController = navController, from = NoteCardFrom.TAG_DETAIL)
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

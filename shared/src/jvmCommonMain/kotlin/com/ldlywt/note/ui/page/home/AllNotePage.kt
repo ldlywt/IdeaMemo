@@ -120,8 +120,11 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.DrawerMenuButton
 import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.component.NoteActionMenu
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.component.noteCreateTimeText
+import com.ldlywt.note.component.noteUpdateTimeText
 import com.ldlywt.note.component.AppDragHandle
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -428,7 +431,24 @@ fun AllNotePage(
                                                     selectedIds.remove(noteBean.note.noteId)
                                                 }
                                             },
-                                            autoLink = autoLink
+                                            autoLink = autoLink,
+                                            createTimeText = noteCreateTimeText(noteBean.note),
+                                            updateTimeText = noteUpdateTimeText(noteBean.note),
+                                            // 「...」按钮 / 长按弹出的浮动菜单（锚定按钮右下角）
+                                            menuContent = { expanded, anchorX, anchorY, onDismiss ->
+                                                NoteActionMenu(
+                                                    expanded = expanded,
+                                                    navHostController = navController,
+                                                    noteShowBean = noteBean,
+                                                    anchorX = anchorX,
+                                                    anchorY = anchorY,
+                                                    onCommentClick = {
+                                                        parentNoteForComment = it
+                                                        onExternalShowInputDialogChange(true)
+                                                    },
+                                                    onDismissRequest = onDismiss,
+                                                )
+                                            },
                                         )
                                         }
                                         if (interactions != null && !selectionMode) {

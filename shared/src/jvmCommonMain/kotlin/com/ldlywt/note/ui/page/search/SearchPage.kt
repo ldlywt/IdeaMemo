@@ -52,8 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
-import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.component.NoteCardWithMenu
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.delay
@@ -163,9 +163,9 @@ fun SearchPage(
                     }
                 } else {
                     items(count = filterList.size, key = { index -> filterList[index].note.noteId }) { index ->
-                        NoteCard(
+                        NoteCardWithMenu(
                             noteShowBean = filterList[index],
-                            onNoteClick = { navController.navigate(Screen.MemoPreview(it)) },
+                            navHostController = navController,
                             from = NoteCardFrom.SEARCH,
                             highlightText = searchQuery // 传入搜索关键词以实现高亮
                         )

@@ -28,8 +28,8 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.component.NoteCardWithMenu
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
@@ -86,7 +86,7 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
 
         LazyColumn {
             items(count = tagList.size, key = { it }) { index ->
-                NoteCard(noteShowBean = tagList[index], from = NoteCardFrom.TAG_DETAIL, onNoteClick = { navController.navigate(Screen.MemoPreview(it)) })
+                NoteCardWithMenu(noteShowBean = tagList[index], navHostController = navController, from = NoteCardFrom.TAG_DETAIL)
             }
             item {
                 Spacer(modifier = Modifier.height(60.dp))

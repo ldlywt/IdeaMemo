@@ -8,6 +8,10 @@ plugins {
 }
 
 kotlin {
+    // 固定 JDK 17 工具链：不指定时 jvm() 会跟随 Gradle daemon 的 JDK（本机是 21）编译出
+    // class 65 的字节码，而 desktopApp 用 jbr-17 运行/打包会报 UnsupportedClassVersionError。
+    // Android 侧本来就是 Java 17，两端统一到 17。
+    jvmToolchain(17)
     androidTarget {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
