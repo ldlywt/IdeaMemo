@@ -19,6 +19,8 @@ local.properties
 # Kotlin 增量编译缓存与本地 AI 工作区数据（不入库）
 /.kotlin/
 /.workbuddy/
+# IDE 生成的 Gradle Daemon JVM 规范（含本机 JDK 路径/厂商，不应提交）
+/gradle/gradle-daemon-jvm.properties
 
 # 构建产物（Gradle 各模块 build 目录、桌面安装包）
 /.tmp/
