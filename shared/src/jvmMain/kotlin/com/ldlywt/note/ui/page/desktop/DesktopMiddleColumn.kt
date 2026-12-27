@@ -735,7 +735,8 @@ private fun DesktopDayHeader(day: LocalDate) {
 
 /**
  * 笔记卡片混排：
- * - 有图片 → 图片卡（共享 ImageCard：单图限高 240dp、多图静态网格，与手机一致）；
+ * - 有图片 → 图片卡（共享 ImageCard，桌面首页收紧为限高 180dp、限宽 420dp，
+ *   多图小网格，图片不拉满整卡、不抢正文；其余 v2 布局不变）；
  * - 无图有语音 → 语音波形卡（波形播放条 + 时长 + 正文转写文本）；
  * - 其余 → 文本卡（标题 + Markdown 摘要）。
  * 图片卡带语音时在摘要下同样挂波形条；底部统一时间/标签/评论/收藏行。
@@ -774,15 +775,19 @@ private fun DesktopNoteCardV2(
             .clickable(onClick = onClick),
     ) {
         if (images.isNotEmpty()) {
-            // 与手机端一致的共享图片区：单图分类限高 240dp、多图静态网格 +N，
-            // 不再用 16:9 封面（aspectRatio 在 heightIn 外层时宽屏封顶失效，
-            // 图片会随中栏宽度撑满整屏高）。点图打开笔记（右栏查看）。
+            // 共享图片区，桌面首页单独收紧：单图/网格限高 180dp、限宽 420dp
+            // 左对齐不拉满整卡（手机端默认 240dp 不受影响）。点图打开笔记（右栏查看）。
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp)
             ) {
-                ImageCard(note = note, onImageClick = { _, _ -> onClick() })
+                ImageCard(
+                    note = note,
+                    onImageClick = { _, _ -> onClick() },
+                    maxImageHeight = 180.dp,
+                    maxImageWidth = 420.dp,
+                )
             }
         }
 

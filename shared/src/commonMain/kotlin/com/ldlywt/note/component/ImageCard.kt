@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,8 +46,19 @@ import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.coilImageModel
 
+/**
+ * @param maxImageHeight 图片区高度封顶。默认 240dp（手机/通用卡片）；
+ *   桌面首页卡片传更小的值（如 180dp），让 item 图片更克制、不抢正文。
+ * @param maxImageWidth 图片区宽度封顶，null 为不限制（拉满卡片内容区）；
+ *   桌面中栏较宽时传有限值（如 420dp），避免单图/网格横向拉满整卡。
+ */
 @Composable
-fun ImageCard(note: Note, onImageClick: (paths: List<String>, index: Int) -> Unit = { _, _ -> }) {
+fun ImageCard(
+    note: Note,
+    onImageClick: (paths: List<String>, index: Int) -> Unit = { _, _ -> },
+    maxImageHeight: Dp = CARD_IMAGE_MAX_HEIGHT,
+    maxImageWidth: Dp? = null,
+) {
     val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
     if (images.isEmpty()) return
 
@@ -54,50 +66,54 @@ fun ImageCard(note: Note, onImageClick: (paths: List<String>, index: Int) -> Uni
     val onClick: (Int) -> Unit = { index -> onImageClick(paths, index) }
 
     if (images.size == 1) {
-        SingleImage(path = paths[0], onClick = { onClick(0) })
+        SingleImage(path = paths[0], maxHeight = maxImageHeight, maxWidth = maxImageWidth, onClick = { onClick(0) })
     } else {
-        ImageGrid(paths = paths, onImageClick = onClick)
+        ImageGrid(paths = paths, maxHeight = maxImageHeight, maxWidth = maxImageWidth, onImageClick = onClick)
     }
 }
 
 @Composable
-private fun SingleImage(path: String, onClick: () -> Unit) {
+private fun SingleImage(path: String, maxHeight: Dp, maxWidth: Dp?, onClick: () -> Unit) {
     val palette = LocalAppPalette.current
     val aspectState = rememberImageAspectRatio(path)
     val aspect = aspectState.value
     val isLong = aspect != null && aspect < LONG_IMAGE_MAX_ASPECT
 
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val containerWidth = maxWidth
+    BoxWithConstraints(
+        modifier = Modifier
+            .then(if (maxWidth != null) Modifier.widthIn(max = maxWidth) else Modifier)
+            .fillMaxWidth()
+    ) {
+        val containerWidth = this.maxWidth
         // 按分类算显示尺寸；宽高比未知（加载中/远程图）先按 4:3 占位，拿到比例后修正
         val displayWidth: Dp
         val displayHeight: Dp
         when {
             aspect == null -> {
                 displayWidth = containerWidth
-                displayHeight = minOf(containerWidth * 3f / 4f, CARD_IMAGE_MAX_HEIGHT)
+                displayHeight = minOf(containerWidth * 3f / 4f, maxHeight)
             }
             // 长图：满宽只露顶部，高度封顶
             isLong -> {
                 displayWidth = containerWidth
-                displayHeight = CARD_IMAGE_MAX_HEIGHT
+                displayHeight = maxHeight
             }
             // 竖图（含近方图）：定高封顶，宽度按比例收窄、不拉满整行；
-            // 过窄时宽度下限 160dp，超出部分裁切，避免变成一条细缝
+            // 过窄时宽度下限随封顶等比缩放（默认 160dp），超出部分裁切，避免细缝
             aspect < 1.15f -> {
-                displayHeight = CARD_IMAGE_MAX_HEIGHT
-                displayWidth = (CARD_IMAGE_MAX_HEIGHT * aspect)
-                    .coerceIn(minOf(160.dp, containerWidth), containerWidth)
+                displayHeight = maxHeight
+                displayWidth = (maxHeight * aspect)
+                    .coerceIn(minOf(160.dp * (maxHeight / CARD_IMAGE_MAX_HEIGHT), containerWidth), containerWidth)
             }
             // 全景图：满宽限高，显示比例封顶 2.1:1，左右裁切
             aspect >= PANORAMA_MIN_ASPECT -> {
                 displayWidth = containerWidth
-                displayHeight = minOf(containerWidth / 2.1f, 180.dp)
+                displayHeight = minOf(containerWidth / 2.1f, minOf(180.dp, maxHeight))
             }
             // 横图：满宽按比例，超高封顶裁切
             else -> {
                 displayWidth = containerWidth
-                displayHeight = minOf(containerWidth / aspect, CARD_IMAGE_MAX_HEIGHT)
+                displayHeight = minOf(containerWidth / aspect, maxHeight)
             }
         }
 
@@ -150,17 +166,21 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ImageGrid(paths: List<String>, onImageClick: (Int) -> Unit) {
+private fun ImageGrid(paths: List<String>, maxHeight: Dp, maxWidth: Dp?, onImageClick: (Int) -> Unit) {
     val gap = 6.dp
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val width = maxWidth
-        // 网格总高按可用宽度等比缩放（以 320dp 内容宽为 master 的参考宽度），
-        // 封顶与 master 一致：桌面中栏较窄时不撑满 240dp，较宽时也不超过封顶。
-        val gridHeight = minOf(CARD_IMAGE_MAX_HEIGHT, width * (240f / 320f))
+    BoxWithConstraints(
+        modifier = Modifier
+            .then(if (maxWidth != null) Modifier.widthIn(max = maxWidth) else Modifier)
+            .fillMaxWidth()
+    ) {
+        val width = this.maxWidth
+        // 网格总高按可用宽度等比缩放（以 320dp 内容宽为参考宽度），封顶为
+        // maxHeight：默认 240dp 与 master 一致，桌面首页传 180dp 时网格同步收紧。
+        val gridHeight = minOf(maxHeight, width * (maxHeight / 320.dp))
         when {
             paths.size == 2 -> {
                 // 双列：方格，高度随列宽但封顶
-                val cellHeight = minOf((width - gap) / 2, CARD_IMAGE_MAX_HEIGHT)
+                val cellHeight = minOf((width - gap) / 2, maxHeight)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap)
@@ -181,7 +201,7 @@ private fun ImageGrid(paths: List<String>, onImageClick: (Int) -> Unit) {
             }
             paths.size == 3 -> {
                 // 左大右双：左图占 62% 宽满高，右两图平分高度
-                val totalHeight = minOf(216.dp, width * (216f / 320f))
+                val totalHeight = minOf(216.dp * (maxHeight / CARD_IMAGE_MAX_HEIGHT), width * (216f / 320f) * (maxHeight / CARD_IMAGE_MAX_HEIGHT))
                 val rightCellHeight = (totalHeight - gap) / 2
                 Row(
                     modifier = Modifier.fillMaxWidth(),
