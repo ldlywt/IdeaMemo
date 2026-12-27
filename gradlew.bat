@@ -32,6 +32,14 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
+@rem jpackage uses TEMP for WiX candle/light temp files; on some Windows setups
+@rem writing to the system TEMP is blocked, so use a writable dir inside the project.
+set "JPACKAGE_TMP=%APP_HOME%.tmp"
+if not exist "%JPACKAGE_TMP%" mkdir "%JPACKAGE_TMP%"
+set "TMP=%JPACKAGE_TMP%"
+set "TEMP=%JPACKAGE_TMP%"
+set "JDK_JAVA_OPTIONS=-Djava.io.tmpdir=%JPACKAGE_TMP% %JDK_JAVA_OPTIONS%"
+
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 

@@ -21,7 +21,9 @@ local.properties
 /.workbuddy/
 
 # 构建产物（Gradle 各模块 build 目录、桌面安装包）
+/.tmp/
 **/build/
+/desktopApp/build2/
 *.exe
 *.msi
 *.dmg

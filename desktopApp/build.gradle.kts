@@ -1,4 +1,8 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -39,6 +43,8 @@ compose.desktop {
             javaHome = jpackageJdk.absolutePath
         }
         nativeDistributions {
+            // DataStore/protobuf 反射使用 sun.misc.Unsafe，需要 jdk.unsupported 模块
+            modules("jdk.unsupported")
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "IdeaMemo"
             // 与 Android app/build.gradle.kts 的 versionName 保持一致，发版时两处一起改。
@@ -65,5 +71,65 @@ compose.desktop {
                 iconFile.set(project.file("icons/icon.png"))
             }
         }
+    }
+}
+
+// jpackage 生成的 EXE 安装程序会在系统 %TEMP% 下解压临时文件；
+// 某些 Windows 安全软件会拦截该目录写入，导致双击安装包报
+// "createTempFile(, .tmp, ...) failed"。
+// 打包完成后把真实安装包附加到轻量启动器末尾，生成单个自包含 EXE：
+// 启动时解包到自身所在目录，并把 TMP/TEMP 指向该目录，绕过被拦截的系统 TEMP。
+tasks.matching { it.name == "packageExe" }.configureEach {
+    // 注意：doFirst/doLast 内只使用 Task 自身属性与 JDK API，
+    // 不捕获构建脚本对象，以兼容 Gradle configuration cache。
+    doFirst {
+        val exeDir = (this as org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask)
+            .destinationDir.get().asFile
+        exeDir.listFiles { f ->
+            f.isFile && f.name.startsWith("IdeaMemo-") &&
+                (f.extension == "exe" || f.name.endsWith(".payload"))
+        }?.forEach { it.delete() }
+        File(exeDir, "installer").deleteRecursively()
+    }
+
+    doLast {
+        val task = this as org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
+        val exeDir = task.destinationDir.get().asFile
+        val installer = exeDir
+            .listFiles { f -> f.isFile && f.name.startsWith("IdeaMemo-") && f.extension == "exe" }
+            ?.maxByOrNull { it.lastModified() }
+            ?: error("找不到 jpackage 生成的 EXE 安装包：${exeDir.absolutePath}")
+        // exeDir = <project>/desktopApp/build/compose/binaries/main/exe
+        val desktopAppDir = exeDir.parentFile.parentFile.parentFile.parentFile.parentFile
+        val launcherSource = File(desktopAppDir, "launcher/Launcher.cs")
+        val launcherBinary = File(desktopAppDir, "launcher/IdeaMemoLauncher.exe")
+        val cscExe = File(System.getenv("WINDIR") ?: "C:\\Windows",
+            "Microsoft.NET/Framework64/v4.0.30319/csc.exe")
+        if (!launcherBinary.exists() || launcherBinary.lastModified() < launcherSource.lastModified()) {
+            check(cscExe.exists()) { "找不到 C# 编译器：$cscExe" }
+            val cmd = listOf(
+                cscExe.absolutePath, "/nologo", "/target:winexe",
+                "/r:System.Windows.Forms.dll",
+                "/out:${launcherBinary.absolutePath}",
+                launcherSource.absolutePath
+            )
+            val proc = ProcessBuilder(cmd).redirectErrorStream(true).start()
+            val output = proc.inputStream.bufferedReader().readText()
+            check(proc.waitFor() == 0) { "编译启动器失败：$output" }
+        }
+        val payloadTemp = File(exeDir, installer.name + ".payload")
+        payloadTemp.delete()
+        check(installer.renameTo(payloadTemp)) { "移动安装包失败：${payloadTemp.absolutePath}" }
+        val finalExe = File(exeDir, installer.name)
+        launcherBinary.copyTo(finalExe, overwrite = true)
+        FileOutputStream(finalExe, true).use { out ->
+            payloadTemp.inputStream().use { it.copyTo(out) }
+            out.write(ByteBuffer.allocate(8)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .putLong(payloadTemp.length()).array())
+        }
+        payloadTemp.delete()
+        File(exeDir, "installer").deleteRecursively()
+        logger.lifecycle("自包含安装包（已内置 TEMP 修复）：${finalExe.absolutePath}")
     }
 }
