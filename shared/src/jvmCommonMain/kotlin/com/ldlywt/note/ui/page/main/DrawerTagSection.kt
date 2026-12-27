@@ -23,10 +23,12 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
@@ -113,6 +125,7 @@ fun DrawerTagSection(
             visibleTags.forEach { tag ->
                 TagPillChip(
                     label = displayTagName(tag),
+                    tagKey = tag.tag,
                     count = tag.count,
                     dotColor = tagDotColor(tag.tag),
                     highlighted = tag.isCollected,
@@ -167,11 +180,13 @@ fun DrawerTagSection(
 private const val INITIAL_TAG_COUNT = 12
 
 /** 胶囊标签展示：彩色小圆点 + #标签 + 计数灰字；置顶标签用主题色强调，长按弹出操作菜单。 */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun TagPillChip(
     label: String,
     count: Int,
+    // 桌面三栏：真实标签的 key（拖拽打标落点登记 / 过滤与悬停高亮）；无标签胶囊为 null
+    tagKey: String? = null,
     dotColor: Color,
     highlighted: Boolean = false,
     onClick: () -> Unit,
@@ -182,18 +197,60 @@ private fun TagPillChip(
 ) {
     val hasMenu = onPin != null
     var menuExpanded by remember { mutableStateOf(false) }
+    // 桌面三栏（holder 非 null）：登记落点范围、拖拽悬停/当前过滤高亮、右键菜单。
+    // 手机端 holder 为 null，以下全部不生效，长按菜单与点击行为不变。
+    val interactions = LocalDesktopNoteInteractions.current
+    val isDropHover = interactions != null && tagKey != null && interactions.hoverTag == tagKey
+    val isFilterActive = interactions != null && tagKey != null && interactions.filterTag == tagKey
+    if (interactions != null && tagKey != null) {
+        DisposableEffect(tagKey) {
+            onDispose { interactions.unregisterTagBounds(tagKey) }
+        }
+    }
     Box(contentAlignment = Alignment.CenterStart) {
         Row(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(
-                    if (highlighted) DrawerBrandColor.copy(alpha = 0.12f)
-                    else AppTheme.colors.background
+                    when {
+                        isDropHover -> DrawerBrandColor.copy(alpha = 0.28f)
+                        highlighted || isFilterActive -> DrawerBrandColor.copy(alpha = 0.12f)
+                        else -> AppTheme.colors.background
+                    }
                 )
                 .border(
-                    width = 0.5.dp,
-                    color = AppTheme.colors.subText.copy(alpha = 0.12f),
+                    width = if (isDropHover || isFilterActive) 1.dp else 0.5.dp,
+                    color = if (isDropHover || isFilterActive) DrawerBrandColor
+                    else AppTheme.colors.subText.copy(alpha = 0.12f),
                     shape = CircleShape,
+                )
+                .then(
+                    if (interactions != null && tagKey != null) {
+                        Modifier.onGloballyPositioned { coords ->
+                            interactions.registerTagBounds(
+                                tagKey,
+                                Rect(coords.positionInRoot(), coords.size.toSize())
+                            )
+                        }
+                    } else Modifier
+                )
+                .then(
+                    if (interactions != null && hasMenu) {
+                        // 右键菜单（桌面）：Initial pass 拦截次按钮按下，避免触发点击/长按
+                        Modifier.pointerInput(tagKey) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.type == PointerEventType.Press &&
+                                        event.button == PointerButton.Secondary
+                                    ) {
+                                        event.changes.forEach { it.consume() }
+                                        menuExpanded = true
+                                    }
+                                }
+                            }
+                        }
+                    } else Modifier
                 )
                 .combinedClickable(
                     onClick = onClick,
@@ -242,6 +299,7 @@ private fun TagPillChip(
                 expanded = menuExpanded,
                 onExpandChange = { menuExpanded = it },
                 pinned = highlighted,
+                onFilter = if (interactions != null) onClick else null,
                 onPin = onPin,
                 onRename = onRename,
                 onAdjustHierarchy = onAdjustHierarchy,
@@ -277,6 +335,7 @@ private fun TagActionsMenu(
     expanded: Boolean,
     onExpandChange: (Boolean) -> Unit,
     pinned: Boolean,
+    onFilter: (() -> Unit)? = null,
     onPin: (() -> Unit)?,
     onRename: (() -> Unit)?,
     onAdjustHierarchy: (() -> Unit)?,
@@ -286,6 +345,14 @@ private fun TagActionsMenu(
         expanded = expanded,
         onDismissRequest = { onExpandChange(false) },
     ) {
+        // 桌面右键菜单首项：在中栏内按此标签过滤（与点击胶囊同一入口）
+        if (onFilter != null) {
+            AppPopupMenuItem(
+                onClick = { onExpandChange(false); onFilter.invoke() },
+                text = stringResource(Res.string.desktop_filter_by_tag),
+                iconPainter = rememberVectorPainter(Icons.Outlined.FilterList),
+            )
+        }
         AppPopupMenuItem(
             onClick = { onExpandChange(false); onPin?.invoke() },
             text = stringResource(if (pinned) Res.string.tag_unpin else Res.string.tag_pin),

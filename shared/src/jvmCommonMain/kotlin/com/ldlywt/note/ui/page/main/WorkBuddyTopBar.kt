@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.shared.resources.*
 
@@ -53,6 +54,8 @@ fun WorkBuddyTopBar(
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
+    // 桌面三栏左栏常驻、无抽屉：隐藏菜单图标（手机端 holder 为 null 不变）
+    val hideDrawerButton = LocalDesktopNoteInteractions.current != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -61,14 +64,16 @@ fun WorkBuddyTopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 左：侧边栏菜单圆形按钮
-        TopCircleButton(onClick = onOpenDrawer) {
-            Icon(
-                imageVector = Icons.Rounded.Menu,
-                contentDescription = stringResource(Res.string.more),
-                tint = AppTheme.colors.text,
-                modifier = Modifier.size(24.dp)
-            )
+        // 左：侧边栏菜单圆形按钮（桌面三栏隐藏）
+        if (!hideDrawerButton) {
+            TopCircleButton(onClick = onOpenDrawer) {
+                Icon(
+                    imageVector = Icons.Rounded.Menu,
+                    contentDescription = stringResource(Res.string.more),
+                    tint = AppTheme.colors.text,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
 
         // 中：「笔记 / AI」分段胶囊

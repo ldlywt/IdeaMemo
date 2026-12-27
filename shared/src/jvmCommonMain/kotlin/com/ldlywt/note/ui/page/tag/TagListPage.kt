@@ -1,5 +1,6 @@
 package com.ldlywt.note.ui.page.tag
 
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.ui.theme.AppTheme
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -174,10 +175,14 @@ fun TagListPage(
             .background(color = AppTheme.colors.background)
             .statusBarsPadding()
     ) {
+        // 桌面三栏无抽屉：隐藏菜单图标且不回退成返回箭头（手机端 holder 为 null 不变）
+        val hideDrawerButton = LocalDesktopNoteInteractions.current != null
         TitleBar(
             onBack = { navController.debouncedPopBackStack() },
             text = stringResource(Res.string.tag),
-            menuOnClick = onOpenDrawer,
+            showBackBtn = !hideDrawerButton,
+            menuOnClick = if (hideDrawerButton) null else onOpenDrawer,
+            reserveLeadingSpace = !hideDrawerButton,
             actions = {
                 Text(
                     text = stringResource(Res.string.tag_page_total, tagList.size),

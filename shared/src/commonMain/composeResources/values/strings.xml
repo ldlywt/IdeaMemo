@@ -713,6 +713,12 @@
     <string name="desktop_select_note_hint">Select a note to edit it here</string>
     <string name="desktop_quick_record">Quick record</string>
     <string name="desktop_shortcut_hint">Ctrl+N new · ↑/↓ switch notes · Ctrl+S save · Delete to recycle bin</string>
+    <string name="desktop_open">Open</string>
+    <string name="desktop_filter_by_tag">Filter by this tag</string>
+    <string name="desktop_filter_empty">No notes with this tag</string>
+    <string name="desktop_add_tag">Add tag</string>
+    <string name="desktop_new_tag_hint">New tag name</string>
+    <string name="desktop_tag_applied">Tagged %1$d notes with #%2$s</string>
     <string name="welcome2_title">Ideas fade fast.\nCards remember them.</string>
     <string name="welcome2_sub">IdeaMemo is a lightweight card-note app. No account, no ads, no servers — just write.</string>
     <string name="welcome2_demo_hint">Try it: tap a tag</string>

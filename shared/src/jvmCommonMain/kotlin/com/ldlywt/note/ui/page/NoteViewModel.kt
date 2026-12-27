@@ -216,6 +216,41 @@ class NoteViewModel constructor(
         notes.forEach { tagNoteRepo.deleteNote(it.note, it.tagList) }
     }
 
+    /**
+     * 给一批笔记打上 [tagName]（桌面拖拽到左栏标签 / 批量加标签）。
+     * 标签的事实来源是正文里的 #标签 token，因此在正文前补 `#标签 ` 并经
+     * updateNoteContent 重建关联；已有该标签（含作为父标签）则跳过。
+     * 返回实际新打标的条数。
+     */
+    suspend fun addTagToNotes(noteIds: Collection<Long>, tagName: String): Int =
+        withContext(Dispatchers.IO) {
+            val name = tagName.removePrefix("#").trim().trim('/')
+            if (name.isBlank()) return@withContext 0
+            var applied = 0
+            noteIds.forEach { id ->
+                val bean = tagNoteRepo.getNoteShowBeanById(id) ?: return@forEach
+                val already = bean.tagList.any { it.tag.removePrefix("#") == name }
+                if (!already) {
+                    val body = bean.note.content
+                    val newContent = if (body.isBlank()) "#$name" else "#$name $body"
+                    tagNoteRepo.updateNoteContent(bean.note, newContent)
+                    applied++
+                }
+            }
+            applied
+        }
+
+    /** 批量收藏 / 取消收藏（桌面多选批量条）。 */
+    suspend fun setNotesCollected(noteIds: Collection<Long>, collected: Boolean) =
+        withContext(Dispatchers.IO) {
+            noteIds.forEach { id ->
+                val bean = tagNoteRepo.getNoteShowBeanById(id) ?: return@forEach
+                if (bean.note.isCollected != collected) {
+                    tagNoteRepo.insertOrUpdate(bean.note.copy(isCollected = collected))
+                }
+            }
+        }
+
     suspend fun restoreNote(note: Note) = withContext(Dispatchers.IO) {
         tagNoteRepo.restoreNote(note)
     }

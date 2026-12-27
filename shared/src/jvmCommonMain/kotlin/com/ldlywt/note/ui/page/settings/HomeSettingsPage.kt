@@ -3,6 +3,7 @@
 package com.ldlywt.note.ui.page.settings
 
 import com.ldlywt.note.component.AppPopupMenu
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.component.AppPopupMenuItem
 import com.ldlywt.note.component.AppPopupState
 import com.ldlywt.note.component.rememberAppPopupState
@@ -122,7 +123,8 @@ fun SettingsPage(
 ) {
     RYScaffold(
         title = Res.string.settings.str,
-        navigationIcon = {
+        // 桌面三栏无抽屉：隐藏菜单图标（手机端 holder 为 null 不变）
+        navigationIcon = if (LocalDesktopNoteInteractions.current != null) null else ({
             IconButton(onClick = onOpenDrawer) {
                 Icon(
                     imageVector = Icons.Rounded.Menu,
@@ -130,7 +132,7 @@ fun SettingsPage(
                     tint = AppTheme.colors.text
                 )
             }
-        },
+        }),
         content = {
             SettingsPreferenceScreen(navController)
         }

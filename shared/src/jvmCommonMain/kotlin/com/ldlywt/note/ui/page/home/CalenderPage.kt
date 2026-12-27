@@ -60,6 +60,7 @@ import com.kizitonwose.calendar.core.daysOfWeek
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.CardCalender
 import com.ldlywt.note.component.DrawerMenuButton
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
@@ -214,9 +215,11 @@ private fun CalendarTopBar(
             .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DrawerMenuButton(onClick = onOpenDrawer)
-
-        Spacer(modifier = Modifier.width(4.dp))
+        // 桌面三栏无抽屉：隐藏菜单图标（手机端 holder 为 null 不变）
+        if (LocalDesktopNoteInteractions.current == null) {
+            DrawerMenuButton(onClick = onOpenDrawer)
+            Spacer(modifier = Modifier.width(4.dp))
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(

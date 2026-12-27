@@ -139,6 +139,9 @@ fun MemoInputPage(
     // 不 pop 导航栈；Android 与桌面二级页为默认 false，行为不变。
     embedded: Boolean = false,
     onClose: (() -> Unit)? = null,
+    // 桌面三栏：dirty 状态上提给 DesktopShell，切换笔记/新建/Esc 前先确认放弃。
+    // Android 与桌面二级页为默认 null，不上报、行为不变。
+    onDirtyChange: ((Boolean) -> Unit)? = null,
 ) {
     val noteState = LocalMemosState.current
     val palette = LocalAppPalette.current
@@ -174,6 +177,12 @@ fun MemoInputPage(
         attachments.map { it.path } != initialAttachmentPaths
     val isNew = memo == null ||
         (initialContent.isEmpty() && initialTitle.isEmpty() && initialAttachmentPaths.isEmpty())
+
+    // dirty 上提（桌面切换守卫）；离开组合时清零，避免 Shell 误判残留 dirty
+    if (onDirtyChange != null) {
+        LaunchedEffect(isDirty) { onDirtyChange(isDirty) }
+        DisposableEffect(Unit) { onDispose { onDirtyChange(false) } }
+    }
 
     val recordState = rememberAudioRecorderState(
         onRecorded = { attachment -> memoInputViewModel.uploadAttachments.add(attachment) },

@@ -713,6 +713,12 @@
     <string name="desktop_select_note_hint">選擇一條筆記在此編輯</string>
     <string name="desktop_quick_record">快速記錄</string>
     <string name="desktop_shortcut_hint">Ctrl+N 新建 · ↑/↓ 切換筆記 · Ctrl+S 儲存 · Delete 移入回收筒</string>
+    <string name="desktop_open">開啟</string>
+    <string name="desktop_filter_by_tag">按此標籤篩選</string>
+    <string name="desktop_filter_empty">該標籤下暫無筆記</string>
+    <string name="desktop_add_tag">加標籤</string>
+    <string name="desktop_new_tag_hint">新標籤名</string>
+    <string name="desktop_tag_applied">已給 %1$d 條筆記加上 #%2$s</string>
     <string name="welcome2_title">想法稍縱即逝，\n卡片替你記住</string>
     <string name="welcome2_sub">IdeaMemo 是輕量卡片筆記：無帳號、無廣告、無伺服器，打開就能記。</string>
     <string name="welcome2_demo_hint">試試看：點一個標籤</string>

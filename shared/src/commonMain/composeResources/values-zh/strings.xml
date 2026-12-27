@@ -713,6 +713,12 @@
     <string name="desktop_select_note_hint">选择一条笔记在此编辑</string>
     <string name="desktop_quick_record">快速记录</string>
     <string name="desktop_shortcut_hint">Ctrl+N 新建 · ↑/↓ 切换笔记 · Ctrl+S 保存 · Delete 移入回收站</string>
+    <string name="desktop_open">打开</string>
+    <string name="desktop_filter_by_tag">按此标签筛选</string>
+    <string name="desktop_filter_empty">该标签下暂无笔记</string>
+    <string name="desktop_add_tag">加标签</string>
+    <string name="desktop_new_tag_hint">新标签名</string>
+    <string name="desktop_tag_applied">已给 %1$d 条笔记加上 #%2$s</string>
     <string name="welcome2_title">想法稍纵即逝，\n卡片替你记住</string>
     <string name="welcome2_sub">IdeaMemo 是轻量卡片笔记：无账号、无广告、无服务器，打开就能记。</string>
     <string name="welcome2_demo_hint">试试看：点一个标签</string>

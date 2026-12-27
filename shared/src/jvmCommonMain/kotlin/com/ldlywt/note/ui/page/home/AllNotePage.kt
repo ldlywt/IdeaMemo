@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.home
 
+import com.ldlywt.note.component.DesktopNoteInteractions
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
 import com.ldlywt.note.component.LocalNoteDetailHandler
 
 import com.ldlywt.note.component.AppPopupMenu
@@ -12,6 +14,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -39,7 +45,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Storage
@@ -80,7 +91,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +129,13 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.utils.SortTime
 import com.ldlywt.note.ui.page.input.ChatInputDialog
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
+import com.ldlywt.note.ui.page.router.COLLECTED_KEY
+import com.ldlywt.note.ui.page.router.NO_TAG_KEY
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.copy
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
@@ -131,6 +160,11 @@ fun AllNotePage(
 ) {
     val noteState: NoteState = LocalMemosState.current
     val detailHandler = LocalNoteDetailHandler.current
+    // 桌面三栏交互（阶段 2）：非 null 时启用悬停/右键/多选/拖拽/标签过滤；
+    // 手机端为 null，本页行为与改版前一致。
+    val interactions = LocalDesktopNoteInteractions.current
+    val filterTag = interactions?.filterTag
+    var pendingDeleteBean by remember { mutableStateOf<NoteShowBean?>(null) }
     val memosViewModel = LocalMemosViewModel.current
     var parentNoteForComment by rememberSaveable { mutableStateOf<NoteShowBean?>(null) }
     var showDateRangePicker by rememberSaveable { mutableStateOf(false) }
@@ -152,14 +186,30 @@ fun AllNotePage(
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
     var lastScrolledSortTime by rememberSaveable { mutableStateOf<SortTime?>(null) }
 
-    // 首页展示的笔记：关闭开关时过滤掉作为评论的独立笔记（parentNoteId != null）
-    val displayNotes = remember(noteState.notes, showCommentCard) {
-        if (showCommentCard) {
+    // 首页展示的笔记：关闭开关时过滤掉作为评论的独立笔记（parentNoteId != null）；
+    // 桌面左栏标签云点击后在中栏内按标签过滤（不跳全屏），手机端 filterTag 恒 null。
+    val displayNotes = remember(noteState.notes, showCommentCard, filterTag) {
+        val base = if (showCommentCard) {
             noteState.notes
         } else {
             noteState.notes.filter { it.note.parentNoteId == null }
         }
+        when {
+            filterTag == null -> base
+            filterTag == COLLECTED_KEY -> base.filter { it.note.isCollected }
+            filterTag == NO_TAG_KEY -> base.filter { bean ->
+                bean.tagList.none { it.tag.isNotBlank() && !it.isCityTag }
+            }
+            else -> {
+                val name = filterTag.removePrefix("#")
+                // tagList 含父标签（#a/b 同时关联 #a），按父标签过滤天然含子标签
+                base.filter { bean ->
+                    bean.tagList.any { it.tag.removePrefix("#") == name }
+                }
+            }
+        }
     }
+    val displayIds = remember(displayNotes) { displayNotes.map { it.note.noteId } }
     // 每条原笔记的评论条数，供卡片底部显示
     val commentCountMap = remember(noteState.notes) {
         noteState.notes
@@ -236,7 +286,7 @@ fun AllNotePage(
                 )
             }),
             compactTopBar = selectionMode,
-            navigationIcon = if (selectionMode) ({ DrawerMenuButton(onClick = onOpenDrawer) }) else null,
+            navigationIcon = if (selectionMode && interactions == null) ({ DrawerMenuButton(onClick = onOpenDrawer) }) else null,
             titleContent = if (selectionMode) ({
                 Text(
                     text = stringResource(Res.string.selected_count, selectedIds.size),
@@ -282,9 +332,17 @@ fun AllNotePage(
             content = {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.fillMaxSize()) {
+                        // 桌面标签过滤条：显示当前过滤条件，点击 × 清除（手机端不出现）
+                        if (interactions != null && filterTag != null) {
+                            DesktopFilterBar(
+                                filterTag = filterTag,
+                                count = displayNotes.size,
+                                onClear = { interactions.filterTag = null },
+                            )
+                        }
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
-                                val galleryNotes = remember(noteState.notes, showCommentCard) {
+                                val galleryNotes = remember(displayNotes) {
                                     displayNotes.filter { note ->
                                         note.note.attachments.any { it.type == Attachment.Type.IMAGE }
                                     }
@@ -300,9 +358,26 @@ fun AllNotePage(
                                             .padding(horizontal = 8.dp)
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
-                                            GalleryItem(noteBean) {
-                                                if (detailHandler?.invoke(noteBean.note.noteId) != true) {
-                                                    navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
+                                            // 桌面：画廊项同样显示选中高亮，点击进右栏
+                                            val gallerySelected = interactions != null &&
+                                                interactions.selectedNoteId == noteBean.note.noteId
+                                            Box(
+                                                modifier = if (gallerySelected) {
+                                                    Modifier.border(
+                                                        2.dp,
+                                                        LocalAppPalette.current.primary,
+                                                        RoundedCornerShape(16.dp)
+                                                    )
+                                                } else Modifier
+                                            ) {
+                                                GalleryItem(noteBean) {
+                                                    if (interactions != null) {
+                                                        interactions.handleCardClick(
+                                                            noteBean.note.noteId, false, false, displayIds
+                                                        )
+                                                    } else if (detailHandler?.invoke(noteBean.note.noteId) != true) {
+                                                        navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
+                                                    }
                                                 }
                                             }
                                         }
@@ -311,6 +386,8 @@ fun AllNotePage(
                                         }
                                     }
                                 }
+                            } else if (displayNotes.isEmpty() && filterTag != null) {
+                                EmptyComponent(text = stringResource(Res.string.desktop_filter_empty))
                             } else {
                                 LazyColumn(
                                     state = listState,
@@ -321,9 +398,20 @@ fun AllNotePage(
                                         key = { index -> displayNotes[index].note.noteId }
                                     ) { index ->
                                         val noteBean = displayNotes[index]
+                                        val cardContent: @Composable () -> Unit = {
                                         NoteCard(
                                             noteShowBean = noteBean,
-                                            onNoteClick = { navController.navigate(Screen.MemoPreview(it)) },
+                                            onNoteClick = { clickedId ->
+                                                when {
+                                                    interactions != null -> interactions.handleCardClick(
+                                                        clickedId, false, false, displayIds
+                                                    )
+                                                    detailHandler?.invoke(clickedId) == true -> Unit
+                                                    else -> navController.navigate(
+                                                        Screen.MemoPreview(clickedId)
+                                                    )
+                                                }
+                                            },
                                             commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
                                             onCommentClick = {
                                                 parentNoteForComment = it
@@ -342,6 +430,25 @@ fun AllNotePage(
                                             },
                                             autoLink = autoLink
                                         )
+                                        }
+                                        if (interactions != null && !selectionMode) {
+                                            DesktopNoteCardChrome(
+                                                noteBean = noteBean,
+                                                interactions = interactions,
+                                                orderedIds = displayIds,
+                                                onToggleCollect = {
+                                                    memosViewModel.insertOrUpdate(
+                                                        noteBean.note.copy(
+                                                            isCollected = !noteBean.note.isCollected
+                                                        )
+                                                    )
+                                                },
+                                                onDeleteRequest = { pendingDeleteBean = noteBean },
+                                                content = cardContent,
+                                            )
+                                        } else {
+                                            cardContent()
+                                        }
                                     }
                                     item {
                                         Spacer(modifier = Modifier.height(84.dp))
@@ -401,6 +508,21 @@ fun AllNotePage(
                     )
                 )
                 showDateRangePicker = false
+            }
+        )
+    }
+
+    // 桌面悬停/右键删除确认（手机端 pendingDeleteBean 恒 null）
+    pendingDeleteBean?.let { bean ->
+        ConfirmDialog(
+            visible = true,
+            title = stringResource(Res.string.delete_to_trash_title),
+            content = stringResource(Res.string.delete_to_trash_message),
+            onDismissRequest = { pendingDeleteBean = null },
+            onConfirmRequest = {
+                pendingDeleteBean = null
+                interactions?.removeFromMultiSelection(listOf(bean.note.noteId))
+                coroutineScope.launch { memosViewModel.moveNoteToTrash(bean.note) }
             }
         )
     }
@@ -949,5 +1071,355 @@ fun <T> WheelPicker(
                 )
             }
         }
+    }
+}
+
+/** 桌面中栏标签过滤条：当前过滤标签 + 条数 + 清除按钮。 */
+@Composable
+private fun DesktopFilterBar(filterTag: String, count: Int, onClear: () -> Unit) {
+    val palette = LocalAppPalette.current
+    val label = when (filterTag) {
+        COLLECTED_KEY -> stringResource(Res.string.nav_favorite)
+        NO_TAG_KEY -> stringResource(Res.string.no_tag)
+        else -> "#${filterTag.removePrefix("#")}"
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(palette.soft)
+                .padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.primary,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = count.toString(),
+                fontSize = 12.sp,
+                color = AppTheme.colors.subText,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClear),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(Res.string.clear),
+                    tint = palette.primary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 桌面笔记卡片外壳（阶段 2）：在不改 NoteCard 本体的前提下叠加
+ * 选中/多选高亮、悬停操作条（收藏/编辑/复制/删除）、右键菜单
+ * （打开/收藏/复制/删除）、Ctrl/Shift 多选拦截、横向拖拽打标。
+ * 指针处理走 Initial pass：修饰键点击与右键在此消费，不触发卡片点击；
+ * 普通点击不消费，仍由 NoteCard 的 combinedClickable 触发打开；
+ * 横向拖动超过 slop 后才消费移动事件，纵向滚动不受影响。
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DesktopNoteCardChrome(
+    noteBean: NoteShowBean,
+    interactions: DesktopNoteInteractions,
+    orderedIds: List<Long>,
+    onToggleCollect: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val noteId = noteBean.note.noteId
+    val palette = LocalAppPalette.current
+    val isOpen = interactions.selectedNoteId == noteId
+    val isMultiSelected = noteId in interactions.multiSelectedIds
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    var menuExpanded by remember { mutableStateOf(false) }
+    var menuOffset by remember { mutableStateOf(Offset.Zero) }
+    // 卡片在根坐标系的位置（拖拽浮标/落点命中用）；不参与组合读取，避免重组
+    val rootPosition = remember { mutableStateOf(Offset.Zero) }
+
+    Box(
+        modifier = Modifier
+            .hoverable(hoverSource)
+            .onGloballyPositioned { rootPosition.value = it.positionInRoot() }
+            .pointerInput(noteId, orderedIds) {
+                val slop = viewConfiguration.touchSlop
+                awaitPointerEventScope {
+                    while (true) {
+                        val down = awaitPointerEvent(PointerEventPass.Initial)
+                        if (down.type != PointerEventType.Press) continue
+                        val change = down.changes.firstOrNull() ?: continue
+                        when {
+                            down.button == PointerButton.Secondary -> {
+                                change.consume()
+                                menuOffset = change.position
+                                menuExpanded = true
+                            }
+                            down.button != null && down.button != PointerButton.Primary -> Unit
+                            down.keyboardModifiers.isCtrlPressed ||
+                                down.keyboardModifiers.isMetaPressed ||
+                                down.keyboardModifiers.isShiftPressed -> {
+                                change.consume()
+                                interactions.handleCardClick(
+                                    noteId = noteId,
+                                    ctrlPressed = down.keyboardModifiers.isCtrlPressed ||
+                                        down.keyboardModifiers.isMetaPressed,
+                                    shiftPressed = down.keyboardModifiers.isShiftPressed,
+                                    orderedIds = orderedIds,
+                                )
+                                // 消费后续抬起，避免卡片点击误触发
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                    if (event.type == PointerEventType.Release ||
+                                        event.changes.none { it.pressed }
+                                    ) break
+                                }
+                            }
+                            else -> {
+                                // 普通按下：跟踪横向拖拽（拖到左栏标签打标）。
+                                // 未达 slop 或纵向为主时不消费，滚动/点击照常。
+                                val start = change.position
+                                var dragging = false
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val move = event.changes.firstOrNull { it.id == change.id }
+                                            ?: break
+                                        when (event.type) {
+                                            PointerEventType.Move -> {
+                                                val delta = move.position - start
+                                                if (!dragging &&
+                                                    delta.getDistance() > slop &&
+                                                    abs(delta.x) > abs(delta.y)
+                                                ) {
+                                                    dragging = true
+                                                    val ids = if (noteId in interactions.multiSelectedIds) {
+                                                        interactions.multiSelectedIds.toList()
+                                                    } else {
+                                                        listOf(noteId)
+                                                    }
+                                                    interactions.startDrag(
+                                                        ids,
+                                                        rootPosition.value + move.position,
+                                                    )
+                                                }
+                                                if (dragging) {
+                                                    move.consume()
+                                                    interactions.updateDrag(
+                                                        rootPosition.value + move.position
+                                                    )
+                                                }
+                                            }
+                                            PointerEventType.Release -> {
+                                                if (dragging) {
+                                                    move.consume()
+                                                    interactions.endDrag()
+                                                    dragging = false
+                                                }
+                                                break
+                                            }
+                                            else -> if (!move.pressed) break
+                                        }
+                                    }
+                                } finally {
+                                    if (dragging) interactions.cancelDrag()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+    ) {
+        content()
+
+        // 选中高亮：与 NoteCard 内边距（横 16 / 纵 6、圆角 20）对齐的描边层
+        if (isOpen || isMultiSelected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .background(
+                        if (isMultiSelected) palette.primary.copy(alpha = 0.06f)
+                        else Color.Transparent,
+                        RoundedCornerShape(20.dp)
+                    )
+                    .border(
+                        width = 2.dp,
+                        color = if (isMultiSelected) palette.primary
+                        else palette.primary.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(20.dp)
+                    )
+            )
+        }
+        if (isMultiSelected) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 24.dp, top = 14.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(palette.primary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DoneAll,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
+
+        // 悬停操作条：收藏 / 编辑 / 复制 / 删除，浮现在卡片右上角
+        AnimatedVisibility(
+            visible = hovered && !interactions.isDragging,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 14.dp, end = 24.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(AppTheme.colors.popup)
+                    .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(50))
+                    .padding(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HoverActionButton(
+                    icon = if (noteBean.note.isCollected) Icons.Filled.Star
+                    else Icons.Outlined.StarBorder,
+                    label = stringResource(
+                        if (noteBean.note.isCollected) Res.string.note_uncollect
+                        else Res.string.note_collect
+                    ),
+                    tint = if (noteBean.note.isCollected) palette.primary
+                    else AppTheme.colors.text,
+                    onClick = onToggleCollect,
+                )
+                HoverActionButton(
+                    icon = Icons.Outlined.Edit,
+                    label = stringResource(Res.string.edit),
+                    onClick = {
+                        interactions.handleCardClick(noteId, false, false, orderedIds)
+                    },
+                )
+                HoverActionButton(
+                    icon = Icons.Outlined.ContentCopy,
+                    label = stringResource(Res.string.copy),
+                    onClick = { copy(noteBean.note) },
+                )
+                HoverActionButton(
+                    icon = Icons.Outlined.DeleteOutline,
+                    label = stringResource(Res.string.delete),
+                    tint = Color(0xFFD34242),
+                    onClick = onDeleteRequest,
+                )
+            }
+        }
+
+        // 右键菜单锚点：定位到右键点击处
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(
+                        menuOffset.x.roundToInt(),
+                        menuOffset.y.roundToInt()
+                    )
+                }
+                .size(1.dp)
+        ) {
+            AppPopupMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.width(190.dp),
+            ) {
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        interactions.handleCardClick(noteId, false, false, orderedIds)
+                    },
+                    text = stringResource(Res.string.desktop_open),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.Edit),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        onToggleCollect()
+                    },
+                    text = stringResource(
+                        if (noteBean.note.isCollected) Res.string.note_uncollect
+                        else Res.string.note_collect
+                    ),
+                    iconPainter = rememberVectorPainter(
+                        if (noteBean.note.isCollected) Icons.Filled.Star
+                        else Icons.Outlined.StarBorder
+                    ),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        copy(noteBean.note)
+                    },
+                    text = stringResource(Res.string.copy),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.ContentCopy),
+                )
+                AppPopupMenuItem(
+                    onClick = {
+                        menuExpanded = false
+                        onDeleteRequest()
+                    },
+                    text = stringResource(Res.string.delete),
+                    iconPainter = rememberVectorPainter(Icons.Outlined.DeleteOutline),
+                    iconColor = Color(0xFFD34242),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoverActionButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color = AppTheme.colors.text,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(17.dp),
+        )
     }
 }

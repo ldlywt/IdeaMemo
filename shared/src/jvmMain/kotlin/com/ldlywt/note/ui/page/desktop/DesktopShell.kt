@@ -1,6 +1,7 @@
 package com.ldlywt.note.ui.page.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.hoverable
@@ -16,7 +17,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +35,7 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Event
@@ -36,13 +44,17 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,13 +74,22 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.ldlywt.note.component.AppItemEdit
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.DesktopNoteInteractions
+import com.ldlywt.note.component.LocalDesktopNoteInteractions
+import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.LocalNoteDetailHandler
 import com.ldlywt.note.platform.DesktopShortcut
 import com.ldlywt.note.platform.DesktopShortcutBus
@@ -104,6 +125,9 @@ import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Cursor
@@ -123,6 +147,10 @@ import java.time.format.DateTimeFormatter
  * 布局：顶部工具栏常驻；三栏常驻（左导航、中列表、右编辑），栏宽可拖；
  * 窗口断点：≥1150dp 左栏完整，860–1150dp 左栏收成图标轨，
  * <860dp 右栏不再常驻、选中笔记时以全宽覆盖层打开编辑。
+ *
+ * 阶段 2 交互：悬停操作/右键菜单/Ctrl+Shift 多选批量条/拖卡到左栏标签打标/
+ * 中栏选中高亮/标签云栏内过滤/切换笔记未保存确认，经 DesktopNoteInteractions
+ * 注入共享组件（手机端 holder 为 null 不受影响）。
  *
  * 快捷键经 DesktopShortcutBus 消费（窗口层捕获见 desktopApp Main.kt）：
  * Ctrl+N 新建进右栏、Ctrl+F 搜索页、Ctrl+S 保存（编辑页消费）、
@@ -151,13 +179,57 @@ fun DesktopShell(navController: NavHostController) {
     var leftWidthDp by rememberSaveable { mutableFloatStateOf(300f) }
     var editorWidthDp by rememberSaveable { mutableFloatStateOf(440f) }
 
+    // 阶段 2：桌面交互状态（注入三栏共享组件）+ 编辑 dirty 上提守卫
+    val interactions = remember { DesktopNoteInteractions() }
+    var dirtyNoteId by remember { mutableStateOf<Long?>(null) }
+    var pendingSwitch by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+    var showBatchTagDialog by remember { mutableStateOf(false) }
+
     // 快捷键 collector 只启动一次，列表/选中态经 rememberUpdatedState 取最新值
     val latestNotes by rememberUpdatedState(notes)
     val latestSelectedId by rememberUpdatedState(selectedNoteId)
 
-    fun createNoteInEditor() {
+    /** 切换守卫：右栏有未保存修改时先弹放弃确认，确认后才执行 [action]。 */
+    fun guardedSwitch(action: () -> Unit) {
+        val dirty = dirtyNoteId != null && dirtyNoteId == selectedNoteId
+        if (dirty) pendingSwitch = action else action()
+    }
+
+    fun requestSelectNote(noteId: Long) {
+        if (noteId == selectedNoteId) return
+        guardedSwitch { selectedNoteId = noteId }
+    }
+
+    /** 给一批笔记打标（拖拽落点/批量加标签共用）；正在脏编辑的那条跳过，避免保存时覆盖。 */
+    fun applyTag(noteIds: List<Long>, tag: String) {
+        val targets = noteIds.filterNot { it == dirtyNoteId && it == selectedNoteId }
+        if (targets.isEmpty()) return
+        scope.launch {
+            val applied = viewModel.addTagToNotes(targets, tag)
+            if (applied > 0) {
+                toast(Res.string.desktop_tag_applied.str(applied, tag.removePrefix("#")))
+            }
+        }
+    }
+
+    fun selectSection(target: DesktopSection) {
+        // 回到「笔记」主页视为看全部，清除标签过滤
+        if (target == DesktopSection.NOTES) interactions.filterTag = null
+        sectionIndex = target.ordinal
+    }
+
+    /** 左栏标签云/收藏/无标签：中栏内过滤（再点一次取消），不跳全屏。 */
+    fun toggleTagFilter(key: String) {
+        interactions.filterTag = if (interactions.filterTag == key) null else key
         sectionIndex = DesktopSection.NOTES.ordinal
-        scope.launch { pendingNewNoteId = viewModel.createEmptyNote() }
+    }
+
+    fun createNoteInEditor() {
+        guardedSwitch {
+            sectionIndex = DesktopSection.NOTES.ordinal
+            scope.launch { pendingNewNoteId = viewModel.createEmptyNote() }
+        }
     }
 
     fun closeEditor() {
@@ -170,6 +242,12 @@ fun DesktopShell(navController: NavHostController) {
             scope.launch { viewModel.moveNoteToTrash(bean.note) }
         }
         selectedNoteId = null
+    }
+
+    SideEffect {
+        interactions.selectedNoteId = selectedNoteId
+        interactions.onOpenNote = { noteId -> requestSelectNote(noteId) }
+        interactions.onDropOnTag = { ids, tag -> applyTag(ids, tag) }
     }
 
     // 新建空笔记落库后等列表流刷出该条，再打开右栏编辑
@@ -188,7 +266,11 @@ fun DesktopShell(navController: NavHostController) {
             when (shortcut) {
                 DesktopShortcut.NEW_NOTE -> createNoteInEditor()
                 DesktopShortcut.SEARCH -> navController.navigate(Screen.Search)
-                DesktopShortcut.ESCAPE -> if (latestSelectedId != null) closeEditor()
+                DesktopShortcut.ESCAPE -> when {
+                    interactions.multiSelectedIds.isNotEmpty() ->
+                        interactions.clearMultiSelection()
+                    latestSelectedId != null -> guardedSwitch { closeEditor() }
+                }
                 DesktopShortcut.NEXT_NOTE, DesktopShortcut.PREV_NOTE -> {
                     val list = latestNotes
                     if (list.isNotEmpty()) {
@@ -199,11 +281,14 @@ fun DesktopShell(navController: NavHostController) {
                                 (current + 1).coerceAtMost(list.lastIndex)
                             else -> (current - 1).coerceAtLeast(0)
                         }
-                        selectedNoteId = list[next].note.noteId
+                        requestSelectNote(list[next].note.noteId)
                     }
                 }
-                DesktopShortcut.DELETE_NOTE ->
-                    if (latestSelectedId != null) showDeleteConfirm = true
+                DesktopShortcut.DELETE_NOTE -> when {
+                    interactions.multiSelectedIds.isNotEmpty() ->
+                        showBatchDeleteConfirm = true
+                    latestSelectedId != null -> showDeleteConfirm = true
+                }
                 // SAVE 由右栏嵌入编辑页自己消费
                 DesktopShortcut.SAVE -> Unit
             }
@@ -229,6 +314,69 @@ fun DesktopShell(navController: NavHostController) {
         },
     )
 
+    // 未保存切换确认（与编辑页内放弃弹框同一文案）
+    if (pendingSwitch != null) {
+        AlertDialog(
+            onDismissRequest = { pendingSwitch = null },
+            title = { Text(stringResource(Res.string.edit_discard_title)) },
+            text = { Text(stringResource(Res.string.edit_discard_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val action = pendingSwitch
+                    pendingSwitch = null
+                    dirtyNoteId = null
+                    action?.invoke()
+                }) { Text(stringResource(Res.string.edit_discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSwitch = null }) {
+                    Text(stringResource(Res.string.edit_keep))
+                }
+            },
+        )
+    }
+
+    // 多选批量删除确认
+    ConfirmDialog(
+        visible = showBatchDeleteConfirm,
+        title = stringResource(Res.string.delete_selected_title),
+        content = stringResource(
+            Res.string.delete_selected_message,
+            interactions.multiSelectedIds.size
+        ),
+        onDismissRequest = { showBatchDeleteConfirm = false },
+        onConfirmRequest = {
+            showBatchDeleteConfirm = false
+            val ids = interactions.multiSelectedIds
+            val beans = notes.filter { it.note.noteId in ids }
+            val currentSelected = selectedNoteId
+            if (currentSelected != null && currentSelected in ids) {
+                selectedNoteId = null
+                dirtyNoteId = null
+            }
+            interactions.clearMultiSelection()
+            scope.launch { viewModel.moveNotesToTrash(beans) }
+        },
+    )
+
+    // 多选批量加标签
+    if (showBatchTagDialog) {
+        DesktopBatchTagDialog(
+            onDismiss = { showBatchTagDialog = false },
+            onPickTag = { tag ->
+                showBatchTagDialog = false
+                applyTag(interactions.multiSelectedIds.toList(), tag)
+            },
+        )
+    }
+
+    CompositionLocalProvider(
+        LocalDesktopNoteInteractions provides interactions,
+        LocalNoteDetailHandler provides { noteId ->
+            requestSelectNote(noteId)
+            true
+        },
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -245,7 +393,12 @@ fun DesktopShell(navController: NavHostController) {
         )
         HorizontalDivider(color = AppTheme.colors.stroke)
 
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        var boxRootPosition by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { boxRootPosition = it.positionInRoot() }
+        ) {
             val showFullLeft = maxWidth >= WIDE_BREAKPOINT
             val showResidentEditor = maxWidth >= NARROW_BREAKPOINT
 
@@ -259,7 +412,9 @@ fun DesktopShell(navController: NavHostController) {
                         DesktopLeftColumn(
                             navController = navController,
                             section = section,
-                            onSectionChange = { sectionIndex = it.ordinal },
+                            onSectionChange = { selectSection(it) },
+                            filterTag = interactions.filterTag,
+                            onTagFilter = { key -> toggleTagFilter(key) },
                         )
                     }
                     ColumnDivider { dragDp ->
@@ -269,25 +424,40 @@ fun DesktopShell(navController: NavHostController) {
                 } else {
                     DesktopLeftRail(
                         section = section,
-                        onSectionChange = { sectionIndex = it.ordinal },
+                        onSectionChange = { selectSection(it) },
                     )
                     ColumnDivider(draggable = false) {}
                 }
 
                 // 中栏：笔记列表（或标签/日历/回顾/AI/设置页），笔记点击拦截进右栏
-                CompositionLocalProvider(
-                    LocalNoteDetailHandler provides { noteId ->
-                        selectedNoteId = noteId
-                        true
-                    }
-                ) {
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                        DesktopMiddleColumn(
-                            navController = navController,
-                            section = section,
-                            onSectionChange = { sectionIndex = it.ordinal },
-                            showQuickInput = showQuickInput,
-                            onShowQuickInputChange = { showQuickInput = it },
+                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    DesktopMiddleColumn(
+                        navController = navController,
+                        section = section,
+                        onSectionChange = { selectSection(it) },
+                        showQuickInput = showQuickInput,
+                        onShowQuickInputChange = { showQuickInput = it },
+                    )
+                    // 多选批量条：悬浮在中栏底部（速记输入框上方）
+                    if (interactions.multiSelectedIds.isNotEmpty()) {
+                        val multiIds = interactions.multiSelectedIds
+                        val multiBeans = notes.filter { it.note.noteId in multiIds }
+                        val allCollected = multiBeans.isNotEmpty() &&
+                            multiBeans.all { it.note.isCollected }
+                        DesktopBatchBar(
+                            count = multiIds.size,
+                            allCollected = allCollected,
+                            onCollect = {
+                                scope.launch {
+                                    viewModel.setNotesCollected(multiIds, !allCollected)
+                                }
+                            },
+                            onAddTag = { showBatchTagDialog = true },
+                            onDelete = { showBatchDeleteConfirm = true },
+                            onClear = { interactions.clearMultiSelection() },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 96.dp),
                         )
                     }
                 }
@@ -312,6 +482,13 @@ fun DesktopShell(navController: NavHostController) {
                             selectedNoteId = selectedNoteId,
                             onClose = { closeEditor() },
                             onNewNote = { createNoteInEditor() },
+                            onDirtyChange = { id, dirty ->
+                                dirtyNoteId = when {
+                                    dirty -> id
+                                    dirtyNoteId == id -> null
+                                    else -> dirtyNoteId
+                                }
+                            },
                         )
                     }
                 }
@@ -328,10 +505,56 @@ fun DesktopShell(navController: NavHostController) {
                         selectedNoteId = selectedNoteId,
                         onClose = { closeEditor() },
                         onNewNote = { createNoteInEditor() },
+                        onDirtyChange = { id, dirty ->
+                            dirtyNoteId = when {
+                                dirty -> id
+                                dirtyNoteId == id -> null
+                                else -> dirtyNoteId
+                            }
+                        },
+                    )
+                }
+            }
+
+            // 拖拽打标浮标：跟随指针，悬停标签时显示将打上的标签
+            if (interactions.isDragging) {
+                val dragIds = interactions.dragNoteIds
+                val firstBean = notes.firstOrNull { it.note.noteId == dragIds.firstOrNull() }
+                val ghostText = when {
+                    interactions.hoverTag != null ->
+                        "#${interactions.hoverTag!!.removePrefix("#")}"
+                    dragIds.size > 1 ->
+                        stringResource(Res.string.selected_count, dragIds.size)
+                    else -> firstBean?.note?.noteTitle?.takeIf { it.isNotBlank() }
+                        ?: firstBean?.note?.content?.lineSequence()?.firstOrNull()
+                            ?.take(18).orEmpty()
+                }
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (interactions.dragPosition.x - boxRootPosition.x + 14f)
+                                    .roundToInt(),
+                                (interactions.dragPosition.y - boxRootPosition.y + 18f)
+                                    .roundToInt(),
+                            )
+                        }
+                        .clip(RoundedCornerShape(50))
+                        .background(LocalAppPalette.current.primary)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = ghostText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
         }
+    }
     }
 }
 
@@ -465,6 +688,8 @@ private fun DesktopLeftColumn(
     navController: NavHostController,
     section: DesktopSection,
     onSectionChange: (DesktopSection) -> Unit,
+    filterTag: String?,
+    onTagFilter: (String) -> Unit,
 ) {
     val noteCount = LocalMemosState.current.notes.size
     val collectedCount = LocalMemosState.current.notes.count { it.note.isCollected }
@@ -554,9 +779,10 @@ private fun DesktopLeftColumn(
             }
         }
         item {
+            // 标签云点击在中栏内过滤（阶段 2），不再跳全屏 TagDetail
             DrawerTagSection(
-                onTagClick = { tag -> navController.navigate(Screen.TagDetail(tag.tag)) },
-                onNoTagClick = { navController.navigate(Screen.TagDetail(NO_TAG_KEY)) },
+                onTagClick = { tag -> onTagFilter(tag.tag) },
+                onNoTagClick = { onTagFilter(NO_TAG_KEY) },
             )
         }
         item {
@@ -569,9 +795,8 @@ private fun DesktopLeftColumn(
                             icon = Icons.Outlined.Star,
                             accent = DrawerAccentGold,
                             count = collectedCount,
-                            onClick = {
-                                navController.navigate(Screen.TagDetail(COLLECTED_KEY))
-                            },
+                            selected = filterTag == COLLECTED_KEY,
+                            onClick = { onTagFilter(COLLECTED_KEY) },
                         ),
                         DrawerNavItem(
                             label = stringResource(Res.string.home_tab_statistics),
@@ -692,6 +917,7 @@ private fun DesktopEditorPane(
     selectedNoteId: Long?,
     onClose: () -> Unit,
     onNewNote: () -> Unit,
+    onDirtyChange: (Long, Boolean) -> Unit = { _, _ -> },
 ) {
     if (selectedNoteId != null) {
         key(selectedNoteId) {
@@ -699,6 +925,7 @@ private fun DesktopEditorPane(
                 memoId = selectedNoteId,
                 embedded = true,
                 onClose = onClose,
+                onDirtyChange = { dirty -> onDirtyChange(selectedNoteId, dirty) },
             )
         }
     } else {
@@ -792,4 +1019,171 @@ private fun ColumnDivider(
                 )
         )
     }
+}
+
+/** 多选批量条：已选数量 + 收藏/取消收藏、加标签、删除、清除选择。 */
+@Composable
+private fun DesktopBatchBar(
+    count: Int,
+    allCollected: Boolean,
+    onCollect: () -> Unit,
+    onAddTag: () -> Unit,
+    onDelete: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(AppTheme.colors.popup)
+            .border(0.5.dp, AppTheme.colors.stroke, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.selected_count, count),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppTheme.colors.text,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        BatchBarButton(
+            icon = if (allCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+            label = stringResource(
+                if (allCollected) Res.string.note_uncollect else Res.string.note_collect
+            ),
+            onClick = onCollect,
+        )
+        BatchBarButton(
+            icon = Icons.AutoMirrored.Outlined.Label,
+            label = stringResource(Res.string.desktop_add_tag),
+            onClick = onAddTag,
+        )
+        BatchBarButton(
+            icon = Icons.Outlined.DeleteOutline,
+            label = stringResource(Res.string.delete),
+            tint = Color(0xFFD34242),
+            onClick = onDelete,
+        )
+        BatchBarButton(
+            icon = Icons.Outlined.Close,
+            label = stringResource(Res.string.clear),
+            onClick = onClear,
+        )
+    }
+}
+
+@Composable
+private fun BatchBarButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color = AppTheme.colors.text,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(17.dp),
+        )
+        Spacer(modifier = Modifier.width(5.dp))
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** 批量加标签弹框：点选已有标签立即应用，或输入新标签名确认。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DesktopBatchTagDialog(
+    onDismiss: () -> Unit,
+    onPickTag: (String) -> Unit,
+) {
+    val tags = LocalTags.current
+        .filter { it.tag.isNotBlank() && !it.isCityTag }
+        .take(30)
+    var input by remember { mutableStateOf("") }
+    val normalized = input.trim().removePrefix("#").trim('/')
+    val palette = LocalAppPalette.current
+    RYDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = {
+            AppText(
+                text = stringResource(Res.string.desktop_add_tag),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppTheme.colors.text,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (tags.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 180.dp)
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        tags.forEach { tag ->
+                            Text(
+                                text = "#${tag.tag.removePrefix("#")}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.primary,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(palette.soft)
+                                    .clickable { onPickTag(tag.tag) }
+                                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+                AppItemEdit(
+                    text = input,
+                    onChange = { input = it.replace("#", "").replace("\n", "") },
+                    modifier = Modifier.fillMaxWidth(),
+                    hint = stringResource(Res.string.desktop_new_tag_hint),
+                )
+            }
+        },
+        confirmButton = {
+            AppTextButton(
+                onClick = { if (normalized.isNotBlank()) onPickTag(normalized) },
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.confirm),
+                enabled = normalized.isNotBlank(),
+            )
+        },
+        dismissButton = {
+            AppTextButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(Res.string.cancel),
+                textColor = AppTheme.colors.subText,
+                backgroundColor = AppTheme.colors.subBackground,
+            )
+        },
+    )
 }

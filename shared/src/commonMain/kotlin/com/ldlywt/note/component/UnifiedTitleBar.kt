@@ -67,6 +67,8 @@ fun TitleBar(
     showBackBtn: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     menuOnClick: (() -> Unit)? = null,
+    // 桌面三栏隐藏左侧图标时连 40dp 占位一起去掉；默认保留，手机端不变
+    reserveLeadingSpace: Boolean = true,
 ) {
     Row(
         modifier = Modifier
@@ -87,7 +89,7 @@ fun TitleBar(
                     tint = AppTheme.colors.text,
                 )
             }
-        } else {
+        } else if (reserveLeadingSpace) {
             Spacer(Modifier.size(40.dp))
         }
         Spacer(Modifier.width(4.dp))
