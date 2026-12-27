@@ -114,9 +114,9 @@ import java.awt.Cursor
  *
  * 位置：shared 的 jvmMain——只参与桌面 target 编译，Android 完全看不到本文件，
  * 手机端 MainScreen 路径不变。页面 / ViewModel / 状态全部复用 shared 既有实现：
- * 左栏为 v2 独立实现（DesktopLeftColumn.kt：用户卡 / 热力图 / 渐变导航 /
- * 标签分组树），中栏笔记分区为 v2 独立实现（DesktopMiddleColumn.kt：
- * 顶部速记框 + 封面图卡/语音波形卡/文本卡混排），其余分区复用各页面
+ * 左栏为 v3 独立实现（DesktopLeftColumn.kt：冷灰底 / 品牌与搜索行 /
+ * 带计数导航 / 无卡热力图 / 标签分组树），中栏笔记分区为 v2 独立实现
+ * （DesktopMiddleColumn.kt：顶部速记框 + 封面图卡/语音波形卡/文本卡混排），其余分区复用各页面
  * （TagListPage / CalenderPage / ExplorePage / AiSummaryPage /
  * SettingsPage），右栏为 v2 文档式编辑（DesktopRightColumn.kt：
  * 预览/编辑切换、标签元信息行、待办勾选回写）。
@@ -137,7 +137,8 @@ internal enum class DesktopSection { NOTES, TAGS, CALENDAR, REVIEW, AI, SETTINGS
 
 private val WIDE_BREAKPOINT = 1150.dp
 private val NARROW_BREAKPOINT = 860.dp
-private val LEFT_WIDTH_RANGE = 220.dp..380.dp
+/** v3 左栏偏窄：默认 262dp，可拖 216–340dp（17 周热力图在最窄时格子约 8dp）。 */
+private val LEFT_WIDTH_RANGE = 216.dp..340.dp
 private val EDITOR_WIDTH_RANGE = 380.dp..820.dp
 
 @Composable
@@ -153,7 +154,7 @@ fun DesktopShell(navController: NavHostController) {
     var showQuickInput by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     // 栏宽（dp 数值）：阶段 1 先 rememberSaveable，跨启动持久化留后续阶段
-    var leftWidthDp by rememberSaveable { mutableFloatStateOf(300f) }
+    var leftWidthDp by rememberSaveable { mutableFloatStateOf(262f) }
     var editorWidthDp by rememberSaveable { mutableFloatStateOf(480f) }
 
     // 阶段 2：桌面交互状态（注入三栏共享组件）+ 编辑 dirty 上提守卫
