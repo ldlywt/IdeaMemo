@@ -478,7 +478,7 @@ class TagNoteRepo(
      * the content. Used by imports so that tags stored outside the content
      * (for example the HTML backup's `data-tags` attribute) survive a round trip.
      */
-    fun insertWithExplicitTags(card: Note, explicitTags: List<Tag>) {
+    fun insertWithExplicitTags(card: Note, explicitTags: List<Tag>): Long {
         // REPLACE 插入会级联删除旧标签关联，先记录旧标签用于修正计数
         val oldTagNames = if (card.noteId == 0L) emptyList() else runBlocking { noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) }
         val noteId = runBlocking { noteDao.insert(card) }
@@ -501,6 +501,12 @@ class TagNoteRepo(
             }
         }
         recountAndCleanupTags(oldTagNames + allTags.map { it.tag } + (if (allTags.isEmpty()) listOf("") else emptyList()))
+        return noteId
+    }
+
+    /** 回填某条笔记的追记父笔记（HTML/WebDAV 导入还原评论关系用）。 */
+    fun updateParentNoteId(noteId: Long, parentNoteId: Long?) {
+        runBlocking { noteDao.updateParentNoteId(noteId, parentNoteId) }
     }
 
     fun queryDeletedMemosFlow(): Flow<List<NoteShowBean>> = tagNoteDao.getDeletedNotes()

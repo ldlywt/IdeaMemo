@@ -76,5 +76,9 @@ interface NoteDao {
     @Query("UPDATE Note SET location_info = NULL WHERE location_info = :locationInfo")
     suspend fun clearLocationInfo(locationInfo: String)
 
+    /** HTML/WebDAV 备份导入后回填追记（评论）所属的父笔记。 */
+    @Query("UPDATE Note SET parent_note_id = :parentNoteId WHERE note_id = :noteId")
+    suspend fun updateParentNoteId(noteId: Long, parentNoteId: Long?)
+
 }
 

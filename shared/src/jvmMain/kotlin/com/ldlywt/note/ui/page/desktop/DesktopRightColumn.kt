@@ -59,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -1110,6 +1111,11 @@ internal fun DesktopDocumentPane(
                     }
                 }
             }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 24.dp),
+                color = AppTheme.colors.stroke,
+            )
+            DesktopFollowupsSection(noteId = noteId)
             Spacer(modifier = Modifier.height(40.dp))
         }
     }
@@ -1779,4 +1785,108 @@ private fun insertDivider(value: TextFieldValue): TextFieldValue {
     val before = if (pos == 0 || s[pos - 1] == '\n') "" else "\n"
     val insert = "$before---\n"
     return value.copy(s.replaceRange(pos, pos, insert), TextRange(pos + insert.length))
+}
+
+/** 追记（评论）区：与手机端详情页共用 parent_note_id 数据源，按创建时间倒序展示。 */
+@Composable
+private fun DesktopFollowupsSection(noteId: Long) {
+    val viewModel = LocalMemosViewModel.current
+    val palette = LocalAppPalette.current
+    val comments by remember(noteId) { viewModel.getCommentsByParentId(noteId) }
+        .collectAsState(initial = emptyList())
+    var draft by remember(noteId) { mutableStateOf("") }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(Res.string.detail_followups),
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = AppTheme.colors.text,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = comments.size.toString(),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(palette.primary.copy(alpha = 0.12f))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+    if (comments.isEmpty()) {
+        Text(
+            text = stringResource(Res.string.detail_no_followup),
+            fontSize = 13.sp,
+            color = AppTheme.colors.subText,
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            comments.forEach { comment ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AppTheme.colors.subBackground)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = comment.note.content,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = AppTheme.colors.text,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = formatDocTime(comment.note.createTime),
+                        fontSize = 11.sp,
+                        color = AppTheme.colors.subText,
+                    )
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(AppTheme.colors.subBackground)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
+            if (draft.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.detail_followup_hint),
+                    fontSize = 13.sp,
+                    color = AppTheme.colors.subText,
+                )
+            }
+            BasicTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontSize = 13.sp,
+                    color = AppTheme.colors.text,
+                ),
+                cursorBrush = SolidColor(palette.primary),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        TextButton(
+            enabled = draft.isNotBlank(),
+            onClick = {
+                val content = draft.trim()
+                if (content.isNotEmpty()) {
+                    viewModel.insertOrUpdate(Note(content = content, parentNoteId = noteId))
+                    draft = ""
+                }
+            },
+        ) { Text(stringResource(Res.string.send), fontSize = 13.sp) }
+    }
 }

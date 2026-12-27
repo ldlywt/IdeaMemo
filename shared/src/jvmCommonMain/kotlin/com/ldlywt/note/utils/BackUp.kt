@@ -35,6 +35,14 @@ import java.util.zip.ZipOutputStream
  * 桌面直接用这里的 File/流签名。
  */
 object BackUp {
+    /** HTML 备份解析结果：额外携带源库 noteId / parentNoteId，用于还原追记关系。 */
+    private data class ImportedMemo(
+        val note: Note,
+        val tags: List<Tag>,
+        val originalId: Long?,
+        val originalParentId: Long?,
+    )
+
     /**
      * 导出为 TXT 文件夹：在 [rootDir] 下建 IdeaMemo/，每条笔记一个 .txt，
      * 图片附件放 file/{date}/{noteId}/（与 Android SAF 版布局一致）。
@@ -225,8 +233,15 @@ object BackUp {
                         }
                     }
 
+            // 保留原始 noteId 与追记（评论）父笔记 id，WebDAV/ZIP 往返不丢评论关系；
+            // 老备份没有这两个属性，导入端仍按原去重逻辑兼容。
+            val noteIdAttr = noteShowBean.note.noteId
+                .takeIf { it > 0 }?.let { " data-note-id=\"$it\"" } ?: ""
+            val parentIdAttr = noteShowBean.note.parentNoteId
+                ?.let { " data-parent-id=\"$it\"" } ?: ""
+
             """
-    <div class="memo" data-date="$dateMonth" data-tags="$tagListStr">
+    <div class="memo" data-date="$dateMonth" data-tags="$tagListStr"$noteIdAttr$parentIdAttr>
       <div class="time">$timeStr</div>
       $titleHtml
       <div class="content">
@@ -452,7 +467,7 @@ object BackUp {
                 val memoElements = document.select(".memo")
                 val parseTotal = memoElements.size.coerceAtLeast(1)
 
-                val notes = mutableListOf<Pair<Note, List<Tag>>>()
+                val notes = mutableListOf<ImportedMemo>()
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)
 
                 memoElements.forEachIndexed { index, memoElement ->
@@ -462,6 +477,8 @@ object BackUp {
                         val contentElement = memoElement.select(".content").first()
                         val filesElement = memoElement.select(".files").first()
                         val tagsAttr = memoElement.attr("data-tags")
+                        val originalId = memoElement.attr("data-note-id").toLongOrNull()
+                        val originalParentId = memoElement.attr("data-parent-id").toLongOrNull()
 
                         val timeStr = timeElement?.text() ?: ""
 
@@ -540,7 +557,7 @@ object BackUp {
                             attachments = attachments
                         )
 
-                        notes.add(note to tagList)
+                        notes.add(ImportedMemo(note, tagList, originalId, originalParentId))
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
@@ -554,26 +571,60 @@ object BackUp {
                     note.noteTitle?.trim().orEmpty(),
                     note.content.trim(),
                 )
+                val localNotes = if (dedupeExisting) tagNoteRepo.queryAllNoteList() else emptyList()
+                val localById = localNotes.associateBy { it.noteId }
                 val existingKeys: MutableSet<Triple<Long, String, String>>? =
                     if (dedupeExisting) {
-                        tagNoteRepo.queryAllNoteList().mapTo(mutableSetOf()) { dedupeKey(it) }
+                        localNotes.mapTo(mutableSetOf()) { dedupeKey(it) }
                     } else {
                         null
                     }
 
+                // 源库 noteId -> 本机 noteId。新导入一律用自增主键，
+                // 避免两台设备各自增长的 id 撞车时 REPLACE 覆盖已有笔记。
+                val originalToActual = mutableMapOf<Long, Long>()
                 var importedCount = 0
                 val insertTotal = notes.size.coerceAtLeast(1)
-                notes.forEachIndexed { index, (note, tagList) ->
+                notes.forEachIndexed { index, entry ->
                     try {
-                        val key = dedupeKey(note)
-                        if (existingKeys == null || existingKeys.add(key)) {
-                            tagNoteRepo.insertWithExplicitTags(note, tagList)
-                            importedCount++
+                        val note = entry.note
+                        val sameIdLocal = entry.originalId?.let { localById[it] }
+                        val sameContent = sameIdLocal != null &&
+                            sameIdLocal.content.trim() == note.content.trim() &&
+                            sameIdLocal.createTime / 1000 == note.createTime / 1000 &&
+                            sameIdLocal.noteTitle?.trim().orEmpty() == note.noteTitle?.trim().orEmpty()
+                        if (sameContent && sameIdLocal != null) {
+                            entry.originalId?.let { originalToActual[it] = sameIdLocal.noteId }
+                        } else {
+                            val key = dedupeKey(note)
+                            if (existingKeys == null || existingKeys.add(key)) {
+                                val actualId = tagNoteRepo.insertWithExplicitTags(
+                                    note.copy(noteId = 0), entry.tags
+                                )
+                                entry.originalId?.let { originalToActual[it] = actualId }
+                                importedCount++
+                            }
                         }
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
                     onProgress(0.5f + 0.5f * (index + 1).toFloat() / insertTotal)
+                }
+
+                // 第二遍回填追记（评论）关系：父笔记可能排在后面，所以要等全部导入完成。
+                notes.forEach { entry ->
+                    val originalParentId = entry.originalParentId ?: return@forEach
+                    if (originalParentId <= 0) return@forEach
+                    val actualId = entry.originalId
+                        ?.let { originalToActual[it] }
+                        ?: localNotes.firstOrNull { dedupeKey(it) == dedupeKey(entry.note) }?.noteId
+                        ?: return@forEach
+                    val actualParentId = originalToActual[originalParentId]
+                        ?: localById[originalParentId]?.noteId
+                        ?: return@forEach
+                    if (actualParentId != actualId) {
+                        tagNoteRepo.updateParentNoteId(actualId, actualParentId)
+                    }
                 }
                 Result.success(importedCount)
             } catch (e: Exception) {
