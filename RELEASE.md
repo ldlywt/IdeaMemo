@@ -23,10 +23,12 @@ git push origin desktop
 
 ## 二、本地构建与签名
 
+默认只打 Android APK，桌面端仅在明确需要时再打：
+
 ```bash
-./gradlew assembleDebug                       # Android debug，Windows 用 gradlew.bat
-./gradlew :desktopApp:createDistributable      # Windows 桌面免安装目录
-./gradlew :desktopApp:packageExe               # 可选：自包含 EXE 安装包
+./gradlew assembleDebug                       # 默认：Android debug，Windows 用 gradlew.bat
+./gradlew :desktopApp:createDistributable      # 按需：Windows 桌面免安装目录
+./gradlew :desktopApp:packageExe               # 按需：自包含 EXE 安装包
 ```
 
 - Android 产物：`app/build/outputs/apk/debug/IdeaMemo-debug-<version>.apk`
@@ -48,7 +50,7 @@ CI 则通过环境变量 `KEYSTORE_FILE` / `KEY_ALIAS` / `KEY_PASSWORD` / `STORE
 
 工作流为 `.github/workflows/build.yml`，做两件事：
 
-1. **手动触发**：Actions → `Build IdeaMemo` → `Run workflow`，选择 `android` / `desktop` / `all`，产物上传到本次运行的 Artifacts。
+1. **手动触发**：Actions → `Build IdeaMemo` → `Run workflow`，默认 `android` 只打 APK；需要电脑版时手动选 `desktop` 或 `all`，产物上传到本次运行的 Artifacts。
 2. **自动发版**：推送 `v*` 标签，自动打包并创建 GitHub Release，附上 APK、Windows 便携 zip、EXE 与 MSI。
 
 在 **Settings → Secrets and variables → Actions** 添加 4 个仓库 Secrets（用于给 release APK 签名）：
@@ -77,7 +79,7 @@ base64 -w0 keystore/noteKeyStore.jks
 ## 四、发版步骤
 
 1. **同步版本号**：`app/build.gradle.kts` 的 `versionCode` / `versionName` 与 `desktopApp/build.gradle.kts` 的 `packageVersion` 保持一致。
-2. **本地验证**：`./gradlew assembleDebug` 和 `:desktopApp:createDistributable` 通过，并安装到真机检查。
+2. **本地验证**：`./gradlew assembleDebug` 通过，并安装到真机检查；只有本次要发桌面版时再额外跑 `:desktopApp:createDistributable`。
 3. **提交推送**：
    ```bash
    git add -- <改动文件>
