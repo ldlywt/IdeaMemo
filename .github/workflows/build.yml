@@ -78,23 +78,35 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
-            bash ./gradlew :app:assembleRelease :app:assembleDebug --no-daemon
+            bash ./gradlew :app:assembleRelease --no-daemon
           else
             bash ./gradlew :app:assembleDebug --no-daemon
           fi
 
+      # 只有已签名的 release APK 进入发布目录；debug APK 不发布到 Release
       - name: Collect APK
         shell: bash
         run: |
-          mkdir -p dist
-          find app/build/outputs/apk -name '*.apk' -type f -exec cp {} dist/ \;
-          ls -lh dist/
+          mkdir -p dist debug
+          if compgen -G "app/build/outputs/apk/release/*.apk" > /dev/null; then
+            cp app/build/outputs/apk/release/*.apk dist/
+          else
+            cp app/build/outputs/apk/debug/*.apk debug/
+            echo "::warning::未配置签名 Secrets，debug APK 仅保留在 Artifacts，不发布到 Release"
+          fi
+          ls -lh dist/ debug/
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
           path: dist/*.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-debug
+          path: debug/*.apk
+          if-no-files-found: ignore
 
   desktop-windows:
     name: Windows Desktop (zip / exe / msi)
@@ -158,6 +170,10 @@ jobs:
           merge-multiple: true
           path: dist
           if-no-files-found: ignore
+
+      - name: Exclude debug APK from release
+        shell: bash
+        run: rm -f dist/*debug*.apk
 
       - uses: softprops/action-gh-release@v2
         with:
