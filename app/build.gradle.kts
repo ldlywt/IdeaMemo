@@ -25,7 +25,8 @@ fun signingValue(localKey: String, vararg envKeys: String): String? =
         ?: envKeys.firstNotNullOfOrNull { System.getenv(it)?.takeIf { v -> v.isNotBlank() } }
 
 val releaseKeystoreFile: File? = signingValue("key.file", "RELEASE_KEYSTORE_FILE", "KEYSTORE_FILE")
-    ?.let { file(it) }
+    // 相对路径按仓库根目录解析（build.yml 传入 keystore/noteKeyStore.jks）
+    ?.let { rootProject.file(it) }
     ?.takeIf { it.exists() && it.length() > 0 }
 
 val hasReleaseSigning = releaseKeystoreFile != null &&
