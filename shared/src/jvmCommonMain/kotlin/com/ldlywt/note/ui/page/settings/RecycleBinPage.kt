@@ -57,6 +57,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.utils.coilImageModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -305,7 +306,7 @@ private fun RecycleBinItem(
             if (cover != null) {
                 Spacer(modifier = Modifier.width(10.dp))
                 AsyncImage(
-                    model = cover,
+                    model = coilImageModel(cover),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

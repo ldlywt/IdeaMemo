@@ -52,6 +52,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.shared.resources.*
 import java.time.Instant
 import com.ldlywt.note.utils.toKotlinxDate
+import com.ldlywt.note.utils.coilImageModel
 import kotlinx.datetime.LocalDate
 import java.time.ZoneId
 
@@ -308,7 +309,7 @@ private fun GalleryMonthCard(
                             AsyncImage(
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
-                                model = photo.path,
+                                model = coilImageModel(photo.path),
                                 contentDescription = null
                             )
                         }

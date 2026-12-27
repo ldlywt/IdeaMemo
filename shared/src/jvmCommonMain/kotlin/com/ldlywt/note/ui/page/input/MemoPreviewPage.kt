@@ -89,6 +89,7 @@ import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.utils.coilImageModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -456,7 +457,7 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             AsyncImage(
-                model = images[page].path,
+                model = coilImageModel(images[page].path),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

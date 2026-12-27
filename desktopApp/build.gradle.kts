@@ -25,6 +25,13 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "com.ldlywt.note.desktop.MainKt"
+        // 中文 Windows 默认编码为 GBK，强制 UTF-8 避免导入/导出 .md、ZIP 内文件名与日志乱码。
+        // application.jvmArgs 同时作用于 :desktopApp:run 与打包后的启动器。
+        jvmArgs += listOf(
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8",
+        )
         // jpackage 需要自带 jpackage.exe 与 jmods 的完整 JDK；
         // Android Studio 自带 JBR 21 没有 jpackage，优先用 ~/.jdks 下的 JBR 17 打包。
         val jpackageJdk = file("${System.getProperty("user.home")}/.jdks/jbr-17.0.14")

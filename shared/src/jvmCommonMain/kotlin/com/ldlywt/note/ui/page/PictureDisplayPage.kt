@@ -50,6 +50,7 @@ import com.ldlywt.note.platform.saveImageFileToGallery
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.utils.coilImageModel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -167,7 +168,7 @@ private fun DetailContent(
             // 阶段 4 Coil 3：背景模糊由 RenderScript BlurTransformation 改
             // Compose Modifier.blur（视觉等价，跨平台可用）
             model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
-                .data(imgUrl)
+                .data(coilImageModel(imgUrl))
                 .crossfade(true)
                 .build(),
             contentDescription = null,
@@ -202,7 +203,7 @@ private fun ZoomableImage(
     ) {
         AsyncImage(
             model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
-                .data(imgUrl)
+                .data(coilImageModel(imgUrl))
                 .crossfade(true)
                 .build(),
             contentDescription = null,

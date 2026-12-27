@@ -117,6 +117,7 @@ import com.ldlywt.note.utils.handlePickedFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.utils.coilImageModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -639,7 +640,7 @@ fun MemoInputPage(
                                     .clip(RoundedCornerShape(16.dp))
                             ) {
                                 AsyncImage(
-                                    model = resource.path,
+                                    model = coilImageModel(resource.path),
                                     contentDescription = null,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop

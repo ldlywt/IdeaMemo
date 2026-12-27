@@ -44,6 +44,7 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.coilImageModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -152,7 +153,7 @@ fun CalenderImageCard(note: Note, onImageClick: (paths: List<String>, index: Int
                 }
         ) {
             AsyncImage(
-                model = images[0].path,
+                model = coilImageModel(images[0].path),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -165,7 +166,7 @@ fun CalenderImageCard(note: Note, onImageClick: (paths: List<String>, index: Int
         ) {
             itemsIndexed(items = images, key = { _, attachment -> attachment.path }) { index, attachment ->
                 AsyncImage(
-                    model = attachment.path,
+                    model = coilImageModel(attachment.path),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxHeight()

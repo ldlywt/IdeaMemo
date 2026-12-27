@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.utils.coilImageModel
 
 /** 圆角方形缩略图 + 右上角半透明圆形删除角标（编辑态）。 */
 @Composable
@@ -32,7 +33,7 @@ fun InputImage(
 ) {
     Box {
         AsyncImage(
-            model = attachment.path,
+            model = coilImageModel(attachment.path),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxHeight()

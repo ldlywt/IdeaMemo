@@ -35,6 +35,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.coilImageModel
 
 @Composable
 fun ImageCard(note: Note, onImageClick: (paths: List<String>, index: Int) -> Unit = { _, _ -> }) {
@@ -44,7 +45,7 @@ fun ImageCard(note: Note, onImageClick: (paths: List<String>, index: Int) -> Uni
     if (images.size == 1) {
         // 单图满卡宽（卡片内边距内），圆角 12，固定 4:3 裁切避免长图撑爆卡片
         AsyncImage(
-            model = images[0].path,
+            model = coilImageModel(images[0].path),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()
@@ -71,7 +72,7 @@ fun ImageCard(note: Note, onImageClick: (paths: List<String>, index: Int) -> Uni
                 items(count = images.size, key = { index -> images[index].path }) { index ->
                     val path: String = images[index].path
                     AsyncImage(
-                        model = path,
+                        model = coilImageModel(path),
                         contentDescription = null,
                         modifier = Modifier
                             .fillMaxHeight()

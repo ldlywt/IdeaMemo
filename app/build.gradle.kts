@@ -123,6 +123,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    // App/MainActivity 直接使用 AppCompatActivity/AppCompatDelegate，
+    // 显式声明（此前仅靠 google material 的传递依赖，shared 的 appcompat 是 implementation 不外露）
+    implementation(libs.androidx.appcompat)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
