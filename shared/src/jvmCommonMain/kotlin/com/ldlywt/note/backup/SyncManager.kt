@@ -3,9 +3,12 @@ package com.ldlywt.note.backup
 import com.ldlywt.note.backup.api.OnSyncResultListener
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.platform.logInfo
+import com.ldlywt.note.shared.resources.*
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.str
 import com.thegrizzlylabs.sardineandroid.DavResource
 import com.thegrizzlylabs.sardineandroid.impl.OkHttpSardine
+import com.thegrizzlylabs.sardineandroid.impl.SardineException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -27,9 +30,30 @@ class SyncManager(
     private val onError: (String) -> Unit = {},
 ) {
 
+    /** 规范化服务地址：去空白、保证以 `/` 结尾，避免拼出 `.../davIdeaMemo`。 */
+    private fun normalizeBaseUrl(url: String?): String {
+        val trimmed = url.orEmpty().trim().ifBlank { DEFAULT_DAV_URL }
+        return if (trimmed.endsWith("/")) trimmed else "$trimmed/"
+    }
+
+    /**
+     * 401 多是账号/密码不对（坚果云必须填第三方「应用密码」而非登录密码），
+     * 403 多是服务端拒绝（如请求频率受限）；其余保留原始错误便于排查。
+     */
+    private fun friendlyError(e: Throwable): String = when {
+        e is SardineException && e.statusCode == 401 -> Res.string.webdav_auth_failed.str
+        e is SardineException && e.statusCode == 403 -> Res.string.webdav_forbidden.str
+        else -> e.message ?: e.toString()
+    }
+
     private suspend fun getSardine(): OkHttpSardine {
+        val userName = SharedPreferencesUtils.davUserName.first().orEmpty().trim()
+        val password = SharedPreferencesUtils.davPassword.first().orEmpty().trim()
+        if (userName.isBlank() || password.isBlank()) {
+            throw IOException(Res.string.webdav_cred_missing.str)
+        }
         val sardine = OkHttpSardine()
-        sardine.setCredentials(SharedPreferencesUtils.davUserName.first(), SharedPreferencesUtils.davPassword.first(), true)
+        sardine.setCredentials(userName, password, true)
         return sardine
     }
 
@@ -43,7 +67,7 @@ class SyncManager(
 
         try {
             val sardine = getSardine()
-            val serverUrl = SharedPreferencesUtils.davServerUrl.first()
+            val serverUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             ensureDirectoryExists(sardine, serverUrl + fileDir)
             val url = "$serverUrl$fileDir/$fileName"
             if (sardine.exists(url)) {
@@ -53,7 +77,7 @@ class SyncManager(
             "Success：$fileDir/$fileName"
         } catch (e: IOException) {
             e.printStackTrace()
-            e.message.toString()
+            friendlyError(e)
         }
     }
 
@@ -64,23 +88,29 @@ class SyncManager(
      */
     suspend fun testConnection(url: String, account: String, pwd: String): Pair<Boolean, String> =
         withContext(Dispatchers.IO) {
+            val normalizedUrl = normalizeBaseUrl(url)
+            val userName = account.trim()
+            val password = pwd.trim()
+            if (userName.isBlank() || password.isBlank()) {
+                return@withContext Pair(false, Res.string.webdav_cred_missing.str)
+            }
             val sardine = OkHttpSardine()
-            sardine.setCredentials(account, pwd, true)
+            sardine.setCredentials(userName, password, true)
             try {
-                sardine.exists(url)
+                sardine.exists(normalizedUrl)
                 Pair(true, successMessage())
             } catch (e: Exception) {
                 e.printStackTrace()
-                Pair(false, e.message.toString())
+                Pair(false, friendlyError(e))
             }
         }
 
     suspend fun checkConnection(url: String, account: String, pwd: String): Pair<Boolean, String> {
         val result = testConnection(url, account, pwd)
         return if (result.first) {
-            SharedPreferencesUtils.updateDavServerUrl(url)
-            SharedPreferencesUtils.updateDavUserName(account)
-            SharedPreferencesUtils.updateDavPassword(pwd)
+            SharedPreferencesUtils.updateDavServerUrl(normalizeBaseUrl(url))
+            SharedPreferencesUtils.updateDavUserName(account.trim())
+            SharedPreferencesUtils.updateDavPassword(pwd.trim())
             SharedPreferencesUtils.updateDavLoginSuccess(true)
             result
         } else {
@@ -93,21 +123,20 @@ class SyncManager(
 
         try {
             val sardine = getSardine()
-            val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+            val davServerUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             ensureDirectoryExists(sardine, davServerUrl + fileLoc)
             val data = content!!.toByteArray()
             sardine.put("$davServerUrl$fileLoc/$fileName", data)
             listener!!.onSuccess("$fileLoc/$fileName,上传成功")
         } catch (e: IOException) {
             e.printStackTrace()
-            listener!!.onError("出错了$e")
+            listener!!.onError("出错了${friendlyError(e)}")
         }
     }
 
     suspend fun downloadFileByPath(webPath: String, localDir: String): String? = withContext(Dispatchers.IO) {
         try {
-
-            val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+            val davServerUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             val sardine = getSardine()
             val fileName = webPath.substringAfterLast("/")
             val localPath = File(localDir, fileName).path
@@ -124,7 +153,7 @@ class SyncManager(
             }
             localPath
         } catch (e: Exception) {
-            onError(e.message.toString())
+            onError(friendlyError(e))
             e.printStackTrace()
             null
         }
@@ -133,7 +162,7 @@ class SyncManager(
 
     suspend fun downloadString(fileName: String?, fileLoc: String?, listener: OnSyncResultListener?) = withContext(Dispatchers.IO) {
         try {
-            val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+            val davServerUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             val sardine = getSardine()
             val inputStream = sardine["$davServerUrl$fileLoc/$fileName"]
             //设置输入缓冲区
@@ -149,7 +178,7 @@ class SyncManager(
             listener!!.onSuccess(str)
         } catch (e: IOException) {
             e.printStackTrace()
-            listener!!.onError("出错了,$e")
+            listener!!.onError("出错了,${friendlyError(e)}")
         }
 
     }
@@ -157,7 +186,7 @@ class SyncManager(
     suspend fun listAllFile(dir: String?): List<DavData?> = withContext(Dispatchers.IO) {
 
         try {
-            val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+            val davServerUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             val sardine = getSardine()
             val resources = sardine.list(davServerUrl + dir) //如果是目录一定别忘记在后面加上一个斜杠
             val davData: MutableList<DavData> = ArrayList()
@@ -167,21 +196,25 @@ class SyncManager(
             davData
         } catch (e: Exception) {
             e.printStackTrace()
-            onError(e.message.toString())
+            onError(friendlyError(e))
             emptyList()
         }
     }
 
     suspend fun deleteFile(fileDir: String?, listener: OnSyncResultListener?) = withContext(Dispatchers.IO) {
         try {
-            val davServerUrl = SharedPreferencesUtils.davServerUrl.first()
+            val davServerUrl = normalizeBaseUrl(SharedPreferencesUtils.davServerUrl.first())
             val sardine = getSardine()
             sardine.delete(davServerUrl + fileDir)
             listener!!.onSuccess("删除成功！")
         } catch (e: IOException) {
             e.printStackTrace()
-            listener!!.onError("出错了,$e")
+            listener!!.onError("出错了,${friendlyError(e)}")
         }
 
+    }
+
+    companion object {
+        const val DEFAULT_DAV_URL = "https://dav.jianguoyun.com/dav/"
     }
 }

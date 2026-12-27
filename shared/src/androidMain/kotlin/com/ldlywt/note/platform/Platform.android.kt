@@ -107,4 +107,15 @@ actual object PlatformDirs {
             e.printStackTrace()
         }
     }
+
+    actual fun clearAllAttachmentFiles() {
+        try {
+            val imageBase = context.getExternalFilesDir(null) ?: context.filesDir
+            File(imageBase, "file").deleteRecursively()
+            val audioBase = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC) ?: context.filesDir
+            File(audioBase, "recordings").deleteRecursively()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 }

@@ -11,23 +11,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
@@ -36,8 +36,8 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -83,11 +83,39 @@ import com.ldlywt.note.component.AppTextButton
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.DesktopNoteInteractions
 import com.ldlywt.note.component.LocalDesktopNoteInteractions
-import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.LocalNoteDetailHandler
+import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.platform.DesktopShortcut
 import com.ldlywt.note.platform.DesktopShortcutBus
-import com.ldlywt.note.shared.resources.*
+import com.ldlywt.note.shared.resources.Res
+import com.ldlywt.note.shared.resources.cancel
+import com.ldlywt.note.shared.resources.clear
+import com.ldlywt.note.shared.resources.confirm
+import com.ldlywt.note.shared.resources.delete
+import com.ldlywt.note.shared.resources.delete_selected_message
+import com.ldlywt.note.shared.resources.delete_selected_title
+import com.ldlywt.note.shared.resources.delete_to_trash_message
+import com.ldlywt.note.shared.resources.delete_to_trash_title
+import com.ldlywt.note.shared.resources.desktop_add_tag
+import com.ldlywt.note.shared.resources.desktop_new_tag_hint
+import com.ldlywt.note.shared.resources.desktop_quick_record
+import com.ldlywt.note.shared.resources.desktop_select_note_hint
+import com.ldlywt.note.shared.resources.desktop_shortcut_hint
+import com.ldlywt.note.shared.resources.desktop_sync_conflict_short
+import com.ldlywt.note.shared.resources.desktop_sync_failed_retry
+import com.ldlywt.note.shared.resources.desktop_sync_never
+import com.ldlywt.note.shared.resources.desktop_sync_not_configured
+import com.ldlywt.note.shared.resources.desktop_sync_synced_at
+import com.ldlywt.note.shared.resources.desktop_tag_applied
+import com.ldlywt.note.shared.resources.edit_discard
+import com.ldlywt.note.shared.resources.edit_discard_message
+import com.ldlywt.note.shared.resources.edit_discard_title
+import com.ldlywt.note.shared.resources.edit_keep
+import com.ldlywt.note.shared.resources.edit_new_note
+import com.ldlywt.note.shared.resources.note_collect
+import com.ldlywt.note.shared.resources.note_uncollect
+import com.ldlywt.note.shared.resources.search_hint
+import com.ldlywt.note.shared.resources.selected_count
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
@@ -102,12 +130,12 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
 import java.awt.Cursor
+import kotlin.math.roundToInt
 
 /**
  * 桌面独立骨架（深度优化阶段 1，用户已确认设计稿）。
@@ -253,6 +281,17 @@ fun DesktopShell(navController: NavHostController) {
         if (notes.any { it.note.noteId == pending }) {
             selectedNoteId = pending
             pendingNewNoteId = null
+        }
+    }
+
+    // 选中的笔记在列表里消失（如设置页「清除数据库」清空本地库）时关闭右栏，
+    // 避免继续编辑旧快照，保存时把已清空的笔记又写回数据库。
+    LaunchedEffect(notes, selectedNoteId) {
+        val id = selectedNoteId ?: return@LaunchedEffect
+        if (notes.none { it.note.noteId == id }) {
+            selectedNoteId = null
+            dirtyNoteId = null
+            interactions.clearMultiSelection()
         }
     }
 

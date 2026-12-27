@@ -19,6 +19,15 @@ object TopicUtils {
     /** 标签统一展示格式：始终只有一个前导 #（数据层有的带 #、有的不带）。 */
     fun displayTag(tag: String): String = if (tag.startsWith("#")) tag else "#$tag"
 
+    /**
+     * 标签规范名：统一为单前导 `#`、去首尾空白和多余 `/`，空标签保持空串。
+     * 数据库主键是标签字符串，不规范化会让「深圳」和「#深圳」变成两行重复标签。
+     */
+    fun canonicalTag(raw: String): String {
+        val base = raw.trim().removePrefix("#").trim().trim('/')
+        return if (base.isEmpty()) "" else "#$base"
+    }
+
     fun getTopicListByString(text: String): List<Tag> {
         val tagSet = mutableSetOf<String>()
         for (match in pattern.findAll(text)) {

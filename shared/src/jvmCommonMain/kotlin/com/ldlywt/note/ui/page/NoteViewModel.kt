@@ -38,6 +38,15 @@ class NoteViewModel constructor(
     private val deepSeekRepo: DeepSeekSummaryRepository,
 ) : ViewModel() {
 
+    init {
+        // 启动时合并历史遗留的「无 # 标签」重复行（如「深圳」+「#深圳」），
+        // 修复导入/备份恢复造成的标签重复，并防止标签树/Lazy 列表 key 冲突。
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { tagNoteRepo.normalizeLegacyTags() }
+                .onFailure { logError("NoteViewModel", "normalizeLegacyTags failed", it) }
+        }
+    }
+
     val sortTime = SharedPreferencesUtils.sortTime
 
     @OptIn(ExperimentalCoroutinesApi::class)

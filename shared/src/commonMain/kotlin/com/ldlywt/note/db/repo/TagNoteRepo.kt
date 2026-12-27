@@ -482,7 +482,12 @@ class TagNoteRepo(
         // REPLACE 插入会级联删除旧标签关联，先记录旧标签用于修正计数
         val oldTagNames = if (card.noteId == 0L) emptyList() else runBlocking { noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) }
         val noteId = runBlocking { noteDao.insert(card) }
-        val allTags = (TopicUtils.getTopicListByString(card.content) + explicitTags)
+        // 显式标签来自 HTML 备份 data-tags / S3 DTO / SnapNote，可能不带 #；
+        // 先规范化再与正文标签一起按规范名去重，否则会同时建出「深圳」和「#深圳」两行。
+        val allTags = (TopicUtils.getTopicListByString(card.content) +
+            explicitTags.map { tag ->
+                if (tag.isCityTag) tag else tag.copy(tag = TopicUtils.canonicalTag(tag.tag))
+            })
             .filter { it.tag.isNotBlank() }
             .distinctBy { it.tag }
         if (allTags.isEmpty()) {
@@ -522,6 +527,7 @@ class TagNoteRepo(
         runBlocking { noteDao.update(card) }
         val tagNames = (runBlocking { noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) } +
                 TopicUtils.getTopicListByString(card.content).map { it.tag })
+            .map { TopicUtils.canonicalTag(it) }
             .filter { it.isNotBlank() }
             .distinct()
         // 先补齐被级联删除的标签行，否则关联记录会因外键约束插入失败
@@ -573,6 +579,62 @@ class TagNoteRepo(
     }
 
     /**
+     * 把历史遗留/导入产生的不带 # 标签行合并进规范行（`深圳` → `#深圳`）：
+     * - 规范行已存在：关联记录改挂过去（重复的忽略），继承置顶状态，删除旧行；
+     * - 规范行不存在：用规范名重建行并保留置顶与计数；
+     * - 最后统一重算计数、清理空标签。
+     * 成对的 `#x`/`x` 重复会让界面把同一个标签显示两次，桌面标签树还会因 Lazy key 冲突崩溃。
+     */
+    fun normalizeLegacyTags() {
+        runBlocking {
+            database.useWriterConnection { transactor -> transactor.immediateTransaction {
+                val allTags = tagDao.queryAllTagList()
+                val dirty = allTags.filter { old ->
+                    old.tag.isNotBlank() && !old.isCityTag &&
+                        TopicUtils.canonicalTag(old.tag) != old.tag
+                }
+                if (dirty.isEmpty()) return@immediateTransaction
+                val byName = allTags.associateBy { it.tag }.toMutableMap()
+                dirty.forEach { oldTag ->
+                    val newName = TopicUtils.canonicalTag(oldTag.tag)
+                    // 先保证规范行存在，再迁移关联（外键约束要求关联标签已在 Tag 表）
+                    val existing = byName[newName]
+                    if (existing == null) {
+                        val renamed = Tag(
+                            tag = newName,
+                            createTime = oldTag.createTime,
+                            updateTime = currentTimeMillis(),
+                            isCollected = oldTag.isCollected,
+                            isDeleted = oldTag.isDeleted,
+                            isCityTag = oldTag.isCityTag,
+                            count = oldTag.count,
+                        )
+                        tagDao.insert(renamed)
+                        byName[newName] = renamed
+                    } else if (oldTag.isCollected && !existing.isCollected) {
+                        existing.isCollected = true
+                        tagDao.update(existing)
+                    }
+                    noteTagCrossRefDao.updateCrossRefTag(oldTag.tag, newName)
+                    noteTagCrossRefDao.deleteCrossRefsByTag(oldTag.tag)
+                    tagDao.getByName(oldTag.tag)?.let { tagDao.delete(it) }
+                    byName.remove(oldTag.tag)
+                }
+                // 合并后重新计数并清理空标签
+                tagDao.queryAllTagList().forEach { tag ->
+                    val liveCount = tagNoteDao.countNoteListWithByTag(tag.tag)
+                    if (liveCount <= 0) {
+                        tagDao.delete(tag)
+                    } else if (tag.count != liveCount) {
+                        tag.count = liveCount
+                        tagDao.update(tag)
+                    }
+                }
+            } }
+        }
+    }
+
+    /**
      * 删除不再被任何笔记引用的附件文件，避免留下孤儿文件。
      */
     fun deleteUnreferencedAttachmentFiles(attachments: Collection<Attachment>) {
@@ -591,6 +653,24 @@ class TagNoteRepo(
         cards.forEach { bean ->
             deleteNotePermanently(bean.note, bean.tagList)
         }
+    }
+
+    /**
+     * 清空本地数据库：删除全部笔记、标签、标签关联、评论与提醒，并清理本地附件文件。
+     * 桌面端设置页「清除数据库」使用；不可恢复。
+     */
+    fun clearDatabase() {
+        runBlocking {
+            database.useWriterConnection { transactor -> transactor.immediateTransaction {
+                // 先清子表再清主表（外键关闭时也能删干净，开启时级联不会漏）
+                noteTagCrossRefDao.deleteAll()
+                noteDao.deleteAllComments()
+                noteDao.deleteAllReminders()
+                tagDao.deleteAll()
+                noteDao.deleteAll()
+            } }
+        }
+        PlatformDirs.clearAllAttachmentFiles()
     }
 
     fun queryNoteById(noteId: Int): Note = runBlocking { noteDao.queryById(noteId) }

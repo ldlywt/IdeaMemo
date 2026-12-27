@@ -881,7 +881,15 @@ internal fun DesktopDocumentPane(
                 Spacer(modifier = Modifier.height(8.dp))
                 BasicTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    // 输入法偶发送来的 selection 可能超出新文本长度，先夹紧再入状态，
+                    // 避免 Desktop 文本输入服务 getBoundingBox(offset) 越界崩溃
+                    onValueChange = { incoming ->
+                        val safe = TextRange(
+                            incoming.selection.start.coerceIn(0, incoming.text.length),
+                            incoming.selection.end.coerceIn(0, incoming.text.length),
+                        )
+                        text = if (incoming.selection == safe) incoming else incoming.copy(selection = safe)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 320.dp)

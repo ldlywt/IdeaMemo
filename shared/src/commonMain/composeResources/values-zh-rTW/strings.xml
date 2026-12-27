@@ -868,4 +868,22 @@
     <string name="ai_tag_backup_note">本機留有 %1$s 的改前備份</string>
     <string name="ai_tag_restore_backup">恢復改前備份</string>
     <string name="ai_chat_preset_title">可以這樣問</string>
+    <string name="desktop_clear_db">清除資料庫</string>
+    <string name="desktop_clear_db_sub">刪除本機全部筆記、標籤、留言、提醒及附件，不可復原</string>
+    <string name="desktop_clear_db_confirm_title">確認清空資料庫？</string>
+    <string name="desktop_clear_db_confirm_message">將清空本地資料庫中的全部筆記、標籤、留言與提醒，並刪除本地附件檔案。此操作不可復原，如有需要請先備份。</string>
+    <string name="desktop_clear_db_confirm">清空</string>
+    <string name="desktop_clear_db_clearing">清空中…</string>
+    <string name="desktop_clear_db_done">資料庫已清空</string>
+    <string name="desktop_clear_db_failed">清除失敗，請稍後重試</string>
+    <string name="webdav_cred_missing">請先填寫 WebDAV 帳號和密碼</string>
+    <string name="webdav_auth_failed">WebDAV 認證失敗（401）：帳號或密碼不正確，堅果雲請填寫「安全選項」裡生成的應用密碼，不是登入密碼</string>
+    <string name="webdav_forbidden">WebDAV 請求被拒絕（403）：請檢查帳號權限或稍後再試</string>
+    <string name="desktop_layout">版面配置</string>
+    <string name="desktop_layout_single">單欄</string>
+    <string name="desktop_layout_double">雙欄</string>
+    <string name="desktop_layout_triple">三欄</string>
+    <string name="desktop_compact_mode">緊湊模式</string>
+    <string name="desktop_select">選取</string>
+    <string name="desktop_deselect">取消選取</string>
 </resources>

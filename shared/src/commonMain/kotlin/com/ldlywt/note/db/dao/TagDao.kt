@@ -8,19 +8,25 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.utils.TopicUtils
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TagDao {
     @Transaction
     suspend fun insertOrUpdate(tag: Tag) {
-        val oldTag = getByName(tag.tag)
+        // 统一规范名，避免「深圳」与「#深圳」各建一行（历史数据/导入来源曾不带 #）
+        val normalized = if (tag.isCityTag) tag else {
+            val canonical = TopicUtils.canonicalTag(tag.tag)
+            if (canonical == tag.tag) tag else tag.copy(tag = canonical)
+        }
+        val oldTag = getByName(normalized.tag)
         if (oldTag == null) {
-            tag.count = 1
-            insert(tag)
+            normalized.count = 1
+            insert(normalized)
         } else {
-            tag.count = ++oldTag.count
-            update(tag)
+            normalized.count = ++oldTag.count
+            update(normalized)
         }
     }
 

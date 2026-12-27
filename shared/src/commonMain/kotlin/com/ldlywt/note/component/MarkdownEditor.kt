@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.sp
 /**
  * 渲染式 Markdown 视觉变换：隐藏常见语法符号并样式化，数据仍是 Markdown 原文。
  * 隐藏：# 标题标记、**加粗**、*斜体*、~~删除线~~、`代码`、[链接](url) 的括号与地址、
- * 任务列表的 [ ]/[x]。替换（等长）：列表标记 -> •、引用 > -> │、任务框 -> ☐/☑。
- * #标签 主题色高亮。OffsetMapping 按可见字符逐个映射，隐藏区光标落到其后首个可见位置。
+ * 任务列表的 [ ]/[x]（以零宽空格 U+200B 等长占位）；
+ * 替换（等长）：列表标记 -> •、引用 > -> │、任务框 -> ☐/☑。
+ * #标签 主题色高亮。输出文本与原文严格等长、OffsetMapping 为恒等映射，
+ * 避免 Compose Desktop 文本输入服务用原始光标偏移访问变换后布局时越界崩溃。
  */
 class MarkdownVisualTransformation(
     private val primary: Color,
@@ -41,16 +43,23 @@ class MarkdownVisualTransformation(
             for (i in from until to.coerceAtMost(s.length)) hidden[i] = true
         }
 
+        // 正则只编译一次，避免逐行/逐字扫描时反复构造
+        val headingRe = Regex("^(#{1,6})[ \\t]+")
+        val quoteRe = Regex("^>[ \\t]?")
+        val taskRe = Regex("^(\\s*)[-*+][ \\t]+\\[([ xX])\\][ \\t]+")
+        val listRe = Regex("^(\\s*)[-*+][ \\t]+")
+        val ruleRe = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$")
+
         // 逐行处理块级语法
         var lineStart = 0
         while (lineStart <= s.length) {
             val lineEnd = s.indexOf('\n', lineStart).let { if (it == -1) s.length else it }
             val line = s.substring(lineStart, lineEnd)
-            val heading = Regex("^(#{1,6})[ \\t]+").find(line)
-            val quote = Regex("^>[ \\t]?").find(line)
-            val task = Regex("^(\\s*)[-*+][ \\t]+\\[([ xX])\\][ \\t]+").find(line)
-            val list = Regex("^(\\s*)[-*+][ \\t]+").find(line)
-            val rule = Regex("^\\s*(-{3,}|\\*{3,}|_{3,})\\s*$").find(line)
+            val heading = headingRe.find(line)
+            val quote = quoteRe.find(line)
+            val task = taskRe.find(line)
+            val list = listRe.find(line)
+            val rule = ruleRe.find(line)
             when {
                 heading != null -> {
                     hide(lineStart, lineStart + heading.value.length)
@@ -104,15 +113,14 @@ class MarkdownVisualTransformation(
                 i++
                 continue
             }
-            val rest = s.substring(i)
             val lineEnd = s.indexOf('\n', i).let { if (it == -1) s.length else it }
             fun closing(marker: String, from: Int): Int {
                 val idx = s.indexOf(marker, from)
                 return if (idx == -1 || idx >= lineEnd) -1 else idx
             }
             when {
-                rest.startsWith("**") || rest.startsWith("__") -> {
-                    val marker = rest.substring(0, 2)
+                s.startsWith("**", startIndex = i) || s.startsWith("__", startIndex = i) -> {
+                    val marker = if (s.startsWith("**", startIndex = i)) "**" else "__"
                     val close = closing(marker, i + 2)
                     if (close > i + 2) {
                         hide(i, i + 2); hide(close, close + 2)
@@ -120,7 +128,7 @@ class MarkdownVisualTransformation(
                         i = close + 2
                     } else i++
                 }
-                rest.startsWith("~~") -> {
+                s.startsWith("~~", startIndex = i) -> {
                     val close = closing("~~", i + 2)
                     if (close > i + 2) {
                         hide(i, i + 2); hide(close, close + 2)
@@ -180,34 +188,36 @@ class MarkdownVisualTransformation(
             }
         }
 
-        // 构建输出与双向偏移映射
-        val origToTrans = IntArray(s.length + 1)
-        val out = StringBuilder()
-        val transToOrigList = mutableListOf<Int>()
+        // 构建输出与偏移映射：长度必须与原文严格一致（等长替换 / 零宽字符占位）。
+        // Compose Desktop 1.8 的 LegacyPlatformTextInputServiceAdapter.updateTextLayoutResult
+        // 直接把原始 selection.max 传给 TextLayoutResult.getBoundingBox（未经过 OffsetMapping），
+        // 若变换缩短了文本，光标靠近文末时即抛 "offset(...) is out of bounds"。
+        // 用 U+200B 零宽空格占位被隐藏的语法符号，视觉上仍不露源码，且偏移恒等映射。
+        val out = StringBuilder(s.length)
         for (idx in s.indices) {
-            origToTrans[idx] = out.length
-            if (!hidden[idx]) {
-                transToOrigList += idx
-                out.append(replacements[idx] ?: s[idx])
-            }
+            out.append(
+                when {
+                    replacements[idx] != null -> replacements[idx]
+                    hidden[idx] -> '\u200B'
+                    else -> s[idx]
+                }
+            )
         }
-        origToTrans[s.length] = out.length
-        transToOrigList += s.length
 
         val annotated = buildAnnotatedString {
             append(out.toString())
             styles.forEach { (from, to, style) ->
-                val tFrom = origToTrans[from.coerceIn(0, s.length)]
-                val tTo = origToTrans[to.coerceIn(0, s.length)]
+                val tFrom = from.coerceIn(0, s.length)
+                val tTo = to.coerceIn(0, s.length)
                 if (tFrom < tTo) addStyle(style, tFrom, tTo)
             }
         }
         val mapping = object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int =
-                origToTrans[offset.coerceIn(0, s.length)]
+                offset.coerceIn(0, s.length)
 
             override fun transformedToOriginal(offset: Int): Int =
-                transToOrigList[offset.coerceIn(0, out.length)]
+                offset.coerceIn(0, s.length)
         }
         return TransformedText(annotated, mapping)
     }

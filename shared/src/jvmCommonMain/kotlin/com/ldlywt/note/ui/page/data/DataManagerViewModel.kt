@@ -112,4 +112,9 @@ class DataManagerViewModel constructor(
         // 一次性重建：按正文重建关联 + 统一重算计数，避免逐条重复 count（原实现会卡住）
         tagNoteRepo.fixTagAll(dataList, onProgress)
     }
+
+    /** 清空本地数据库（桌面端「清除数据库」）：删除全部笔记/标签/评论/提醒与附件文件。 */
+    suspend fun clearDatabase() = withContext(Dispatchers.IO) {
+        tagNoteRepo.clearDatabase()
+    }
 }

@@ -55,6 +55,14 @@ interface NoteDao {
 
     @Query("delete from Note")
     suspend fun deleteAll()
+
+    /** 清空全部评论（清空数据库用；正常单条删除走外键级联）。 */
+    @Query("DELETE FROM Comment")
+    suspend fun deleteAllComments()
+
+    /** 清空全部提醒（清空数据库用；正常单条删除走外键级联）。 */
+    @Query("DELETE FROM reminders")
+    suspend fun deleteAllReminders()
     @Transaction
     @Query("SELECT DISTINCT location_info FROM Note WHERE is_deleted = 0 AND location_info IS NOT NULL AND location_info != ''")
     fun getAllLocationInfo(): Flow<List<String>>

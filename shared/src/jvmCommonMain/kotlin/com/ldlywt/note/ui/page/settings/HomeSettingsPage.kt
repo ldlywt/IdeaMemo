@@ -80,8 +80,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
+import com.ldlywt.note.component.AppText
+import com.ldlywt.note.component.AppTextButton
 import com.ldlywt.note.component.DefaultTagDialog
 import com.ldlywt.note.component.LoadingComponent
+import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
@@ -109,6 +112,7 @@ import com.ldlywt.note.utils.Tools
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toYYMMDD
 import com.ldlywt.note.shared.resources.*
 import kotlinx.coroutines.delay
@@ -786,6 +790,10 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     var showDefaultTagDialog by remember { mutableStateOf(false) }
+    // 桌面端「清除数据库」二次确认与执行中状态
+    val isDesktop = LocalDesktopNoteInteractions.current != null
+    var showClearDbConfirm by remember { mutableStateOf(false) }
+    var clearingDb by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val versionName = remember { appVersionName() }
 
@@ -1123,6 +1131,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         checked = isHttpServerRunning,
                         icon = Icons.Outlined.Wifi,
                         accent = settingsTeal(),
+                        showDivider = isDesktop,
                         onChange = {
                             if (it) {
                                 HttpServer.start(noteState.notes)
@@ -1133,6 +1142,17 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             isHttpServerRunning = HttpServer.isRunning()
                         }
                     )
+
+                    // 仅桌面端：一键清空本地数据库（笔记/标签/评论/提醒 + 附件），二次确认防误触
+                    if (isDesktop) {
+                        SettingsRow(
+                            onClick = { showClearDbConfirm = true },
+                            title = stringResource(Res.string.desktop_clear_db),
+                            desc = stringResource(Res.string.desktop_clear_db_sub),
+                            painter = painterResource(Res.drawable.ic_database),
+                            accent = settingsRed(),
+                        )
+                    }
 
                 }
             }
@@ -1198,6 +1218,66 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             scope.launch { SharedPreferencesUtils.updateDefaultTag(newTag) }
         }
     )
+
+    // 桌面端清除数据库确认弹框：红色危险按钮，执行中禁用防重复点击
+    if (showClearDbConfirm) {
+        val dangerColor = settingsRed()
+        RYDialog(
+            visible = true,
+            onDismissRequest = { if (!clearingDb) showClearDbConfirm = false },
+            title = {
+                AppText(
+                    text = stringResource(Res.string.desktop_clear_db_confirm_title),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTheme.colors.text
+                )
+            },
+            text = {
+                AppText(
+                    text = stringResource(Res.string.desktop_clear_db_confirm_message),
+                    style = AppTheme.textStyles.paragraph,
+                    color = AppTheme.colors.subText
+                )
+            },
+            confirmButton = {
+                AppTextButton(
+                    onClick = {
+                        if (clearingDb) return@AppTextButton
+                        clearingDb = true
+                        scope.launch {
+                            val ok = runCatching { dataViewModel.clearDatabase() }.isSuccess
+                            clearingDb = false
+                            showClearDbConfirm = false
+                            toast(
+                                if (ok) Res.string.desktop_clear_db_done.str
+                                else Res.string.desktop_clear_db_failed.str
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = if (clearingDb) {
+                        stringResource(Res.string.desktop_clear_db_clearing)
+                    } else {
+                        stringResource(Res.string.desktop_clear_db_confirm)
+                    },
+                    textColor = Color.White,
+                    backgroundColor = dangerColor,
+                    enabled = !clearingDb,
+                )
+            },
+            dismissButton = {
+                AppTextButton(
+                    onClick = { showClearDbConfirm = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(Res.string.cancel),
+                    textColor = AppTheme.colors.subText,
+                    backgroundColor = AppTheme.colors.subBackground,
+                    enabled = !clearingDb,
+                )
+            },
+        )
+    }
 }
 
 @Composable

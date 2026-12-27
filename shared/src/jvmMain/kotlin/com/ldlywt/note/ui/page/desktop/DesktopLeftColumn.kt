@@ -145,7 +145,10 @@ internal fun DesktopLeftColumn(
     val collectedCount = remember(notes) { notes.count { it.note.isCollected } }
     val rawTags = LocalTags.current
     val allTags = remember(rawTags) {
+        // 按规范名去重：历史数据可能同时存在「深圳」和「#深圳」两行，
+        // 不去重会拼出两棵同 path 的子树，让 LazyColumn 的 key 重复直接崩溃。
         rawTags.filter { it.tag.isNotBlank() && !it.isCityTag }
+            .distinctBy { com.ldlywt.note.utils.TopicUtils.canonicalTag(it.tag) }
     }
     val deletedNotes by viewModel.deletedNotes.collectAsState()
     val noTagNotes by viewModel.getNotesWithoutTagFlow()
@@ -332,7 +335,7 @@ internal fun DesktopLeftColumn(
                 )
             }
         }
-        items(visibleTagRows, key = { it.first.tag.tag }) { (node, depth) ->
+        items(visibleTagRows, key = { (node, depth) -> "${node.tag.tag}@$depth" }) { (node, depth) ->
             DesktopTagRow(
                 node = node,
                 depth = depth,

@@ -67,4 +67,10 @@ expect object PlatformDirs {
      * 避免误删用户外部文件（与原 Android deleteAttachmentFile 语义一致）。
      */
     fun deleteAttachmentFile(path: String)
+
+    /**
+     * 删除应用附件目录内的全部文件（图片/视频与录音，目录随用随建）。
+     * 仅用于清空数据库时同步清理附件，避免留下孤儿文件。
+     */
+    fun clearAllAttachmentFiles()
 }

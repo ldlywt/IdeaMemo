@@ -1377,20 +1377,25 @@ private fun AiContextBar(
     }
 }
 
+@Composable
 private fun aiCardColor(): Color =
     if (LocalAppPalette.current.isDark) AppTheme.colors.subBackground else Color.White
 
 
+@Composable
 private fun aiTealAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
 
+@Composable
 private fun aiOrangeAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFFF0A35E) else Color(0xFFD96A1B)
 
+@Composable
 private fun aiPurpleAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
 
 
+@Composable
 private fun AiIconBox(icon: ImageVector, accent: Color) {
     val isDark = LocalAppPalette.current.isDark
     Box(
@@ -1410,6 +1415,7 @@ private fun AiIconBox(icon: ImageVector, accent: Color) {
 }
 
 
+@Composable
 private fun TagTaskCenter(
     tagState: AiTagUiState,
     tagStats: AiTagStats,
@@ -1502,6 +1508,7 @@ private fun TagTaskCenter(
 }
 
 
+@Composable
 private fun TaskRow(
     icon: ImageVector,
     accent: Color,
@@ -2014,6 +2021,7 @@ private fun AiScopeChip(
     )
 }
 
+@Composable
 private fun AutoTagSettingCard() {
     val palette = LocalAppPalette.current
     val enabled by SharedPreferencesUtils.aiAutoTag.collectAsState(false)
@@ -2062,6 +2070,7 @@ private fun AutoTagSettingCard() {
 }
 
 
+@Composable
 private fun AiBottomInput(
     focusRequester: FocusRequester,
     text: String,
@@ -2404,6 +2413,7 @@ private fun ChatHistoryDialog(
 }
 
 
+@Composable
 private fun SectionHeader(
     icon: ImageVector,
     title: String,
@@ -2635,6 +2645,7 @@ private fun ChatBubble(
 }
 
 
+@Composable
 private fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) {
     val palette = LocalAppPalette.current
     val formatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
@@ -2679,6 +2690,7 @@ private fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) {
 }
 
 
+@Composable
 private fun AiChatActionPill(
     icon: ImageVector,
     label: String,
@@ -2718,6 +2730,7 @@ private fun AiChatActionPill(
 }
 
 
+@Composable
 private fun ChatThinkingRow(onStop: () -> Unit) {
     val palette = LocalAppPalette.current
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
@@ -3207,13 +3220,14 @@ private fun AiHistorySessionRow(
 }
 
 
+@Composable
 private fun TagActionFeedback(
     state: AiTagUiState,
     showChangeList: Boolean,
     onApply: () -> Unit,
     reasonLabel: (com.ldlywt.note.ai.TagChangeReason) -> String,
-    applyHintRes: Int = Res.string.ai_tag_apply_hint,
-    appliedRes: Int = Res.string.ai_tag_applied,
+    applyHintRes: StringResource = Res.string.ai_tag_apply_hint,
+    appliedRes: StringResource = Res.string.ai_tag_applied,
 ) {
     val palette = LocalAppPalette.current
     if (state.isRunning) {

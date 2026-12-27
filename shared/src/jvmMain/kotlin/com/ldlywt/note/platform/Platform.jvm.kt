@@ -81,4 +81,14 @@ actual object PlatformDirs {
             e.printStackTrace()
         }
     }
+
+    actual fun clearAllAttachmentFiles() {
+        try {
+            // 只删应用数据目录下的附件子目录，不碰数据库/偏好文件
+            File(desktopDataDir(), "file").deleteRecursively()
+            File(desktopDataDir(), "recordings").deleteRecursively()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
 }

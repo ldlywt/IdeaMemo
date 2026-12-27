@@ -85,6 +85,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.backup.S3BackupManager
+import com.ldlywt.note.backup.SyncManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYDialog
@@ -1442,6 +1443,7 @@ fun AccountInputDialog(
 ) {
 
     val scope = rememberCoroutineScope()
+    val syncManager = remember { GlobalContext.get().get<SyncManager>() }
 
     val initialServerUrl by SharedPreferencesUtils.davServerUrl.collectAsState("")
     val initialUsername by SharedPreferencesUtils.davUserName.collectAsState(null)
@@ -1450,6 +1452,7 @@ fun AccountInputDialog(
     var serverUrl by remember(initialServerUrl) { mutableStateOf(initialServerUrl ?: "") }
     var username by remember(initialUsername) { mutableStateOf(initialUsername ?: "") }
     var password by remember(initialPassword) { mutableStateOf(initialPassword ?: "") }
+    var testing by remember { mutableStateOf(false) }
 
     AppBasicDialog(
         onDismissRequest = onDismissRequest,
@@ -1492,11 +1495,26 @@ fun AccountInputDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
+            enabled = !testing,
             onClick = {
+                if (testing) return@AppTextButton
+                val url = serverUrl.trim().ifBlank { SyncManager.DEFAULT_DAV_URL }
+                    .let { if (it.endsWith("/")) it else "$it/" }
+                val user = username.trim()
+                // 应用密码常见复制粘贴带首尾空白，直接导致 401；保存前统一去掉
+                val pwd = password.trim()
                 scope.launch {
-                    SharedPreferencesUtils.updateDavServerUrl(serverUrl)
-                    SharedPreferencesUtils.updateDavUserName(username)
-                    SharedPreferencesUtils.updateDavPassword(password)
+                    testing = true
+                    val (ok, message) = syncManager.testConnection(url, user, pwd)
+                    testing = false
+                    if (!ok) {
+                        // 认证/连通失败不写入配置，保留原配置并提示原因，避免保存后再备份才报错
+                        toast(message)
+                        return@launch
+                    }
+                    SharedPreferencesUtils.updateDavServerUrl(url)
+                    SharedPreferencesUtils.updateDavUserName(user)
+                    SharedPreferencesUtils.updateDavPassword(pwd)
                     onConfirm()
                 }
             },

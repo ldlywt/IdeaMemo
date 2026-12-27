@@ -868,4 +868,22 @@
     <string name="ai_tag_backup_note">A backup from %1$s is kept on this device</string>
     <string name="ai_tag_restore_backup">Restore backup</string>
     <string name="ai_chat_preset_title">Try asking</string>
+    <string name="desktop_layout">Layout</string>
+    <string name="desktop_layout_single">Single column</string>
+    <string name="desktop_layout_double">Two columns</string>
+    <string name="desktop_layout_triple">Three columns</string>
+    <string name="desktop_compact_mode">Compact mode</string>
+    <string name="desktop_select">Select</string>
+    <string name="desktop_deselect">Deselect</string>
+    <string name="desktop_clear_db">Clear Database</string>
+    <string name="desktop_clear_db_sub">Delete all local notes, tags, comments, reminders and attachments. This cannot be undone</string>
+    <string name="desktop_clear_db_confirm_title">Clear the database?</string>
+    <string name="desktop_clear_db_confirm_message">This will delete every note, tag, comment and reminder in the local database, and remove local attachment files. This cannot be undone. Back up first if you need the data.</string>
+    <string name="desktop_clear_db_confirm">Clear</string>
+    <string name="desktop_clear_db_clearing">Clearing…</string>
+    <string name="desktop_clear_db_done">Database cleared</string>
+    <string name="desktop_clear_db_failed">Failed to clear database, please try again</string>
+    <string name="webdav_cred_missing">Please enter your WebDAV account and password first</string>
+    <string name="webdav_auth_failed">WebDAV sign-in failed (401). Check the account and password; Jianguoyun requires an app password generated under Security, not your login password</string>
+    <string name="webdav_forbidden">WebDAV request rejected (403). Check the account permissions or try again later</string>
 </resources>
