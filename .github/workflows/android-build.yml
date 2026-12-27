@@ -1,0 +1,123 @@
+name: Android Build (CI)
+
+# 日常 CI：push / PR 到 master 自动编译 debug APK 并上传 Artifact；
+# 也可在 Actions 页面手动运行，自行选择 debug / release。
+#
+# 说明：v* 标签发布由仓库里的 build.yml（Build IdeaMemo）负责，
+# 本工作流不再监听标签，避免两个工作流同时发布 Release。
+#
+# 可选 Secrets（与 build.yml 共用，未配置时自动回退 debug 签名，产物仍可安装）：
+#   KEYSTORE_BASE64   签名证书 .jks 的 base64：base64 -w0 your.jks
+#   STORE_PASSWORD    storePassword
+#   KEY_ALIAS         keyAlias
+#   KEY_PASSWORD      keyPassword
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: '构建类型'
+        required: true
+        default: debug
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      RELEASE_KEYSTORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      RELEASE_KEYSTORE_FILE: ${{ github.workspace }}/keystore/noteKeyStore.jks
+      BUILD_TYPE_INPUT: ${{ inputs.build_type }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+
+      - name: Tune Gradle for CI
+        shell: bash
+        run: |
+          # CI runner 内存充裕，给 release + R8 构建留更多堆内存
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8/' gradle.properties
+
+      - name: Decode release keystore (optional)
+        if: env.KEYSTORE_BASE64 != ''
+        shell: bash
+        run: |
+          mkdir -p "$(dirname "$RELEASE_KEYSTORE_FILE")"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE_FILE"
+          echo "已解码 release 签名证书到 $RELEASE_KEYSTORE_FILE"
+
+      - name: Resolve build type
+        id: plan
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            TYPE="${BUILD_TYPE_INPUT:-debug}"
+          else
+            TYPE="debug"
+          fi
+          echo "build_type=$TYPE" >> "$GITHUB_OUTPUT"
+          echo "构建类型: $TYPE"
+
+      - name: Build debug APK
+        if: steps.plan.outputs.build_type == 'debug'
+        run: ./gradlew assembleDebug --stacktrace --console=plain
+
+      - name: Build release APK
+        if: steps.plan.outputs.build_type == 'release'
+        run: ./gradlew assembleRelease --stacktrace --console=plain
+
+      - name: Upload debug APK
+        if: steps.plan.outputs.build_type == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IdeaMemo-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release APK
+        if: steps.plan.outputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IdeaMemo-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
