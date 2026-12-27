@@ -87,7 +87,7 @@ actual fun openAlipayDonate() {
     openExternalUrl("https://ko-fi.com/ldlywt")
 }
 
-actual fun appVersionName(): String = "4.0.0"
+actual fun appVersionName(): String = "4.0.1"
 
 actual fun exitApp() {
     exitProcess(0)

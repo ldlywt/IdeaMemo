@@ -51,7 +51,7 @@ compose.desktop {
             packageName = "IdeaMemo"
             // 与 Android app/build.gradle.kts 的 versionName 保持一致，发版时两处一起改。
             // MSI 版本号必须是 x.y.z 数字格式。
-            packageVersion = "4.0.0"
+            packageVersion = "4.0.1"
             description = "Privacy-first lightweight card notes"
             copyright = "Copyright (c) ldlywt"
             vendor = "ldlywt"
