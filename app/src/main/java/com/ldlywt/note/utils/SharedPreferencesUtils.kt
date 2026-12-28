@@ -41,6 +41,8 @@ object SharedPreferencesUtils {
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
         val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
+        // mask 聊天首页「开启 AI 自动标签」轻提醒条的「不再提醒」标记
+        val CHAT_AI_TAG_REMINDER_DISMISSED = booleanPreferencesKey("chat_ai_tag_reminder_dismissed")
         // S3 对象存储
         val S3_ENDPOINT = stringPreferencesKey("s3_endpoint")
         val S3_REGION = stringPreferencesKey("s3_region")
@@ -92,6 +94,14 @@ object SharedPreferencesUtils {
 
     suspend fun updateAiAutoTag(enabled: Boolean) {
         updatePreference(PreferencesKeys.AI_AUTO_TAG, enabled)
+    }
+
+    /** 聊天首页 AI 自动标签提醒条是否已被用户选「不再提醒」（持久化，默认提醒）。 */
+    val chatAiTagReminderDismissed: Flow<Boolean> =
+        sharedPreferences.getBoolean(PreferencesKeys.CHAT_AI_TAG_REMINDER_DISMISSED, false)
+
+    suspend fun updateChatAiTagReminderDismissed(dismissed: Boolean) {
+        updatePreference(PreferencesKeys.CHAT_AI_TAG_REMINDER_DISMISSED, dismissed)
     }
 
     suspend fun updatePlusActivated(activated: Boolean) {

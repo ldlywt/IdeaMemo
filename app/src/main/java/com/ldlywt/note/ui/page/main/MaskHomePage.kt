@@ -42,15 +42,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -109,6 +112,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
+import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.deleteAttachmentFile
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
@@ -119,6 +123,8 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -144,6 +150,13 @@ fun MaskHomePage(
     onExternalShareDraftConsumed: () -> Unit = {},
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(0) }
+    // AI 自动标签状态提升到三 tab 之上，切 tab 不丢：生成中的 noteId、已生成的 noteId -> 标签
+    val aiTagGenerating = remember { mutableStateListOf<Long>() }
+    val aiTagResults = remember { mutableStateMapOf<Long, String>() }
+    // 提醒条本次会话内点「关闭」后不再出现（「不再提醒」走持久化偏好）
+    var aiReminderClosed by rememberSaveable { mutableStateOf(false) }
+    // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置弹框
+    var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
 
     // 系统分享文本进来：切到聊天 tab，文本填入底部输入栏
     LaunchedEffect(externalShareDraft) {
@@ -167,6 +180,8 @@ fun MaskHomePage(
             onOpenDrawer = onOpenDrawer,
             onSelectTab = { selectedTab = it },
             isEmbedded = true,
+            openSettingsRequest = openAiSettingsRequest,
+            onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
         )
         else -> ChatHomeTab(
             navController = navController,
@@ -176,6 +191,14 @@ fun MaskHomePage(
             onShareDraftConsumed = {
                 onExternalShareDraftConsumed()
                 onExternalShowInputDialogChange(false)
+            },
+            aiTagGenerating = aiTagGenerating,
+            aiTagResults = aiTagResults,
+            aiReminderClosed = aiReminderClosed,
+            onAiReminderClose = { aiReminderClosed = true },
+            onOpenAiSettings = {
+                openAiSettingsRequest++
+                selectedTab = 2
             },
         )
     }
@@ -189,6 +212,11 @@ private fun ChatHomeTab(
     onSelectTab: (Int) -> Unit,
     shareDraft: String?,
     onShareDraftConsumed: () -> Unit,
+    aiTagGenerating: MutableList<Long>,
+    aiTagResults: MutableMap<Long, String>,
+    aiReminderClosed: Boolean,
+    onAiReminderClose: () -> Unit,
+    onOpenAiSettings: () -> Unit,
 ) {
     val notes = LocalMemosState.current.notes
     // 气泡流按创建时间正序展示（最新在底部）；reverseLayout 列表里用倒序喂数据
@@ -206,6 +234,29 @@ private fun ChatHomeTab(
             listState.animateScrollToItem(0)
         }
     }
+
+    // AI 自动标签写回正文后（TagNoteRepo.autoTagIfNeeded），把「生成中」转成结果 chip；
+    // 标签取正文里第一个 #标签（自动标签写在正文开头），无标签占位 tag="" 不算。
+    LaunchedEffect(chatNotes, aiTagGenerating.toList()) {
+        aiTagGenerating.toList().forEach { noteId ->
+            val bean = chatNotes.firstOrNull { it.note.noteId == noteId } ?: return@forEach
+            val tag = TopicUtils.getTopicListByString(bean.note.content)
+                .firstOrNull { it.tag.isNotBlank() }?.tag
+            if (tag != null) {
+                aiTagResults[noteId] = tag
+                aiTagGenerating.remove(noteId)
+            }
+        }
+    }
+    // 生成超时兜底：AI 失败且本地规则也没给出标签时，30 秒后收起「生成中」，不一直转圈
+    LaunchedEffect(aiTagGenerating.toList()) {
+        val pending = aiTagGenerating.toList()
+        if (pending.isNotEmpty()) {
+            delay(30_000)
+            aiTagGenerating.removeAll(pending.toSet())
+        }
+    }
+    val memosViewModel = LocalMemosViewModel.current
 
     Column(
         modifier = Modifier
@@ -324,6 +375,19 @@ private fun ChatHomeTab(
                             },
                             navController = navController,
                         )
+                        // AI 自动标签：生成中状态 / 结果 chip（可删，删则去掉正文里的标签）
+                        val aiTag = aiTagResults[bean.note.noteId]
+                        when {
+                            aiTag != null -> AiTagChipRow(
+                                tag = aiTag,
+                                onTagClick = { navController.navigate(Screen.TagDetail(aiTag)) },
+                                onDelete = {
+                                    aiTagResults.remove(bean.note.noteId)
+                                    memosViewModel.removeTagFromNote(bean.note, aiTag)
+                                },
+                            )
+                            bean.note.noteId in aiTagGenerating -> AiTagGeneratingRow()
+                        }
                     }
                 }
             }
@@ -336,6 +400,12 @@ private fun ChatHomeTab(
                 // 发送后滚到底部看新气泡
                 // （列表数据更新后 LaunchedEffect 也会兜底滚动）
             },
+            onAutoTagPending = { noteId ->
+                if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
+            },
+            aiReminderClosed = aiReminderClosed,
+            onAiReminderClose = onAiReminderClose,
+            onOpenAiSettings = onOpenAiSettings,
         )
     }
 }
@@ -453,6 +523,88 @@ private fun ChatBubble(
     }
 }
 
+/** 气泡下方 AI 标签生成中状态（右对齐到气泡边缘，避开头像宽度）。 */
+@Composable
+private fun AiTagGeneratingRow() {
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, end = 46.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(12.dp),
+            color = palette.primary,
+            strokeWidth = 1.5.dp,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.chat_ai_tag_generating),
+            color = SaltTheme.colors.subText,
+            fontSize = 12.sp,
+        )
+    }
+}
+
+/** 气泡下方 AI 自动标签 chip：点标签进标签页，点 ✕ 删除（同步去掉正文标签）。 */
+@Composable
+private fun AiTagChipRow(
+    tag: String,
+    onTagClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, end = 46.dp),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(palette.soft)
+                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AutoAwesome,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(13.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = if (tag.startsWith("#")) tag else "#$tag",
+                color = palette.primary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onTagClick)
+                    .padding(horizontal = 2.dp, vertical = 2.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = stringResource(R.string.delete),
+                    tint = SaltTheme.colors.subText,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        }
+    }
+}
+
 private fun isSameDay(a: Long, b: Long): Boolean {
     val zone = ZoneId.systemDefault()
     return Instant.ofEpochMilli(a).atZone(zone).toLocalDate() ==
@@ -475,7 +627,10 @@ private fun chatTimeLabel(timeMs: Long, yesterdayLabel: String): String {
     }
 }
 
-private enum class ChatPanel { NONE, EMOJI, PLUS, TAGS }
+private enum class ChatPanel { NONE, EMOJI, PLUS }
+
+/** 待发送图片上限（相册多选 + 拍摄合计）。 */
+private const val CHAT_MAX_IMAGES = 9
 
 private val CHAT_EMOJIS = listOf(
     "😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎",
@@ -487,15 +642,22 @@ private val CHAT_EMOJIS = listOf(
 )
 
 /**
- * 微信式底部输入栏：语音/键盘切换 + 输入框 + 表情 + 加号（有内容时加号变「发送」）。
+ * 微信式底部输入栏：语音/键盘切换 + 输入框 + 表情 + 加号（有内容时出现「发送」）。
  * 发送即存为卡片笔记（带默认标签逻辑与列表速记一致）；# 输入时上方出现标签联想；
- * 加号面板含相册/相机/录音/#标签；语音模式按住说话、松开直接发送（有草稿时进待发送区）。
+ * 加号面板只有相册/拍摄/语音三项；图片挂在输入框上方待发送区（最多 9 张、可删），
+ * 与文字一起发，无文字时发送灰置（纯图不发）；无标签发送且 AI 自动标签开（开关+Key）
+ * 时气泡下显示生成中/AI 标签 chip，未开时输入框上方有轻提醒条；
+ * 语音模式按住说话、松开直接发送（有草稿时进待发送区）。
  */
 @Composable
 private fun ChatInputBar(
     shareDraft: String?,
     onShareDraftConsumed: () -> Unit,
     onSent: () -> Unit,
+    onAutoTagPending: (Long) -> Unit,
+    aiReminderClosed: Boolean,
+    onAiReminderClose: () -> Unit,
+    onOpenAiSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -514,32 +676,65 @@ private fun ChatInputBar(
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
+    // AI 自动标签是否可用 = 开关开 + 已配置 Key；null 表示 DataStore 尚未读到，先不闪提醒条
+    val aiAutoTag by remember {
+        SharedPreferencesUtils.aiAutoTag.map<Boolean?> { it }
+    }.collectAsState(initial = null)
+    val hasAiKey by remember {
+        SharedPreferencesUtils.deepSeekApiKey.map<Boolean?> { !it.isNullOrBlank() }
+    }.collectAsState(initial = null)
+    val aiReminderDismissed by remember {
+        SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean?> { it }
+    }.collectAsState(initial = null)
+    val aiTagEnabled = aiAutoTag == true && hasAiKey == true
+    val showAiReminder = !aiReminderClosed && aiReminderDismissed == false &&
+        aiAutoTag != null && hasAiKey != null && !aiTagEnabled
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val allTags = LocalTags.current
     val tagList = remember(allTags, tagSortMode) {
         allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
     }
-    // # 联想候选：输入 #片段 时按片段过滤；加号面板 #标签 时展示全部
-    val tagSuggestions = remember(tagList, tagQuery, panel) {
-        when {
-            tagQuery != null -> tagList.filter { it.tag.contains(tagQuery!!, ignoreCase = true) }
-            panel == ChatPanel.TAGS -> tagList
-            else -> emptyList()
+    // # 联想候选：输入 #片段 时按片段过滤（加号面板已无 #标签入口）
+    val tagSuggestions = remember(tagList, tagQuery) {
+        if (tagQuery != null) {
+            tagList.filter { it.tag.contains(tagQuery!!, ignoreCase = true) }
+        } else {
+            emptyList()
         }
     }
+    val pendingImageCount = pendingAttachments.count { it.type == Attachment.Type.IMAGE }
+    val hasPendingAudio = pendingAttachments.any { it.type == Attachment.Type.AUDIO }
+    // 纯图片不发：无文字且无语音时发送灰置，提示配文字；语音可单独发，图片随语音一起发
+    val canSend = text.text.isNotBlank() || hasPendingAudio
 
     fun send() {
+        if (!canSend) {
+            if (pendingImageCount > 0) toast(R.string.chat_image_need_text.str)
+            return
+        }
         val content = text.text.withDefaultTag(defaultTag)
-        if (content.isBlank() && pendingAttachments.isEmpty()) return
+        // 无标签（默认标签也算有标签）且 AI 自动标签开时，落库后气泡下显示生成中状态
+        val willAutoTag = aiTagEnabled && content.isNotBlank() &&
+            !TopicUtils.pattern.matcher(content).find()
         AudioPlayback.stop()
-        memosViewModel.insertOrUpdate(
+        memosViewModel.insertChatNote(
             Note(content = content, attachments = pendingAttachments.toList())
-        )
+        ) { noteId ->
+            if (willAutoTag) onAutoTagPending(noteId)
+        }
         text = TextFieldValue("")
         pendingAttachments.clear()
         tagQuery = null
         panel = ChatPanel.NONE
         onSent()
+    }
+
+    /** 图片进待发送区：合计最多 9 张，超出的删掉已拷贝文件并提示。 */
+    fun addPendingImages(list: List<Attachment>) {
+        val room = CHAT_MAX_IMAGES - pendingAttachments.count { it.type == Attachment.Type.IMAGE }
+        if (list.size > room) toast(R.string.chat_max_images.str)
+        list.take(room.coerceAtLeast(0)).forEach { pendingAttachments.add(it) }
+        list.drop(room.coerceAtLeast(0)).forEach { deleteAttachmentFile(it.path) }
     }
 
     val recordState = rememberAudioRecorderState(
@@ -565,16 +760,16 @@ private fun ChatInputBar(
         if (success) {
             photoImageUri?.let { uri ->
                 scope.launch {
-                    handlePickFiles(setOf(uri)) { list -> pendingAttachments.addAll(list) }
+                    handlePickFiles(setOf(uri)) { list -> addPendingImages(list) }
                 }
             }
         }
     }
     val pickMultipleMedia = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(9)
+        contract = ActivityResultContracts.PickMultipleVisualMedia(CHAT_MAX_IMAGES)
     ) { uris ->
         scope.launch {
-            handlePickFiles(uris.toSet()) { list -> pendingAttachments.addAll(list) }
+            handlePickFiles(uris.toSet()) { list -> addPendingImages(list) }
         }
     }
 
@@ -610,7 +805,6 @@ private fun ChatInputBar(
             TextFieldValue(newText, TextRange(start + clean.length))
         }
         tagQuery = null
-        if (panel == ChatPanel.TAGS) panel = ChatPanel.NONE
         focusRequester.requestFocus()
         keyboardController?.show()
     }
@@ -643,7 +837,74 @@ private fun ChatInputBar(
             )
             .navigationBarsPadding()
     ) {
-        // # 标签联想条（输入 #片段 或加号面板点 #标签 时出现）
+        // AI 自动标签轻提醒条：开关未开或无 Key 时出现（去开启 / 不再提醒 / 关闭）
+        if (showAiReminder) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(palette.soft)
+                    .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(15.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.chat_ai_reminder),
+                    color = SaltTheme.colors.text,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.chat_ai_reminder_enable),
+                    color = palette.primary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenAiSettings() }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+                Text(
+                    text = stringResource(R.string.chat_ai_reminder_never),
+                    color = SaltTheme.colors.subText,
+                    fontSize = 12.5.sp,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            scope.launch {
+                                SharedPreferencesUtils.updateChatAiTagReminderDismissed(true)
+                            }
+                        }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .clickable { onAiReminderClose() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = SaltTheme.colors.subText,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+
+        // # 标签联想条（输入 #片段 时出现）
         if (tagSuggestions.isNotEmpty()) {
             LazyRow(
                 modifier = Modifier
@@ -667,8 +928,9 @@ private fun ChatInputBar(
             }
         }
 
-        // 待发送附件预览（图片缩略图 / 语音条，均可删）
+        // 待发送附件预览（图片挂输入框上方与文字一起发，缩略图 / 语音条均可删）
         if (pendingAttachments.isNotEmpty()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -691,6 +953,27 @@ private fun ChatInputBar(
                         }
                     }
                 }
+            }
+            if (pendingImageCount > 0) {
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "$pendingImageCount/$CHAT_MAX_IMAGES",
+                        color = SaltTheme.colors.subText,
+                        fontSize = 11.5.sp,
+                    )
+                    if (!canSend) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.chat_image_need_text),
+                            color = palette.primary,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                }
+            }
             }
         }
 
@@ -826,25 +1109,8 @@ private fun ChatInputBar(
                     },
                 )
 
-                // 加号 / 发送：有内容时加号变发送（微信式）
-                if (hasContent) {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 2.dp, bottom = 2.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(palette.primary)
-                            .clickable { send() }
-                            .padding(horizontal = 16.dp, vertical = 9.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.send),
-                            color = palette.onStrong,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                } else {
+                // 加号：无内容时占位（微信式）；有待发送附件时保留，方便继续加图/语音
+                if (!hasContent || pendingAttachments.isNotEmpty()) {
                     ChatBarIconButton(
                         icon = Icons.Outlined.AddCircleOutline,
                         description = stringResource(R.string.more),
@@ -861,6 +1127,29 @@ private fun ChatInputBar(
                             }
                         },
                     )
+                }
+                // 发送：有内容时出现；纯图片无文字时灰置，点按提示配文字
+                if (hasContent) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 2.dp, bottom = 2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                if (canSend) palette.primary
+                                else SaltTheme.colors.subText.copy(alpha = 0.35f)
+                            )
+                            .clickable { send() }
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.send),
+                            color = if (canSend) palette.onStrong
+                            else SaltTheme.colors.background.copy(alpha = 0.9f),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
             }
         }
@@ -888,7 +1177,7 @@ private fun ChatInputBar(
             }
         }
 
-        // 加号面板：相册 / 相机 / 录音 / #标签（微信式宫格）
+        // 加号面板：只有相册 / 拍摄 / 语音三项（微信式宫格）
         if (panel == ChatPanel.PLUS) {
             Row(
                 modifier = Modifier
@@ -898,42 +1187,37 @@ private fun ChatInputBar(
             ) {
                 PlusPanelItem(
                     icon = Icons.Outlined.Image,
-                    label = stringResource(R.string.attach_photo),
+                    label = stringResource(R.string.chat_plus_album),
                     onClick = {
                         panel = ChatPanel.NONE
-                        pickMultipleMedia.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                        if (pendingImageCount >= CHAT_MAX_IMAGES) {
+                            toast(R.string.chat_max_images.str)
+                        } else {
+                            pickMultipleMedia.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
                     },
                 )
                 PlusPanelItem(
                     icon = Icons.Outlined.PhotoCamera,
-                    label = stringResource(R.string.attach_camera),
+                    label = stringResource(R.string.chat_plus_camera),
                     onClick = {
                         panel = ChatPanel.NONE
-                        launchCamera()
+                        if (pendingImageCount >= CHAT_MAX_IMAGES) {
+                            toast(R.string.chat_max_images.str)
+                        } else {
+                            launchCamera()
+                        }
                     },
                 )
                 PlusPanelItem(
                     icon = Icons.Outlined.Mic,
-                    label = stringResource(R.string.record_audio),
+                    label = stringResource(R.string.chat_plus_voice),
                     onClick = {
                         panel = ChatPanel.NONE
                         voiceMode = false
                         recordState.start()
-                    },
-                )
-                PlusPanelItem(
-                    icon = Icons.Outlined.Label,
-                    label = stringResource(R.string.nav_tag),
-                    onClick = {
-                        panel = if (tagList.isEmpty()) ChatPanel.NONE else ChatPanel.TAGS
-                        if (tagList.isEmpty()) {
-                            voiceMode = false
-                            insertAtCursor("#")
-                            focusRequester.requestFocus()
-                            keyboardController?.show()
-                        }
                     },
                 )
             }

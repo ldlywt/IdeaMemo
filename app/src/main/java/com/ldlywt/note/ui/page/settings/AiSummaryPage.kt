@@ -153,6 +153,9 @@ fun AiSummaryPage(
     onOpenDrawer: () -> Unit = { navController.debouncedPopBackStack() },
     onSelectTab: (Int) -> Unit = { navController.debouncedPopBackStack() },
     isEmbedded: Boolean = false,
+    // 聊天首页提醒条「去开启」：>0 时直接打开 AI 设置弹框（含自动标签开关与 Key 入口），打开后回调清零
+    openSettingsRequest: Int = 0,
+    onOpenSettingsRequestConsumed: () -> Unit = {},
 ) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
     val keyViewModel: AiSettingsViewModel = hiltViewModel()
@@ -165,6 +168,12 @@ fun AiSummaryPage(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
     var homeInput by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(openSettingsRequest) {
+        if (openSettingsRequest > 0) {
+            showSettingsDialog = true
+            onOpenSettingsRequestConsumed()
+        }
+    }
     // Key 配置状态首帧未知时不闪现未配置引导，读到真实值后再决定
     var keyKnownConfigured by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {

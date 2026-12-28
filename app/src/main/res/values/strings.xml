@@ -229,6 +229,15 @@
     <string name="chat_release_to_send">Release to send</string>
     <string name="chat_voice_input">Voice input</string>
     <string name="chat_keyboard_input">Keyboard input</string>
+    <string name="chat_plus_album">Album</string>
+    <string name="chat_plus_camera">Camera</string>
+    <string name="chat_plus_voice">Voice</string>
+    <string name="chat_image_need_text">Add some text to send with the photos</string>
+    <string name="chat_max_images">Up to 9 photos</string>
+    <string name="chat_ai_tag_generating">AI is tagging…</string>
+    <string name="chat_ai_reminder">Turn on AI auto-tag: messages sent without a tag get filed automatically</string>
+    <string name="chat_ai_reminder_enable">Turn on</string>
+    <string name="chat_ai_reminder_never">Don't remind me</string>
     <string name="home_tab_data">Data</string>
     <string name="pro_share_card_title">Pro Share Styles</string>
     <string name="pro_share_card_sub">Poster, Minimal, Night and Ink long-image styles. Paper style stays free.</string>
