@@ -47,6 +47,9 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -65,6 +68,7 @@ fun DrawerTagSection(
     onTagClick: (Tag) -> Unit,
     onNoTagClick: () -> Unit,
     modifier: Modifier = Modifier,
+    drawerOpen: Boolean = false,
 ) {
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
@@ -115,8 +119,10 @@ fun DrawerTagSection(
                     onClick = onNoTagClick,
                 )
             }
-            visibleTags.forEach { tag ->
+            visibleTags.forEachIndexed { chipIndex, tag ->
                 TagPillChip(
+                    enterIndex = chipIndex,
+                    drawerOpen = drawerOpen,
                     label = displayTagName(tag),
                     count = tag.count,
                     dotColor = tagDotColor(tag.tag),
@@ -175,6 +181,8 @@ private const val INITIAL_TAG_COUNT = 12
 @OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
 @Composable
 private fun TagPillChip(
+    enterIndex: Int = -1,
+    drawerOpen: Boolean = false,
     label: String,
     count: Int,
     dotColor: Color,
@@ -188,7 +196,18 @@ private fun TagPillChip(
     val hasMenu = onPin != null
     val density = LocalDensityTokens.current
     var menuExpanded by remember { mutableStateOf(false) }
-    Box(contentAlignment = Alignment.CenterStart) {
+    // 标签 chip 分批浮现（pop，延迟 320ms 后 60ms/个、最多错 8 个）
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier.motionEnter(
+            index = enterIndex.coerceAtLeast(0),
+            kind = MotionEnterKind.Pop,
+            durationMs = Motion.Drawer,
+            delayMs = 320L,
+            staggerStepMs = 60,
+            enabled = drawerOpen && enterIndex >= 0,
+        ),
+    ) {
         Row(
             modifier = Modifier
                 .clip(CircleShape)

@@ -1157,4 +1157,7 @@
     <string name="ai_letter_generate">生成这封信</string>
     <string name="ai_letter_dear">写给这一年的你：</string>
     <string name="ai_letter_sign">—— 读过你所有笔记的 AI</string>
+    <string name="motion_undo">撤销</string>
+    <string name="motion_deleted">已移入回收站</string>
+    <string name="motion_deleted_count">%1$d 篇笔记已移入回收站</string>
 </resources>

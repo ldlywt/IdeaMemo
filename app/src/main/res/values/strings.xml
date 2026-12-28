@@ -1159,4 +1159,7 @@
     <string name="ai_letter_generate">Generate this letter</string>
     <string name="ai_letter_dear">To you, this year:</string>
     <string name="ai_letter_sign">— The AI that read all your notes</string>
+    <string name="motion_undo">Undo</string>
+    <string name="motion_deleted">Moved to Recycle Bin</string>
+    <string name="motion_deleted_count">%1$d notes moved to Recycle Bin</string>
 </resources>

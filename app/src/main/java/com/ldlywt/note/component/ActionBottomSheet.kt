@@ -25,6 +25,8 @@ import com.ldlywt.note.utils.copy
 import com.ldlywt.note.utils.lunchIo
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.motion.MotionFeedbackCenter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.utils.withIO
 import com.moriafly.salt.ui.Item
 import com.moriafly.salt.ui.SaltTheme
@@ -57,6 +59,7 @@ fun ActionBottomSheet(
 ) {
 
     val viewModel = LocalMemosViewModel.current
+    val motionHaptics = rememberMotionHaptics()
     val skipPartiallyExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -156,9 +159,11 @@ fun ActionBottomSheet(
         onDismissRequest = { showDeleteConfirm = false },
         onConfirmRequest = {
             showDeleteConfirm = false
+            motionHaptics.medium()
             scope.launch {
-                // 软删除：标记 is_deleted，数据进入回收站
+                // 软删除：标记 is_deleted，数据进入回收站；撤销条底部浮起
                 viewModel.deleteNote(noteShowBean.note, noteShowBean.tagList)
+                MotionFeedbackCenter.showUndo(listOf(noteShowBean.note))
                 onNoteDeleted?.invoke()
             }
         }

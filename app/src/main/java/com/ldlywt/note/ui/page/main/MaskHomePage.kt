@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,6 +110,13 @@ import com.ldlywt.note.ui.page.input.InputAudio
 import com.ldlywt.note.ui.page.input.InputImage
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
+import com.ldlywt.note.ui.motion.tabEnterTransition
+import com.ldlywt.note.ui.motion.tabExitTransition
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
@@ -195,7 +204,16 @@ fun MaskHomePage(
     // 非聊天 tab 按返回先回聊天（列表多选态的 BackHandler 注册更晚，优先退出多选）
     BackHandler(enabled = selectedTab != 0) { onSelectedTabChange(0) }
 
-    when (selectedTab) {
+    // Tab 内容交叉淡入 + 轻横移 320ms（方向随 Tab 顺序），胶囊在顶栏内弹性滑动
+    AnimatedContent(
+        targetState = selectedTab,
+        transitionSpec = {
+            tabEnterTransition(targetState > initialState) togetherWith
+                tabExitTransition(targetState > initialState)
+        },
+        label = "homeTabContent",
+    ) { tab ->
+    when (tab) {
         1 -> AllNotePage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
@@ -230,6 +248,7 @@ fun MaskHomePage(
                 selectTab(2) { openAiSettingsRequest++ }
             },
         )
+    }
     }
 }
 
@@ -388,7 +407,18 @@ private fun ChatHomeTab(
                     val showTime = older == null ||
                         bean.note.createTime - older.note.createTime > 5 * 60 * 1000L ||
                         !isSameDay(bean.note.createTime, older.note.createTime)
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    // 气泡入场：首屏错峰弹起落位（380ms 弹簧，35ms/条、最多 8 条），
+                    // 滚动区不播；新发送气泡在 index 0 弹起
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .motionEnter(
+                                index = index,
+                                kind = MotionEnterKind.Bubble,
+                                durationMs = Motion.Bubble,
+                                enabled = index < Motion.StaggerMax,
+                            )
+                    ) {
                         if (showTime) {
                             Box(
                                 modifier = Modifier
@@ -577,6 +607,7 @@ private fun AiTagGeneratingRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Standard)
             .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
@@ -604,9 +635,11 @@ private fun AiTagChipRow(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
+    // AI 标签 chip 延迟 260ms「啪」地贴上（pop 弹性过冲）
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 260L)
             .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
     ) {
@@ -760,6 +793,7 @@ private fun ChatInputBar(
     // 纯图片不发：无文字且无语音时发送灰置，提示配文字；语音可单独发，图片随语音一起发
     val canSend = text.text.isNotBlank() || hasPendingAudio
 
+    val motionHaptics = rememberMotionHaptics()
     fun send() {
         if (!canSend) {
             if (pendingImageCount > 0) toast(R.string.chat_image_need_text.str)
@@ -769,6 +803,7 @@ private fun ChatInputBar(
         // 无标签（默认标签也算有标签）且 AI 自动标签开时，落库后气泡下显示生成中状态
         val willAutoTag = aiTagEnabled && content.isNotBlank() &&
             !TopicUtils.pattern.matcher(content).find()
+        motionHaptics.light()
         AudioPlayback.stop()
         memosViewModel.insertChatNote(
             Note(content = content, attachments = pendingAttachments.toList())
@@ -971,13 +1006,14 @@ private fun ChatInputBar(
                     .padding(horizontal = density.sectionGap, vertical = density.spaceS),
                 horizontalArrangement = Arrangement.spacedBy(density.spaceS),
             ) {
-                items(tagSuggestions, key = { it.tag }) { tag ->
+                itemsIndexed(tagSuggestions, key = { _, it -> it.tag }) { index, tag ->
                     Text(
                         text = "#${tag.tag.removePrefix("#")}",
                         color = palette.primary,
                         fontSize = 13.sp,
                         maxLines = 1,
                         modifier = Modifier
+                            .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
                             .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                             .background(palette.soft)
                             .clickable { applyTagSuggestion(tag.tag) }
@@ -997,7 +1033,8 @@ private fun ChatInputBar(
                 horizontalArrangement = Arrangement.spacedBy(density.sectionGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                items(pendingAttachments.toList(), key = { it.path }) { attachment ->
+                itemsIndexed(pendingAttachments.toList(), key = { _, it -> it.path }) { index, attachment ->
+                    Box(modifier = Modifier.motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Standard)) {
                     if (attachment.type == Attachment.Type.AUDIO) {
                         InputAudio(attachment = attachment, isEdit = true, delete = { path ->
                             pendingAttachments.removeAll { it.path == path }
@@ -1010,6 +1047,7 @@ private fun ChatInputBar(
                                 deleteAttachmentFile(path)
                             })
                         }
+                    }
                     }
                 }
             }
@@ -1085,10 +1123,14 @@ private fun ChatInputBar(
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onPress = {
+                                        motionHaptics.light()
                                         recordState.start()
                                         tryAwaitRelease()
                                         // 权限弹窗期间松手时尚未开始录音，不触发 finish 误报失败
-                                        if (recordState.isRecording) recordState.finish()
+                                        if (recordState.isRecording) {
+                                            motionHaptics.light()
+                                            recordState.finish()
+                                        }
                                     }
                                 )
                             }
@@ -1193,6 +1235,7 @@ private fun ChatInputBar(
                 if (hasContent) {
                     Box(
                         modifier = Modifier
+                            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Standard)
                             .padding(start = 2.dp, bottom = 2.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(
@@ -1227,6 +1270,12 @@ private fun ChatInputBar(
                 gridItems(CHAT_EMOJIS) { emoji ->
                     Box(
                         modifier = Modifier
+                            .motionEnter(
+                                index = CHAT_EMOJIS.indexOf(emoji),
+                                kind = MotionEnterKind.Pop,
+                                durationMs = Motion.Panel,
+                                enabled = CHAT_EMOJIS.indexOf(emoji) < Motion.StaggerMax,
+                            )
                             .size(44.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { insertAtCursor(emoji) },
@@ -1247,6 +1296,7 @@ private fun ChatInputBar(
                 horizontalArrangement = Arrangement.spacedBy(density.spaceXl),
             ) {
                 PlusPanelItem(
+                    index = 0,
                     icon = Icons.Outlined.Image,
                     label = stringResource(R.string.chat_plus_album),
                     onClick = {
@@ -1261,6 +1311,7 @@ private fun ChatInputBar(
                     },
                 )
                 PlusPanelItem(
+                    index = 1,
                     icon = Icons.Outlined.PhotoCamera,
                     label = stringResource(R.string.chat_plus_camera),
                     onClick = {
@@ -1273,6 +1324,7 @@ private fun ChatInputBar(
                     },
                 )
                 PlusPanelItem(
+                    index = 2,
                     icon = Icons.Outlined.Mic,
                     label = stringResource(R.string.chat_plus_voice),
                     onClick = {
@@ -1296,7 +1348,7 @@ private fun ChatBarIconButton(
         modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1310,12 +1362,17 @@ private fun ChatBarIconButton(
 
 @Composable
 private fun PlusPanelItem(
+    index: Int = 0,
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
 ) {
     val density = LocalDensityTokens.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // 加号面板三格错峰弹出（260ms，35ms/格）
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Panel),
+    ) {
         Box(
             modifier = Modifier
                 .size(58.dp)

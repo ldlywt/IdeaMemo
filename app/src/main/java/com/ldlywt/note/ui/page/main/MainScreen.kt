@@ -69,6 +69,9 @@ import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
@@ -96,6 +99,13 @@ fun MainScreen(navController: NavHostController) {
         if (!pendingShareDraft.isNullOrBlank()) {
             pagerState.scrollToPage(0)
             showInputDialog = true
+        }
+    }
+
+    // 抽屉完全打开时极轻一震（动效设计）
+    LaunchedEffect(drawerState.isOpen) {
+        if (drawerState.isOpen) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }
 
@@ -153,6 +163,7 @@ fun MainScreen(navController: NavHostController) {
                     // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
                         DrawerProfileCard(
+                            modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen),
                             noteCount = noteCount,
                             tagCount = tagCount,
                             streakDays = streakDays,
@@ -176,7 +187,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 2. 热力图卡片
                     item {
-                        DrawerCard {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -202,7 +213,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 3. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
                     item {
-                        DrawerCard {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen)) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
@@ -234,7 +245,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 4. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
                     item {
-                        DrawerCard {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen)) {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
@@ -298,6 +309,8 @@ fun MainScreen(navController: NavHostController) {
                     // 5. 标签胶囊卡片
                     item {
                         DrawerTagSection(
+                            modifier = Modifier.motionEnter(index = 4, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen),
+                            drawerOpen = drawerState.isOpen,
                             onTagClick = { tag ->
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 scope.launch {
@@ -318,6 +331,7 @@ fun MainScreen(navController: NavHostController) {
                     // 6. 底部备份状态卡：点击跳数据管理页
                     item {
                         DrawerBackupCard(
+                            modifier = Modifier.motionEnter(index = 5, kind = MotionEnterKind.Left, durationMs = Motion.Drawer, delayMs = 60L, staggerStepMs = 70, enabled = drawerState.isOpen),
                             lastBackupTime = lastBackupTime,
                             lastBackupService = lastBackupService,
                             onClick = {

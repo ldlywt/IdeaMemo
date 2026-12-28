@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.home
 import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -106,6 +107,11 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.MotionFeedbackCenter
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
@@ -143,6 +149,7 @@ fun AllNotePage(
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val galleryState = rememberSaveable(saver = LazyStaggeredGridState.Saver) { LazyStaggeredGridState() }
     val coroutineScope = rememberCoroutineScope()
+    val motionHaptics = rememberMotionHaptics()
 
     var isGalleryMode by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -320,8 +327,14 @@ fun AllNotePage(
                                             .padding(horizontal = tokens.spaceS)
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
+                                            // 瀑布流只淡入不位移，防错位跳动
+                                            Box(
+                                                modifier = Modifier
+                                                    .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Card)
+                                            ) {
                                             GalleryItem(noteBean) {
                                                 navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
+                                            }
                                             }
                                         }
                                         item {
@@ -339,7 +352,16 @@ fun AllNotePage(
                                         key = { index -> displayNotes[index].note.noteId }
                                     ) { index ->
                                         val noteBean = displayNotes[index]
+                                        // 删除滑出塌陷 + 下方弹簧补位 350ms；筛选重排位移同规格
+                                        Box(
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = tween(Motion.Card, easing = Motion.StandardEasing),
+                                                placementSpec = Motion.cardSpring(),
+                                                fadeOutSpec = tween(Motion.Delete, easing = Motion.ExitEasing),
+                                            )
+                                        ) {
                                         NoteCard(
+                                            enterIndex = if (index < Motion.StaggerMax) index else -1,
                                             noteShowBean = noteBean,
                                             navHostController = navController,
                                             commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
@@ -360,6 +382,7 @@ fun AllNotePage(
                                             },
                                             autoLink = autoLink
                                         )
+                                        }
                                     }
                                     item {
                                         Spacer(modifier = Modifier.height(84.dp))
@@ -432,8 +455,10 @@ fun AllNotePage(
             onDismissRequest = { showBatchDeleteConfirm = false },
             onConfirmRequest = {
                 showBatchDeleteConfirm = false
+                motionHaptics.medium()
                 coroutineScope.launch {
                     memosViewModel.moveNotesToTrash(selectedNotes)
+                    MotionFeedbackCenter.showUndo(selectedNotes.map { it.note })
                     exitSelectionMode()
                 }
             }

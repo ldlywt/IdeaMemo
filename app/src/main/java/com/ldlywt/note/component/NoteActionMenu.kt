@@ -62,6 +62,12 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.MotionFeedbackCenter
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.flow.first
@@ -84,6 +90,7 @@ fun NoteActionMenu(
     actions: Set<NoteSheetAction> = NoteSheetAction.All,
 ) {
     val tokens = LocalDensityTokens.current
+    val motionHaptics = rememberMotionHaptics()
     val viewModel = LocalMemosViewModel.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -139,6 +146,8 @@ fun NoteActionMenu(
             colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             modifier = Modifier
+                // 弹窗统一弹簧升起 320ms（pop 过冲）
+                .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .padding(end = tokens.spaceS)
                 .width(210.dp)
         ) {
@@ -171,6 +180,7 @@ fun NoteActionMenu(
                     icon = if (isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                     text = collectLabel,
                     onClick = {
+                        motionHaptics.light()
                         onDismissRequest()
                         val updated = note.copy(isCollected = !isCollected)
                         viewModel.insertOrUpdate(updated)
@@ -283,8 +293,10 @@ fun NoteActionMenu(
         onDismissRequest = { showDeleteConfirm = false },
         onConfirmRequest = {
             showDeleteConfirm = false
+            motionHaptics.medium()
             scope.launch {
                 viewModel.deleteNote(note, noteShowBean.tagList)
+                MotionFeedbackCenter.showUndo(listOf(note))
                 onNoteDeleted?.invoke()
             }
         }
@@ -303,7 +315,7 @@ private fun MenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .motionClickable(onClick = onClick)
             .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.rowIconGap),
         verticalAlignment = Alignment.CenterVertically
     ) {

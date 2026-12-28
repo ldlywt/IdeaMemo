@@ -138,6 +138,7 @@ internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean
  */
 @Composable
 internal fun DrawerProfileCard(
+    modifier: Modifier = Modifier,
     noteCount: Int,
     tagCount: Int,
     streakDays: Int,
@@ -148,7 +149,7 @@ internal fun DrawerProfileCard(
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .shadow(elevation = 2.dp, shape = RoundedCornerShape(density.groupCardCorner), clip = false)
             .clip(RoundedCornerShape(density.groupCardCorner))
@@ -447,12 +448,13 @@ internal fun DrawerGroupTitle(
  */
 @Composable
 internal fun DrawerBackupCard(
+    modifier: Modifier = Modifier,
     lastBackupTime: Long,
     lastBackupService: String,
     onClick: () -> Unit,
 ) {
     val density = LocalDensityTokens.current
-    DrawerCard {
+    DrawerCard(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -5,8 +5,13 @@ import android.util.Log
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +28,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ldlywt.note.ui.motion.LocalReducedMotion
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionFeedbackHost
+import com.ldlywt.note.ui.motion.rememberReducedMotion
+import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.PictureDisplayPage
 import com.ldlywt.note.ui.page.WelcomePage
 import com.ldlywt.note.ui.page.data.DataManagerPage
@@ -65,6 +75,7 @@ import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
+import kotlinx.coroutines.launch
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -126,6 +137,7 @@ fun App() {
     )
 
     CompositionLocalProvider(
+        LocalReducedMotion provides rememberReducedMotion(),
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity,
         LocalAppPalette provides palette,
@@ -142,20 +154,31 @@ fun App() {
 
 val LocalRootNavController = compositionLocalOf<NavHostController> { error("Not find") }
 
-// ---- 全局页面转场（详情弹出式） ----
+// ---- 全局页面转场（动效设计：常规 280ms / 页面·共享 420ms） ----
 
-/** 模态转场时长（毫秒）。 */
-private const val MODAL_MS = 280
-/** 转场缓动曲线：标准缓出。 */
-private val EASE = androidx.compose.animation.core.FastOutSlowInEasing
+/**
+ * 页面进入：交叉淡入 + 轻上浮（位移为屏高 1/10，transform/opacity），
+ * 标准曲线 FastOutSlowIn；详情类页面用 420ms，常规页 280ms。
+ * 减弱动效时由系统动画缩放统一降级。
+ */
+private fun pageEnter(durationMs: Int = Motion.Standard): EnterTransition =
+    fadeIn(tween(durationMs, easing = Motion.StandardEasing)) +
+        slideInVertically(tween(durationMs, easing = Motion.EaseOut)) { it / 10 }
 
-/** 页面进入：从底部整屏上滑。 */
-private fun modalEnter(): EnterTransition =
-    slideInVertically(tween(MODAL_MS, easing = EASE)) { it }
+/** 底页退出：轻微下沉淡出，让新页「长」上来而不是硬切。 */
+private fun pageExit(durationMs: Int = Motion.Standard): ExitTransition =
+    fadeOut(tween(durationMs, easing = Motion.ExitEasing)) +
+        slideOutVertically(tween(durationMs, easing = Motion.ExitEasing)) { it / 14 }
 
-/** 页面退出（返回）：向下滑走。 */
-private fun modalExit(): ExitTransition =
-    slideOutVertically(tween(MODAL_MS, easing = EASE)) { it }
+/** 返回时底页重新浮现。 */
+private fun pagePopEnter(durationMs: Int = Motion.Standard): EnterTransition =
+    fadeIn(tween(durationMs, easing = Motion.StandardEasing)) +
+        slideInVertically(tween(durationMs, easing = Motion.EaseOut)) { it / 14 }
+
+/** 页面退出（返回）：向下滑走 + 淡出，退场曲线 LinearOutSlowIn 不回头。 */
+private fun pagePopExit(durationMs: Int = Motion.Standard): ExitTransition =
+    fadeOut(tween(durationMs, easing = Motion.ExitEasing)) +
+        slideOutVertically(tween(durationMs, easing = Motion.ExitEasing)) { it / 10 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -180,15 +203,18 @@ fun NavHostContainer(
         }
     }
 
+    val memosViewModel = LocalMemosViewModel.current
+    val feedbackScope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(modifier = Modifier.fillMaxSize()) {
     NavHost(
         navController,
         startDestination = if (firstLaunch == true) Screen.Welcome else Screen.Main,
-        // 全局页面转场：全部统一为「详情页弹出」效果 ——
-        // 新页从底部 280ms 上滑盖上来，底页原地不动；返回时当前页下滑关闭、底页露出。
-        enterTransition = { modalEnter() },
-        exitTransition = { ExitTransition.None },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { modalExit() },
+        // 全局页面转场（动效设计）：常规页 280ms 交叉淡入+轻上浮，
+        // 详情/编辑/图片页在各自路由上覆盖为 420ms 页面档。
+        enterTransition = { pageEnter() },
+        exitTransition = { pageExit() },
+        popEnterTransition = { pagePopEnter() },
+        popExitTransition = { pagePopExit() },
     ) {
         composable<Screen.Welcome> {
             WelcomePage(onAgree = {
@@ -303,22 +329,42 @@ fun NavHostContainer(
             LocationDetailPage(location = args.location, navController = navController)
         }
 
-        composable<Screen.PictureDisplay> { navBackStackEntry ->
+        composable<Screen.PictureDisplay>(
+            enterTransition = { pageEnter(Motion.Viewer) },
+            exitTransition = { pageExit(Motion.Viewer) },
+            popEnterTransition = { pagePopEnter(Motion.Viewer) },
+            popExitTransition = { pagePopExit(Motion.Viewer) },
+        ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.PictureDisplay>()
             PictureDisplayPage(pathList = args.pathList, curIndex = args.curIndex, timestamps = args.timestamps, navController = navController)
         }
 
-        composable<Screen.InputDetail> { navBackStackEntry ->
+        composable<Screen.InputDetail>(
+            enterTransition = { pageEnter(Motion.Page) },
+            exitTransition = { pageExit(Motion.Page) },
+            popEnterTransition = { pagePopEnter(Motion.Page) },
+            popExitTransition = { pagePopExit(Motion.Page) },
+        ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.InputDetail>()
             MemoInputPage(args.id)
         }
 
-        composable<Screen.MemoPreview> { navBackStackEntry ->
+        composable<Screen.MemoPreview>(
+            enterTransition = { pageEnter(Motion.Page) },
+            exitTransition = { pageExit(Motion.Page) },
+            popEnterTransition = { pagePopEnter(Motion.Page) },
+            popExitTransition = { pagePopExit(Motion.Page) },
+        ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.MemoPreview>()
             MemoPreviewPage(args.id)
         }
 
-        composable<Screen.Share> { navBackStackEntry ->
+        composable<Screen.Share>(
+            enterTransition = { pageEnter(Motion.Page) },
+            exitTransition = { pageExit(Motion.Page) },
+            popEnterTransition = { pagePopEnter(Motion.Page) },
+            popExitTransition = { pagePopExit(Motion.Page) },
+        ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.Share>()
             SharePage(args.id, navController)
         }
@@ -344,5 +390,14 @@ fun NavHostContainer(
             ShareRecommendPage(navController = navController)
         }
 
+    }
+    // 全局 Toast / 删除撤销条宿主（底部浮起，统一弹簧规格）
+    MotionFeedbackHost(
+        onUndoRestore = { notes ->
+            feedbackScope.launch {
+                notes.forEach { memosViewModel.restoreNote(it) }
+            }
+        }
+    )
     }
 }

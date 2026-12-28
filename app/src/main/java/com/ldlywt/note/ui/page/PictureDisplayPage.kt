@@ -10,14 +10,24 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -35,9 +45,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -62,14 +74,20 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.BlurTransformation
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.min
 
 /** 缩放上限：最大 5 倍，双击放大固定 2.5 倍。 */
@@ -91,8 +109,16 @@ fun PictureDisplayPage(
     // 当前页是否处于放大状态：放大时锁定左右翻页，把横向手势让给图片拖动
     var zoomed by remember { mutableStateOf(false) }
     LaunchedEffect(pagerState.currentPage) { zoomed = false }
+    // 下滑关闭：拖拽位移 1:1 跟手，背景随距离变透明，松手过阈值关闭、否则弹簧回弹
+    var dismissDragY by remember { mutableFloatStateOf(0f) }
+    val dismissAlpha = (1f - abs(dismissDragY) / 900f).coerceIn(0.25f, 1f)
+    val palette = LocalAppPalette.current
 
-    Box {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = dismissAlpha))
+    ) {
         HorizontalPager(
             state = pagerState,
             userScrollEnabled = !zoomed,
@@ -101,7 +127,14 @@ fun PictureDisplayPage(
                 DetailContent(
                     imgUrl = pathList[page],
                     requestImage = {
-                        ZoomableImage(imgUrl = pathList[page], page = page, onZoomChanged = { zoomed = it })
+                        ZoomableImage(
+                            imgUrl = pathList[page],
+                            page = page,
+                            onZoomChanged = { zoomed = it },
+                            dismissDragY = dismissDragY,
+                            onDismissDrag = { dismissDragY = it },
+                            onDismiss = { navController.debouncedPopBackStack() },
+                        )
                     }
                 )
             }
@@ -109,6 +142,8 @@ fun PictureDisplayPage(
         IconButton(
             onClick = { navController.debouncedPopBackStack() },
             modifier = Modifier
+                .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Viewer)
+                .graphicsLayer { alpha = dismissAlpha }
                 .padding(start = tokens.sectionGap, top = tokens.space2Xl)
                 .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
         ) {
@@ -131,6 +166,38 @@ fun PictureDisplayPage(
                 fontSize = 16.sp,
                 modifier = Modifier.padding(tokens.spaceS)
             )
+        }
+        // 页码圆点：当前页拉长为胶囊，280ms 过渡（设计稿 viewer dots）
+        if (pathList.size > 1) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = tokens.space2Xl + 44.dp)
+                    .graphicsLayer { alpha = dismissAlpha },
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                pathList.indices.forEach { index ->
+                    val selected = index == pagerState.currentPage
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (selected) 18.dp else 6.dp,
+                        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                        label = "viewerDotWidth",
+                    )
+                    val dotColor by animateColorAsState(
+                        targetValue = if (selected) palette.primary else Color.White.copy(alpha = 0.45f),
+                        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                        label = "viewerDotColor",
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(dotWidth)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(dotColor)
+                    )
+                }
+            }
         }
         // Bottom bar containing time display (left) and save button (right)
         Box(
@@ -187,7 +254,7 @@ private fun DetailContent(
             // 背景只是模糊衬底，解码小图即可，避免全屏大图模糊层拖慢拖动帧率
             .size(Size(360, 640))
             .transformations(BlurTransformation(context, radius = 25f, sampling = 5f))
-            .crossfade(true)
+            .crossfade(Motion.Viewer)
             .build()
     }
     Surface {
@@ -211,6 +278,9 @@ private fun ZoomableImage(
     imgUrl: String,
     page: Int,
     onZoomChanged: (Boolean) -> Unit,
+    dismissDragY: Float = 0f,
+    onDismissDrag: (Float) -> Unit = {},
+    onDismiss: () -> Unit = {},
 ) {
     // 按页保存缩放状态，翻到别的图不串状态
     var scale by remember(page, imgUrl) { mutableFloatStateOf(1f) }
@@ -220,8 +290,29 @@ private fun ZoomableImage(
     var reportedZoomed by remember(page, imgUrl) { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val currentDismissDragY by rememberUpdatedState(dismissDragY)
     val imageRequest = remember(imgUrl) {
-        ImageRequest.Builder(context).data(imgUrl).crossfade(true).build()
+        ImageRequest.Builder(context).data(imgUrl).crossfade(Motion.Viewer).build()
+    }
+    // 松手回弹：手势停稳 180ms 后，若缩放/偏移超出合法范围，弹簧（ζ0.80）回到合法倍率
+    var gestureTick by remember(page, imgUrl) { mutableStateOf(0L) }
+    LaunchedEffect(gestureTick) {
+        if (gestureTick == 0L) return@LaunchedEffect
+        delay(180)
+        val legalScale = scale.coerceIn(1f, MAX_SCALE)
+        val legalOffset = if (legalScale <= 1f) Offset.Zero
+        else clampOffset(offset, legalScale, containerSize, intrinsic)
+        if (legalScale != scale || legalOffset != offset) {
+            val startScale = scale
+            val startOffset = offset
+            animate(0f, 1f, animationSpec = Motion.viewerSpring()) { fraction, _ ->
+                scale = startScale + (legalScale - startScale) * fraction
+                offset = startOffset + (legalOffset - startOffset) * fraction
+            }
+            scale = legalScale
+            offset = legalOffset
+            reportZoomed(legalScale > 1f)
+        }
     }
     fun reportZoomed(zoomed: Boolean) {
         // 只在状态翻转时通知外层，避免手势每帧触发整页重组/翻页锁定切换
@@ -253,19 +344,20 @@ private fun ZoomableImage(
                     scaleX = scale
                     scaleY = scale
                     translationX = offset.x
-                    translationY = offset.y
+                    translationY = offset.y + dismissDragY
+                    alpha = (1f - abs(dismissDragY) / 1200f).coerceIn(0.4f, 1f)
                     transformOrigin = TransformOrigin(0.5f, 0.5f)
                 }
                 .pointerInput(page, imgUrl) {
                     // panZoomLock：双指缩放时不串入平移，单指拖动更跟手
                     detectTransformGestures(panZoomLock = true) { centroid, pan, zoom, _ ->
                         val oldScale = scale
-                        var newScale = (oldScale * zoom).coerceIn(1f, MAX_SCALE)
+                        // 跟手允许轻微过冲（0.82~5.6），松手弹簧回合法倍率
+                        var newScale = (oldScale * zoom).coerceIn(0.82f, MAX_SCALE * 1.12f)
                         // 缩回接近 1 倍时直接吸附还原并解锁翻页，
                         // 否则停在 1.0x 时翻页被锁、拖动范围又极小，看起来像滑不动
-                        if (zoom < 1f && newScale < 1.08f) newScale = 1f
                         if (newScale <= 1f) {
-                            scale = 1f
+                            scale = newScale
                             offset = Offset.Zero
                             reportZoomed(false)
                         } else {
@@ -278,10 +370,37 @@ private fun ZoomableImage(
                             val ratio = newScale / oldScale
                             val anchored = (centroid - center) * (1f - ratio) +
                                 offset * ratio + pan
-                            offset = clampOffset(anchored, newScale, containerSize, intrinsic)
+                            // 拖动同样允许 18% 过冲，松手回弹到边界内
+                            val clamped = clampOffset(anchored, newScale, containerSize, intrinsic)
+                            offset = clamped + (anchored - clamped) * 0.18f
                             reportZoomed(true)
                         }
+                        gestureTick = System.nanoTime()
                     }
+                }
+                // 下滑关闭（未放大时）：纵向拖拽 1:1 跟手，背景同步变透明
+                .pointerInput(page, imgUrl, scale) {
+                    if (scale > 1.02f) return@pointerInput
+                    detectVerticalDragGestures(
+                        onDragEnd = {
+                            if (abs(currentDismissDragY) > 140.dp.toPx()) {
+                                onDismiss()
+                            } else {
+                                coroutineScope.launch {
+                                    val start = currentDismissDragY
+                                    animate(0f, 1f, animationSpec = Motion.viewerSpring()) { fraction, _ ->
+                                        onDismissDrag(start * (1f - fraction))
+                                    }
+                                    onDismissDrag(0f)
+                                }
+                            }
+                        },
+                        onDragCancel = { onDismissDrag(0f) },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            onDismissDrag(currentDismissDragY + dragAmount)
+                        },
+                    )
                 }
                 .pointerInput(page, imgUrl) {
                     detectTapGestures(
@@ -306,7 +425,7 @@ private fun ZoomableImage(
                             reportZoomed(targetScale > 1f)
                             coroutineScope.launch {
                                 // 单个进度同时插值缩放与偏移，避免多个动画互相覆盖
-                                animate(0f, 1f, animationSpec = tween(220)) { fraction, _ ->
+                                animate(0f, 1f, animationSpec = Motion.viewerSpring()) { fraction, _ ->
                                     scale = startScale + (targetScale - startScale) * fraction
                                     offset = startOffset + (targetOffset - startOffset) * fraction
                                 }

@@ -43,7 +43,10 @@ fun mainThread(block: () -> Unit) {
 
 fun toast(text: String) {
     Handler(Looper.getMainLooper()).post {
-        Toast.makeText(App.instance, text, Toast.LENGTH_SHORT).show()
+        // 全局动效：底部浮起 Toast（320ms 弹簧升起、自动收）；宿主未挂载时回退系统 Toast
+        if (!com.ldlywt.note.ui.motion.MotionFeedbackCenter.showToast(text)) {
+            Toast.makeText(App.instance, text, Toast.LENGTH_SHORT).show()
+        }
     }
 }
 

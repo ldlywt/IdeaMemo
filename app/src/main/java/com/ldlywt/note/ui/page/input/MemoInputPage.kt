@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -104,6 +109,7 @@ import coil.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
+import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -111,12 +117,20 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.dialogEnterTransition
+import com.ldlywt.note.ui.motion.dialogExitTransition
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
@@ -162,6 +176,8 @@ fun MemoInputPage(
     }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var savedMorph by remember { mutableStateOf(false) }
+    val motionHaptics = rememberMotionHaptics()
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
@@ -175,14 +191,10 @@ fun MemoInputPage(
     val recordState = rememberAudioRecorderState(
         onRecorded = { attachment -> memoInputViewModel.uploadAttachments.add(attachment) },
         onError = {
-            coroutineScope.launch {
-                snackbarState.showSnackbar(context.getString(R.string.record_failed))
-            }
+            toast(context.getString(R.string.record_failed))
         },
         onPermissionDenied = {
-            coroutineScope.launch {
-                snackbarState.showSnackbar(context.getString(R.string.record_permission_denied))
-            }
+            toast(context.getString(R.string.record_permission_denied))
         }
     )
 
@@ -234,9 +246,7 @@ fun MemoInputPage(
             photoImageUri = uri
             takePhoto.launch(uri)
         } catch (e: ActivityNotFoundException) {
-            coroutineScope.launch {
-                snackbarState.showSnackbar(e.localizedMessage ?: "Unable to take picture.")
-            }
+            toast(e.localizedMessage ?: "Unable to take picture.")
         }
     }
 
@@ -270,6 +280,10 @@ fun MemoInputPage(
             memosViewModel.insertOrUpdate(this, removedAttachments)
             memoInputViewModel.clearAttachments()
         }
+        // 保存成功顶栏对勾短暂 morph（280ms），不弹 Toast 打扰
+        motionHaptics.light()
+        savedMorph = true
+        delay(Motion.Standard.toLong() + 140L)
         navController.debouncedPopBackStack()
     }
 
@@ -307,7 +321,7 @@ fun MemoInputPage(
                     modifier = Modifier
                         .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
                         .clip(CircleShape)
-                        .clickable { requestBack() },
+                        .motionClickable { requestBack() },
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -348,20 +362,36 @@ fun MemoInputPage(
                         .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS + 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(R.string.edit_done),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    AnimatedContent(
+                        targetState = savedMorph,
+                        transitionSpec = { dialogEnterTransition() togetherWith dialogExitTransition() },
+                        label = "saveMorph",
+                    ) { saved ->
+                        if (saved) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = stringResource(R.string.edit_done),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.edit_done),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
             }
         },
         bottomBar = {
             Column(
                 modifier = Modifier
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard)
                     .background(SaltTheme.colors.background)
                     .navigationBarsPadding()
             ) {
@@ -378,9 +408,10 @@ fun MemoInputPage(
                             contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
                             horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
                         ) {
-                            items(tagSuggestions, key = { it.tag }) { tag ->
+                            itemsIndexed(tagSuggestions, key = { _, it -> it.tag }) { index, tag ->
                                 Box(
                                     modifier = Modifier
+                                        .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
                                         .clip(RoundedCornerShape(50))
                                         .background(palette.soft)
                                         .clickable {
@@ -510,7 +541,6 @@ fun MemoInputPage(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarState) }
     ) { innerPadding ->
         Column(
             Modifier
@@ -630,9 +660,10 @@ fun MemoInputPage(
                         horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap),
                         verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
                     ) {
-                        items(images, key = { it.path }) { resource ->
+                        gridItemsIndexed(images, key = { _, it -> it.path }) { index, resource ->
                             Box(
                                 modifier = Modifier
+                                    .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Standard)
                                     .aspectRatio(4f / 3f)
                                     .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                             ) {
@@ -705,26 +736,21 @@ fun MemoInputPage(
         }
     }
 
-    if (showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text(stringResource(R.string.edit_discard_title)) },
-            text = { Text(stringResource(R.string.edit_discard_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDiscardDialog = false
-                    focusManager.clearFocus()
-                    focusRequester.freeFocus()
-                    navController.debouncedPopBackStack()
-                }) { Text(stringResource(R.string.edit_discard)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.edit_keep))
-                }
-            }
-        )
-    }
+    // 未保存返回确认：弹窗缩放淡入（统一 320ms 弹簧）
+    ConfirmDialog(
+        visible = showDiscardDialog,
+        title = stringResource(R.string.edit_discard_title),
+        content = stringResource(R.string.edit_discard_message),
+        confirmText = stringResource(R.string.edit_discard),
+        dismissText = stringResource(R.string.edit_keep),
+        onDismissRequest = { showDiscardDialog = false },
+        onConfirmRequest = {
+            showDiscardDialog = false
+            focusManager.clearFocus()
+            focusRequester.freeFocus()
+            navController.debouncedPopBackStack()
+        }
+    )
 
     LaunchedEffect(Unit) {
         if (memo != null) {
@@ -750,7 +776,7 @@ private fun FormatTextButton(
         modifier = Modifier
             .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
             .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
-            .clickable { onClick() },
+            .motionClickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(

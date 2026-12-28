@@ -135,6 +135,12 @@ import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.page.share.AiShareHolder
+import com.ldlywt.note.ui.motion.LocalReducedMotion
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.breathing
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
@@ -1610,6 +1616,8 @@ private fun ChatView(
     val tokens = LocalDensityTokens.current
     val listState = rememberLazyListState()
     val lastAssistantId = uiState.messages.lastOrNull { !it.isUser }?.id
+    // 进入对话时已存在的消息不重播逐字浮现；新生成的回答才逐字浮现
+    val initialMessageIds = remember { uiState.messages.map { it.id }.toSet() }
 
     LaunchedEffect(uiState.messages.size, uiState.isGenerating) {
         if (uiState.messages.isNotEmpty() || uiState.isGenerating) {
@@ -1632,6 +1640,7 @@ private fun ChatView(
         }
         items(uiState.messages, key = { it.id }) { message ->
             ChatBubble(
+                animateReveal = !message.isUser && message.id !in initialMessageIds,
                 message = message,
                 isLastAssistant = message.id == lastAssistantId,
                 isGenerating = uiState.isGenerating,
@@ -1731,14 +1740,15 @@ private fun AiChatEmptyState(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(tokens.sectionGap))
-        presets.forEach { (label, prompt, range) ->
+        presets.forEachIndexed { index, (label, prompt, range) ->
             Row(
                 modifier = Modifier
+                    .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
                     .fillMaxWidth()
                     .shadow(elevation = 1.dp, shape = RoundedCornerShape(99.dp), clip = false)
                     .clip(RoundedCornerShape(99.dp))
                     .background(aiCardColor())
-                    .clickable { onSendPreset(prompt, range) }
+                    .motionClickable { onSendPreset(prompt, range) }
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -2470,6 +2480,7 @@ private fun SectionHeader(
 @Composable
 private fun ChatBubble(
     message: ChatMessage,
+    animateReveal: Boolean = false,
     isLastAssistant: Boolean,
     isGenerating: Boolean,
     isSaved: Boolean,
@@ -2483,7 +2494,12 @@ private fun ChatBubble(
     val palette = LocalAppPalette.current
     val shareTitle = stringResource(R.string.ai_summary)
     if (message.isUser) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .motionEnter(kind = MotionEnterKind.Bubble, durationMs = Motion.Bubble),
+            horizontalArrangement = Arrangement.End,
+        ) {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(0.86f)) {
                 Box(
                     modifier = Modifier
@@ -2513,7 +2529,30 @@ private fun ChatBubble(
     } else {
         val clipboard = LocalClipboardManager.current
         val copiedText = stringResource(R.string.ai_chat_copied)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+        // 回答逐字浮现（流式感）：整段到达后按块揭示，约 1.6s 完成；
+        // 参考笔记卡与操作行在揭示完成后随后贴上。减弱动效时直接全显。
+        val reducedMotion = LocalReducedMotion.current
+        var revealedChars by remember(message.id) {
+            mutableStateOf(if (animateReveal && !reducedMotion) 0 else message.content.length)
+        }
+        LaunchedEffect(message.id, animateReveal) {
+            if (animateReveal && !reducedMotion && revealedChars < message.content.length) {
+                val step = (message.content.length / 90).coerceAtLeast(2)
+                while (revealedChars < message.content.length) {
+                    kotlinx.coroutines.delay(18)
+                    revealedChars = (revealedChars + step).coerceAtMost(message.content.length)
+                }
+            } else {
+                revealedChars = message.content.length
+            }
+        }
+        val revealDone = revealedChars >= message.content.length
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Bubble),
+            horizontalArrangement = Arrangement.Start,
+        ) {
             Box(
                 modifier = Modifier
                     .size(tokens.bubbleAvatar - 6.dp)
@@ -2551,7 +2590,7 @@ private fun ChatBubble(
                 ) {
                     Column {
                         MarkdownText(
-                            markdown = message.content,
+                            markdown = message.content.take(revealedChars),
                             style = SaltTheme.textStyles.paragraph.copy(
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp,
@@ -2561,7 +2600,7 @@ private fun ChatBubble(
                         )
                         // 参考笔记：只展示本次发送实际纳入上下文并记录下来的笔记，
                         // 历史旧消息无引用数据时整段不显示。
-                        if (message.references.isNotEmpty()) {
+                        if (revealDone && message.references.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(tokens.spaceM))
                             Box(
                                 modifier = Modifier
@@ -2578,11 +2617,20 @@ private fun ChatBubble(
                                 maxLines = 1,
                             )
                             Spacer(modifier = Modifier.height(tokens.spaceS))
-                            message.references.take(3).forEach { reference ->
-                                AiReferenceNoteCard(
-                                    reference = reference,
-                                    onClick = { onOpenNote(reference.noteId) },
-                                )
+                            message.references.take(3).forEachIndexed { index, reference ->
+                                Box(
+                                    modifier = Modifier.motionEnter(
+                                        index = index,
+                                        kind = MotionEnterKind.Pop,
+                                        durationMs = Motion.Standard,
+                                        delayMs = 120L,
+                                    )
+                                ) {
+                                    AiReferenceNoteCard(
+                                        reference = reference,
+                                        onClick = { onOpenNote(reference.noteId) },
+                                    )
+                                }
                                 Spacer(modifier = Modifier.height(tokens.spaceS))
                             }
                         }
@@ -2598,7 +2646,7 @@ private fun ChatBubble(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!message.isError && message.content.isNotBlank()) {
+                if (revealDone && !message.isError && message.content.isNotBlank()) {
                     Spacer(modifier = Modifier.height(tokens.spaceS))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
@@ -2757,9 +2805,15 @@ private fun AiChatActionPill(
 private fun ChatThinkingRow(onStop: () -> Unit) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard),
+        horizontalArrangement = Arrangement.Start,
+    ) {
         Box(
             modifier = Modifier
+                .breathing(scaleTo = 1.08f, periodMs = 900)
                 .size(tokens.bubbleAvatar - 6.dp)
                 .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
                 .background(

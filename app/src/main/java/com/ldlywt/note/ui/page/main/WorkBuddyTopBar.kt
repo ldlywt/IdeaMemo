@@ -1,5 +1,9 @@
 package com.ldlywt.note.ui.page.main
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,7 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,6 +26,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.component.SyncCloudButton
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -61,6 +70,7 @@ fun WorkBuddyTopBar(
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
     val density = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -102,6 +112,35 @@ fun WorkBuddyTopBar(
                         )
                         .clip(RoundedCornerShape(26.dp))
                         .background(SaltTheme.colors.subBackground)
+                )
+                // 选中胶囊弹性滑动（动效设计：320ms 弹簧 stiffness 500 · ζ0.80），
+                // 在三段之间连续移动，而不是各段背景硬切
+                // 三个 Tab 各自持有顶栏，切换时顶栏重组：记住上一个 Tab，
+                // 新顶栏的胶囊从旧位置弹性滑到新位置（320ms 弹簧 500·ζ0.80）
+                val pillAnimatable = remember {
+                    Animatable(
+                        density.tabContainerPadding +
+                            density.tabSegmentWidth * (TabPillMemory.lastTab ?: selectedTab).coerceIn(0, 2),
+                        androidx.compose.ui.unit.Dp.VectorConverter,
+                    )
+                }
+                LaunchedEffect(selectedTab) {
+                    pillAnimatable.animateTo(
+                        density.tabContainerPadding +
+                            density.tabSegmentWidth * selectedTab.coerceIn(0, 2),
+                        Motion.tabSpring(),
+                    )
+                    TabPillMemory.lastTab = selectedTab
+                }
+                val pillOffset = pillAnimatable.value
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = pillOffset)
+                        .width(density.tabSegmentWidth)
+                        .height(density.tabPillHeight - density.tabContainerPadding * 2)
+                        .clip(RoundedCornerShape(density.groupCardCorner + 2.dp))
+                        .background(palette.soft)
                 )
                 Row(
                     modifier = Modifier.padding(horizontal = density.tabContainerPadding),
@@ -168,7 +207,7 @@ private fun TopCircleButton(
         modifier = Modifier
             .size(maxOf(density.topCircleButton, density.touchTargetMin))
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -198,32 +237,30 @@ private fun SegmentTab(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
+    // 选中底由上层滑动胶囊绘制；这里只做文字颜色 320ms 过渡 + 按压缩放
+    val textColor by animateColorAsState(
+        targetValue = if (selected) palette.primary else SaltTheme.colors.subText,
+        animationSpec = tween(Motion.Tab, easing = Motion.StandardEasing),
+        label = "tabTextColor",
+    )
     Box(
         modifier = Modifier
             .width(density.tabSegmentWidth)
             .heightIn(min = density.tabTouchHeight)
             .clip(RoundedCornerShape(density.groupCardCorner + 2.dp))
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick)
+            .padding(horizontal = density.spaceXs, vertical = density.tabSegmentPaddingV),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(density.groupCardCorner + 2.dp))
-                .background(if (selected) palette.soft else Color.Transparent)
-                .padding(horizontal = density.spaceXs, vertical = density.tabSegmentPaddingV),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 15.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) palette.primary else SaltTheme.colors.subText
-            )
-        }
+        Text(
+            text = text,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = 15.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = textColor
+        )
     }
 }
 
@@ -241,4 +278,9 @@ fun MoreDotsIcon(
         drawCircle(color = color, radius = radius, center = Offset(cx, cy - gap))
         drawCircle(color = color, radius = radius, center = Offset(cx, cy + gap))
     }
+}
+
+/** 跨 Tab 顶栏重组时保留胶囊上一位置，保证滑动连续。 */
+private object TabPillMemory {
+    var lastTab: Int? = null
 }

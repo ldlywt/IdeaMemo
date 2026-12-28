@@ -16,6 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.SaltTheme
@@ -46,6 +49,8 @@ fun RYDialog(
     ) {
         Column(
             modifier = modifier
+                // 弹窗统一弹簧升起 320ms（scale 0.72→1 过冲 + 淡入），遮罩由 Dialog 淡入
+                .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .fillMaxWidth()
                 .padding(
                     horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale,
@@ -83,7 +88,9 @@ fun ConfirmDialog(
     title: String,
     content: String,
     onDismissRequest: () -> Unit,
-    onConfirmRequest: () -> Unit
+    onConfirmRequest: () -> Unit,
+    confirmText: String? = null,
+    dismissText: String? = null,
 ) {
     RYDialog(
         visible = visible,
@@ -106,14 +113,14 @@ fun ConfirmDialog(
             TextButton(
                 onClick = onConfirmRequest,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.ok)
+                text = confirmText ?: stringResource(R.string.ok)
             )
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.cancel),
+                text = dismissText ?: stringResource(R.string.cancel),
                 textColor = SaltTheme.colors.subText,
                 backgroundColor = SaltTheme.colors.subBackground
             )
