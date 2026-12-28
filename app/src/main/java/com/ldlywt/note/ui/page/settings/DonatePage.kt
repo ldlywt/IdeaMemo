@@ -2,9 +2,7 @@
 
 package com.ldlywt.note.ui.page.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Campaign
@@ -76,7 +73,6 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
-import com.ldlywt.note.utils.shareApp
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -392,22 +388,12 @@ fun ProPage(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
-    // 三个支付链接均不带价格参数，金额全凭用户自行填写，不设价格输入。
-
     SupportScaffold(
         title = stringResource(R.string.pro_page_title),
         onBack = { navController.debouncedPopBackStack() },
         activated = proActivated,
         roomy = true,
     ) {
-        Text(
-            text = stringResource(R.string.pro_intro),
-            color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
         PaymentSection(enabled = true)
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -424,15 +410,6 @@ fun ProPage(navController: NavHostController) {
                     navController.debouncedPopBackStack()
                 }
             },
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.pro_not_campfire_note),
-            color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -658,22 +635,19 @@ fun ShareRecommendPage(navController: NavHostController) {
         )
         Spacer(modifier = Modifier.height(24.dp))
 
-        SecondaryActionButton(
-            text = stringResource(R.string.share_rec_copy_button),
-            icon = Icons.Outlined.ContentCopy,
-            onClick = {
-                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(
-                    ClipData.newPlainText(null, context.getString(R.string.share_rec_copy_text))
-                )
-                toast(context.getString(R.string.share_rec_copied))
-            },
-        )
-        Spacer(modifier = Modifier.height(10.dp))
+        // 只有一个分享按钮：调用系统分享，文案 + 下载地址一起发出去。
         SecondaryActionButton(
             text = stringResource(R.string.share_rec_share_button),
             icon = Icons.Outlined.Share,
-            onClick = { shareApp(context) },
+            onClick = {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, context.getString(R.string.share_rec_share_text))
+                }
+                context.startActivity(
+                    Intent.createChooser(intent, context.getString(R.string.share_rec_share_button))
+                )
+            },
         )
         Spacer(modifier = Modifier.height(8.dp))
 

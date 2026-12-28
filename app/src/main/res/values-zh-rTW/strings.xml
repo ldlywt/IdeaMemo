@@ -246,11 +246,9 @@
     <string name="hub_share_sub">開發者不會推廣，幫忙一下</string>
     <string name="hub_independent_note">三種方式隨便選一種，都能開啟全部薪火計畫權益</string>
     <string name="pro_page_title">捐贈支持</string>
-    <string name="pro_intro">任意捐贈金額即可開啟薪火計畫。用微信、支付寶或 Ko-fi 支付，金額全憑你自己填寫，支付後點下方按鈕啟用。</string>
     <string name="pay_wechat">微信支付</string>
     <string name="pay_kofi">Ko-fi（海外）</string>
     <string name="pay_wechat_qr_hint">截圖或長按儲存後，在微信裡掃一掃付款。</string>
-    <string name="pro_not_campfire_note">捐贈支持、共創人計畫或分享支持，三種方式都能開啟全部薪火計畫權益。</string>
     <string name="campfire_title">共創人計畫</string>
     <string name="campfire_intro">IdeaMemo 由一個人開發維護。加入共創人計畫，是一次固定 ¥29.9 的贊助，讓這堆火繼續燒下去，也認真說一聲謝謝。加入共創人計畫同樣能開啟全部薪火計畫權益。</string>
     <string name="campfire_price_label">固定贊助金額</string>
@@ -270,10 +268,8 @@
     <string name="share_rec_how">在你常用的平台分享 IdeaMemo 的使用心得或你的記錄資料就可以：小紅書、B站、抖音、公眾號，或其他任何平台。一張熱力圖截圖、一篇得意的筆記、幾句真心話都算。小紅書平台請 @IdeaMemo，方便我找到並感謝你。</string>
     <string name="share_rec_pro_note">分享也能開啟薪火計畫：發布後點下方按鈕即可啟用。捐贈支持、共創人計畫、分享支持，三種方式都能開啟全部薪火計畫權益。</string>
     <string name="share_rec_activate_button">我已分享，開啟薪火計畫</string>
-    <string name="share_rec_copy_button">複製推薦文案</string>
-    <string name="share_rec_copy_text">我一直在用 IdeaMemo 隨手記下冒出來的想法：資料在自己手裡、開源，有標籤、日曆熱力圖和 AI 總結。如果你的筆記也想要個安靜的家，可以試試。</string>
-    <string name="share_rec_share_button">分享給朋友</string>
-    <string name="share_rec_copied">已複製</string>
+    <string name="share_rec_share_text">我一直在用 IdeaMemo 隨手記下冒出來的想法：資料在自己手裡、開源，有標籤、日曆熱力圖和 AI 總結。如果你的筆記也想要個安靜的家，可以試試。\n下載地址：https://ldlywt.github.io/</string>
+    <string name="share_rec_share_button">分享</string>
     <string name="feedback_title">意见反馈</string>
     <string name="feedback_lark">飛書問卷</string>
     <string name="xiaohongshu">小紅書</string>
