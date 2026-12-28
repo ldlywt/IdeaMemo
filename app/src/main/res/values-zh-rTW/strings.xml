@@ -947,7 +947,7 @@
     <string name="ai_privacy_deepseek">Key 僅保存在本機，不參與任何備份。只有你主動使用 AI 時，所選範圍內的筆記才會發送給 DeepSeek。</string>
     <string name="ai_zhipu_key_title">智譜免費 Key</string>
     <string name="ai_zhipu_step1">打開智譜開放平台註冊：bigmodel.cn，手機號註冊約 1 分鐘</string>
-    <string name="ai_zhipu_step2">在控制台建立 API Key，模型用免費的 GLM-4.7-Flash，不用儲值</string>
+    <string name="ai_zhipu_step2">在控制台建立 API Key，模型用免費的 GLM-4-Flash-250414，不用儲值</string>
     <string name="ai_zhipu_step3">複製 Key，貼到下面，只保存在本機，解除安裝即刪除</string>
     <string name="ai_zhipu_open_site">打開 bigmodel.cn 註冊</string>
     <string name="ai_zhipu_key_placeholder">貼上智譜 API Key</string>

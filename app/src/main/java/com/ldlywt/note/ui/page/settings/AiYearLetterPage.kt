@@ -577,7 +577,7 @@ private fun LetterPaper(
             )
             Spacer(modifier = Modifier.height(14.dp))
             cleanLetterText(letter.text)
-                .split(Regex("\n\s*\n"))
+                .split(Regex("""\n\s*\n"""))
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
                 .forEachIndexed { index, paragraph ->

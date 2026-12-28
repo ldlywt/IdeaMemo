@@ -984,7 +984,7 @@
     <string name="ai_privacy_deepseek">The key stays on this device and is never backed up. Notes in the selected range are sent to DeepSeek only when you actively use AI.</string>
     <string name="ai_zhipu_key_title">Zhipu Free Key</string>
     <string name="ai_zhipu_step1">Register on the Zhipu platform: bigmodel.cn, about 1 minute with a phone number</string>
-    <string name="ai_zhipu_step2">Create an API key in the console; the free GLM-4.7-Flash model needs no top-up</string>
+    <string name="ai_zhipu_step2">Create an API key in the console; the free GLM-4-Flash-250414 model needs no top-up</string>
     <string name="ai_zhipu_step3">Copy the key and paste it below. It stays on this device and is removed on uninstall</string>
     <string name="ai_zhipu_open_site">Open bigmodel.cn to register</string>
     <string name="ai_zhipu_key_placeholder">Paste your Zhipu API key</string>

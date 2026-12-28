@@ -2,6 +2,7 @@ package com.ldlywt.note.ai
 
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -19,10 +20,10 @@ import javax.inject.Singleton
 
 @Serializable
 private data class ChatRequest(
-    // 智谱 / DeepSeek 必须显式带上 model 与 thinking（关思考省延迟），见 chat() 组装处。
+    // 智谱 / DeepSeek 必须显式带上 model；thinking 仅 DeepSeek 需要，见 executeChat() 组装处。
     val model: String,
     val messages: List<Message>,
-    val thinking: Thinking,
+    val thinking: Thinking? = null,
     @SerialName("max_tokens") val maxTokens: Int = 1200,
 ) {
     @Serializable data class Message(val role: String, val content: String)
@@ -36,14 +37,14 @@ private data class ChatResponse(
 ) {
     @Serializable data class Choice(val message: Message)
     @Serializable data class Message(val content: String? = null)
-    @Serializable data class ApiError(val message: String? = null)
+    @Serializable data class ApiError(val code: Int? = null, val message: String? = null)
 }
 
 /**
  * AI 笔记服务：智谱 / DeepSeek 两通道共用一套 OpenAI 兼容 Chat Completions 调用，
  * 只换 baseUrl / model / Key（类名沿用旧名，避免全仓改名）。
  *
- * - 智谱 GLM-4.7-Flash（主通道，免费 Key）/ DeepSeek（自备 Key 进阶）。
+ * - 智谱 GLM-4-Flash-250414（主通道，免费 Key，免费档并发宽松）/ DeepSeek（自备 Key 进阶）。
  * - 严格按用户所选通道发送（见 [AiChannel]），不偷偷换服务商；
  *   整个 AI 模块属薪火计划，未开启薪火时 [chat] 直接拒绝（入口层另有跳转门控）。
  * - API Key 仅保存在本机 DataStore，不参与任何备份。
@@ -282,8 +283,9 @@ class DeepSeekSummaryRepository @Inject constructor() {
             AiChannel.ZHIPU -> ChannelConfig(
                 channel = channel,
                 url = "https://open.bigmodel.cn/api/paas/v4/chat/completions",
-                // 模型名必须带全 glm-4.7-flash，旧名 glm-4-flash 已下线会 404
-                model = "glm-4.7-flash",
+                // glm-4.7-flash 免费档仅约 1 并发，高频调用易 429；
+                // glm-4-flash-250414 是官方常驻免费模型（128K 上下文、16K 输出），实测最稳、延迟最低。
+                model = "glm-4-flash-250414",
                 apiKey = keyOverride?.takeIf { it.isNotBlank() }
                     ?: SharedPreferencesUtils.zhipuApiKey.first()
                     ?: throw IllegalStateException(
@@ -329,27 +331,63 @@ class DeepSeekSummaryRepository @Inject constructor() {
         val payload = ChatRequest(
             model = config.model,
             messages = messages,
-            // 智谱 / DeepSeek 关思考模式省延迟（标签、总结、对话口径一致）。
-            thinking = ChatRequest.Thinking(type = "disabled"),
+            // DeepSeek 需显式关思考省延迟；glm-4-flash-250414 无思考模式，不传该字段。
+            thinking = if (config.channel == AiChannel.DEEPSEEK) {
+                ChatRequest.Thinking(type = "disabled")
+            } else {
+                null
+            },
             maxTokens = maxTokens,
         )
-        val requestBuilder = Request.Builder()
-            .url(config.url)
-            .header("Content-Type", "application/json")
-            .post(requestJson.encodeToString(payload).toRequestBody(JSON_MEDIA_TYPE))
-        requestBuilder.header("Authorization", "Bearer ${config.apiKey}")
+        val bodyJson = requestJson.encodeToString(payload)
 
-        val response = client.newCall(requestBuilder.build()).execute()
-        response.use { resp ->
-            val body = resp.body?.string().orEmpty()
-            val decoded = runCatching { responseJson.decodeFromString<ChatResponse>(body) }.getOrNull()
-            if (!resp.isSuccessful) {
-                error(channelErrorMessage(config, resp.code, decoded?.error?.message))
+        // 免费档偶发并发/过载（HTTP 429 或智谱 1302/1305），指数退避重试 3 次。
+        var retryMessage: String? = null
+        for (attempt in 0 until 4) {
+            val request = Request.Builder()
+                .url(config.url)
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer ${config.apiKey}")
+                .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+            val shouldRetry = client.newCall(request).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val decoded = runCatching { responseJson.decodeFromString<ChatResponse>(body) }.getOrNull()
+                when {
+                    !resp.isSuccessful -> {
+                        val message = channelErrorMessage(config, resp.code, decoded?.error?.message)
+                        if (resp.code == 429 && attempt < 3) {
+                            retryMessage = message
+                            true
+                        } else {
+                            error(message)
+                        }
+                    }
+                    decoded?.error != null -> {
+                        val code = decoded.error.code
+                        val message = when (code) {
+                            1302 -> "${config.displayName} 并发已满，请稍后重试"
+                            1305 -> "${config.displayName} 服务繁忙，请稍后重试"
+                            else -> decoded.error.message?.let { "${config.displayName} 请求失败：$it" }
+                                ?: "${config.displayName} 请求失败"
+                        }
+                        if ((code == 1302 || code == 1305) && attempt < 3) {
+                            retryMessage = message
+                            true
+                        } else {
+                            error(message)
+                        }
+                    }
+                    else -> {
+                        val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
+                        if (content.isBlank()) error("${config.displayName}没有返回内容，请稍后重试")
+                        return@withContext content
+                    }
+                }
             }
-            val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
-            if (content.isBlank()) error("${config.displayName}没有返回内容，请稍后重试")
-            content
+            if (shouldRetry) delay(1000L * (1 shl attempt))
         }
+        error(retryMessage ?: "${config.displayName} 请求失败，请稍后重试")
     }
 
     private fun channelErrorMessage(config: ChannelConfig, code: Int, detail: String?): String {
@@ -369,7 +407,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
                 else -> "$name 额度不足或已限速，请稍后重试"
             }
             404 -> if (config.channel == AiChannel.ZHIPU) {
-                "智谱模型不可用（glm-4.7-flash），请稍后重试"
+                "智谱模型不可用（${config.model}），请稍后重试"
             } else {
                 "$name 请求失败（HTTP 404）"
             }

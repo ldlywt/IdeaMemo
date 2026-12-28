@@ -3,8 +3,8 @@ package com.ldlywt.note.ai
 /**
  * AI 服务通道（整个 AI 模块属薪火计划权益，未开启薪火时所有入口跳薪火计划页）。
  *
- * - [ZHIPU] 主通道：智谱 GLM-4.7-Flash，用户注册一次填自己的免费 Key
- *   （200K 上下文、输入输出全免费、中文强），Key 只存本机。
+ * - [ZHIPU] 主通道：智谱 GLM-4-Flash-250414，用户注册一次填自己的免费 Key
+ *   （128K 上下文、输入输出全免费、并发比 GLM-4.7-Flash 宽松），Key 只存本机。
  * - [DEEPSEEK] 进阶：保留原有 DeepSeek 自备 Key（按量付费给 DeepSeek）。
  *
  * 通道由用户在 AI 设置里显式选择后严格按所选通道发送，绝不偷偷换服务商；
