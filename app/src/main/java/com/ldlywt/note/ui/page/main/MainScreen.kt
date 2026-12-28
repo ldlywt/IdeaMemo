@@ -232,7 +232,7 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 4. 发现与工具卡片（回顾 / 收藏 / 统计 / 回收站 / 相册）
+                    // 4. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
                     item {
                         DrawerCard {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
