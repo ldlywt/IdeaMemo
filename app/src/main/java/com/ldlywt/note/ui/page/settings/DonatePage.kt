@@ -43,6 +43,8 @@ import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,20 +88,68 @@ import kotlinx.coroutines.launch
  * Pro 判定/激活沿用现有 [SharedPreferencesUtils.proActivated] 逻辑，不变。
  */
 
-/** 篝火语义橙（不随主题色走，篝火就是篝火）。 */
-private val CampfireOrange: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFF08A3C) else Color(0xFFD96A1B)
+/**
+ * 薪火整页双格调：未开启 = 中性灰（柴火未点燃），开启后 = 薪火红（整页转暖红）。
+ * 首页与三个子页共用同一套 [KindlingColors]，由 [SupportScaffold] 按激活状态注入，
+ * 页面内所有背景/卡片/文字/图标/按钮都跟随，不再有写死的暖色。
+ */
+private data class KindlingColors(
+    val bg: Color,
+    val card: Color,
+    val text: Color,
+    val sub: Color,
+    val gold: Color,
+    val orange: Color,
+    val coral: Color,
+    val red: Color,
+    val gray: Color,
+    val onAccent: Color,
+    val heroGradient: List<Color>,
+)
 
-// 设计稿暖炭黑配色（捐赠区固定深色，不随浅色主题变白）
-private val WarmBg = Color(0xFF17110C)
-private val WarmCard = Color(0xFF2A1D12)
-private val WarmText = Color(0xFFF6EEE3)
-private val WarmSub = Color(0xFFCBB79F)
-private val WarmGold = Color(0xFFF6A821)
-private val WarmOrange = Color(0xFFFF6B2C)
-private val WarmTeal = Color(0xFF2EC4B6)
-private val WarmRed = Color(0xFFFF3B30)
-private val WarmGray = Color(0xFF8A8178)
+/** 未开启：整页灰色格调。 */
+private val KindlingGrayColors = KindlingColors(
+    bg = Color(0xFF141414),
+    card = Color(0xFF232323),
+    text = Color(0xFFE8E8E8),
+    sub = Color(0xFFA6A6A6),
+    gold = Color(0xFF9A9A9A),
+    orange = Color(0xFF808080),
+    coral = Color(0xFF8F8F8F),
+    red = Color(0xFF7A7A7A),
+    gray = Color(0xFF8A8A8A),
+    onAccent = Color(0xFF1A1A1A),
+    heroGradient = listOf(Color(0xFF262626), Color(0xFF1C1C1C), Color(0xFF141414)),
+)
+
+/** 已开启：整页薪火红色格调。 */
+private val KindlingRedColors = KindlingColors(
+    bg = Color(0xFF1C0A07),
+    card = Color(0xFF33150E),
+    text = Color(0xFFFFEDE6),
+    sub = Color(0xFFE3BBA8),
+    gold = Color(0xFFF6A821),
+    orange = Color(0xFFFF6B2C),
+    coral = Color(0xFFFF8A5C),
+    red = Color(0xFFFF3B30),
+    gray = Color(0xFFB0897A),
+    onAccent = Color.White,
+    heroGradient = listOf(Color(0xFF4A1208), Color(0xFF2E0D06), Color(0xFF1C0A07)),
+)
+
+private val LocalKindling = staticCompositionLocalOf { KindlingGrayColors }
+
+// 页面内沿用 Warm* 命名，实际取当前格调（灰 / 红）的颜色。
+private val WarmBg: Color @Composable get() = LocalKindling.current.bg
+private val WarmCard: Color @Composable get() = LocalKindling.current.card
+private val WarmText: Color @Composable get() = LocalKindling.current.text
+private val WarmSub: Color @Composable get() = LocalKindling.current.sub
+private val WarmGold: Color @Composable get() = LocalKindling.current.gold
+private val WarmOrange: Color @Composable get() = LocalKindling.current.orange
+private val WarmCoral: Color @Composable get() = LocalKindling.current.coral
+private val WarmRed: Color @Composable get() = LocalKindling.current.red
+private val WarmGray: Color @Composable get() = LocalKindling.current.gray
+private val WarmOnAccent: Color @Composable get() = LocalKindling.current.onAccent
 
 private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
@@ -114,6 +164,7 @@ fun DonatePage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.support_hub_title),
         onBack = { navController.debouncedPopBackStack() },
+        activated = proActivated,
     ) {
         CampfireHero(activated = proActivated)
         Spacer(modifier = Modifier.height(tokens.spaceL))
@@ -137,7 +188,7 @@ fun DonatePage(navController: NavHostController) {
 
         HubEntryCard(
             icon = Icons.Outlined.AutoAwesome,
-            accent = if (proActivated) WarmGold else WarmGray,
+            accent = WarmGold,
             title = stringResource(R.string.hub_pro_title),
             sub = stringResource(R.string.hub_pro_sub),
             onClick = { navController.navigate(Screen.ProPage) },
@@ -145,7 +196,7 @@ fun DonatePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
             icon = Icons.Outlined.Whatshot,
-            accent = if (proActivated) WarmRed else WarmGray,
+            accent = WarmRed,
             title = stringResource(R.string.campfire_title),
             sub = stringResource(R.string.hub_campfire_sub),
             onClick = { navController.navigate(Screen.CampfirePage) },
@@ -153,7 +204,7 @@ fun DonatePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
             icon = Icons.Outlined.Campaign,
-            accent = if (proActivated) WarmTeal else WarmGray,
+            accent = WarmCoral,
             title = stringResource(R.string.share_rec_title),
             sub = stringResource(R.string.hub_share_sub),
             onClick = { navController.navigate(Screen.ShareRecommendPage) },
@@ -188,11 +239,7 @@ private fun CampfireHero(activated: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.verticalGradient(
-                    if (activated) listOf(Color(0xFF3A1408), Color(0xFF241008), Color(0xFF17110C)) else listOf(Color(0xFF24211E), Color(0xFF1C1A18), Color(0xFF171614))
-                )
-            )
+            .background(Brush.verticalGradient(LocalKindling.current.heroGradient))
             .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             .padding(horizontal = tokens.spaceL, vertical = 22.dp),
         contentAlignment = Alignment.Center,
@@ -310,7 +357,7 @@ private fun HubEntryCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFF241407),
+                tint = WarmOnAccent,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -353,6 +400,7 @@ fun ProPage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.pro_page_title),
         onBack = { navController.debouncedPopBackStack() },
+        activated = proActivated,
         roomy = true,
     ) {
         Text(
@@ -414,7 +462,7 @@ private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, on
             icon = Icons.Outlined.AutoAwesome,
             title = stringResource(R.string.pro_benefit_ai_title),
             desc = stringResource(R.string.pro_benefit_ai_desc),
-            accent = if (activated) WarmRed else WarmGray,
+            accent = WarmRed,
             onClick = onAiClick,
         )
         BenefitDivider()
@@ -422,7 +470,7 @@ private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, on
             icon = Icons.Outlined.Lightbulb,
             title = stringResource(R.string.pro_benefit_qa_title),
             desc = stringResource(R.string.pro_benefit_qa_desc),
-            accent = if (activated) WarmRed else WarmGray,
+            accent = WarmRed,
             onClick = onAiClick,
         )
         BenefitDivider()
@@ -430,7 +478,7 @@ private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, on
             icon = Icons.Outlined.Image,
             title = stringResource(R.string.pro_benefit_share_title),
             desc = stringResource(R.string.pro_benefit_share_desc),
-            accent = if (activated) WarmRed else WarmGray,
+            accent = WarmRed,
             onClick = onShareClick,
         )
     }
@@ -441,13 +489,14 @@ private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, on
 @Composable
 fun CampfirePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
-    val orange = CampfireOrange
+    val orange = WarmOrange
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
         title = stringResource(R.string.campfire_title),
         onBack = { navController.debouncedPopBackStack() },
+        activated = proActivated,
         roomy = true,
     ) {
         // 固定金额横幅
@@ -587,6 +636,7 @@ fun ShareRecommendPage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.share_rec_title),
         onBack = { navController.debouncedPopBackStack() },
+        activated = proActivated,
         roomy = true,
     ) {
         // 参考 photoo 分享页：缘起居中、大字号、高行高、段间大留白，不挤成一团。
@@ -664,12 +714,17 @@ fun ShareRecommendPage(navController: NavHostController) {
 private fun SupportScaffold(
     title: String,
     onBack: () -> Unit,
+    // 整页格调开关：false 灰色 / true 薪火红，首页与三子页一致。
+    activated: Boolean = false,
     // 阅读型子页（Pro/篝火/分享）用大留白排版，不随全 App 密度收缩；
     // 参考 photoo 分享页：宽边距、居中标题区、段间大间隔。
     roomy: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
+    CompositionLocalProvider(
+        LocalKindling provides if (activated) KindlingRedColors else KindlingGrayColors
+    ) {
     // 顶栏（状态栏+标题栏）置顶固定，不跟随内容滑动；仅下方内容区滚动。
     Column(
         modifier = Modifier
@@ -724,6 +779,7 @@ private fun SupportScaffold(
             content()
             Spacer(modifier = Modifier.height(if (roomy) 56.dp else tokens.space2Xl))
         }
+    }
     }
 }
 
@@ -816,7 +872,7 @@ private fun PrimaryActionButton(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (enabled) Brush.horizontalGradient(listOf(WarmGold, WarmOrange)) else SolidColor(WarmCard))
+            .background(if (enabled) Brush.horizontalGradient(listOf(WarmRed, WarmOrange)) else SolidColor(WarmCard))
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -824,13 +880,13 @@ private fun PrimaryActionButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) Color(0xFF241407) else WarmSub,
+            tint = if (enabled) Color.White else WarmSub,
             modifier = Modifier.size(tokens.iconGlyph),
         )
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = text,
-            color = if (enabled) Color(0xFF241407) else WarmSub,
+            color = if (enabled) Color.White else WarmSub,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
         )
