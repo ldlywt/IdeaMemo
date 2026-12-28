@@ -73,11 +73,11 @@
     <string name="tag_hierarchy_desc">All notes will be updated at once. Leaving the child empty keeps only the parent.</string>
     <string name="tag_hierarchy_confirm">Apply</string>
     <string name="tag_sort">Tag sort order</string>
-    <string name="tag_sort_sub">Order used when adding tags</string>
+    <string name="tag_sort_sub">When adding</string>
     <string name="tag_sort_recent">Recently used</string>
     <string name="tag_sort_pinyin">Pinyin</string>
     <string name="default_tag">Default tag</string>
-    <string name="default_tag_sub">Auto-add to new quick memos</string>
+    <string name="default_tag_sub">Auto-add to memos</string>
     <string name="default_tag_hint">e.g. inbox (no # needed)</string>
     <string name="default_tag_desc">New notes get this tag automatically. Leave empty to disable.</string>
     <string name="default_tag_saved">Default tag saved</string>
@@ -155,7 +155,7 @@
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_capture">Quick Capture</string>
-    <string name="accent_color_sub">Tap a swatch to change the app color</string>
+    <string name="accent_color_sub">Tap to switch</string>
     <string name="accent_green">Forest Green</string>
     <string name="accent_blue">Ocean Blue</string>
     <string name="accent_orange">Vibrant Orange</string>
@@ -306,8 +306,8 @@
     <string name="language_english">English</string>
     <string name="language_traditional_chinese">繁体中文</string>
 
-    <string name="lan_share">LAN Share (Http Server)</string>
-    <string name="lan_share_sub">Real-time viewing via browser</string>
+    <string name="lan_share">LAN share</string>
+    <string name="lan_share_sub">View in browser</string>
     <string name="home_title_one">Notes</string>
     <string name="home_title_two">Gallery</string>
     <string name="picture">Picture</string>
@@ -471,7 +471,7 @@
     <string name="font_scale_large">Large</string>
     <string name="font_scale_extra_large">Extra Large</string>
     <string name="auto_link_switcher_text">Auto-detect Links</string>
-    <string name="auto_link_switcher_sub">Make phone numbers, emails and URLs clickable</string>
+    <string name="auto_link_switcher_sub">Phone, email, URLs</string>
     <string name="title_hint">Title (optional)</string>
     <string name="gallery_empty_hint">No notes with pictures yet</string>
     <string name="record_audio">Record audio</string>
@@ -486,10 +486,10 @@
     <string name="pause_audio">Pause</string>
 
     <!-- Floating quick memo -->
-    <string name="floating_ball">Floating quick memo</string>
-    <string name="floating_ball_sub">Show a floating ball over other apps; tap it to jot down a note without switching apps</string>
-    <string name="show_comment_card">Show comment cards on home</string>
-    <string name="show_comment_card_sub">When on, comments appear as separate cards on the home list</string>
+    <string name="floating_ball">Floating ball</string>
+    <string name="floating_ball_sub">Quick capture</string>
+    <string name="show_comment_card">Comment cards</string>
+    <string name="show_comment_card_sub">Shown on home</string>
     <string name="floating_ball_channel_name">Floating quick memo</string>
     <string name="floating_ball_notification_title">Floating quick memo is on</string>
     <string name="floating_ball_notification_text">Tap to open IdeaMemo, or turn the floating ball off in Settings</string>
@@ -804,12 +804,13 @@
     <string name="tab_review">Review</string>
     <string name="settings_pro_sub">Donation support, co-creator plan, or share support — any one unlocks the Kindling Plan</string>
     <string name="settings_pro_activated_sub">All Kindling Plan benefits are unlocked</string>
-    <string name="settings_biometric_sub">Verify your identity with biometrics when opening the app</string>
-    <string name="settings_data_manager_sub">Backup, restore, import and export your notes</string>
-    <string name="settings_tag_fix_sub">Rebuild tag links and counts from note content</string>
-    <string name="settings_new_version_sub">Check for updates on Google Play</string>
-    <string name="settings_xiaohongshu_sub">Follow IdeaMemo on RedBook</string>
-    <string name="settings_more_sub">Share, review, agreements and open source</string>
+    <string name="settings_biometric_sub">Verify on open</string>
+    <string name="settings_data_manager_sub">Backup, import, export</string>
+    <string name="settings_recycle_bin_sub">Restore deleted</string>
+    <string name="settings_tag_fix_sub">Rebuild tag links</string>
+    <string name="settings_new_version_sub">Check on Play</string>
+    <string name="settings_xiaohongshu_sub">Follow IdeaMemo</string>
+    <string name="settings_more_sub">Agreements, open source</string>
     <!-- AI chat page (redesign) -->
     <string name="ai_chat_status_configured">DeepSeek · Key stored on this device</string>
     <string name="ai_chat_status_unconfigured">No key yet — set it up in AI Settings from the menu</string>

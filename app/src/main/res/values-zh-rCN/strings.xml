@@ -73,11 +73,11 @@
     <string name="tag_hierarchy_desc">所有笔记中的该标签会一次性同步更新。子标签留空则只保留父标签。</string>
     <string name="tag_hierarchy_confirm">应用</string>
     <string name="tag_sort">标签排序方式</string>
-    <string name="tag_sort_sub">添加标签时的查找顺序</string>
+    <string name="tag_sort_sub">添加时顺序</string>
     <string name="tag_sort_recent">最近使用</string>
     <string name="tag_sort_pinyin">拼音排序</string>
     <string name="default_tag">默认标签</string>
-    <string name="default_tag_sub">新建速记时自动添加</string>
+    <string name="default_tag_sub">速记自动添加</string>
     <string name="default_tag_hint">例如：inbox（无需输入 #）</string>
     <string name="default_tag_desc">新建笔记时会自动加上该标签，留空则不使用。</string>
     <string name="default_tag_saved">默认标签已保存</string>
@@ -156,7 +156,7 @@
     <string name="settings_section_appearance">外观</string>
     <string name="settings_section_general">通用</string>
     <string name="settings_section_capture">快捷记录</string>
-    <string name="accent_color_sub">点击色块切换全 App 配色</string>
+    <string name="accent_color_sub">点色块切换</string>
     <string name="accent_green">森林绿</string>
     <string name="accent_blue">海洋蓝</string>
     <string name="accent_orange">活力橙</string>
@@ -304,8 +304,8 @@
     <string name="language_english">English</string>
     <string name="language_traditional_chinese">繁體中文</string>
 
-    <string name="lan_share">局域网共享 (Http Server)</string>
-    <string name="lan_share_sub">开启后可通过浏览器实时查看笔记</string>
+    <string name="lan_share">局域网共享</string>
+    <string name="lan_share_sub">浏览器查看</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>
     <string name="picture">图片</string>
@@ -469,7 +469,7 @@
     <string name="font_scale_large">大</string>
     <string name="font_scale_extra_large">特大</string>
     <string name="auto_link_switcher_text">自动识别链接</string>
-    <string name="auto_link_switcher_sub">将手机号、邮箱和网址变为可点击链接</string>
+    <string name="auto_link_switcher_sub">电话、邮箱、网址</string>
     <string name="title_hint">标题（可选）</string>
     <string name="gallery_empty_hint">还没有带图片的笔记</string>
     <string name="record_audio">录音</string>
@@ -484,10 +484,10 @@
     <string name="pause_audio">暂停</string>
 
     <!-- 悬浮球快速记录 -->
-    <string name="floating_ball">悬浮球快速记录</string>
-    <string name="floating_ball_sub">在其他应用上层显示悬浮球，点一下即可记录，不必来回切换应用</string>
-    <string name="show_comment_card">首页单独展示评论卡片</string>
-    <string name="show_comment_card_sub">开启后评论会作为独立卡片显示在首页列表中</string>
+    <string name="floating_ball">悬浮球速记</string>
+    <string name="floating_ball_sub">跨应用记录</string>
+    <string name="show_comment_card">首页评论卡片</string>
+    <string name="show_comment_card_sub">独立显示</string>
     <string name="floating_ball_channel_name">悬浮球快速记录</string>
     <string name="floating_ball_notification_title">悬浮球快速记录已开启</string>
     <string name="floating_ball_notification_text">点击进入 IdeaMemo，或在设置中关闭悬浮球</string>
@@ -802,12 +802,13 @@
     <string name="tab_review">回顾</string>
     <string name="settings_pro_sub">捐赠支持、共创人计划或分享支持，任选一种开启薪火计划：AI 摘要、笔记问答与高级分享长图</string>
     <string name="settings_pro_activated_sub">全部薪火计划权益已解锁</string>
-    <string name="settings_biometric_sub">打开应用时进行生物识别验证</string>
-    <string name="settings_data_manager_sub">备份、恢复、导入与导出笔记</string>
-    <string name="settings_tag_fix_sub">按笔记正文重建标签关联与计数</string>
-    <string name="settings_new_version_sub">在 Google Play 检查更新</string>
-    <string name="settings_xiaohongshu_sub">在小红书关注 IdeaMemo</string>
-    <string name="settings_more_sub">分享、评价、协议与开源信息</string>
+    <string name="settings_biometric_sub">打开时验证</string>
+    <string name="settings_data_manager_sub">备份、导入导出</string>
+    <string name="settings_recycle_bin_sub">删除可恢复</string>
+    <string name="settings_tag_fix_sub">重建关联计数</string>
+    <string name="settings_new_version_sub">Play 检查更新</string>
+    <string name="settings_xiaohongshu_sub">关注 IdeaMemo</string>
+    <string name="settings_more_sub">协议与开源</string>
     <!-- AI 聊天页（改版） -->
     <string name="ai_chat_status_configured">DeepSeek · Key 存本机</string>
     <string name="ai_chat_status_unconfigured">还没填 Key，点右上角菜单在 AI 设置里配置</string>

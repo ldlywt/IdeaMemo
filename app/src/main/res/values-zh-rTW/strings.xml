@@ -70,11 +70,11 @@
     <string name="tag_hierarchy_desc">所有筆記中的此標籤會一次同步更新。子標籤留空則只保留父標籤。</string>
     <string name="tag_hierarchy_confirm">套用</string>
     <string name="tag_sort">標籤排序方式</string>
-    <string name="tag_sort_sub">新增標籤時的查找順序</string>
+    <string name="tag_sort_sub">新增時順序</string>
     <string name="tag_sort_recent">最近使用</string>
     <string name="tag_sort_pinyin">拼音排序</string>
     <string name="default_tag">預設標籤</string>
-    <string name="default_tag_sub">新增快速筆記時自動加入</string>
+    <string name="default_tag_sub">速記自動加入</string>
     <string name="default_tag_hint">例如：inbox（不需輸入 #）</string>
     <string name="default_tag_desc">新增筆記時會自動加上此標籤，留空則不使用。</string>
     <string name="default_tag_saved">預設標籤已儲存</string>
@@ -153,7 +153,7 @@
     <string name="settings_section_appearance">外觀</string>
     <string name="settings_section_general">一般</string>
     <string name="settings_section_capture">快速記錄</string>
-    <string name="accent_color_sub">點擊色塊切換全 App 配色</string>
+    <string name="accent_color_sub">點色塊切換</string>
     <string name="accent_green">森林綠</string>
     <string name="accent_blue">海洋藍</string>
     <string name="accent_orange">活力橙</string>
@@ -276,8 +276,8 @@
     <string name="feedback_title">意见反馈</string>
     <string name="feedback_lark">飛書問卷</string>
     <string name="xiaohongshu">小紅書</string>
-    <string name="lan_share">局域網共享 (Http Server)</string>
-    <string name="lan_share_sub">開啟後可透過瀏覽器即時查看筆記</string>
+    <string name="lan_share">區域網路共享</string>
+    <string name="lan_share_sub">瀏覽器查看</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>
     <string name="picture">圖片</string>
@@ -434,7 +434,7 @@
     <string name="font_scale_large">大</string>
     <string name="font_scale_extra_large">特大</string>
     <string name="auto_link_switcher_text">自動識別連結</string>
-    <string name="auto_link_switcher_sub">將手機號、電子郵件和網址變為可點擊連結</string>
+    <string name="auto_link_switcher_sub">電話、郵件、網址</string>
     <string name="title_hint">標題（可選）</string>
     <string name="gallery_empty_hint">還沒有帶圖片的筆記</string>
     <string name="record_audio">錄音</string>
@@ -449,10 +449,10 @@
     <string name="pause_audio">暫停</string>
 
     <!-- 懸浮球快速記錄 -->
-    <string name="floating_ball">懸浮球快速記錄</string>
-    <string name="floating_ball_sub">在其他應用程式上層顯示懸浮球，點一下即可記錄，不必來回切換應用程式</string>
-    <string name="show_comment_card">首页單獨展示評論卡片</string>
-    <string name="show_comment_card_sub">開啟後評論會作為獨立卡片顯示在首页列表中</string>
+    <string name="floating_ball">懸浮球速記</string>
+    <string name="floating_ball_sub">跨應用記錄</string>
+    <string name="show_comment_card">首頁評論卡片</string>
+    <string name="show_comment_card_sub">獨立顯示</string>
     <string name="floating_ball_channel_name">懸浮球快速記錄</string>
     <string name="floating_ball_notification_title">懸浮球快速記錄已開啟</string>
     <string name="floating_ball_notification_text">點擊進入 IdeaMemo，或在設定中關閉懸浮球</string>
@@ -767,12 +767,13 @@
     <string name="tab_review">回顧</string>
     <string name="settings_pro_sub">捐贈支持、共創人計畫或分享支持，任選一種開啟薪火計畫：AI 摘要、筆記問答與進階分享長圖</string>
     <string name="settings_pro_activated_sub">全部薪火計畫權益已解鎖</string>
-    <string name="settings_biometric_sub">開啟應用時進行生物辨識驗證</string>
-    <string name="settings_data_manager_sub">備份、還原、匯入與匯出筆記</string>
-    <string name="settings_tag_fix_sub">依筆記內文重建標籤關聯與計數</string>
-    <string name="settings_new_version_sub">在 Google Play 檢查更新</string>
-    <string name="settings_xiaohongshu_sub">在小紅書關注 IdeaMemo</string>
-    <string name="settings_more_sub">分享、評價、協議與開源資訊</string>
+    <string name="settings_biometric_sub">開啟時驗證</string>
+    <string name="settings_data_manager_sub">備份、匯入匯出</string>
+    <string name="settings_recycle_bin_sub">刪除可恢復</string>
+    <string name="settings_tag_fix_sub">重建關聯計數</string>
+    <string name="settings_new_version_sub">Play 檢查更新</string>
+    <string name="settings_xiaohongshu_sub">關注 IdeaMemo</string>
+    <string name="settings_more_sub">協議與開源</string>
     <!-- AI 聊天頁（改版） -->
     <string name="ai_chat_status_configured">DeepSeek · Key 存本機</string>
     <string name="ai_chat_status_unconfigured">還沒填 Key，點右上角選單在 AI 設定裡設定</string>

@@ -72,6 +72,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,7 +140,7 @@ fun SettingsPage(
 
 // ---------------------------------------------------------------------------
 // 设置页设计语言（与数据管理页一致）：白卡柔和阴影、圆角方形浅底分色图标、
-// 标题 16sp SemiBold + 副标题 13sp、组内缩进分隔线、chevron 弱化、开关走
+// 标题与说明融合为一行（15sp SemiBold + 12sp 弱化说明）、组内分隔线、chevron 弱化、开关走
 // 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（单一中间档，
 // 36dp 图标块 / 56dp 行高下限，按 2K 大屏调，无密度切换）。
 // ---------------------------------------------------------------------------
@@ -259,25 +260,30 @@ private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** 行内标题 + 副标题（当前值或说明文案）。 */
+/** 行内标题与说明融合为一行：标题加粗 + 弱化短说明，超长省略，永不换行。 */
 @Composable
 private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
             maxLines = 1,
             softWrap = false,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text
+            color = SaltTheme.colors.text,
+            modifier = Modifier.alignByBaseline(),
         )
         if (!desc.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = desc,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
-                color = SaltTheme.colors.subText
+                text = " · $desc",
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                fontSize = 12.sp,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .alignByBaseline(),
             )
         }
     }
@@ -300,7 +306,7 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = density.rowMinHeight)
+                .heightIn(min = 50.dp)
                 .clickable { onClick() }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -347,7 +353,7 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = density.rowMinHeight)
+                .heightIn(min = 50.dp)
                 .clickable { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -394,7 +400,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = density.rowMinHeight)
+                    .heightIn(min = 50.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -981,7 +987,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.RecycleBin)
                         },
                         title = R.string.recycle_bin.str,
-                        desc = stringResource(R.string.recycle_bin_empty_hint),
+                        desc = stringResource(R.string.settings_recycle_bin_sub),
                         icon = Icons.Outlined.DeleteOutline,
                         accent = settingsRed(),
                         showDivider = true,
