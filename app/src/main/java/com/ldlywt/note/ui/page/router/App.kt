@@ -35,7 +35,10 @@ import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.AiTagOrganizePage
+import com.ldlywt.note.ui.page.settings.CampfirePage
 import com.ldlywt.note.ui.page.settings.DonatePage
+import com.ldlywt.note.ui.page.settings.ProPage
+import com.ldlywt.note.ui.page.settings.ShareRecommendPage
 import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.GalleryPage
 import com.ldlywt.note.ui.page.settings.MoreInfoPage
@@ -308,6 +311,18 @@ fun NavHostContainer(
 
         composable<Screen.DonatePage> {
             DonatePage(navController = navController)
+        }
+
+        composable<Screen.ProPage> {
+            ProPage(navController = navController)
+        }
+
+        composable<Screen.CampfirePage> {
+            CampfirePage(navController = navController)
+        }
+
+        composable<Screen.ShareRecommendPage> {
+            ShareRecommendPage(navController = navController)
         }
 
     }

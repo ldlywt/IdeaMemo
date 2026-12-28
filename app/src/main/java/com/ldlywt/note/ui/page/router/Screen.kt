@@ -77,8 +77,21 @@ sealed class Screen {
     @Serializable
     object MoreInfo : Screen()
 
+    /** 支持主页：一屏三入口（Pro / 篝火计划 / 分享推荐），三者相互独立。 */
     @Serializable
     object DonatePage : Screen()
+
+    /** Pro 子页：任意金额捐赠开启 Pro。 */
+    @Serializable
+    object ProPage : Screen()
+
+    /** 篝火计划子页：固定 ¥29.9 赞助，致谢墙 + 数据迁移协助。 */
+    @Serializable
+    object CampfirePage : Screen()
+
+    /** 分享推荐子页：缘起故事 + 参与方式，分享也可开启 Pro。 */
+    @Serializable
+    object ShareRecommendPage : Screen()
 
     @Serializable
     object RecycleBin : Screen()
