@@ -1,6 +1,9 @@
 package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -59,6 +63,12 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.flipYEnter
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -107,6 +117,8 @@ fun ExplorePage(
 
     val stats = remember(noteState.notes) { buildWalkStats(noteState.notes, today) }
     val pagerState = rememberPagerState(pageCount = { walkNotes.size })
+    var shuffleGeneration by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val motionHaptics = rememberMotionHaptics()
 
     Column(
         modifier = Modifier
@@ -148,6 +160,8 @@ fun ExplorePage(
             Spacer(Modifier.weight(1f))
             IconButton(
                 onClick = {
+                    motionHaptics.light()
+                    shuffleGeneration++
                     scope.launch {
                         viewModel.reshuffle()
                         pagerState.scrollToPage(0)
@@ -187,6 +201,19 @@ fun ExplorePage(
                         pageSpacing = 12.dp,
                     ) { page ->
                         val note = walkNotes[page]
+                        // 旧笔记翻牌揭晓：页偏移驱动 rotationY 翻转 500ms 量级
+                        val pageOffset = pagerState.getOffsetDistanceInPages(page)
+                        Box(
+                            modifier = Modifier.graphicsLayer {
+                                rotationY = pageOffset * -22f
+                                scaleX = 1f - kotlin.math.abs(pageOffset) * 0.06f
+                                scaleY = 1f - kotlin.math.abs(pageOffset) * 0.06f
+                                alpha = 1f - kotlin.math.abs(pageOffset) * 0.25f
+                                cameraDistance = 12f * density
+                            }
+                        ) {
+                        androidx.compose.runtime.key(shuffleGeneration, note.noteId) {
+                        Box(modifier = Modifier.flipYEnter(durationMs = Motion.Flip)) {
                         WalkNoteCard(
                             note = note,
                             today = today,
@@ -196,6 +223,9 @@ fun ExplorePage(
                                 navHostController.navigate(Screen.MemoPreview(note.noteId))
                             },
                         )
+                        }
+                        }
+                        }
                     }
                     Spacer(Modifier.height(tokens.rowPaddingH))
                     WalkPageDots(
@@ -236,10 +266,10 @@ fun ExplorePage(
             }
 
             // 3. 本月概览卡片
-            item { WalkMonthCard(stats = stats, today = today) }
+            item { Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { WalkMonthCard(stats = stats, today = today) } }
 
             // 4. 记录热力图卡片
-            item { WalkHeatmapCard(stats = stats) }
+            item { Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { WalkHeatmapCard(stats = stats) } }
 
             // 5. 常想的标签气泡云
             item {
@@ -429,12 +459,23 @@ private fun WalkPageDots(
     ) {
         repeat(count) { index ->
             val active = index == currentPage
+            val dotWidth by animateDpAsState(
+                targetValue = if (active) 18.dp else 6.dp,
+                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                label = "walkDotWidth",
+            )
+            val dotColor by animateColorAsState(
+                targetValue = if (active) DrawerBrandGreen
+                else SaltTheme.colors.subText.copy(alpha = 0.28f),
+                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                label = "walkDotColor",
+            )
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .height(6.dp)
-                    .width(if (active) 18.dp else 6.dp)
-                    .background(if (active) DrawerBrandGreen else SaltTheme.colors.subText.copy(alpha = 0.28f))
+                    .width(dotWidth)
+                    .background(dotColor)
                     .clickable(enabled = !active) { onSelect(index) },
             )
         }

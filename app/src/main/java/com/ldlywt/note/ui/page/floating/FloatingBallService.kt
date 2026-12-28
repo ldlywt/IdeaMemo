@@ -1,7 +1,10 @@
 package com.ldlywt.note.ui.page.floating
 
+import android.animation.ValueAnimator
 import android.app.Notification
+import android.animation.ValueAnimator
 import android.app.NotificationChannel
+import android.animation.ValueAnimator
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -16,6 +19,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
@@ -136,8 +140,24 @@ class FloatingBallService : Service() {
         view.setOnTouchListener(createTouchListener())
 
         try {
+            // 从屏幕边缘弹性滑入 500ms（过冲回弹），半透明收起
+            val targetX = layoutParams.x
+            val fromLeft = targetX < resources.displayMetrics.widthPixels / 2
+            layoutParams.x = if (fromLeft) -ballSize else resources.displayMetrics.widthPixels
+            view.alpha = 0f
+            view.scaleX = 0.6f
+            view.scaleY = 0.6f
             windowManager.addView(view, layoutParams)
             ballView = view
+            animateBallX(view, layoutParams.x, targetX, 500L)
+            view.animate()
+                .alpha(BALL_ALPHA)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(500L)
+                .setInterpolator(OvershootInterpolator(1.4f))
+                .start()
+            scheduleIdleFade(view)
         } catch (e: Exception) {
             stopSelf()
         }
@@ -154,6 +174,9 @@ class FloatingBallService : Service() {
         return View.OnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    cancelIdleFade()
+                    view.animate().alpha(1f).scaleX(1.08f).scaleY(1.08f)
+                        .setDuration(120L).start()
                     initialX = layoutParams.x
                     initialY = layoutParams.y
                     downRawX = event.rawX
@@ -206,10 +229,42 @@ class FloatingBallService : Service() {
         val maxX = (screenWidth - ballSize).coerceAtLeast(0)
         val leftDistance = layoutParams.x
         val rightDistance = maxX - layoutParams.x
-        layoutParams.x = if (leftDistance <= rightDistance) 0 else maxX
+        val targetX = if (leftDistance <= rightDistance) 0 else maxX
         ballView?.let { view ->
-            windowManager.updateViewLayout(view, layoutParams)
+            // 松手贴边回弹 500ms 弹性
+            animateBallX(view, layoutParams.x, targetX, 500L)
+            view.animate().alpha(BALL_ALPHA).scaleX(1f).scaleY(1f)
+                .setDuration(280L).start()
+            scheduleIdleFade(view)
         }
+    }
+
+    private var ballXAnimator: ValueAnimator? = null
+    private val idleFadeRunnable = Runnable {
+        ballView?.animate()?.alpha(0.5f)?.setDuration(600L)?.start()
+    }
+
+    private fun animateBallX(view: View, fromX: Int, toX: Int, durationMs: Long) {
+        ballXAnimator?.cancel()
+        ballXAnimator = ValueAnimator.ofInt(fromX, toX).apply {
+            duration = durationMs
+            interpolator = OvershootInterpolator(1.2f)
+            addUpdateListener { animator ->
+                layoutParams.x = animator.animatedValue as Int
+                runCatching { windowManager.updateViewLayout(view, layoutParams) }
+            }
+            start()
+        }
+    }
+
+    /** 静置 2.5s 后半透明收起，触摸恢复。 */
+    private fun scheduleIdleFade(view: View) {
+        cancelIdleFade()
+        view.postDelayed(idleFadeRunnable, 2500L)
+    }
+
+    private fun cancelIdleFade() {
+        ballView?.removeCallbacks(idleFadeRunnable)
     }
 
     private fun openQuickMemo() {

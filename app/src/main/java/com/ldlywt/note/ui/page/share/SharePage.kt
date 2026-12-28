@@ -86,6 +86,12 @@ import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.MotionProgressBar
+import com.ldlywt.note.ui.motion.flipYEnter
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.AppDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -324,8 +330,23 @@ fun SharePage(
         }
     ) {
         Column(modifier = Modifier.verticalScroll(scrollState)) {
+            // 生成中：真实阶段进度（截图进行时微光扫过，不假装完成）
+            if (isCapturing.value) {
+                MotionProgressBar(
+                    progress = null,
+                    modifier = Modifier.fillMaxWidth(),
+                    trackColor = SaltTheme.colors.subBackground,
+                    fillColor = SaltTheme.colors.highlight,
+                    height = 4.dp,
+                )
+            }
+            // 长图卡落版：入场 Hero 500ms；切风格整卡翻面（动画在捕获视图外，不污染导出图）
+            androidx.compose.runtime.key(shareStyle) {
             AndroidView(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .flipYEnter(durationMs = Motion.Share)
+                    .motionEnter(kind = MotionEnterKind.Hero, durationMs = Motion.Share)
+                    .fillMaxWidth(),
                 factory = { ctx ->
                     ComposeView(ctx).apply {
                         layoutParams = ViewGroup.LayoutParams(
@@ -368,6 +389,7 @@ fun SharePage(
                 },
                 update = { captureView.value = it }
             )
+            }
             Spacer(modifier = Modifier.height(tokens.space2Xl))
         }
     }

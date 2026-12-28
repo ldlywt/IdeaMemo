@@ -88,6 +88,9 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.YearLetter
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.toast
@@ -148,7 +151,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
             state.yearLetter != null &&
                 (phase == LetterPhase.LOADING || phase == LetterPhase.IDLE) -> {
                 phase = LetterPhase.OPENING
-                openProgress.animateTo(1f, tween(durationMillis = 1500, easing = FastOutSlowInEasing))
+                // 信件仪式总长 2.8s：浮现→封印破→封盖翻起→信纸升起展开
+                openProgress.animateTo(1f, tween(durationMillis = Motion.LetterReveal, easing = FastOutSlowInEasing))
                 phase = LetterPhase.OPEN
             }
             state.yearLetterError != null -> phase = LetterPhase.ERROR
@@ -214,7 +218,18 @@ private fun AiYearLetterContent(navController: NavHostController) {
             subtitle = stringResource(R.string.ai_year_letter_desc),
         )
 
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                // 仪式动画点任意处跳过
+                .clickable(enabled = phase == LetterPhase.OPENING) {
+                    scope.launch {
+                        openProgress.snapTo(1f)
+                        phase = LetterPhase.OPEN
+                    }
+                }
+        ) {
             when (phase) {
                 LetterPhase.IDLE -> EnvelopeScene(
                     opening = false,
@@ -583,6 +598,12 @@ private fun LetterPaper(
                 .forEachIndexed { index, paragraph ->
                     if (index > 0) Spacer(modifier = Modifier.height(12.dp))
                     Text(
+                        modifier = Modifier.motionEnter(
+                            index = index,
+                            kind = MotionEnterKind.Up,
+                            durationMs = Motion.Card,
+                            staggerStepMs = 120,
+                        ),
                         text = paragraph,
                         fontSize = 15.sp,
                         lineHeight = 30.sp,

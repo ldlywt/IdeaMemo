@@ -89,6 +89,9 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.ChoseFolderContract
@@ -447,6 +450,11 @@ fun DataManagerPage(
             verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
         ) {
             item {
+                Box(
+                    modifier = Modifier.motionEnter(
+                        kind = MotionEnterKind.Up, durationMs = Motion.Share
+                    )
+                ) {
                 DataOverviewCard(
                     noteCount = noteState.notes.size,
                     imageCount = noteState.notes.sumOf { bean ->
@@ -455,10 +463,11 @@ fun DataManagerPage(
                     lastBackupTime = lastBackupTime.value,
                     lastBackupService = lastBackupService.value
                 )
+                }
             }
             item { DataSectionLabel(R.string.sync_section.str) }
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     DataRow(
                         icon = Icons.Outlined.Sync,
                         title = R.string.sync_title.str,
@@ -482,7 +491,7 @@ fun DataManagerPage(
             }
             item { DataSectionLabel(R.string.data_section_export.str) }
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     DataRow(
                         icon = Icons.Outlined.Description,
                         title = R.string.txt_export.str,
@@ -508,7 +517,7 @@ fun DataManagerPage(
 
             item { DataSectionLabel(R.string.data_section_import.str) }
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     DataRow(
                         icon = Icons.Outlined.UploadFile,
                         title = R.string.html_import.str,
@@ -538,7 +547,7 @@ fun DataManagerPage(
 
             item { DataSectionLabel(R.string.data_section_cloud.str) }
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 4, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     WebDavRow(
                         enabled = jianGuoCloudSwitchState.value,
                         onChange = {
@@ -571,7 +580,7 @@ fun DataManagerPage(
 
             item { DataSectionLabel(R.string.data_section_s3.str) }
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 5, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     DataRow(
                         icon = Icons.Outlined.Storage,
                         title = R.string.s3_config_title.str,
@@ -637,7 +646,7 @@ fun DataManagerPage(
             }
 
             item {
-                DataGroupCard {
+                DataGroupCard(modifier = Modifier.motionEnter(index = 6, kind = MotionEnterKind.Up, durationMs = Motion.Share, staggerStepMs = 70)) {
                     DataRow(
                         icon = Icons.Outlined.Info,
                         title = R.string.data_help_title.str,
@@ -964,10 +973,10 @@ private fun DataSectionLabel(title: String) {
 }
 
 @Composable
-private fun DataGroupCard(content: @Composable ColumnScope.() -> Unit) {
+private fun DataGroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val tokens = LocalDensityTokens.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
             .clip(RoundedCornerShape(tokens.groupCardCorner))

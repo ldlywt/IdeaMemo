@@ -143,6 +143,7 @@ import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.breathing
 import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.MotionProgressBar
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -927,17 +928,23 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
                 AiTagStatBox(
                     value = tagStats.totalTags.toString(),
                     label = stringResource(R.string.ai_tag_stat_total),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).motionEnter(
+                        index = 0, kind = MotionEnterKind.Pop, durationMs = Motion.Merge
+                    ),
                 )
                 AiTagStatBox(
                     value = tagStats.untaggedNotes.toString(),
                     label = stringResource(R.string.ai_tag_stat_untagged),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).motionEnter(
+                        index = 1, kind = MotionEnterKind.Pop, durationMs = Motion.Merge
+                    ),
                 )
                 AiTagStatBox(
                     value = tagStats.totalNotes.toString(),
                     label = stringResource(R.string.ai_tag_stat_notes),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).motionEnter(
+                        index = 2, kind = MotionEnterKind.Pop, durationMs = Motion.Merge
+                    ),
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -3377,13 +3384,12 @@ private fun TagActionFeedback(
     if (state.isRunning) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         if (state.total > 0) {
-            LinearProgressIndicator(
-                progress = { state.done.toFloat() / state.total.coerceAtLeast(1) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(99.dp)),
-                color = palette.primary,
+            MotionProgressBar(
+                progress = state.done.toFloat() / state.total.coerceAtLeast(1),
+                modifier = Modifier.fillMaxWidth(),
                 trackColor = palette.track,
+                fillColor = palette.primary,
+                height = 6.dp,
             )
             Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
             Text(
@@ -3452,7 +3458,12 @@ private fun TagActionFeedback(
                 .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
         ) {
             state.changes.forEachIndexed { index, change ->
+                // 被合并标签飞向目标 450ms 逐行错峰（行级飞入；真坐标飞行见报告取舍）
                 Text(
+                    modifier = Modifier.motionEnter(
+                        index = index, kind = MotionEnterKind.Left,
+                        durationMs = Motion.Merge, staggerStepMs = 60,
+                    ),
                     text = "${index + 1}. 原 ${change.from?.let { "#$it" } ?: "无标签"}  →  新 #${change.to}",
                     style = SaltTheme.textStyles.sub,
                     fontSize = 12.5.sp,
@@ -3484,6 +3495,8 @@ private fun TagActionFeedback(
         if (state.applied) {
             Box(
                 modifier = Modifier
+                    // 应用完成/可恢复提示升起
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Merge)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                     .background(palette.soft)

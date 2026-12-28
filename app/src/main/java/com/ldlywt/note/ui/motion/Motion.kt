@@ -589,6 +589,30 @@ fun Modifier.flipY(progress: Float): Modifier {
     }
 }
 
+/** 翻牌入场：rotationY -90°→0 + 淡入（随机漫步/欢迎示例卡/分享落版）。 */
+@Composable
+fun Modifier.flipYEnter(durationMs: Int = Motion.Flip, delayMs: Long = 0L): Modifier {
+    val reduced = LocalReducedMotion.current
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
+        started = true
+    }
+    val progress by animateFloatAsState(
+        targetValue = if (started) 1f else 0f,
+        animationSpec = tween(
+            if (reduced) Motion.Micro else durationMs, easing = EaseOut
+        ),
+        label = "flipYEnter",
+    )
+    val density = LocalDensity.current
+    return this.graphicsLayer {
+        rotationY = if (reduced) 0f else -90f * (1f - progress)
+        alpha = progress
+        cameraDistance = 12f * density.density
+    }
+}
+
 /** 信封图标轻晃：rotationZ -3°↔3° 缓慢往返，暗示可拆。 */
 @Composable
 fun Modifier.gentleSway(degrees: Float = 3f, periodMs: Int = 2200): Modifier {

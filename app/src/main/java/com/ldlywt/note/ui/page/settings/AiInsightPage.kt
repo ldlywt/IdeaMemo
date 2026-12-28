@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -90,6 +91,9 @@ import com.ldlywt.note.ai.AiInsightRange
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.DeepAiInsight
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -183,6 +187,7 @@ private fun AiInsightContent(navController: NavHostController) {
     val openProgress = remember { Animatable(0f) }
     val reportIn = remember { Animatable(0f) }
     val reportScroll = rememberScrollState()
+    val insightScope = rememberCoroutineScope()
 
     val report = state.deepInsight
     val info = state.insightRangeInfo?.takeIf { it.range == range }
@@ -235,19 +240,19 @@ private fun AiInsightContent(navController: NavHostController) {
             state.deepInsight != null && phase == InsightPhase.GENERATING -> {
                 val elapsed = System.currentTimeMillis() - genStartedAt
                 if (elapsed < 1_800L) delay(1_800L - elapsed)
-                readProgress.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
-                delay(250)
+                readProgress.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+                delay(100)
                 phase = InsightPhase.OPENING
                 openProgress.animateTo(
                     1f,
-                    tween(1_500, easing = CubicBezierEasing(0.22f, 1f, 0.3f, 1f)),
+                    tween(1_400, easing = CubicBezierEasing(0.22f, 1f, 0.3f, 1f)),
                 )
                 reportIn.snapTo(0f)
                 phase = InsightPhase.REPORT
-                delay(150)
+                // 洞察揭晓总长 2.4s（300+100+1400+600），报告段落随之浮现
                 reportIn.animateTo(
                     1f,
-                    tween(550, easing = CubicBezierEasing(0.22f, 1f, 0.3f, 1f)),
+                    tween(600, easing = CubicBezierEasing(0.22f, 1f, 0.3f, 1f)),
                 )
             }
         }
@@ -296,7 +301,19 @@ private fun AiInsightContent(navController: NavHostController) {
                 )
             },
         )
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                // 仪式动画点任意处跳过
+                .clickable(enabled = phase == InsightPhase.OPENING) {
+                    insightScope.launch {
+                        openProgress.snapTo(1f)
+                        reportIn.snapTo(1f)
+                        phase = InsightPhase.REPORT
+                    }
+                }
+        ) {
             if (phase == InsightPhase.REPORT && report != null) {
                 InsightReport(
                     report = report,

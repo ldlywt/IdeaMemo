@@ -54,6 +54,10 @@ import com.ldlywt.note.component.fillFromDrawable
 import com.ldlywt.note.component.rememberImageAspectRatio
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.clickable
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
@@ -276,7 +280,15 @@ fun GalleryPage(
                                 GalleryPhotoCell(
                                     path = photo.path,
                                     palette = palette,
-                                    modifier = Modifier.weight(1f),
+                                    // 相册格子首屏错峰浮现 350ms（仅前 12 格）
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .motionEnter(
+                                            index = absoluteIndex,
+                                            kind = MotionEnterKind.Pop,
+                                            durationMs = Motion.Viewer,
+                                            enabled = absoluteIndex < 12,
+                                        ),
                                     onClick = {
                                         val monthImageList = list.map { it.path }
                                         val timestamps = list.map { it.note.note.createTime }
@@ -331,6 +343,8 @@ private fun GalleryMonthHeader(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
+            // 月份吸顶头淡入
+            .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Viewer)
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .padding(horizontal = tokens.spaceL)

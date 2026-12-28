@@ -9,6 +9,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -651,6 +658,11 @@ fun MemoInputPage(
                     }
                 }
                 if (images.isNotEmpty()) {
+                    // 图片墙长按拖拽重排：拖起跟手、占位让位（animateItem 弹簧补位）
+                    var draggingPath by remember { mutableStateOf<String?>(null) }
+                    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+                    var cellSize by remember { mutableStateOf(IntSize.Zero) }
+                    val dragHaptics = com.ldlywt.note.ui.motion.rememberMotionHaptics()
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier
@@ -662,8 +674,68 @@ fun MemoInputPage(
                         verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
                     ) {
                         gridItemsIndexed(images, key = { _, it -> it.path }) { index, resource ->
+                            val isDragging = draggingPath == resource.path
                             Box(
                                 modifier = Modifier
+                                    .animateItem(
+                                        placementSpec = Motion.cardSpring(),
+                                    )
+                                    .zIndex(if (isDragging) 1f else 0f)
+                                    .graphicsLayer {
+                                        if (isDragging) {
+                                            translationX = dragOffset.x
+                                            translationY = dragOffset.y
+                                            scaleX = 1.05f
+                                            scaleY = 1.05f
+                                            alpha = 0.92f
+                                            shadowElevation = 12f
+                                        }
+                                    }
+                                    .onSizeChanged { if (cellSize == IntSize.Zero) cellSize = it }
+                                    .pointerInput(resource.path, images.size) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                draggingPath = resource.path
+                                                dragOffset = Offset.Zero
+                                                dragHaptics.longPress()
+                                            },
+                                            onDragEnd = {
+                                                draggingPath = null
+                                                dragOffset = Offset.Zero
+                                            },
+                                            onDragCancel = {
+                                                draggingPath = null
+                                                dragOffset = Offset.Zero
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragOffset += dragAmount
+                                                if (cellSize.width > 0 && cellSize.height > 0) {
+                                                    val currentIndex = images.indexOfFirst {
+                                                        it.path == resource.path
+                                                    }
+                                                    val colShift = kotlin.math.round(
+                                                        dragOffset.x / cellSize.width
+                                                    ).toInt()
+                                                    val rowShift = kotlin.math.round(
+                                                        dragOffset.y / cellSize.height
+                                                    ).toInt()
+                                                    val targetIndex = (currentIndex +
+                                                        rowShift * 2 + colShift)
+                                                        .coerceIn(0, images.lastIndex)
+                                                    if (targetIndex != currentIndex &&
+                                                        currentIndex >= 0
+                                                    ) {
+                                                        memoInputViewModel.moveAttachment(
+                                                            resource.path,
+                                                            images[targetIndex].path,
+                                                        )
+                                                        dragOffset = Offset.Zero
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    }
                                     .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Standard)
                                     .aspectRatio(4f / 3f)
                                     .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))

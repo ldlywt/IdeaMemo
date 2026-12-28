@@ -45,6 +45,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.flipYEnter
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.Constant
 import com.ldlywt.note.ui.theme.LocalDensityTokens
@@ -76,8 +81,11 @@ fun WelcomePage(onAgree: () -> Unit) {
     ) {
         Spacer(Modifier.height(tokens.space3Xl + 8.dp))
 
-        // Logo mark + app name
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Logo mark + app name（欢迎编排总长 1.2s：Logo 弹跳 → 标题 → 示例卡翻入 → 信任行 → 按钮）
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.motionEnter(kind = MotionEnterKind.Pop, durationMs = 500),
+        ) {
             Box(
                 modifier = Modifier
                     .size(tokens.iconBox)
@@ -97,12 +105,14 @@ fun WelcomePage(onAgree: () -> Unit) {
 
         Spacer(Modifier.height(tokens.space2Xl + 4.dp))
         Text(
+            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 140L),
             text = stringResource(R.string.welcome2_title),
             style = SaltTheme.textStyles.main.copy(fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 44.sp),
             color = SaltTheme.colors.text
         )
         Spacer(Modifier.height(tokens.spaceM))
         Text(
+            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 220L),
             text = stringResource(R.string.welcome2_sub),
             style = SaltTheme.textStyles.sub.copy(fontSize = 15.sp, lineHeight = 23.sp),
             color = SaltTheme.colors.subText
@@ -110,9 +120,10 @@ fun WelcomePage(onAgree: () -> Unit) {
 
         Spacer(Modifier.height(tokens.space2Xl + 4.dp))
 
-        // #tag demo card
+        // #tag demo card（翻入）
         Column(
             modifier = Modifier
+                .flipYEnter(durationMs = 500, delayMs = 320)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
                 .background(SaltTheme.colors.subBackground)
@@ -131,7 +142,8 @@ fun WelcomePage(onAgree: () -> Unit) {
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(if (selected) palette.strong else palette.soft)
-                            .clickable { selectedTag = index }
+                            .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 520L)
+                            .motionClickable(haptic = true) { selectedTag = index }
                             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS - 1.dp)
                     ) {
                         Text(
@@ -152,11 +164,14 @@ fun WelcomePage(onAgree: () -> Unit) {
                     .border(1.dp, palette.track, RoundedCornerShape(tokens.groupCardCorner - 6.dp))
                     .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM)
             ) {
+                androidx.compose.runtime.key(selectedTag) {
                 Text(
+                    modifier = Modifier.flipYEnter(durationMs = Motion.Standard),
                     text = stringResource(tags[selectedTag].second),
                     style = SaltTheme.textStyles.main.copy(fontSize = 14.sp, lineHeight = 20.sp),
                     color = SaltTheme.colors.text
                 )
+                }
             }
             Spacer(Modifier.height(tokens.sectionGap))
             Text(
@@ -169,11 +184,11 @@ fun WelcomePage(onAgree: () -> Unit) {
         Spacer(Modifier.height(tokens.space2Xl + 4.dp))
 
         // Trust rows
-        WelcomeTrustItem(Icons.Outlined.Lock, stringResource(R.string.welcome2_trust1_title), stringResource(R.string.welcome2_trust1_desc))
+        Box(modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.Lock, stringResource(R.string.welcome2_trust1_title), stringResource(R.string.welcome2_trust1_desc)) }
         Spacer(Modifier.height(tokens.spaceXl))
-        WelcomeTrustItem(Icons.Outlined.Sync, stringResource(R.string.welcome2_trust2_title), stringResource(R.string.welcome2_trust2_desc))
+        Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.Sync, stringResource(R.string.welcome2_trust2_title), stringResource(R.string.welcome2_trust2_desc)) }
         Spacer(Modifier.height(tokens.spaceXl))
-        WelcomeTrustItem(Icons.Outlined.AutoAwesome, stringResource(R.string.welcome2_trust3_title), stringResource(R.string.welcome2_trust3_desc))
+        Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.AutoAwesome, stringResource(R.string.welcome2_trust3_title), stringResource(R.string.welcome2_trust3_desc)) }
 
         Spacer(Modifier.height(tokens.space3Xl))
         Text(
@@ -221,7 +236,8 @@ fun WelcomePage(onAgree: () -> Unit) {
                 .height(tokens.toolbarHeight - 2.dp)
                 .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                 .background(Brush.horizontalGradient(listOf(palette.muted, palette.strong)))
-                .clickable { onAgree() },
+                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 1050L)
+                .motionClickable(haptic = true) { onAgree() },
             contentAlignment = Alignment.Center
         ) {
             Text(

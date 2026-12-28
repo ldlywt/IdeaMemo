@@ -84,6 +84,9 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.breathing
 import com.ldlywt.note.ui.motion.gentleSway
 import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.toast
@@ -1161,6 +1164,12 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                         when (kind) {
                             AiFeatureKind.OLD_NOTE -> {
                                 val ref = references.firstOrNull()
+                                // 旧笔记重逢：旧卡从时间线深处升起 600ms
+                                Box(
+                                    modifier = Modifier.motionEnter(
+                                        kind = MotionEnterKind.Hero, durationMs = Motion.Reunion
+                                    )
+                                ) {
                                 AiDesignCard {
                                     if (ref != null) {
                                         Text(
@@ -1206,6 +1215,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         )
                                     }
                                 }
+                                }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 AiDesignPrimaryButton(
                                     text = stringResource(R.string.ai_feature_reunion_open),
@@ -1228,22 +1238,31 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         value = (stats?.monthNoteCount ?: references.size)
                                             .toString(),
                                         label = stringResource(R.string.ai_feature_stat_notes),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).motionEnter(index = 0, kind = MotionEnterKind.Pop, durationMs = Motion.Reunion),
                                     )
                                     AiStatBox(
                                         value = (stats?.monthActiveDays ?: 0).toString(),
                                         label = stringResource(R.string.ai_feature_stat_days),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).motionEnter(index = 1, kind = MotionEnterKind.Pop, durationMs = Motion.Reunion, staggerStepMs = 90),
                                     )
                                     AiStatBox(
                                         value = stats?.monthTopTag ?: "—",
                                         label = stringResource(
                                             R.string.ai_feature_stat_top_tag,
                                         ),
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1f).motionEnter(
+                                            index = 2, kind = MotionEnterKind.Pop,
+                                            durationMs = Motion.Reunion, staggerStepMs = 90,
+                                        ),
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
+                                // 月回顾卡升起 600ms
+                                Box(
+                                    modifier = Modifier.motionEnter(
+                                        kind = MotionEnterKind.Up, durationMs = Motion.Reunion, delayMs = 180L
+                                    )
+                                ) {
                                 AiDesignCard {
                                     Text(
                                         text = stringResource(R.string.ai_feature_month_card),
@@ -1260,6 +1279,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                             color = SaltTheme.colors.subText,
                                         ),
                                     )
+                                }
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 AiDesignPrimaryButton(
@@ -1368,7 +1388,13 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 color = Color(0xFFA39A8F),
                                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                             )
-                            references.forEach { reference ->
+                            references.forEachIndexed { refIndex, reference ->
+                                Box(
+                                    modifier = Modifier.motionEnter(
+                                        index = refIndex, kind = MotionEnterKind.Up,
+                                        durationMs = Motion.Card, delayMs = 240L,
+                                    )
+                                ) {
                                 AiReferenceNoteCard(
                                     reference = reference,
                                     onClick = {
@@ -1377,6 +1403,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         )
                                     },
                                 )
+                                }
                                 Spacer(modifier = Modifier.height(10.dp))
                             }
                         }
