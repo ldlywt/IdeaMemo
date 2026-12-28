@@ -253,6 +253,9 @@
     <!-- Support hub: Pro / Campfire / Share (independent) -->
         <string name="xinhuo_plan_title">薪火计划</string>
         <string name="support_hub_title">薪火计划</string>
+    <string name="kindling_status_on">薪火已点燃 · 薪火计划已开启</string>
+    <string name="kindling_status_off">柴火未点燃 · 薪火计划未开启</string>
+    <string name="kindling_status_on_sub">薪火已经点起来了，感谢你添的这一把柴。全部薪火权益已开启。</string>
     <string name="support_hero_title_prefix">众人拾柴</string>
     <string name="support_hero_title_accent">火焰高</string>
     <string name="support_hero_sub">IdeaMemo 开源免费、数据在你手里。\n下面三种方式，任选一种支持它。</string>

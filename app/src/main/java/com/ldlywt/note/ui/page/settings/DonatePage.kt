@@ -98,6 +98,8 @@ private val WarmSub = Color(0xFFCBB79F)
 private val WarmGold = Color(0xFFF6A821)
 private val WarmOrange = Color(0xFFFF6B2C)
 private val WarmTeal = Color(0xFF2EC4B6)
+private val WarmRed = Color(0xFFFF3B30)
+private val WarmGray = Color(0xFF8A8178)
 
 private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
@@ -107,16 +109,18 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 fun DonatePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
     val context = LocalContext.current
+    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
         title = stringResource(R.string.support_hub_title),
         onBack = { navController.debouncedPopBackStack() },
     ) {
-        CampfireHero()
+        CampfireHero(activated = proActivated)
         Spacer(modifier = Modifier.height(tokens.spaceL))
 
         // 首页先告知 Pro 权益：三种方式随便选一种，都能开启全部 Pro。
         ProBenefitsCard(
+            activated = proActivated,
             onAiClick = { navController.navigate(Screen.AiSummary) },
             onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
         )
@@ -133,7 +137,7 @@ fun DonatePage(navController: NavHostController) {
 
         HubEntryCard(
             icon = Icons.Outlined.AutoAwesome,
-            accent = WarmGold,
+            accent = if (proActivated) WarmGold else WarmGray,
             title = stringResource(R.string.hub_pro_title),
             sub = stringResource(R.string.hub_pro_sub),
             onClick = { navController.navigate(Screen.ProPage) },
@@ -141,7 +145,7 @@ fun DonatePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
             icon = Icons.Outlined.Whatshot,
-            accent = WarmOrange,
+            accent = if (proActivated) WarmRed else WarmGray,
             title = stringResource(R.string.campfire_title),
             sub = stringResource(R.string.hub_campfire_sub),
             onClick = { navController.navigate(Screen.CampfirePage) },
@@ -149,7 +153,7 @@ fun DonatePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
             icon = Icons.Outlined.Campaign,
-            accent = WarmTeal,
+            accent = if (proActivated) WarmTeal else WarmGray,
             title = stringResource(R.string.share_rec_title),
             sub = stringResource(R.string.hub_share_sub),
             onClick = { navController.navigate(Screen.ShareRecommendPage) },
@@ -178,7 +182,7 @@ fun DonatePage(navController: NavHostController) {
 
 /** 火焰 Hero：暖炭黑渐变 + 火焰光晕/火星 +「众人拾柴火焰高」。 */
 @Composable
-private fun CampfireHero() {
+private fun CampfireHero(activated: Boolean) {
     val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
@@ -186,10 +190,10 @@ private fun CampfireHero() {
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF2E1B0E), Color(0xFF1E130B), Color(0xFF17110C))
+                    if (activated) listOf(Color(0xFF3A1408), Color(0xFF241008), Color(0xFF17110C)) else listOf(Color(0xFF24211E), Color(0xFF1C1A18), Color(0xFF171614))
                 )
             )
-            .border(1.dp, WarmOrange.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+            .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             .padding(horizontal = tokens.spaceL, vertical = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -201,14 +205,14 @@ private fun CampfireHero() {
                         .clip(RoundedCornerShape(50))
                         .background(
                             Brush.radialGradient(
-                                listOf(WarmOrange.copy(alpha = 0.45f), Color.Transparent)
+                                listOf((if (activated) WarmRed else WarmGray).copy(alpha = if (activated) 0.50f else 0.16f), Color.Transparent)
                             )
                         )
                 )
                 Icon(
                     imageVector = Icons.Outlined.Whatshot,
                     contentDescription = null,
-                    tint = WarmOrange,
+                    tint = if (activated) WarmRed else WarmGray,
                     modifier = Modifier.size(64.dp),
                 )
                 // 火星
@@ -219,7 +223,7 @@ private fun CampfireHero() {
                             .align(Alignment.TopStart)
                             .size(4.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(WarmGold.copy(alpha = 0.85f))
+                            .background((if (activated) WarmGold else WarmGray).copy(alpha = if (activated) 0.90f else 0.35f))
                     )
                 }
             }
@@ -233,19 +237,46 @@ private fun CampfireHero() {
                 )
                 Text(
                     text = stringResource(R.string.support_hero_title_accent),
-                    color = WarmOrange,
+                    color = if (activated) WarmRed else WarmGray,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
             Spacer(modifier = Modifier.height(tokens.spaceS))
             Text(
-                text = stringResource(R.string.support_hero_sub),
+                text = stringResource(
+                    if (activated) R.string.kindling_status_on_sub else R.string.support_hero_sub
+                ),
                 color = WarmSub,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )
+            Spacer(modifier = Modifier.height(tokens.spaceM))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background((if (activated) WarmRed else WarmGray).copy(alpha = 0.16f))
+                    .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.55f), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Whatshot,
+                    contentDescription = null,
+                    tint = if (activated) WarmRed else WarmGray,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(
+                        if (activated) R.string.kindling_status_on else R.string.kindling_status_off
+                    ),
+                    color = if (activated) WarmRed else WarmGray,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
     }
 }
@@ -341,8 +372,13 @@ fun ProPage(navController: NavHostController) {
                 if (proActivated) R.string.pro_activated else R.string.pro_activate_button
             ),
             icon = Icons.Outlined.CheckCircleOutline,
-            enabled = !proActivated,
-            onClick = { scope.launch { SharedPreferencesUtils.updatePlusActivated(true) } },
+            enabled = true,
+            onClick = {
+                scope.launch {
+                    if (!proActivated) SharedPreferencesUtils.updatePlusActivated(true)
+                    navController.debouncedPopBackStack()
+                }
+            },
         )
         Spacer(modifier = Modifier.height(18.dp))
         Text(
@@ -358,7 +394,7 @@ fun ProPage(navController: NavHostController) {
 
 /** Pro 权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）。 */
 @Composable
-private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
+private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, onShareClick: () -> Unit) {
     val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
@@ -378,6 +414,7 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
             icon = Icons.Outlined.AutoAwesome,
             title = stringResource(R.string.pro_benefit_ai_title),
             desc = stringResource(R.string.pro_benefit_ai_desc),
+            accent = if (activated) WarmRed else WarmGray,
             onClick = onAiClick,
         )
         BenefitDivider()
@@ -385,6 +422,7 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
             icon = Icons.Outlined.Lightbulb,
             title = stringResource(R.string.pro_benefit_qa_title),
             desc = stringResource(R.string.pro_benefit_qa_desc),
+            accent = if (activated) WarmRed else WarmGray,
             onClick = onAiClick,
         )
         BenefitDivider()
@@ -392,6 +430,7 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
             icon = Icons.Outlined.Image,
             title = stringResource(R.string.pro_benefit_share_title),
             desc = stringResource(R.string.pro_benefit_share_desc),
+            accent = if (activated) WarmRed else WarmGray,
             onClick = onShareClick,
         )
     }
@@ -494,8 +533,13 @@ fun CampfirePage(navController: NavHostController) {
                 if (proActivated) R.string.pro_activated else R.string.pro_activate_button
             ),
             icon = Icons.Outlined.CheckCircleOutline,
-            enabled = !proActivated,
-            onClick = { scope.launch { SharedPreferencesUtils.updatePlusActivated(true) } },
+            enabled = true,
+            onClick = {
+                scope.launch {
+                    if (!proActivated) SharedPreferencesUtils.updatePlusActivated(true)
+                    navController.debouncedPopBackStack()
+                }
+            },
         )
         Spacer(modifier = Modifier.height(36.dp))
 
@@ -603,8 +647,13 @@ fun ShareRecommendPage(navController: NavHostController) {
                 if (proActivated) R.string.pro_activated else R.string.share_rec_activate_button
             ),
             icon = Icons.Outlined.CheckCircleOutline,
-            enabled = !proActivated,
-            onClick = { scope.launch { SharedPreferencesUtils.updatePlusActivated(true) } },
+            enabled = true,
+            onClick = {
+                scope.launch {
+                    if (!proActivated) SharedPreferencesUtils.updatePlusActivated(true)
+                    navController.debouncedPopBackStack()
+                }
+            },
         )
     }
 }

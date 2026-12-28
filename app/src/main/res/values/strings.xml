@@ -255,6 +255,9 @@
     <!-- Support hub: Pro / Campfire / Share (independent) -->
         <string name="xinhuo_plan_title">Kindling Plan</string>
         <string name="support_hub_title">Kindling Plan</string>
+    <string name="kindling_status_on">Kindling lit · Kindling Plan on</string>
+    <string name="kindling_status_off">Kindling unlit · Kindling Plan off</string>
+    <string name="kindling_status_on_sub">The kindling is lit — thank you for adding your log. All Kindling benefits are on.</string>
     <string name="support_hero_title_prefix">Many hands, </string>
     <string name="support_hero_title_accent">brighter flame</string>
     <string name="support_hero_sub">IdeaMemo is free, open source, and your data stays yours.\nPick any one of the three ways below to support it.</string>
