@@ -196,15 +196,15 @@ private fun TagPillChip(
     val hasMenu = onPin != null
     val density = LocalDensityTokens.current
     var menuExpanded by remember { mutableStateOf(false) }
-    // 标签 chip 分批浮现（pop，延迟 320ms 后 60ms/个、最多错 8 个）
+    // 标签 chip 随抽屉滑入同步淡入（不再延迟 pop，避免打开后再抖一遍）
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier.motionEnter(
             index = enterIndex.coerceAtLeast(0),
-            kind = MotionEnterKind.Pop,
-            durationMs = Motion.Drawer,
-            delayMs = 320L,
-            staggerStepMs = 60,
+            kind = MotionEnterKind.Fade,
+            durationMs = Motion.Standard,
+            delayMs = 80L,
+            staggerStepMs = 35,
             enabled = drawerOpen && enterIndex >= 0,
         ),
     ) {

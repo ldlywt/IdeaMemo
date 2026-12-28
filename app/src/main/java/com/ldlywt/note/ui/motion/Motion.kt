@@ -7,6 +7,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -186,26 +187,29 @@ fun Modifier.motionEnter(
     enabled: Boolean = true,
 ): Modifier {
     val reduced = LocalReducedMotion.current
-    var visible by remember(enabled) { mutableStateOf(!enabled) }
-    LaunchedEffect(enabled, index, delayMs) {
-        if (enabled && !visible) {
+    // 用 Animatable 并在 enabled 翻转时 snapTo 起点：旧写法 animateFloatAsState
+    // 会先把 progress 从 1 动画回 0、再动画到 1，入场等于播两遍（抽屉抖两下）。
+    val progressAnim = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(enabled, index, delayMs, staggerStepMs, durationMs, kind, reduced) {
+        if (!enabled) {
+            progressAnim.snapTo(1f)
+        } else {
+            progressAnim.snapTo(0f)
             val wait = delayMs + if (reduced) 0L else Motion.staggerDelay(index, staggerStepMs)
             if (wait > 0) delay(wait)
-            visible = true
+            progressAnim.animateTo(
+                targetValue = 1f,
+                animationSpec = when {
+                    reduced -> tween(Motion.Micro, easing = Motion.StandardEasing)
+                    kind == MotionEnterKind.Pop || kind == MotionEnterKind.Bubble ||
+                        kind == MotionEnterKind.Heat ->
+                        Motion.cardSpring()
+                    else -> tween(durationMs, easing = Motion.EaseOut)
+                },
+            )
         }
     }
-    val progress by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = when {
-            !enabled -> tween(0)
-            reduced -> tween(Motion.Micro, easing = Motion.StandardEasing)
-            kind == MotionEnterKind.Pop || kind == MotionEnterKind.Bubble ||
-                kind == MotionEnterKind.Heat ->
-                Motion.cardSpring()
-            else -> tween(durationMs, easing = Motion.EaseOut)
-        },
-        label = "motionEnter",
-    )
+    val progress = progressAnim.value
     val density = LocalDensity.current
     if (!enabled) return this
     return this.graphicsLayer {
