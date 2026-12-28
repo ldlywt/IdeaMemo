@@ -35,6 +35,8 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Share
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,13 +63,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
-import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -90,6 +93,15 @@ import kotlinx.coroutines.launch
 private val CampfireOrange: Color
     @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFF08A3C) else Color(0xFFD96A1B)
 
+// 设计稿暖炭黑配色（捐赠区固定深色，不随浅色主题变白）
+private val WarmBg = Color(0xFF17110C)
+private val WarmCard = Color(0xFF2A1D12)
+private val WarmText = Color(0xFFF6EEE3)
+private val WarmSub = Color(0xFFCBB79F)
+private val WarmGold = Color(0xFFF6A821)
+private val WarmOrange = Color(0xFFFF6B2C)
+private val WarmTeal = Color(0xFF2EC4B6)
+
 private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
 // ---------------------------------------------------------------- 支持主页
@@ -97,55 +109,140 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 @Composable
 fun DonatePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
-        title = stringResource(R.string.pro_donate_title),
+        title = stringResource(R.string.support_hub_title),
         onBack = { navController.debouncedPopBackStack() },
     ) {
-        Text(
-            text = stringResource(R.string.support_hub_sub),
-            color = SaltTheme.colors.subText,
-            fontSize = 13.sp,
-            lineHeight = 19.sp,
-        )
+        CampfireHero()
         Spacer(modifier = Modifier.height(tokens.spaceL))
 
         HubEntryCard(
             icon = Icons.Outlined.AutoAwesome,
-            accent = palette.primary,
-            title = stringResource(R.string.pro_page_title),
+            accent = WarmGold,
+            title = stringResource(R.string.hub_pro_title),
             sub = stringResource(R.string.hub_pro_sub),
-            badge = if (proActivated) stringResource(R.string.pro_activated) else null,
+            badge = if (proActivated) stringResource(R.string.pro_activated) else "PRO",
+            price = stringResource(R.string.hub_pro_price),
+            priceSub = stringResource(R.string.hub_pro_price_sub),
             onClick = { navController.navigate(Screen.ProPage) },
         )
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
             icon = Icons.Outlined.Whatshot,
-            accent = CampfireOrange,
+            accent = WarmOrange,
             title = stringResource(R.string.campfire_title),
             sub = stringResource(R.string.hub_campfire_sub),
-            badge = "¥29.9",
+            badge = stringResource(R.string.hub_campfire_badge),
+            price = "¥29.9",
+            priceSub = stringResource(R.string.hub_campfire_price_sub),
             onClick = { navController.navigate(Screen.CampfirePage) },
         )
         Spacer(modifier = Modifier.height(tokens.spaceM))
         HubEntryCard(
-            icon = Icons.Outlined.Share,
-            accent = palette.primary,
+            icon = Icons.Outlined.Campaign,
+            accent = WarmTeal,
             title = stringResource(R.string.share_rec_title),
             sub = stringResource(R.string.hub_share_sub),
-            badge = null,
+            badge = stringResource(R.string.hub_share_badge),
+            price = "¥0",
+            priceSub = stringResource(R.string.hub_share_price_sub),
             onClick = { navController.navigate(Screen.ShareRecommendPage) },
         )
 
         Spacer(modifier = Modifier.height(tokens.spaceL))
         Text(
             text = stringResource(R.string.hub_independent_note),
-            color = SaltTheme.colors.subText,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
+            color = WarmText,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Text(
+            text = stringResource(R.string.hub_footer),
+            color = WarmSub,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** 火焰 Hero：暖炭黑渐变 + 火焰光晕/火星 +「众人拾柴火焰高」。 */
+@Composable
+private fun CampfireHero() {
+    val tokens = LocalDensityTokens.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF2E1B0E), Color(0xFF1E130B), Color(0xFF17110C))
+                )
+            )
+            .border(1.dp, WarmOrange.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
+            .padding(horizontal = tokens.spaceL, vertical = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(92.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            Brush.radialGradient(
+                                listOf(WarmOrange.copy(alpha = 0.45f), Color.Transparent)
+                            )
+                        )
+                )
+                Icon(
+                    imageVector = Icons.Outlined.Whatshot,
+                    contentDescription = null,
+                    tint = WarmOrange,
+                    modifier = Modifier.size(64.dp),
+                )
+                // 火星
+                listOf(-38 to -26, 34 to -34, 46 to 6, -48 to 10, 18 to -44).forEach { (x, y) ->
+                    Box(
+                        modifier = Modifier
+                            .padding(start = (x + 48).dp, top = (y + 48).dp)
+                            .align(Alignment.TopStart)
+                            .size(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(WarmGold.copy(alpha = 0.85f))
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(tokens.spaceM))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.support_hero_title_prefix),
+                    color = WarmText,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.support_hero_title_accent),
+                    color = WarmOrange,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(modifier = Modifier.height(tokens.spaceS))
+            Text(
+                text = stringResource(R.string.support_hero_sub),
+                color = WarmSub,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -156,30 +253,33 @@ private fun HubEntryCard(
     title: String,
     sub: String,
     badge: String?,
+    price: String,
+    priceSub: String,
     onClick: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(SaltTheme.colors.subBackground)
+            .clip(RoundedCornerShape(18.dp))
+            .background(accent.copy(alpha = 0.10f))
+            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(tokens.iconBox)
-                .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                .background(accent.copy(alpha = 0.12f)),
+                .size(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.72f)))),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(tokens.iconGlyph + 2.dp),
+                tint = Color(0xFF241407),
+                modifier = Modifier.size(28.dp),
             )
         }
         Spacer(modifier = Modifier.width(tokens.rowPaddingH))
@@ -187,20 +287,22 @@ private fun HubEntryCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
-                    color = SaltTheme.colors.text,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = WarmText,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
                 if (badge != null) {
                     Spacer(modifier = Modifier.width(tokens.spaceS))
                     Text(
                         text = badge,
-                        color = accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF241407),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(accent.copy(alpha = 0.12f))
+                            .background(accent)
                             .padding(horizontal = tokens.spaceS, vertical = 2.dp),
                     )
                 }
@@ -208,15 +310,31 @@ private fun HubEntryCard(
             Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = sub,
-                color = SaltTheme.colors.subText,
+                color = WarmSub,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
+            )
+        }
+        Spacer(modifier = Modifier.width(tokens.spaceS))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = price,
+                color = accent,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Text(
+                text = priceSub,
+                color = WarmSub,
+                fontSize = 11.sp,
+                maxLines = 1,
             )
         }
         Icon(
             imageVector = Icons.Outlined.KeyboardArrowRight,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
+            tint = WarmSub,
             modifier = Modifier.size(tokens.iconGlyph),
         )
     }
@@ -247,7 +365,7 @@ fun ProPage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceL))
         Text(
             text = stringResource(R.string.pro_intro),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 13.sp,
             lineHeight = 20.sp,
         )
@@ -257,7 +375,7 @@ fun ProPage(navController: NavHostController) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.pro_amount_label),
-                color = SaltTheme.colors.text,
+                color = WarmText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -291,7 +409,7 @@ fun ProPage(navController: NavHostController) {
             text = stringResource(
                 if (amountValid) R.string.pro_amount_note else R.string.pro_amount_invalid
             ),
-            color = if (amountValid) SaltTheme.colors.subText else Color(0xFFD64545),
+            color = if (amountValid) WarmSub else Color(0xFFD64545),
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
@@ -312,7 +430,7 @@ fun ProPage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         Text(
             text = stringResource(R.string.pro_not_campfire_note),
-            color = SaltTheme.colors.subText,
+            color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
@@ -322,22 +440,21 @@ fun ProPage(navController: NavHostController) {
 @Composable
 private fun AmountField(value: String, valid: Boolean, onChange: (String) -> Unit) {
     val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .widthIn(min = 96.dp)
             .heightIn(min = tokens.touchTargetMin)
             .clip(RoundedCornerShape(tokens.iconBoxCorner))
-            .background(SaltTheme.colors.subBackground)
+            .background(WarmCard)
             .border(
                 width = 1.dp,
-                color = if (valid) palette.primary.copy(alpha = 0.5f) else Color(0xFFD64545),
+                color = if (valid) WarmGold.copy(alpha = 0.7f) else Color(0xFFD64545),
                 shape = RoundedCornerShape(tokens.iconBoxCorner),
             )
             .padding(horizontal = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "¥", color = SaltTheme.colors.subText, fontSize = 15.sp)
+        Text(text = "¥", color = WarmSub, fontSize = 15.sp)
         Spacer(modifier = Modifier.width(tokens.spaceXs))
         BasicTextField(
             value = value,
@@ -347,9 +464,9 @@ private fun AmountField(value: String, valid: Boolean, onChange: (String) -> Uni
             textStyle = TextStyle(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = WarmText,
             ),
-            cursorBrush = SolidColor(palette.primary),
+            cursorBrush = SolidColor(WarmGold),
             modifier = Modifier.widthIn(min = 48.dp, max = 80.dp),
         )
     }
@@ -358,15 +475,14 @@ private fun AmountField(value: String, valid: Boolean, onChange: (String) -> Uni
 @Composable
 private fun AmountChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     Text(
         text = text,
-        color = if (selected) palette.onStrong else SaltTheme.colors.text,
+        color = if (selected) Color(0xFF241407) else WarmText,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) palette.strong else SaltTheme.colors.subBackground)
+            .background(if (selected) WarmGold else WarmCard)
             .clickable(onClick = onClick)
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
     )
@@ -380,12 +496,12 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(SaltTheme.colors.subBackground)
+            .background(WarmCard)
             .padding(vertical = tokens.spaceS),
     ) {
         Text(
             text = stringResource(R.string.pro_benefits_title),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
@@ -429,7 +545,8 @@ fun CampfirePage(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
-                .background(orange.copy(alpha = 0.12f))
+                .background(orange.copy(alpha = 0.16f))
+                .border(1.dp, orange.copy(alpha = 0.45f), RoundedCornerShape(tokens.groupCardCorner))
                 .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -443,7 +560,7 @@ fun CampfirePage(navController: NavHostController) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.campfire_price_label),
-                    color = SaltTheme.colors.subText,
+                    color = WarmSub,
                     fontSize = 12.sp,
                 )
                 Text(
@@ -457,7 +574,7 @@ fun CampfirePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceL))
         Text(
             text = stringResource(R.string.campfire_intro),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 13.sp,
             lineHeight = 20.sp,
         )
@@ -468,7 +585,7 @@ fun CampfirePage(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
-                .background(SaltTheme.colors.subBackground)
+                .background(WarmCard)
                 .padding(vertical = tokens.spaceS),
         ) {
             BenefitRow(
@@ -491,7 +608,7 @@ fun CampfirePage(navController: NavHostController) {
 
         Text(
             text = stringResource(R.string.campfire_pay_note),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 13.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
@@ -506,12 +623,12 @@ fun CampfirePage(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
-                .background(SaltTheme.colors.subBackground)
+                .background(WarmCard)
                 .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
         ) {
             Text(
                 text = stringResource(R.string.campfire_wall_empty),
-                color = SaltTheme.colors.subText,
+                color = WarmSub,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
             )
@@ -519,14 +636,14 @@ fun CampfirePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(tokens.spaceM))
         Text(
             text = stringResource(R.string.campfire_status_note),
-            color = SaltTheme.colors.subText,
+            color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
         Spacer(modifier = Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.campfire_not_pro_note),
-            color = SaltTheme.colors.subText,
+            color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
@@ -549,7 +666,7 @@ fun ShareRecommendPage(navController: NavHostController) {
         SectionTitle(text = stringResource(R.string.share_rec_story_title))
         Text(
             text = stringResource(R.string.share_rec_story),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 13.sp,
             lineHeight = 21.sp,
         )
@@ -558,7 +675,7 @@ fun ShareRecommendPage(navController: NavHostController) {
         SectionTitle(text = stringResource(R.string.share_rec_how_title))
         Text(
             text = stringResource(R.string.share_rec_how),
-            color = SaltTheme.colors.text,
+            color = WarmText,
             fontSize = 13.sp,
             lineHeight = 21.sp,
         )
@@ -585,7 +702,7 @@ fun ShareRecommendPage(navController: NavHostController) {
 
         Text(
             text = stringResource(R.string.share_rec_pro_note),
-            color = SaltTheme.colors.subText,
+            color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 18.sp,
         )
@@ -614,11 +731,40 @@ private fun SupportScaffold(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SaltTheme.colors.background)
+            .background(WarmBg)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState()),
     ) {
-        TitleBar(onBack = onBack, text = title)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(maxOf(tokens.touchTargetMin, 44.dp))
+                    .clip(RoundedCornerShape(50))
+                    .background(WarmCard)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = null,
+                    tint = WarmText,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(tokens.spaceM))
+            Text(
+                text = title,
+                color = WarmText,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -635,7 +781,7 @@ private fun SectionTitle(text: String) {
     val tokens = LocalDensityTokens.current
     Text(
         text = text,
-        color = SaltTheme.colors.text,
+        color = WarmText,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = tokens.spaceS),
@@ -681,7 +827,7 @@ private fun PaymentSection(enabled: Boolean) {
         Spacer(modifier = Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.pay_wechat_qr_hint),
-            color = SaltTheme.colors.subText,
+            color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 17.sp,
         )
@@ -710,13 +856,12 @@ private fun PrimaryActionButton(
     onClick: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = tokens.toolbarHeight)
             .clip(RoundedCornerShape(50))
-            .background(if (enabled) palette.strong else SaltTheme.colors.subBackground)
+            .background(if (enabled) Brush.horizontalGradient(listOf(WarmGold, WarmOrange)) else SolidColor(WarmCard))
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -724,13 +869,13 @@ private fun PrimaryActionButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) palette.onStrong else SaltTheme.colors.subText,
+            tint = if (enabled) Color(0xFF241407) else WarmSub,
             modifier = Modifier.size(tokens.iconGlyph),
         )
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = text,
-            color = if (enabled) palette.onStrong else SaltTheme.colors.subText,
+            color = if (enabled) Color(0xFF241407) else WarmSub,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -750,7 +895,7 @@ private fun SecondaryActionButton(
             .fillMaxWidth()
             .heightIn(min = tokens.toolbarHeight)
             .clip(RoundedCornerShape(50))
-            .background(SaltTheme.colors.subBackground)
+            .background(WarmCard)
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -758,13 +903,13 @@ private fun SecondaryActionButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled) SaltTheme.colors.text else SaltTheme.colors.subText,
+            tint = if (enabled) WarmText else WarmSub,
             modifier = Modifier.size(tokens.iconGlyph),
         )
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = text,
-            color = if (enabled) SaltTheme.colors.text else SaltTheme.colors.subText,
+            color = if (enabled) WarmText else WarmSub,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -780,7 +925,7 @@ private fun BenefitRow(
     onClick: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
-    val tint = accent ?: LocalAppPalette.current.primary
+    val tint = accent ?: WarmGold
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -792,7 +937,7 @@ private fun BenefitRow(
             modifier = Modifier
                 .size(tokens.iconBox)
                 .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                .background(tint.copy(alpha = 0.12f)),
+                .background(tint.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -806,14 +951,14 @@ private fun BenefitRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = SaltTheme.colors.text,
+                color = WarmText,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = desc,
-                color = SaltTheme.colors.subText,
+                color = WarmSub,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
             )
@@ -829,7 +974,7 @@ private fun BenefitDivider() {
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
             .height(1.dp)
-            .background(SaltTheme.colors.subText.copy(alpha = 0.12f)),
+            .background(WarmSub.copy(alpha = 0.12f)),
     )
 }
 

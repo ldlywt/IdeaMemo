@@ -226,13 +226,26 @@
     <string name="pro_benefit_share_desc">海報、簡約、夜讀、水墨 4 種專屬長圖風格，紙張風格免費。</string>
 
     <!-- Support hub: Pro / Campfire / Share (independent) -->
+        <string name="support_hub_title">支持 IdeaMemo</string>
+    <string name="support_hero_title_prefix">眾人拾柴</string>
+    <string name="support_hero_title_accent">火焰高</string>
+    <string name="support_hero_sub">IdeaMemo 開源免費、資料在你手裡。\n下面三種方式，任選一種支持它。</string>
+    <string name="hub_pro_title">Pro 功能</string>
+    <string name="hub_pro_price">任意金額</string>
+    <string name="hub_pro_price_sub">預設 ¥6</string>
+    <string name="hub_campfire_badge">致謝牆</string>
+    <string name="hub_campfire_price_sub">一次性</string>
+    <string name="hub_share_badge">免費</string>
+    <string name="hub_share_price_sub">喊一嗓子</string>
+    <string name="hub_footer">IdeaMemo · 開源免費（GPL-3.0）· 無帳號 · 資料在自己手裡</string>
     <string name="support_hub_sub">支持 IdeaMemo 的三種方式，各自獨立，選適合你的就好。</string>
-    <string name="hub_pro_sub">任意金額開啟 AI 總結、向筆記提問與進階分享長圖。</string>
+    <string name="hub_pro_sub">AI 智能總結 · 向筆記提問 · 進階分享長圖</string>
     <string name="hub_campfire_title">篝火計畫</string>
-    <string name="hub_campfire_sub">固定 ¥29.9 贊助：列入致謝牆，還可幫忙遷移其他 App 的資料。</string>
+    <string name="hub_campfire_sub">致謝牆留名 · 專屬資料遷移 APK</string>
     <string name="hub_share_title">分享推薦</string>
-    <string name="hub_share_sub">在你常用的平台分享使用心得，分享也能開啟 Pro。</string>
-    <string name="hub_independent_note">Pro、篝火計畫與分享推薦相互獨立，參加其中一個不需要、也不包含另外兩個。</string>
+    <string name="hub_share_sub">在常用平台分享心得或資料 · 小紅書 @IdeaMemo</string>
+    <string name="hub_independent_note">三種方式相互獨立，任選一種即可
+互不捆綁，選了這個不影響那個</string>
     <string name="pro_page_title">IdeaMemo Pro</string>
     <string name="pro_intro">任意捐贈金額即可開啟 Pro：預設 ¥6，低於 6 也可以（最低 ¥0.01）。用微信、支付寶或 Ko-fi 支付後，點下方按鈕啟用。</string>
     <string name="pro_amount_label">金額（¥）</string>
