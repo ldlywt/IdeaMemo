@@ -43,6 +43,15 @@ class NoteViewModel @Inject constructor(
     private val deepSeekRepo: DeepSeekSummaryRepository,
 ) : ViewModel() {
 
+    init {
+        // 启动时合并历史/导入产生的同名重复标签（带 # 与不带 # 两条记录），
+        // 侧边栏/标签页不再成对重复；幂等，无重复时不写库
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { tagNoteRepo.mergeDuplicateTags() }
+                .onFailure { android.util.Log.e("TagMerge", "merge duplicate tags failed", it) }
+        }
+    }
+
     val sortTime = SharedPreferencesUtils.sortTime
 
     @OptIn(ExperimentalCoroutinesApi::class)

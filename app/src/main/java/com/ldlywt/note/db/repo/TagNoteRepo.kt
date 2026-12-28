@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.zeroturnaround.zip.FileSource.pair
 import java.util.regex.Matcher
@@ -48,7 +49,79 @@ class TagNoteRepo(
         return tagDao.queryAllTagList().filterNot { it.tag.isBlank() }
     }
 
-    fun queryAllTagFlow(): Flow<List<Tag>> = tagDao.queryAll()
+    /**
+     * 标签列表流。历史/导入数据可能同时存在「#碎碎记」与「碎碎记」两条同名记录，
+     * 展示层先按规范名合并成一条（计数取最大值，避免同一批笔记被重复计数），
+     * 数据库里的重复记录由 [mergeDuplicateTags] 在启动时真正合并删除。
+     */
+    fun queryAllTagFlow(): Flow<List<Tag>> = tagDao.queryAll().map { tags ->
+        tags.groupBy { canonicalTagName(it.tag) }.values.map { group ->
+            val canonical = canonicalTagName(group.first().tag)
+            val preferred = group.firstOrNull { it.tag == canonical } ?: group.first()
+            if (group.size == 1) {
+                preferred
+            } else {
+                preferred.copy(
+                    tag = canonical,
+                    isCollected = group.any { it.isCollected },
+                    count = group.maxOf { it.count },
+                )
+            }
+        }
+    }
+
+    /** 标签规范名：统一为单个前导 #（无标签占位保持空字符串）。 */
+    private fun canonicalTagName(raw: String): String {
+        val base = raw.trim().trimStart('#').trim().trim('/')
+        return if (base.isBlank()) "" else "#$base"
+    }
+
+    /**
+     * 根治同名重复标签：把「碎碎记」「##碎碎记」「 #碎碎记 」等变体
+     * 全部合并到规范名「#碎碎记」一条记录。
+     *
+     * - 笔记关联先迁移到规范名，同一笔记已有关联的重复关联直接删除，不丢笔记；
+     * - 置顶状态取任一变体的置顶，创建时间取最早、更新时间取最晚；
+     * - 合并后按实际关联的未删除笔记数重算计数，计数为 0 的标签行删除
+     *   （与删笔记时的既有语义一致，回收站恢复时会按正文重建）。
+     *
+     * 幂等：没有重复时不做任何写入。启动时调用一次，导入/同步恢复带回
+     * 的重复标签也会在下次启动被合并。
+     */
+    fun mergeDuplicateTags() {
+        database.runInTransaction {
+            val groups = tagDao.queryAllTagList().groupBy { canonicalTagName(it.tag) }
+            groups.forEach { (canonical, tags) ->
+                if (tags.size == 1 && tags.first().tag == canonical) return@forEach
+
+                val existing = tags.firstOrNull { it.tag == canonical }
+                val merged = Tag(
+                    tag = canonical,
+                    createTime = tags.minOf { it.createTime },
+                    updateTime = tags.maxOf { it.updateTime },
+                    isCollected = tags.any { it.isCollected },
+                    isDeleted = tags.all { it.isDeleted },
+                    isCityTag = tags.all { it.isCityTag },
+                    count = existing?.count ?: tags.maxOf { it.count },
+                )
+                if (existing == null) {
+                    tagDao.insert(merged)
+                } else {
+                    tagDao.update(merged)
+                }
+
+                tags.filter { it.tag != canonical }.forEach { old ->
+                    // 先把关联迁到规范名；目标关联已存在的行被 IGNORE 保留下来，
+                    // 随后整批删除，避免删标签行时级联误删已迁移的关联
+                    noteTagCrossRefDao.updateCrossRefTag(old.tag, canonical)
+                    noteTagCrossRefDao.deleteCrossRefsByTag(old.tag)
+                    tagDao.delete(old)
+                }
+
+                recountAndCleanupTags(listOf(canonical))
+            }
+        }
+    }
 
     fun updateTag(tag: Tag) {
         tagDao.update(tag)
@@ -306,7 +379,7 @@ class TagNoteRepo(
      * 置顶 / 取消置顶标签。置顶状态复用 Tag.isCollected 字段。
      */
     fun setTagPinned(tagName: String, pinned: Boolean) {
-        val tag = tagDao.getByName(tagName) ?: return
+        val tag = tagDao.getByName(canonicalTagName(tagName)) ?: return
         if (tag.isCollected == pinned) return
         tag.isCollected = pinned
         tagDao.update(tag)
@@ -386,11 +459,11 @@ class TagNoteRepo(
     fun queryAllNoteShowBeanList(): List<NoteShowBean> = tagNoteDao.getAllNoteWithTagList()
 
     fun countNoteListWithByTag(tagName: String): Int {
-        return tagNoteDao.countNoteListWithByTag(tagName)
+        return tagNoteDao.countNoteListWithByTag(canonicalTagName(tagName))
     }
 
     fun getNoteListWithByTag(tagName: String): Flow<List<NoteShowBean>> {
-        return tagNoteDao.getNoteListWithByTag(tagName)
+        return tagNoteDao.getNoteListWithByTag(canonicalTagName(tagName))
     }
 
     /** 未关联任何标签的笔记（侧边栏「无标签」入口使用）。 */
@@ -494,6 +567,8 @@ class TagNoteRepo(
     @Query("")
     @Transaction
     fun fixTagAll(notes: List<Note>, onProgress: (Float) -> Unit = {}) {
+        // 先合并同名重复标签（带 # / 不带 # 两条记录），再按正文重建关联
+        mergeDuplicateTags()
         val total = notes.size.coerceAtLeast(1)
         notes.forEachIndexed { index, note ->
             rebuildTagsForNote(note)
@@ -526,8 +601,8 @@ class TagNoteRepo(
         // 导入的显式标签可能不带 #（如 HTML data-tags、S3 tags），统一补齐前导 #，
         // 否则会与正文解析出的同名标签在库里形成两条记录、卡片上重复显示。
         val normalizedExplicitTags = explicitTags.mapNotNull { tag ->
-            val name = tag.tag.trim().removePrefix("#").trim()
-            if (name.isBlank()) null else tag.copy(tag = "#$name")
+            val name = canonicalTagName(tag.tag)
+            if (name.isBlank()) null else tag.copy(tag = name)
         }
         val allTags = (TopicUtils.getTopicListByString(card.content) + normalizedExplicitTags)
             .filter { it.tag.isNotBlank() }
@@ -573,10 +648,9 @@ class TagNoteRepo(
         noteDao.update(card)
         val tagNames = (noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) +
                 TopicUtils.getTopicListByString(card.content).map { it.tag })
-            .map { it.trim() }
-            .filter { it.isNotBlank() && it != "#" }
-            // 历史关联可能不带 #，统一规范名，避免恢复时再补一条同名重复关联
-            .map { if (it.startsWith("#")) it else "#$it" }
+            // 历史关联可能不带 # 或带多个 #，统一规范名，避免恢复时再补一条同名重复关联
+            .map { canonicalTagName(it) }
+            .filter { it.isNotBlank() }
             .distinct()
         // 先补齐被级联删除的标签行，否则关联记录会因外键约束插入失败
         tagNames.forEach { tagName ->
@@ -623,6 +697,7 @@ class TagNoteRepo(
      * 重建全库标签计数，并把计数为 0 的标签删掉，用于手动修复数据。
      */
     fun recountAllTagsAndCleanup() {
+        mergeDuplicateTags()
         queryAllTagList().forEach { tag ->
             recountAndCleanupTags(listOf(tag.tag))
         }
