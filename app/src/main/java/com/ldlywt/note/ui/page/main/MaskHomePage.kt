@@ -109,6 +109,7 @@ import com.ldlywt.note.ui.page.input.InputImage
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
@@ -228,6 +229,7 @@ private fun ChatHomeTab(
     val syncState by syncViewModel.syncState.collectAsState()
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
+    val density = LocalDensityTokens.current
 
     // 新消息到达且用户正停在底部附近时滚到底部（reverseLayout 下 index 0 即底部）
     val latestNoteId = chatNotes.firstOrNull()?.note?.noteId
@@ -336,8 +338,11 @@ private fun ChatHomeTab(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(
+                    horizontal = density.chatListPaddingH,
+                    vertical = density.chatListPaddingV
+                ),
+                verticalArrangement = Arrangement.spacedBy(density.chatListGap),
             ) {
                 itemsIndexed(chatNotes, key = { _, bean -> bean.note.noteId }) { index, bean ->
                     // 时间分隔：与上一条（时间上更早一条）跨天或间隔超过 5 分钟时显示
@@ -350,7 +355,7 @@ private fun ChatHomeTab(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(bottom = 10.dp),
+                                    .padding(bottom = density.chatTimeGap),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -422,6 +427,7 @@ private fun ChatBubble(
     navController: NavHostController,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     val note = bean.note
     val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
@@ -439,13 +445,13 @@ private fun ChatBubble(
                     .widthIn(max = bubbleMaxWidth)
                     .clip(
                         RoundedCornerShape(
-                            topStart = 16.dp, topEnd = 4.dp,
-                            bottomEnd = 16.dp, bottomStart = 16.dp,
+                            topStart = density.bubbleCorner, topEnd = 4.dp,
+                            bottomEnd = density.bubbleCorner, bottomStart = density.bubbleCorner,
                         )
                     )
                     .background(palette.soft)
                     .clickable(onClick = onClick)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = density.bubblePaddingH, vertical = density.bubblePaddingV),
             ) {
                 if (bean.parentNote != null) {
                     Text(
@@ -460,7 +466,7 @@ private fun ChatBubble(
                             .background(SaltTheme.colors.background.copy(alpha = 0.65f))
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
                 }
                 if (!note.noteTitle.isNullOrBlank()) {
                     Text(
@@ -487,14 +493,14 @@ private fun ChatBubble(
                     )
                 }
                 if (images.isNotEmpty()) {
-                    if (hasText) Spacer(Modifier.height(8.dp))
+                    if (hasText) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
                     // 复用卡片图片区（单图限高/多图网格/+N，点击看大图）
                     Box(modifier = Modifier.widthIn(min = 180.dp)) {
                         ImageCard(note, navController)
                     }
                 }
                 if (audios.isNotEmpty()) {
-                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(8.dp))
+                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         audios.forEach { attachment ->
                             AudioPlayerCard(
@@ -506,11 +512,11 @@ private fun ChatBubble(
                 }
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(density.bubbleAvatarGap))
         // 头像：主题色圆角方形 + 笔记图标（自己的每条记录都以「我」发出）
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(density.bubbleAvatar)
                 .clip(RoundedCornerShape(8.dp))
                 .background(palette.primary),
             contentAlignment = Alignment.Center,
@@ -519,7 +525,7 @@ private fun ChatBubble(
                 imageVector = Icons.Outlined.EditNote,
                 contentDescription = null,
                 tint = palette.onStrong,
-                modifier = Modifier.size(21.dp),
+                modifier = Modifier.size(density.bubbleAvatarGlyph),
             )
         }
     }
@@ -529,10 +535,11 @@ private fun ChatBubble(
 @Composable
 private fun AiTagGeneratingRow() {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, end = 46.dp),
+            .padding(top = 6.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -558,10 +565,11 @@ private fun AiTagChipRow(
     onDelete: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, end = 46.dp),
+            .padding(top = 6.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
     ) {
         Row(

@@ -69,6 +69,7 @@ import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
@@ -141,12 +142,13 @@ fun MainScreen(navController: NavHostController) {
                 val streakDays = remember(notes) { computeStreakDays(notes.map { it.note.createTime }) }
                 val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
                 val lastBackupService by SharedPreferencesUtils.lastBackupService.collectAsState("")
+                val density = LocalDensityTokens.current
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp, vertical = 12.dp
+                        horizontal = density.drawerPadding, vertical = density.drawerPadding
                     ),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerGap),
                 ) {
                     // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
@@ -178,7 +180,7 @@ fun MainScreen(navController: NavHostController) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                                    .padding(start = 16.dp, end = 16.dp, top = density.sectionGap),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(

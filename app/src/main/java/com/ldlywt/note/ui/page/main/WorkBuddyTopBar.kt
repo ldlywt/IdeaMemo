@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -38,6 +39,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.component.SyncCloudButton
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
@@ -58,11 +60,12 @@ fun WorkBuddyTopBar(
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
+    val density = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = density.topBarPaddingV),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -72,7 +75,7 @@ fun WorkBuddyTopBar(
                 imageVector = Icons.Rounded.Menu,
                 contentDescription = stringResource(R.string.more),
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(density.iconGlyph + 2.dp)
             )
         }
 
@@ -81,40 +84,51 @@ fun WorkBuddyTopBar(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier
-                    .shadow(
-                        elevation = 6.dp,
-                        shape = RoundedCornerShape(26.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.08f),
-                        spotColor = Color.Black.copy(alpha = 0.06f)
+            // 胶囊视觉高随密度收一档（紧凑约 38dp），分段热区高保持 ≥44dp：
+            // 背景层按视觉高居中绘制，分段行本身撑满热区高
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(
+                            vertical = ((density.tabTouchHeight - density.tabPillHeight) / 2)
+                                .coerceAtLeast(0.dp)
+                        )
+                        .shadow(
+                            elevation = 6.dp,
+                            shape = RoundedCornerShape(26.dp),
+                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                            spotColor = Color.Black.copy(alpha = 0.06f)
+                        )
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(SaltTheme.colors.subBackground)
+                )
+                Row(
+                    modifier = Modifier.padding(horizontal = density.tabContainerPadding),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SegmentTab(
+                        text = stringResource(R.string.home_tab_chat),
+                        selected = selectedTab == 0,
+                        onClick = { onSelectTab(0) }
                     )
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(SaltTheme.colors.subBackground)
-                    .padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SegmentTab(
-                    text = stringResource(R.string.home_tab_chat),
-                    selected = selectedTab == 0,
-                    onClick = { onSelectTab(0) }
-                )
-                SegmentTab(
-                    text = stringResource(R.string.home_tab_list),
-                    selected = selectedTab == 1,
-                    onClick = { onSelectTab(1) }
-                )
-                SegmentTab(
-                    text = stringResource(R.string.home_tab_ai),
-                    selected = selectedTab == 2,
-                    onClick = { onSelectTab(2) }
-                )
+                    SegmentTab(
+                        text = stringResource(R.string.home_tab_list),
+                        selected = selectedTab == 1,
+                        onClick = { onSelectTab(1) }
+                    )
+                    SegmentTab(
+                        text = stringResource(R.string.home_tab_ai),
+                        selected = selectedTab == 2,
+                        onClick = { onSelectTab(2) }
+                    )
+                }
             }
         }
 
         // 右：云朵同步状态角标（页面提供状态时展示）
         if (syncState != null && onSyncClick != null) {
-            SyncCloudButton(state = syncState, onClick = onSyncClick, size = 40.dp)
+            SyncCloudButton(state = syncState, onClick = onSyncClick, size = density.topCircleButton)
         }
 
         // 右：搜索圆形按钮（页面提供回调时展示）
@@ -124,7 +138,7 @@ fun WorkBuddyTopBar(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = stringResource(R.string.search_hint),
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(density.iconGlyph + 1.dp)
                 )
             }
         }
@@ -134,7 +148,7 @@ fun WorkBuddyTopBar(
             TopCircleButton(onClick = { moreExpanded = true }) {
                 MoreDotsIcon(
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(density.iconGlyph + 2.dp)
                 )
             }
             moreMenu(moreExpanded) { moreExpanded = false }
@@ -148,21 +162,30 @@ private fun TopCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val density = LocalDensityTokens.current
+    // 外框热区 ≥44dp，内圈视觉直径随密度收一档
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .shadow(
-                elevation = 6.dp,
-                shape = CircleShape,
-                ambientColor = Color.Black.copy(alpha = 0.08f),
-                spotColor = Color.Black.copy(alpha = 0.06f)
-            )
+            .size(maxOf(density.topCircleButton, density.touchTargetMin))
             .clip(CircleShape)
-            .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        content()
+        Box(
+            modifier = Modifier
+                .size(density.topCircleButton)
+                .shadow(
+                    elevation = 6.dp,
+                    shape = CircleShape,
+                    ambientColor = Color.Black.copy(alpha = 0.08f),
+                    spotColor = Color.Black.copy(alpha = 0.06f)
+                )
+                .clip(CircleShape)
+                .background(SaltTheme.colors.subBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            content()
+        }
     }
 }
 
@@ -174,24 +197,33 @@ private fun SegmentTab(
     onClick: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .width(46.dp)
+            .width(density.tabSegmentWidth)
+            .heightIn(min = density.tabTouchHeight)
             .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) palette.soft else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 9.dp),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            fontSize = 15.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) palette.primary else SaltTheme.colors.subText
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (selected) palette.soft else Color.Transparent)
+                .padding(horizontal = 4.dp, vertical = density.tabSegmentPaddingV),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) palette.primary else SaltTheme.colors.subText
+            )
+        }
     }
 }
 

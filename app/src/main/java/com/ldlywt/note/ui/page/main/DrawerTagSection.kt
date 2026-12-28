@@ -48,6 +48,7 @@ import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
@@ -84,6 +85,7 @@ fun DrawerTagSection(
         )
     }
     val visibleTags = if (expanded) sortedTags else sortedTags.take(INITIAL_TAG_COUNT)
+    val density = LocalDensityTokens.current
 
     if (sortedTags.isEmpty() && noTagCount == 0) return
 
@@ -98,9 +100,12 @@ fun DrawerTagSection(
         )
 
         FlowRow(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(
+                start = 16.dp, end = 16.dp, top = 4.dp,
+                bottom = density.drawerChipGap + 2.dp
+            ),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
         ) {
             if (noTagCount > 0) {
                 TagPillChip(
@@ -181,6 +186,7 @@ private fun TagPillChip(
     onDelete: (() -> Unit)? = null,
 ) {
     val hasMenu = onPin != null
+    val density = LocalDensityTokens.current
     var menuExpanded by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.CenterStart) {
         Row(
@@ -199,7 +205,7 @@ private fun TagPillChip(
                     onClick = onClick,
                     onLongClick = if (hasMenu) { { menuExpanded = true } } else null,
                 )
-                .padding(horizontal = 11.dp, vertical = 7.dp),
+                .padding(horizontal = density.drawerChipPaddingH, vertical = density.drawerChipPaddingV),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(

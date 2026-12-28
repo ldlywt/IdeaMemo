@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -82,31 +84,33 @@ internal val DrawerAccentPink: Color
 private fun drawerCardColor(): Color =
     if (LocalAppPalette.current.isDark) SaltTheme.colors.subBackground else Color.White
 
-/** 白卡圆角 20 + 柔和阴影的分组卡片容器。 */
+/** 白卡 + 柔和阴影的分组卡片容器（圆角/边距走密度 token）。 */
 @Composable
 internal fun DrawerCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val density = LocalDensityTokens.current
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(density.groupCardCorner), clip = false)
+            .clip(RoundedCornerShape(density.groupCardCorner))
             .background(drawerCardColor())
-            .padding(vertical = 6.dp),
+            .padding(vertical = density.groupCardPaddingV),
         content = content,
     )
 }
 
-/** 40dp 圆角方形浅底 + 同色线性图标（统一设计语言）。 */
+/** 圆角方形浅底 + 同色线性图标（统一设计语言，尺寸走密度 token）。 */
 @Composable
 internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean = false) {
     val isDark = LocalAppPalette.current.isDark
+    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .size(density.iconBox)
+            .clip(RoundedCornerShape(density.iconBoxCorner))
             .background(
                 accent.copy(
                     alpha = when {
@@ -123,7 +127,7 @@ internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean
             imageVector = icon,
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(density.iconGlyph),
         )
     }
 }
@@ -143,20 +147,21 @@ internal fun DrawerProfileCard(
     onOpenPro: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(density.groupCardCorner), clip = false)
+            .clip(RoundedCornerShape(density.groupCardCorner))
             .background(drawerCardColor())
             .clickable(onClick = onOpenPro)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // 主题色渐变圆角方形 Logo 标记（与数据概览卡同款渐变方向）
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(density.logoBox)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.linearGradient(
@@ -169,7 +174,7 @@ internal fun DrawerProfileCard(
                     imageVector = Icons.Outlined.Lightbulb,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(density.logoGlyph),
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -220,24 +225,31 @@ internal fun DrawerProfileCard(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            // 设置齿轮：固定尺寸浅底圆形按钮
+            // 设置齿轮：浅底圆形按钮，视觉随密度收一档，点按热区保持 44dp
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(density.touchTargetMin)
                     .clip(CircleShape)
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
                     .clickable(onClick = onOpenSettings),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.nav_settings),
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(density.drawerGear)
+                        .clip(CircleShape)
+                        .background(SaltTheme.colors.subText.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.nav_settings),
+                        tint = SaltTheme.colors.subText,
+                        modifier = Modifier.size(density.iconGlyph),
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(density.blockSpacer))
         // 三项小统计整行三列：数字粗体 + 标签小字，不再一句话折行
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -253,12 +265,13 @@ internal fun DrawerProfileCard(
 /** 抽屉头部单项统计：等宽列，数字与标签均单行不挤压。 */
 @Composable
 private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
+    val density = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(12.dp))
             .background(SaltTheme.colors.subText.copy(alpha = 0.06f))
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 8.dp, vertical = density.drawerStatPaddingV),
     ) {
         Text(
             text = value.toString(),
@@ -303,10 +316,12 @@ internal fun DrawerNavGroup(items: List<DrawerNavItem>) {
 @Composable
 private fun DrawerNavRow(item: DrawerNavItem) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     val primary = palette.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = density.touchTargetMin)
             .padding(horizontal = 8.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(
@@ -317,14 +332,14 @@ private fun DrawerNavRow(item: DrawerNavItem) {
                 }
             )
             .clickable(onClick = item.onClick)
-            .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 6.dp, end = 12.dp, top = density.drawerNavPaddingV, bottom = density.drawerNavPaddingV),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 选中态左侧小竖条（未选中占位透明，保证图标对齐）
         Box(
             modifier = Modifier
                 .width(3.dp)
-                .height(22.dp)
+                .height(density.iconGlyph + 2.dp)
                 .clip(RoundedCornerShape(50))
                 .background(if (item.selected) primary else Color.Transparent)
         )
@@ -334,7 +349,7 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             accent = if (item.selected) primary else item.accent,
             emphasized = item.selected,
         )
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(density.rowIconGap))
         Text(
             text = item.label,
             maxLines = 1,
@@ -373,10 +388,14 @@ internal fun DrawerGroupTitle(
     trailingIcon: ImageVector? = null,
     onTrailingClick: (() -> Unit)? = null,
 ) {
+    val density = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+            .padding(
+                start = 16.dp, end = 12.dp,
+                top = density.drawerGroupTitleTop, bottom = density.drawerGroupTitleBottom
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -433,16 +452,18 @@ internal fun DrawerBackupCard(
     lastBackupService: String,
     onClick: () -> Unit,
 ) {
+    val density = LocalDensityTokens.current
     DrawerCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = density.touchTargetMin)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.drawerNavPaddingV + 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DrawerIconBox(icon = Icons.Outlined.CloudUpload, accent = DrawerBrandColor)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(density.rowIconGap))
             Text(
                 text = drawerLastBackupText(lastBackupTime, lastBackupService),
                 maxLines = 1,

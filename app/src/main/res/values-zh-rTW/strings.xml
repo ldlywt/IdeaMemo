@@ -384,6 +384,10 @@
     <string name="font_scale_standard">標準</string>
     <string name="font_scale_large">大</string>
     <string name="font_scale_extra_large">特大</string>
+    <string name="ui_density">介面密度</string>
+    <string name="ui_density_sub">間距與元件大小，與正文字號獨立</string>
+    <string name="ui_density_standard">標準</string>
+    <string name="ui_density_compact">緊湊</string>
     <string name="auto_link_switcher_text">自動識別連結</string>
     <string name="auto_link_switcher_sub">將手機號、電子郵件和網址變為可點擊連結</string>
     <string name="title_hint">標題（可選）</string>

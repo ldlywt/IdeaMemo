@@ -47,6 +47,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.moriafly.salt.ui.SaltTheme
@@ -84,6 +85,7 @@ fun NoteCard(
     var isExpanded by rememberSaveable { mutableStateOf(from != NoteCardFrom.SEARCH) }
     val note = noteShowBean.note
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     // 卡片总高封顶约 470dp：有图时图片区最高 240dp，正文收紧限行
     // （有标题 3 行 / 无标题 4 行）；无图保持原 8 行。展开后不限行（用户主动操作）。
     val hasImage = note.attachments.any { it.type == Attachment.Type.IMAGE }
@@ -93,15 +95,15 @@ fun NoteCard(
         else -> 3
     }
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(density.noteCardCorner),
         // 浅灰底白卡（与数据管理 / 日历页一致）；深色与风格主题走主题色
         colors = CardDefaults.cardColors(
             containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = density.noteCardOuterH, vertical = density.noteCardOuterV)
+            .clip(RoundedCornerShape(density.noteCardCorner))
             .combinedClickable(
                 enabled = selectionMode || isCanNavigate,
                 onClick = {
@@ -125,7 +127,7 @@ fun NoteCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = density.noteCardPaddingH, vertical = density.noteCardPaddingV)
         ) {
             if (!note.noteTitle.isNullOrBlank()) {
                 Text(
@@ -139,7 +141,7 @@ fun NoteCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(density.noteCardSmallGap))
             }
             Box(modifier = Modifier.fillMaxWidth()) {
                 MarkdownText(
@@ -174,7 +176,7 @@ fun NoteCard(
             if (note.content.length > if (hasImage) 120 else 200 ||
                 note.content.count { it == '\n' } >= collapsedMaxLines
             ) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(density.noteCardSmallGap))
                 Text(
                     text = if (isExpanded) stringResource(R.string.read_more) else stringResource(R.string.collapse),
                     modifier = Modifier
@@ -187,7 +189,7 @@ fun NoteCard(
             }
 
             if (noteShowBean.parentNote != null) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(density.noteCardBlockGap - 2.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -196,7 +198,7 @@ fun NoteCard(
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
 //                        }
-                        .padding(12.dp)
+                        .padding(density.noteCardPaddingH - 4.dp)
                 ) {
                     Text(
                         text = noteShowBean.parentNote.content,
@@ -212,13 +214,13 @@ fun NoteCard(
             }
 
             if (hasImage) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(density.noteCardBlockGap))
                 ImageCard(note, navHostController)
             }
 
             val audioAttachments = note.attachments.filter { it.type == Attachment.Type.AUDIO }
             if (audioAttachments.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(density.noteCardBlockGap))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     audioAttachments.forEach { attachment ->
                         AudioPlayerCard(
@@ -228,7 +230,7 @@ fun NoteCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(density.noteCardFooterGap))
             // 卡片底部一行：相对时间 + 标签胶囊（仅展示，正文内 #标签仍可点击跳转）+ 评论数 / 收藏标记 / 更多
             Row(
                 modifier = Modifier.fillMaxWidth(),

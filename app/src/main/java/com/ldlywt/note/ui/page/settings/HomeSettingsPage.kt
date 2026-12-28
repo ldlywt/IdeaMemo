@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.FormatLineSpacing
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -92,7 +93,9 @@ import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.StyleTheme
+import com.ldlywt.note.ui.theme.UiDensity
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
@@ -139,9 +142,10 @@ fun SettingsPage(
 }
 
 // ---------------------------------------------------------------------------
-// 设置页设计语言（与数据管理页一致）：白卡圆角 20 柔和阴影、40dp 圆角方形
-// 浅底分色图标、行高约 68dp、标题 16sp SemiBold + 副标题 13sp、组内缩进
-// 分隔线、chevron 弱化、开关走主题色，深色模式走主题。
+// 设置页设计语言（与数据管理页一致）：白卡柔和阴影、圆角方形浅底分色图标、
+// 标题 16sp SemiBold + 副标题 13sp、组内缩进分隔线、chevron 弱化、开关走
+// 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（标准/紧凑两档，
+// 标准档 = 原 40dp 图标块 / 68dp 行高，紧凑档 = 32dp / 44dp 下限）。
 // ---------------------------------------------------------------------------
 
 /** 语义分色：湖蓝（深色模式下提亮）。 */
@@ -185,7 +189,7 @@ private fun settingsCardColor(): Color {
     return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
 }
 
-/** 条目图标：40dp 圆角方形浅 tint 底 + 同色线性图标（矢量 / drawable 二选一）。 */
+/** 条目图标：圆角方形浅 tint 底 + 同色线性图标（矢量 / drawable 二选一，尺寸走密度 token）。 */
 @Composable
 private fun SettingsRowIcon(
     accent: Color,
@@ -193,10 +197,11 @@ private fun SettingsRowIcon(
     painter: Painter? = null,
 ) {
     val isDark = LocalAppPalette.current.isDark
+    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .size(density.iconBox)
+            .clip(RoundedCornerShape(density.iconBoxCorner))
             .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center
     ) {
@@ -205,13 +210,13 @@ private fun SettingsRowIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(density.iconGlyph)
             )
             painter != null -> Icon(
                 painter = painter,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(density.iconGlyph)
             )
         }
     }
@@ -220,10 +225,11 @@ private fun SettingsRowIcon(
 /** 组内分隔线：左缩进与文字对齐。 */
 @Composable
 private fun SettingsRowDivider() {
+    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 65.dp, end = 14.dp)
+            .padding(start = density.rowDividerIndent, end = density.rowPaddingH)
             .height(0.5.dp)
             .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
     )
@@ -237,21 +243,22 @@ private fun SectionHeader(text: String) {
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+        modifier = Modifier.padding(horizontal = LocalDensityTokens.current.sectionHeaderPaddingH, vertical = 2.dp)
     )
 }
 
-/** 分组白卡：圆角 20 + 柔和阴影，深色走主题底色。 */
+/** 分组白卡：柔和阴影，深色走主题底色，圆角/边距走密度 token。 */
 @Composable
 private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
+    val density = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = density.pagePaddingH)
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(density.groupCardCorner), clip = false)
+            .clip(RoundedCornerShape(density.groupCardCorner))
             .background(settingsCardColor())
-            .padding(vertical = 6.dp),
+            .padding(vertical = density.groupCardPaddingV),
         content = content
     )
 }
@@ -292,17 +299,18 @@ private fun SettingsRow(
     trailingText: String? = null,
     showDivider: Boolean = false,
 ) {
+    val density = LocalDensityTokens.current
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
+                .heightIn(min = density.rowMinHeight)
                 .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsRowIcon(accent = accent, icon = icon, painter = painter)
-            Spacer(modifier = Modifier.width(11.dp))
+            Spacer(modifier = Modifier.width(density.rowIconGap))
             SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
             if (!trailingText.isNullOrBlank()) {
                 Text(
@@ -338,17 +346,18 @@ private fun SettingsSwitchRow(
     showDivider: Boolean = false,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
+                .heightIn(min = density.rowMinHeight)
                 .clickable { onChange(!checked) }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsRowIcon(accent = accent, icon = icon, painter = painter)
-            Spacer(modifier = Modifier.width(11.dp))
+            Spacer(modifier = Modifier.width(density.rowIconGap))
             SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
             Switch(
                 checked = checked,
@@ -382,13 +391,14 @@ private fun SettingsPopupRow(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val context = LocalContext.current
+    val density = LocalDensityTokens.current
     Column {
         Box {
             val clickOffsetX = remember { mutableFloatStateOf(0f) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 68.dp)
+                    .heightIn(min = density.rowMinHeight)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -397,11 +407,11 @@ private fun SettingsPopupRow(
                             }
                         )
                     }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsRowIcon(accent = accent, icon = icon, painter = painter)
-                Spacer(modifier = Modifier.width(11.dp))
+                Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
                 if (selectedItem.isNotBlank()) {
                     Text(
@@ -454,10 +464,11 @@ private fun SettingsProCard(
     onClick: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = density.pagePaddingH)
             .shadow(elevation = 6.dp, shape = RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
             .background(
@@ -485,12 +496,12 @@ private fun SettingsProCard(
                 .background(Color.White.copy(alpha = 0.08f))
         )
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+            modifier = Modifier.padding(horizontal = density.bannerPaddingH, vertical = density.bannerPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(density.logoBox)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.16f))
                     .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
@@ -500,7 +511,7 @@ private fun SettingsProCard(
                     imageVector = Icons.Outlined.AutoAwesome,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(density.logoGlyph)
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -570,11 +581,12 @@ private fun AccentColorPicker(
     showDivider: Boolean = false,
 ) {
     val palette = LocalAppPalette.current
+    val density = LocalDensityTokens.current
     Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -584,7 +596,7 @@ private fun AccentColorPicker(
                     accent = palette.primary,
                     painter = painterResource(id = R.drawable.color),
                 )
-                Spacer(modifier = Modifier.width(11.dp))
+                Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(
                     title = stringResource(R.string.accent_color_title),
                     desc = stringResource(R.string.accent_color_sub),
@@ -599,7 +611,7 @@ private fun AccentColorPicker(
                     color = palette.primary,
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(density.blockSpacer))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -622,7 +634,7 @@ private fun AccentColorPicker(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(density.pickerDot)
                                 .clip(CircleShape)
                                 .background(color.swatch),
                             contentAlignment = Alignment.Center,
@@ -652,11 +664,12 @@ private fun StyleThemePicker(
     showDivider: Boolean = false,
 ) {
     val accent = settingsViolet()
+    val density = LocalDensityTokens.current
     Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -666,7 +679,7 @@ private fun StyleThemePicker(
                     accent = accent,
                     painter = painterResource(id = R.drawable.app_theme),
                 )
-                Spacer(modifier = Modifier.width(11.dp))
+                Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(
                     title = stringResource(R.string.style_theme_title),
                     desc = null,
@@ -681,7 +694,7 @@ private fun StyleThemePicker(
                     color = styleColorsFor(selected)?.palette?.primary ?: LocalAppPalette.current.primary,
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(density.blockSpacer))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -709,7 +722,7 @@ private fun StyleThemePicker(
                         // 迷你预览：主题底色 + 强调色圆点，选中时右上角小勾
                         Box(
                             modifier = Modifier
-                                .size(width = 52.dp, height = 34.dp)
+                                .size(width = density.stylePreviewWidth, height = density.stylePreviewHeight)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(bg)
                                 .border(
@@ -773,6 +786,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val themeModePopupMenuState = rememberPopupState()
     val languagePopupMenuState = rememberPopupState()
     val fontScalePopupMenuState = rememberPopupState()
+    val densityPopupMenuState = rememberPopupState()
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
@@ -781,6 +795,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
+    val uiDensity by SettingsPreferences.uiDensity.collectAsState(UiDensity.COMPACT)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
@@ -828,7 +843,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     )
 
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(LocalDensityTokens.current.sectionGap),
         content = {
 
             item {
@@ -899,7 +914,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         title = stringResource(R.string.font_scale),
                         desc = null,
                         selectedItem = fontScaleLabel(fontScale),
-                        popupWidth = 160
+                        popupWidth = 160,
+                        showDivider = true,
                     ) {
                         SettingsPreferences.fontScaleOptions.forEach { option ->
                             PopupMenuItem(
@@ -911,6 +927,31 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                                 },
                                 selected = fontScale == option,
                                 text = fontScaleLabel(option),
+                                iconColor = SaltTheme.colors.text
+                            )
+                        }
+                    }
+
+                    // 界面密度：独立于正文字号，默认紧凑，可切回标准
+                    SettingsPopupRow(
+                        state = densityPopupMenuState,
+                        icon = Icons.Outlined.FormatLineSpacing,
+                        accent = settingsBlue(),
+                        title = stringResource(R.string.ui_density),
+                        desc = stringResource(R.string.ui_density_sub),
+                        selectedItem = stringResource(uiDensity.labelRes),
+                        popupWidth = 160
+                    ) {
+                        UiDensity.entries.forEach { option ->
+                            PopupMenuItem(
+                                onClick = {
+                                    scope.launch {
+                                        SettingsPreferences.changeUiDensity(option)
+                                    }
+                                    densityPopupMenuState.dismiss()
+                                },
+                                selected = uiDensity == option,
+                                text = stringResource(option.labelRes),
                                 iconColor = SaltTheme.colors.text
                             )
                         }
