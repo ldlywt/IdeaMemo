@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -65,7 +63,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -317,14 +314,10 @@ private fun HubEntryCard(
 
 @Composable
 fun ProPage(navController: NavHostController) {
-    val tokens = LocalDensityTokens.current
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
-    // 任意金额：默认 ¥6，可改，低于 6 也可以，下限 ¥0.01。
-    var amountText by remember { mutableStateOf("6") }
-    val amount = amountText.toDoubleOrNull()
-    val amountValid = amount != null && amount >= 0.01
+    // 三个支付链接均不带价格参数，金额全凭用户自行填写，不设价格输入。
 
     SupportScaffold(
         title = stringResource(R.string.pro_page_title),
@@ -339,51 +332,7 @@ fun ProPage(navController: NavHostController) {
         )
         Spacer(modifier = Modifier.height(28.dp))
 
-        // 金额输入 + 快捷档
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.pro_amount_label),
-                color = WarmText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(modifier = Modifier.width(tokens.spaceM))
-            AmountField(
-                value = amountText,
-                valid = amountValid,
-                onChange = { input ->
-                    // 只收数字与一个小数点，最多两位小数。
-                    val cleaned = input.filter { it.isDigit() || it == '.' }
-                    val parts = cleaned.split('.')
-                    amountText = when {
-                        parts.size > 2 -> amountText
-                        parts.size == 2 -> parts[0].take(6) + "." + parts[1].take(2)
-                        else -> cleaned.take(6)
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.width(tokens.spaceM))
-            listOf("1", "6", "18").forEach { preset ->
-                AmountChip(
-                    text = "¥$preset",
-                    selected = amountText == preset,
-                    onClick = { amountText = preset },
-                )
-                Spacer(modifier = Modifier.width(tokens.spaceS))
-            }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = stringResource(
-                if (amountValid) R.string.pro_amount_note else R.string.pro_amount_invalid
-            ),
-            color = if (amountValid) WarmSub else Color(0xFFD64545),
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
-        )
-        Spacer(modifier = Modifier.height(28.dp))
-
-        PaymentSection(enabled = amountValid)
+        PaymentSection(enabled = true)
         Spacer(modifier = Modifier.height(28.dp))
 
         // 现有激活逻辑不变：付款后点此开启 Pro。
@@ -405,57 +354,6 @@ fun ProPage(navController: NavHostController) {
             modifier = Modifier.fillMaxWidth(),
         )
     }
-}
-
-@Composable
-private fun AmountField(value: String, valid: Boolean, onChange: (String) -> Unit) {
-    val tokens = LocalDensityTokens.current
-    Row(
-        modifier = Modifier
-            .widthIn(min = 96.dp)
-            .heightIn(min = tokens.touchTargetMin)
-            .clip(RoundedCornerShape(tokens.iconBoxCorner))
-            .background(WarmCard)
-            .border(
-                width = 1.dp,
-                color = if (valid) WarmGold.copy(alpha = 0.7f) else Color(0xFFD64545),
-                shape = RoundedCornerShape(tokens.iconBoxCorner),
-            )
-            .padding(horizontal = tokens.spaceM),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = "¥", color = WarmSub, fontSize = 15.sp)
-        Spacer(modifier = Modifier.width(tokens.spaceXs))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            textStyle = TextStyle(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = WarmText,
-            ),
-            cursorBrush = SolidColor(WarmGold),
-            modifier = Modifier.widthIn(min = 48.dp, max = 80.dp),
-        )
-    }
-}
-
-@Composable
-private fun AmountChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val tokens = LocalDensityTokens.current
-    Text(
-        text = text,
-        color = if (selected) Color(0xFF241407) else WarmText,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) WarmGold else WarmCard)
-            .clickable(onClick = onClick)
-            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
-    )
 }
 
 /** Pro 权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）。 */

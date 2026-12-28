@@ -243,10 +243,7 @@
     <string name="hub_share_sub">開發者不會推廣，幫忙一下</string>
     <string name="hub_independent_note">三種方式隨便選一種，都能開啟全部薪火計畫權益</string>
     <string name="pro_page_title">捐贈支持</string>
-    <string name="pro_intro">任意捐贈金額即可開啟薪火計畫：預設 ¥6，低於 6 也可以（最低 ¥0.01）。用微信、支付寶或 Ko-fi 支付後，點下方按鈕啟用。</string>
-    <string name="pro_amount_label">金額（¥）</string>
-    <string name="pro_amount_invalid">請輸入不低於 ¥0.01 的金額。</string>
-    <string name="pro_amount_note">微信二維碼與支付寶連結不帶金額，付款時請自行填寫上面的金額。</string>
+    <string name="pro_intro">任意捐贈金額即可開啟薪火計畫。用微信、支付寶或 Ko-fi 支付，金額全憑你自己填寫，支付後點下方按鈕啟用。</string>
     <string name="pay_wechat">微信支付</string>
     <string name="pay_kofi">Ko-fi（海外）</string>
     <string name="pay_wechat_qr_hint">截圖或長按儲存後，在微信裡掃一掃付款。</string>

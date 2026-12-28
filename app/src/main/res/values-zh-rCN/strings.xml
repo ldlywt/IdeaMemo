@@ -268,10 +268,7 @@
     <string name="hub_share_sub">开发者不会推广，帮忙一下</string>
     <string name="hub_independent_note">三种方式随便选一种，都能开启全部薪火计划权益</string>
     <string name="pro_page_title">捐赠支持</string>
-    <string name="pro_intro">任意捐赠金额即可开启薪火计划：默认 ¥6，低于 6 也可以（最低 ¥0.01）。用微信、支付宝或 Ko-fi 支付后，点下方按钮激活。</string>
-    <string name="pro_amount_label">金额（¥）</string>
-    <string name="pro_amount_invalid">请输入不低于 ¥0.01 的金额。</string>
-    <string name="pro_amount_note">微信二维码与支付宝链接不带金额，付款时请自行填写上面的金额。</string>
+    <string name="pro_intro">任意捐赠金额即可开启薪火计划。用微信、支付宝或 Ko-fi 支付，金额全凭你自己填写，支付后点下方按钮激活。</string>
     <string name="pay_wechat">微信支付</string>
     <string name="pay_kofi">Ko-fi（海外）</string>
     <string name="pay_wechat_qr_hint">截图或长按保存后，在微信里扫一扫付款。</string>
