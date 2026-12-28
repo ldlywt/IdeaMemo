@@ -151,7 +151,7 @@ import java.util.Locale
 fun AiSummaryPage(
     navController: NavHostController,
     onOpenDrawer: () -> Unit = { navController.debouncedPopBackStack() },
-    onSwitchToNotes: () -> Unit = { navController.debouncedPopBackStack() },
+    onSelectTab: (Int) -> Unit = { navController.debouncedPopBackStack() },
     isEmbedded: Boolean = false,
 ) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
@@ -190,9 +190,9 @@ fun AiSummaryPage(
         // 参考图风格顶栏：左菜单 + 笔记/AI 分段胶囊 + 右更多（历史 / AI 设置）
         customTopBar = {
             WorkBuddyTopBar(
-                selectedTab = 1,
+                selectedTab = 2,
                 onOpenDrawer = onOpenDrawer,
-                onSelectTab = { if (it == 0) onSwitchToNotes() },
+                onSelectTab = onSelectTab,
                 moreMenu = { expanded, onDismissRequest ->
                     PopupMenu(
                         expanded = expanded,

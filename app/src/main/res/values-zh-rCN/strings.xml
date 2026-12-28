@@ -218,6 +218,15 @@
     <string name="pro_features_title">Pro 功能</string>
     <string name="home_tab_statistics">统计</string>
     <string name="home_tab_ai">AI</string>
+    <string name="home_tab_chat">聊天</string>
+    <string name="home_tab_list">列表</string>
+    <string name="chat_empty_hint">在下方发下第一条想法，它会变成一张卡片。</string>
+    <string name="chat_yesterday">昨天</string>
+    <string name="chat_emoji">表情</string>
+    <string name="chat_hold_to_talk">按住说话</string>
+    <string name="chat_release_to_send">松开 发送</string>
+    <string name="chat_voice_input">语音输入</string>
+    <string name="chat_keyboard_input">键盘输入</string>
     <string name="home_tab_data">数据</string>
     <string name="pro_share_card_title">高级分享长图</string>
     <string name="pro_share_card_sub">海报、简约、夜读、水墨 4 种长图风格，纸张风格永久免费。</string>

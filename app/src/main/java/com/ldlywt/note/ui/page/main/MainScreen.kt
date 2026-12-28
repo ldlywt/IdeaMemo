@@ -59,7 +59,6 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.SyncConflictDialog
-import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
@@ -409,10 +408,9 @@ private fun MainPager(
         modifier = modifier
     ) { page ->
         when (page) {
-            0 -> AllNotePage(
+            0 -> MaskHomePage(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,
-                onSwitchToAi = { scope.launch { pagerState.scrollToPage(4) } },
                 externalShowInputDialog = showInputDialog,
                 onExternalShowInputDialogChange = onShowInputDialogChange,
                 externalShareDraft = shareDraft,
@@ -428,7 +426,7 @@ private fun MainPager(
             4 -> AiSummaryPage(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,
-                onSwitchToNotes = { scope.launch { pagerState.scrollToPage(0) } },
+                onSelectTab = { scope.launch { pagerState.scrollToPage(0) } },
                 isEmbedded = true
             )
             5 -> SettingsPage(navController = navController, onOpenDrawer = onOpenDrawer)

@@ -220,6 +220,15 @@
     <string name="pro_features_title">Pro Features</string>
     <string name="home_tab_statistics">Statistics</string>
     <string name="home_tab_ai">AI</string>
+    <string name="home_tab_chat">Chat</string>
+    <string name="home_tab_list">List</string>
+    <string name="chat_empty_hint">Send your first thought below — it becomes a card.</string>
+    <string name="chat_yesterday">Yesterday</string>
+    <string name="chat_emoji">Emoji</string>
+    <string name="chat_hold_to_talk">Hold to talk</string>
+    <string name="chat_release_to_send">Release to send</string>
+    <string name="chat_voice_input">Voice input</string>
+    <string name="chat_keyboard_input">Keyboard input</string>
     <string name="home_tab_data">Data</string>
     <string name="pro_share_card_title">Pro Share Styles</string>
     <string name="pro_share_card_sub">Poster, Minimal, Night and Ink long-image styles. Paper style stays free.</string>
