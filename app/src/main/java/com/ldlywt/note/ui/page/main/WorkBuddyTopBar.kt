@@ -62,8 +62,8 @@ fun WorkBuddyTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：侧边栏菜单圆形按钮
@@ -114,7 +114,7 @@ fun WorkBuddyTopBar(
 
         // 右：云朵同步状态角标（页面提供状态时展示）
         if (syncState != null && onSyncClick != null) {
-            SyncCloudButton(state = syncState, onClick = onSyncClick)
+            SyncCloudButton(state = syncState, onClick = onSyncClick, size = 40.dp)
         }
 
         // 右：搜索圆形按钮（页面提供回调时展示）
@@ -176,7 +176,7 @@ private fun SegmentTab(
     val palette = LocalAppPalette.current
     Box(
         modifier = Modifier
-            .width(52.dp)
+            .width(46.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(if (selected) palette.soft else Color.Transparent)
             .clickable(onClick = onClick)

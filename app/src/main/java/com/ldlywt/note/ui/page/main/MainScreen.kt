@@ -402,6 +402,8 @@ private fun MainPager(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    // 首页三 tab（聊天/列表/AI）状态提升到此，抽屉 AI 页顶栏点 tab 可落到对应 tab
+    var homeTab by rememberSaveable { mutableStateOf(0) }
     HorizontalPager(
         state = pagerState,
         userScrollEnabled = false,
@@ -411,6 +413,8 @@ private fun MainPager(
             0 -> MaskHomePage(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,
+                selectedTab = homeTab,
+                onSelectedTabChange = { homeTab = it },
                 externalShowInputDialog = showInputDialog,
                 onExternalShowInputDialogChange = onShowInputDialogChange,
                 externalShareDraft = shareDraft,
@@ -426,7 +430,13 @@ private fun MainPager(
             4 -> AiSummaryPage(
                 navController = navController,
                 onOpenDrawer = onOpenDrawer,
-                onSelectTab = { scope.launch { pagerState.scrollToPage(0) } },
+                // 点当前「AI」不跳；点「聊天/列表」回首页并落到对应 tab
+                onSelectTab = { tab ->
+                    if (tab != 2) {
+                        homeTab = tab
+                        scope.launch { pagerState.scrollToPage(0) }
+                    }
+                },
                 isEmbedded = true
             )
             5 -> SettingsPage(navController = navController, onOpenDrawer = onOpenDrawer)

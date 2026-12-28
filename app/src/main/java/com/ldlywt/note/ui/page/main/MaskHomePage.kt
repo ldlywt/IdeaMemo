@@ -144,12 +144,14 @@ import java.util.Locale
 fun MaskHomePage(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
+    // 三 tab 状态由 MainPager 持有，抽屉 AI 页点「聊天/列表」能落到对应 tab
+    selectedTab: Int,
+    onSelectedTabChange: (Int) -> Unit,
     externalShowInputDialog: Boolean = false,
     onExternalShowInputDialogChange: (Boolean) -> Unit = {},
     externalShareDraft: String? = null,
     onExternalShareDraftConsumed: () -> Unit = {},
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
     // AI 自动标签状态提升到三 tab 之上，切 tab 不丢：生成中的 noteId、已生成的 noteId -> 标签
     val aiTagGenerating = remember { mutableStateListOf<Long>() }
     val aiTagResults = remember { mutableStateMapOf<Long, String>() }
@@ -160,16 +162,16 @@ fun MaskHomePage(
 
     // 系统分享文本进来：切到聊天 tab，文本填入底部输入栏
     LaunchedEffect(externalShareDraft) {
-        if (!externalShareDraft.isNullOrBlank()) selectedTab = 0
+        if (!externalShareDraft.isNullOrBlank()) onSelectedTabChange(0)
     }
     // 非聊天 tab 按返回先回聊天（列表多选态的 BackHandler 注册更晚，优先退出多选）
-    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+    BackHandler(enabled = selectedTab != 0) { onSelectedTabChange(0) }
 
     when (selectedTab) {
         1 -> AllNotePage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectedTab = it },
+            onSelectTab = { onSelectedTabChange(it) },
             externalShowInputDialog = externalShowInputDialog,
             onExternalShowInputDialogChange = onExternalShowInputDialogChange,
             externalShareDraft = externalShareDraft,
@@ -178,7 +180,7 @@ fun MaskHomePage(
         2 -> AiSummaryPage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectedTab = it },
+            onSelectTab = { onSelectedTabChange(it) },
             isEmbedded = true,
             openSettingsRequest = openAiSettingsRequest,
             onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
@@ -186,7 +188,7 @@ fun MaskHomePage(
         else -> ChatHomeTab(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectedTab = it },
+            onSelectTab = { onSelectedTabChange(it) },
             shareDraft = externalShareDraft,
             onShareDraftConsumed = {
                 onExternalShareDraftConsumed()
@@ -198,7 +200,7 @@ fun MaskHomePage(
             onAiReminderClose = { aiReminderClosed = true },
             onOpenAiSettings = {
                 openAiSettingsRequest++
-                selectedTab = 2
+                onSelectedTabChange(2)
             },
         )
     }
@@ -785,6 +787,12 @@ private fun ChatInputBar(
         }
     }
 
+    // 输入框未挂载时（如语音模式刚切回键盘、重组未完成）requestFocus 会抛
+    // FocusRequester is not initialized，统一兜住；键盘 show 仍可把输入区顶起
+    fun requestInputFocus() {
+        runCatching { focusRequester.requestFocus() }
+    }
+
     fun insertAtCursor(insert: String) {
         val start = text.selection.min
         val newText = text.text.replaceRange(start, text.selection.max, insert)
@@ -805,7 +813,7 @@ private fun ChatInputBar(
             TextFieldValue(newText, TextRange(start + clean.length))
         }
         tagQuery = null
-        focusRequester.requestFocus()
+        requestInputFocus()
         keyboardController?.show()
     }
 
@@ -1002,9 +1010,11 @@ private fun ChatInputBar(
                         voiceMode = !voiceMode
                         panel = ChatPanel.NONE
                         if (voiceMode) {
+                            // 语音模式下输入框不挂载，清掉 #联想避免点选时请求焦点
+                            tagQuery = null
                             keyboardController?.hide()
                         } else {
-                            focusRequester.requestFocus()
+                            requestInputFocus()
                             keyboardController?.show()
                         }
                     },
@@ -1100,7 +1110,7 @@ private fun ChatInputBar(
                         voiceMode = false
                         if (panel == ChatPanel.EMOJI) {
                             panel = ChatPanel.NONE
-                            focusRequester.requestFocus()
+                            requestInputFocus()
                             keyboardController?.show()
                         } else {
                             panel = ChatPanel.EMOJI
@@ -1118,7 +1128,7 @@ private fun ChatInputBar(
                             if (panel == ChatPanel.PLUS) {
                                 panel = ChatPanel.NONE
                                 if (!voiceMode) {
-                                    focusRequester.requestFocus()
+                                    requestInputFocus()
                                     keyboardController?.show()
                                 }
                             } else {

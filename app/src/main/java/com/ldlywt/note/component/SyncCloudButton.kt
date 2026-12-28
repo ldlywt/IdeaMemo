@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
@@ -42,6 +43,7 @@ fun SyncCloudButton(
     state: SyncState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
 ) {
     val palette = LocalAppPalette.current
     val syncing = state is SyncState.Syncing
@@ -75,7 +77,7 @@ fun SyncCloudButton(
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(size)
                 .shadow(
                     elevation = 6.dp,
                     shape = CircleShape,
