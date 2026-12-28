@@ -9,6 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ldlywt.note.App
+import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -73,6 +74,14 @@ data class AiInsight(
 data class RandomAiInsight(
     val text: String,
     val references: List<NoteReference>,
+)
+
+/** 「写给过去一年自己的一封信」结果：信件正文 + 本次按月抽样的真实笔记数/覆盖月份。 */
+data class YearLetter(
+    val text: String,
+    val sampledCount: Int,
+    val monthCount: Int,
+    val totalCount: Int,
 )
 
 /** 洞察本地持久化：频率、「不感兴趣」日期、当日 AI 洞察缓存、失败尝试日期。 */
@@ -227,6 +236,96 @@ class AiInsightEngine @Inject constructor(
             references = sampled.map { it.toReference() },
         )
     }
+
+    /**
+     * 写给过去一年自己的一封信：取过去 365 天笔记，按月抽样（每月最多 4 条：
+     * 最早/最晚 + 内容最充实的两条），附本地真实统计（总数、月份分布、常用标签），
+     * 只把抽样原文发给所选 AI 通道。素材太少时明确报错，不编造。
+     */
+    suspend fun generateYearLetter(): YearLetter {
+        val (stats, notesText, sampled, total, months) = withContext(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - 365 * DAY_MS
+            val yearBeans = loadBeans().filter { it.note.createTime >= cutoff }
+            val meaningful = yearBeans.filter { insightMeaningLength(it.note.content) >= 12 }
+                .ifEmpty { yearBeans.filter { insightMeaningLength(it.note.content) >= 6 } }
+            if (meaningful.size < 5) {
+                error("过去一年的笔记还不够写一封信，至少需要 5 条有内容的记录")
+            }
+            val byMonth = meaningful.groupBy { monthKey(it.note.createTime) }
+                .toSortedMap()
+            val sampled = byMonth.values.flatMap { monthBeans ->
+                val sorted = monthBeans.sortedBy { it.note.createTime }
+                val picked = linkedMapOf<Long, NoteShowBean>()
+                picked[sorted.first().note.noteId] = sorted.first()
+                picked[sorted.last().note.noteId] = sorted.last()
+                sorted.sortedByDescending { insightMeaningLength(it.note.content) }
+                    .forEach { bean ->
+                        if (picked.size < MAX_YEAR_NOTES_PER_MONTH) {
+                            picked[bean.note.noteId] = bean
+                        }
+                    }
+                picked.values.sortedBy { it.note.createTime }
+            }
+            val tagCounts = yearBeans.flatMap { bean ->
+                bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                    .map { if (it.startsWith("#")) it else "#$it" }.distinct()
+            }.groupingBy { it }.eachCount().entries
+                .sortedByDescending { it.value }.take(8)
+            val stats = buildString {
+                append("时间范围：").append(formatDate(cutoff)).append(" 至 ")
+                    .append(formatDate(System.currentTimeMillis())).append("\n")
+                append("过去一年共记录 ").append(yearBeans.size).append(" 篇笔记，覆盖 ")
+                    .append(byMonth.size).append(" 个月份。\n")
+                append("各月篇数：")
+                    .append(byMonth.entries.joinToString("，") { "${it.key} ${it.value.size}篇" })
+                    .append("\n")
+                if (tagCounts.isNotEmpty()) {
+                    append("最常出现的标签：")
+                        .append(tagCounts.joinToString("，") { "${it.key} ${it.value}篇" })
+                }
+            }
+            val notesText = sampled.joinToString("\n\n---\n\n") { bean ->
+                val tags = bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                    .map { if (it.startsWith("#")) it else "#$it" }
+                    .distinct().joinToString(" ")
+                buildString {
+                    append("【").append(formatDate(bean.note.createTime)).append("】")
+                    bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
+                    if (tags.isNotBlank()) append(tags).append("\n")
+                    append(bean.note.content.trim().take(MAX_YEAR_NOTE_CHARS))
+                }
+            }
+            YearLetterInput(stats, notesText, sampled.size, yearBeans.size, byMonth.size)
+        }
+        val raw = repository.generateYearLetterText(stats, notesText)
+        val text = raw.trim()
+            .removePrefix("```markdown").removePrefix("```")
+            .removeSuffix("```").trim()
+        if (text.length < 80) error("这封信生成得太短，请再试一次")
+        return YearLetter(
+            text = text,
+            sampledCount = sampled,
+            monthCount = months,
+            totalCount = total,
+        )
+    }
+
+    /** 把生成的信存为新笔记（带 #AI 标签，与 AI 回答存笔记口径一致）。 */
+    suspend fun saveYearLetter(text: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val body = text.trim()
+            val content = "#AI\n\n# 写给过去一年自己的一封信\n\n$body"
+            tagNoteRepo.insertOrUpdate(Note(content = content))
+        }.isSuccess
+    }
+
+    private data class YearLetterInput(
+        val stats: String,
+        val notesText: String,
+        val sampledCount: Int,
+        val totalCount: Int,
+        val monthCount: Int,
+    )
 
     private fun sampleInsightNotes(): List<NoteShowBean> {
         val beans = loadBeans()
@@ -476,6 +575,8 @@ class AiInsightEngine @Inject constructor(
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val MIN_NOTES = 3
         const val MAX_RANDOM_NOTE_CHARS = 700
+        const val MAX_YEAR_NOTES_PER_MONTH = 4
+        const val MAX_YEAR_NOTE_CHARS = 420
     }
 }
 
@@ -485,6 +586,10 @@ data class AiInsightUiState(
     val randomInsight: RandomAiInsight? = null,
     val randomInsightLoading: Boolean = false,
     val randomInsightError: String? = null,
+    val yearLetter: YearLetter? = null,
+    val yearLetterLoading: Boolean = false,
+    val yearLetterError: String? = null,
+    val yearLetterSaved: Boolean = false,
 )
 
 /**
@@ -503,6 +608,7 @@ class AiInsightViewModel @Inject constructor(
     private var prefs: AiInsightPrefs? = null
     private var refreshJob: Job? = null
     private var randomInsightJob: Job? = null
+    private var yearLetterJob: Job? = null
     /** 已处理过的 (日期, 频率, 关闭日期, 缓存日期) 组合，避免 prefs 流重复触发请求。 */
     private var handledKey: String? = null
 
@@ -563,6 +669,58 @@ class AiInsightViewModel @Inject constructor(
             randomInsightLoading = false,
             randomInsightError = null,
         )
+    }
+
+    /** 点击「一封信」/「重新写」时按月抽样全年笔记生成；重复点击不并发请求。 */
+    fun generateYearLetter() {
+        if (yearLetterJob?.isActive == true) return
+        _uiState.value = _uiState.value.copy(
+            yearLetter = null,
+            yearLetterLoading = true,
+            yearLetterError = null,
+            yearLetterSaved = false,
+        )
+        yearLetterJob = viewModelScope.launch {
+            try {
+                val result = engine.generateYearLetter()
+                _uiState.value = _uiState.value.copy(
+                    yearLetter = result,
+                    yearLetterLoading = false,
+                    yearLetterError = null,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _uiState.value = _uiState.value.copy(
+                    yearLetterLoading = false,
+                    yearLetterError = t.message?.takeIf { it.isNotBlank() }
+                        ?: "这封信生成失败，请稍后重试",
+                )
+            }
+        }
+    }
+
+    /** 关闭信件弹窗时取消未完成请求并清掉本次结果。 */
+    fun clearYearLetter() {
+        yearLetterJob?.cancel()
+        yearLetterJob = null
+        _uiState.value = _uiState.value.copy(
+            yearLetter = null,
+            yearLetterLoading = false,
+            yearLetterError = null,
+            yearLetterSaved = false,
+        )
+    }
+
+    /** 把信存为笔记；成功后按钮变「已存为笔记」防重复存。 */
+    fun saveYearLetter(onResult: (Boolean) -> Unit) {
+        val letter = _uiState.value.yearLetter ?: run { onResult(false); return }
+        if (_uiState.value.yearLetterSaved) { onResult(true); return }
+        viewModelScope.launch {
+            val saved = engine.saveYearLetter(letter.text)
+            if (saved) _uiState.value = _uiState.value.copy(yearLetterSaved = true)
+            onResult(saved)
+        }
     }
 
     /** 首屏进入/Key 配置变化时调用；同一天同状态不重复请求。 */

@@ -197,6 +197,21 @@ class DeepSeekSummaryRepository @Inject constructor() {
         maxTokens = 360,
     )
 
+    /**
+     * 写给过去一年自己的一封信：调用方按月抽样过去 365 天的真实笔记并附本地统计，
+     * 这里只把抽样原文交给所选通道，按用户给定提示词写成一封信。
+     */
+    suspend fun generateYearLetterText(stats: String, notesText: String): String = chat(
+        messages = listOf(
+            ChatRequest.Message(role = "system", content = YEAR_LETTER_SYSTEM_PROMPT.trimIndent()),
+            ChatRequest.Message(
+                role = "user",
+                content = "本地统计（真实数据，仅作背景，不要写成年度报告）：\n$stats\n\n以下是过去一年按月抽样的我的笔记，请回顾它们，给我写这封信：\n\n$notesText",
+            ),
+        ),
+        maxTokens = 1800,
+    )
+
     /** 规范化单个标签 token：去 #、去空白与换行、只保留符合 TopicUtils 正则的字符、限制长度。 */
     private fun sanitizeTagToken(raw: String): String? {
         val cleaned = raw.trim().trim('#').trim().replace(Regex("\\s+"), "")
@@ -410,6 +425,21 @@ class DeepSeekSummaryRepository @Inject constructor() {
             - **隐藏过程**：不要汇报调用了什么工具或翻了多少条，直接给出最终结果。
             - **不凑字数**：能用 100 字说透，绝不写 150 字。
             - 不得编造抽样笔记中不存在的事件、日期、人物或原话。
+        """
+        const val YEAR_LETTER_SYSTEM_PROMPT = """
+            我们已经认识了很久，这一年里，你也见过许多不同状态下的我。
+            我想知道，在今年即将结束的时候，你有什么想对我说的话。
+            可以是你对我的观察、理解和新发现，可以是我自己尚未意识到的东西，也可以是你想提醒我、反驳我、肯定我，或者一直没有机会告诉我的事情。
+            不必刻意讨好我，不必为了安慰而安慰，也不必遵循任何固定的结构。请不要局限于我们最近的聊天，尽可能回顾这一年来你所认识的我。
+            至于写什么、怎么写、写多长，都由你决定。
+            我想读一封真正写给我的、属于去年的信。
+
+            执行约束（不改变上面的意思）：
+            - 你认识我的唯一依据是用户本次提供的过去一年笔记抽样与本地统计；不要声称记得笔记之外的聊天或经历，不要编造事件、日期、人物、原话或数字。
+            - 直接写信本身：不要解释抽样过程，不要写成年度总结报告，不要罗列统计数字，不要用固定小标题凑结构。
+            - 可以自然引用笔记里的具体片段或原话来支撑观察；引用须与原文一致。
+            - 使用简体中文，第二人称，像认识很久的人在年末写信；克制、真诚，不鸡汤、不廉价赞美。
+            - 篇幅由内容决定，一般 800~1400 字，宁可短而真，不要注水。
         """
         const val TAG_SUGGEST_PROMPT = """
             你是 IdeaMemo 的标签助手。根据一条笔记内容，生成 1 个最贴切的简短标签。

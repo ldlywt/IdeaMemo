@@ -1024,6 +1024,16 @@
     <string name="ai_random_insight_again">换一条</string>
     <string name="ai_random_insight_retry">重试</string>
     <string name="ai_random_insight_close">关闭</string>
+    <string name="ai_year_letter_title">写给过去一年自己的一封信</string>
+    <string name="ai_year_letter_desc">回顾这一年的笔记，写一封只给你的信</string>
+    <string name="ai_year_letter_subtitle">这一年里，不同状态下的你</string>
+    <string name="ai_year_letter_loading">正在翻这一年的笔记，慢慢写这封信…</string>
+    <string name="ai_year_letter_basis">依据过去一年 %1$d 个月份抽样的 %2$d 篇笔记写成（这一年共 %3$d 篇）</string>
+    <string name="ai_year_letter_copy">复制</string>
+    <string name="ai_year_letter_copied">信已复制</string>
+    <string name="ai_year_letter_save">存为笔记</string>
+    <string name="ai_year_letter_saved">已存为笔记</string>
+    <string name="ai_year_letter_again">重新写</string>
     <string name="ai_v3_quick_weekly">总结本周</string>
     <string name="ai_v3_quick_weekly_desc">最近 7 天 · 全部标签</string>
     <string name="ai_v3_quick_ask">提问梳理</string>

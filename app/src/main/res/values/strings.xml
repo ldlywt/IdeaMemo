@@ -1026,6 +1026,16 @@
     <string name="ai_random_insight_again">Another one</string>
     <string name="ai_random_insight_retry">Try again</string>
     <string name="ai_random_insight_close">Close</string>
+    <string name="ai_year_letter_title">A letter to your past year</string>
+    <string name="ai_year_letter_desc">Revisit this year\'s notes, one letter just for you</string>
+    <string name="ai_year_letter_subtitle">You, in all your states this year</string>
+    <string name="ai_year_letter_loading">Reading through this year\'s notes, writing your letter…</string>
+    <string name="ai_year_letter_basis">Written from %2$d notes sampled across %1$d months of the past year (%3$d notes in total)</string>
+    <string name="ai_year_letter_copy">Copy</string>
+    <string name="ai_year_letter_copied">Letter copied</string>
+    <string name="ai_year_letter_save">Save as note</string>
+    <string name="ai_year_letter_saved">Saved as note</string>
+    <string name="ai_year_letter_again">Rewrite</string>
     <string name="ai_v3_quick_weekly">Summarize this week</string>
     <string name="ai_v3_quick_weekly_desc">Last 7 days · All tags</string>
     <string name="ai_v3_quick_ask">Ask &amp; untangle</string>
