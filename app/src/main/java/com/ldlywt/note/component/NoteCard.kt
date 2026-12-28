@@ -242,7 +242,11 @@ fun NoteCard(
                     color = SaltTheme.colors.subText,
                     maxLines = 1
                 )
-                val displayTags = noteShowBean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
+                // 历史数据里同一标签可能同时以「#碎碎记」和「碎碎记」两种形式关联，
+                // 展示时按去掉前导 # 的规范名去重，避免底部出现两个相同胶囊。
+                val displayTags = noteShowBean.tagList
+                    .filter { it.tag.isNotBlank() && !it.isCityTag }
+                    .distinctBy { it.tag.trim().removePrefix("#") }
                 if (displayTags.isNotEmpty()) {
                     Spacer(modifier = Modifier.width(density.spaceS))
                     Row(

@@ -583,10 +583,14 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
     val palette = LocalAppPalette.current
     val words = memo.note.content.count { !it.isWhitespace() }
     val readMinutes = max(1, (words + 399) / 400)
+    // 与卡片一致：历史数据中「#标签 / 标签」两种形式按规范名去重，并过滤空标签占位
+    val displayTags = memo.tagList
+        .filter { it.tag.isNotBlank() }
+        .distinctBy { it.tag.trim().removePrefix("#") }
     Column {
-        if (memo.tagList.isNotEmpty()) {
+        if (displayTags.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                items(memo.tagList, key = { it.tag }) { tag ->
+                items(displayTags, key = { it.tag.trim().removePrefix("#") }) { tag ->
                     Text(
                         text = "#${tag.tag.removePrefix("#")}",
                         fontSize = 13.sp,

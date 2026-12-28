@@ -523,7 +523,13 @@ class TagNoteRepo(
         // REPLACE 插入会级联删除旧标签关联，先记录旧标签用于修正计数
         val oldTagNames = if (card.noteId == 0L) emptyList() else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
         val noteId = noteDao.insert(card)
-        val allTags = (TopicUtils.getTopicListByString(card.content) + explicitTags)
+        // 导入的显式标签可能不带 #（如 HTML data-tags、S3 tags），统一补齐前导 #，
+        // 否则会与正文解析出的同名标签在库里形成两条记录、卡片上重复显示。
+        val normalizedExplicitTags = explicitTags.mapNotNull { tag ->
+            val name = tag.tag.trim().removePrefix("#").trim()
+            if (name.isBlank()) null else tag.copy(tag = "#$name")
+        }
+        val allTags = (TopicUtils.getTopicListByString(card.content) + normalizedExplicitTags)
             .filter { it.tag.isNotBlank() }
             .distinctBy { it.tag }
         if (allTags.isEmpty()) {
@@ -567,7 +573,10 @@ class TagNoteRepo(
         noteDao.update(card)
         val tagNames = (noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) +
                 TopicUtils.getTopicListByString(card.content).map { it.tag })
-            .filter { it.isNotBlank() }
+            .map { it.trim() }
+            .filter { it.isNotBlank() && it != "#" }
+            // 历史关联可能不带 #，统一规范名，避免恢复时再补一条同名重复关联
+            .map { if (it.startsWith("#")) it else "#$it" }
             .distinct()
         // 先补齐被级联删除的标签行，否则关联记录会因外键约束插入失败
         tagNames.forEach { tagName ->
