@@ -318,7 +318,6 @@ private fun HubEntryCard(
 @Composable
 fun ProPage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
@@ -332,11 +331,6 @@ fun ProPage(navController: NavHostController) {
         onBack = { navController.debouncedPopBackStack() },
         roomy = true,
     ) {
-        ProBenefitsCard(
-            onAiClick = { navController.navigate(Screen.AiSummary) },
-            onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
-        )
-        Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = stringResource(R.string.pro_intro),
             color = WarmText,
