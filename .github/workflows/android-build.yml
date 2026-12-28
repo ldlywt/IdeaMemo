@@ -34,6 +34,8 @@ concurrency:
 jobs:
   build:
     name: Build APK
+    # dev 分支永不触发任何编译（含手动运行与分支推送）
+    if: github.ref != 'refs/heads/dev' && github.head_ref != 'dev'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
