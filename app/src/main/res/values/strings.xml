@@ -258,6 +258,7 @@
     <string name="support_hero_title_prefix">Many hands, </string>
     <string name="support_hero_title_accent">brighter flame</string>
     <string name="support_hero_sub">IdeaMemo is free, open source, and your data stays yours.\nPick any one of the three ways below to support it.</string>
+    <string name="hub_pro_benefits_note">Any one of the three ways below unlocks all the Pro benefits above.</string>
     <string name="hub_pro_title">Kindling Plan · Pro</string>
     <string name="hub_pro_price">Any amount</string>
     <string name="hub_pro_price_sub">Default ¥6</string>
@@ -266,14 +267,13 @@
     <string name="hub_share_badge">Free</string>
     <string name="hub_share_price_sub">Spread the word</string>
     <string name="hub_footer">IdeaMemo · Free &amp; open source (GPL-3.0) · No account · Your data stays yours</string>
-    <string name="support_hub_sub">Three separate ways to join the Kindling Plan — pick whichever fits you. Each stands on its own.</string>
+    <string name="support_hub_sub">Three ways to join the Kindling Plan — any one of them unlocks all Pro benefits.</string>
     <string name="hub_pro_sub">AI summary · Ask your notes · Premium long images</string>
-    <string name="hub_campfire_title">Kindling Plan · Thanks Wall</string>
+    <string name="hub_campfire_title">Kindling Plan · Co-creator</string>
     <string name="hub_campfire_sub">Thanks-wall credit · Dedicated data-migration APK</string>
     <string name="hub_share_title">Kindling Plan · Share</string>
     <string name="hub_share_sub">Share your experience or data · Xiaohongshu @IdeaMemo</string>
-    <string name="hub_independent_note">Three independent ways — pick any one.
-No bundling; choosing one does not affect the others.</string>
+    <string name="hub_independent_note">Pick any one of the three — each unlocks all Pro benefits</string>
     <string name="pro_page_title">Kindling Plan · Pro</string>
     <string name="pro_intro">Pro unlocks with any donation amount — ¥6 by default, less is fine too (minimum ¥0.01). Pay with WeChat, Alipay or Ko-fi, then tap activate below.</string>
     <string name="pro_amount_label">Amount (¥)</string>
@@ -282,9 +282,9 @@ No bundling; choosing one does not affect the others.</string>
     <string name="pay_wechat">WeChat Pay</string>
     <string name="pay_kofi">Ko-fi (overseas)</string>
     <string name="pay_wechat_qr_hint">Screenshot or long-press to save, then scan it in WeChat to pay.</string>
-    <string name="pro_not_campfire_note">Unlocking Pro is separate from the Kindling Plan and does not join it.</string>
-    <string name="campfire_title">Kindling Plan · Thanks Wall</string>
-    <string name="campfire_intro">IdeaMemo is built and maintained by one person. The Kindling Plan is a fixed ¥29.9 sponsorship that keeps the fire going — and says thank you properly.</string>
+    <string name="pro_not_campfire_note">Any amount, becoming a co-creator, or sharing — all three unlock every Pro benefit.</string>
+    <string name="campfire_title">Kindling Plan · Co-creator</string>
+    <string name="campfire_intro">IdeaMemo is built and maintained by one person. Becoming a Kindling Plan co-creator is a fixed ¥29.9 sponsorship that keeps the fire going — and says thank you properly. Co-creators also unlock all Pro benefits.</string>
     <string name="campfire_price_label">Fixed sponsorship</string>
     <string name="campfire_benefit_wall_title">Thanks wall</string>
     <string name="campfire_benefit_wall_desc">Sponsors of ¥29.9 or more will be listed on the thanks wall in a future version. Leave the name you want shown in the transfer note; without a note it will show as “Anonymous”.</string>
@@ -294,13 +294,13 @@ No bundling; choosing one does not affect the others.</string>
     <string name="campfire_wall_title">Thanks Wall</string>
     <string name="campfire_wall_empty">No names here yet. The list will be added in a future version once sponsorships are confirmed — nothing is made up in the meantime.</string>
     <string name="campfire_status_note">To check your status, keep your transfer record; names are collected from transfer notes and published with a future update.</string>
-    <string name="campfire_not_pro_note">The Kindling Plan is separate from Pro and does not unlock it. If you also want Pro, any amount on the Pro page unlocks it.</string>
+    <string name="campfire_not_pro_note">Becoming a co-creator also unlocks all Pro benefits: after paying ¥29.9, tap the button above to activate Pro.</string>
     <string name="share_rec_title">Kindling Plan · Share</string>
     <string name="share_rec_story_title">How this started</string>
     <string name="share_rec_story">IdeaMemo began as a small tool I made for myself: somewhere to drop a thought the moment it appears, without accounts, feeds or noise. It stayed free and open source because notes feel personal — they should belong to the person who wrote them.\n\nThere is no ad budget and no growth team. Almost everyone who uses IdeaMemo today found it because someone else mentioned it. That is why sharing matters more here than any store ranking.</string>
     <string name="share_rec_how_title">How to take part</string>
     <string name="share_rec_how">Share your IdeaMemo experience or your own stats on the platform you normally use — Xiaohongshu, Bilibili, Douyin, WeChat Official Account, or anywhere else. A screenshot of your heatmap, a note you are proud of, or a few honest sentences all count. On Xiaohongshu, please @IdeaMemo so I can find and thank you.</string>
-    <string name="share_rec_pro_note">Sharing can unlock Pro as well: after posting, tap below to activate. This is separate from paying for Pro or joining the Kindling Plan.</string>
+    <string name="share_rec_pro_note">Sharing unlocks Pro as well: after posting, tap below to activate. Any amount, co-creator, or sharing — all three unlock every Pro benefit.</string>
     <string name="share_rec_activate_button">I have shared — Activate Pro</string>
     <string name="share_rec_copy_button">Copy recommendation text</string>
     <string name="share_rec_copy_text">I have been using IdeaMemo to catch ideas the moment they appear — local-first, open source, with tags, a calendar heatmap and AI summaries. Worth a try if your notes deserve a quieter home.</string>

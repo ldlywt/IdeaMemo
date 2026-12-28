@@ -84,8 +84,8 @@ import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
 /**
- * 支持区三块相互独立：Pro（任意金额开启）/ 篝火计划（固定 ¥29.9 赞助）/ 分享推荐。
- * 主页一屏三入口，各进各的子页，互不捆绑、互不影响。
+ * 薪火计划三方式共用 Pro：任意金额 / 共创人（固定 ¥29.9）/ 分享推荐，
+ * 随便用哪一种都能开启全部 Pro 权益。
  * Pro 判定/激活沿用现有 [SharedPreferencesUtils.proActivated] 逻辑，不变。
  */
 
@@ -109,6 +109,7 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 @Composable
 fun DonatePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
+    val context = LocalContext.current
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
@@ -116,6 +117,22 @@ fun DonatePage(navController: NavHostController) {
         onBack = { navController.debouncedPopBackStack() },
     ) {
         CampfireHero()
+        Spacer(modifier = Modifier.height(tokens.spaceL))
+
+        // 首页先告知 Pro 权益：三种方式随便选一种，都能开启全部 Pro。
+        ProBenefitsCard(
+            onAiClick = { navController.navigate(Screen.AiSummary) },
+            onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
+        )
+        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Text(
+            text = stringResource(R.string.hub_pro_benefits_note),
+            color = WarmSub,
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(modifier = Modifier.height(tokens.spaceL))
 
         HubEntryCard(
@@ -532,12 +549,14 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------- 篝火计划子页
+// ---------------------------------------------------------------- 薪火计划·共创人子页
 
 @Composable
 fun CampfirePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
     val orange = CampfireOrange
+    val scope = rememberCoroutineScope()
+    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
         title = stringResource(R.string.campfire_title),
@@ -619,6 +638,17 @@ fun CampfirePage(navController: NavHostController) {
         )
         Spacer(modifier = Modifier.height(18.dp))
         PaymentSection(enabled = true)
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // 共创人同样开启全部 Pro：与任意金额、分享共用现有激活逻辑。
+        PrimaryActionButton(
+            text = stringResource(
+                if (proActivated) R.string.pro_activated else R.string.pro_activate_button
+            ),
+            icon = Icons.Outlined.CheckCircleOutline,
+            enabled = !proActivated,
+            onClick = { scope.launch { SharedPreferencesUtils.updatePlusActivated(true) } },
+        )
         Spacer(modifier = Modifier.height(36.dp))
 
         // 致谢墙：暂无真实名单，空状态说明，不造假。
@@ -812,7 +842,7 @@ private fun SectionTitle(text: String, centered: Boolean = false) {
 }
 
 /**
- * 支付区（Pro / 篝火共用，金额规则由各自页面决定）：
+ * 支付区（Pro / 共创人共用，金额规则由各自页面决定）：
  * 微信收款二维码图 + 支付宝现有跳转（链接不改）+ Ko-fi 海外。
  */
 @Composable
