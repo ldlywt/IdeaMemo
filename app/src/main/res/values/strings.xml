@@ -237,7 +237,7 @@
     <string name="chat_ai_tag_generating">AI is tagging…</string>
     <string name="chat_ai_reminder">Turn on AI auto-tag: messages sent without a tag get filed automatically</string>
     <string name="chat_ai_reminder_enable">Turn on</string>
-    <string name="chat_ai_reminder_never">Don't remind me</string>
+    <string name="chat_ai_reminder_never">Don\'t remind me</string>
     <string name="home_tab_data">Data</string>
     <string name="pro_share_card_title">Pro Share Styles</string>
     <string name="pro_share_card_sub">Poster, Minimal, Night and Ink long-image styles. Paper style stays free.</string>

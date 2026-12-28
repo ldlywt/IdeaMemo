@@ -1236,7 +1236,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     color = SaltTheme.colors.subText.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = density.sectionGap),
+                        .padding(top = LocalDensityTokens.current.sectionGap),
                     textAlign = TextAlign.Center
                 )
             }

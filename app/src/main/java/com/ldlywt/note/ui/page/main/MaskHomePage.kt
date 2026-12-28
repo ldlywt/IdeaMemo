@@ -689,13 +689,13 @@ private fun ChatInputBar(
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     // AI 自动标签是否可用 = 开关开 + 已配置 Key；null 表示 DataStore 尚未读到，先不闪提醒条
     val aiAutoTag by remember {
-        SharedPreferencesUtils.aiAutoTag.map<Boolean?> { it }
+        SharedPreferencesUtils.aiAutoTag.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
     val hasAiKey by remember {
-        SharedPreferencesUtils.deepSeekApiKey.map<Boolean?> { !it.isNullOrBlank() }
+        SharedPreferencesUtils.deepSeekApiKey.map<String?, Boolean?> { !it.isNullOrBlank() }
     }.collectAsState(initial = null)
     val aiReminderDismissed by remember {
-        SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean?> { it }
+        SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
     val aiTagEnabled = aiAutoTag == true && hasAiKey == true
     val showAiReminder = !aiReminderClosed && aiReminderDismissed == false &&

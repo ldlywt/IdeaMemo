@@ -1379,16 +1379,20 @@ private fun AiContextBar(
     }
 }
 
+@Composable
 private fun aiCardColor(): Color =
     if (LocalAppPalette.current.isDark) SaltTheme.colors.subBackground else Color.White
 
 
+@Composable
 private fun aiTealAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
 
+@Composable
 private fun aiOrangeAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFFF0A35E) else Color(0xFFD96A1B)
 
+@Composable
 private fun aiPurpleAccent(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
 
