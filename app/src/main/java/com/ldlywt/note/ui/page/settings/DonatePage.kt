@@ -670,16 +670,17 @@ private fun SupportScaffold(
     content: @Composable () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
+    // 顶栏（状态栏+标题栏）置顶固定，不跟随内容滑动；仅下方内容区滚动。
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmBg)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .background(WarmBg),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(WarmBg)
+                .statusBarsPadding()
                 .padding(
                     horizontal = if (roomy) 20.dp else tokens.spaceM,
                     vertical = if (roomy) 14.dp else tokens.spaceM,
@@ -713,6 +714,8 @@ private fun SupportScaffold(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .padding(
                     horizontal = if (roomy) 28.dp else tokens.pagePaddingH,
                     vertical = if (roomy) 10.dp else tokens.spaceM,
