@@ -110,7 +110,6 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 fun DonatePage(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
     val context = LocalContext.current
-    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
         title = stringResource(R.string.support_hub_title),
@@ -140,9 +139,6 @@ fun DonatePage(navController: NavHostController) {
             accent = WarmGold,
             title = stringResource(R.string.hub_pro_title),
             sub = stringResource(R.string.hub_pro_sub),
-            badge = if (proActivated) stringResource(R.string.pro_activated) else stringResource(R.string.hub_pro_badge),
-            price = stringResource(R.string.hub_pro_price),
-            priceSub = stringResource(R.string.hub_pro_price_sub),
             onClick = { navController.navigate(Screen.ProPage) },
         )
         Spacer(modifier = Modifier.height(tokens.spaceM))
@@ -151,9 +147,6 @@ fun DonatePage(navController: NavHostController) {
             accent = WarmOrange,
             title = stringResource(R.string.campfire_title),
             sub = stringResource(R.string.hub_campfire_sub),
-            badge = stringResource(R.string.hub_campfire_badge),
-            price = "¥29.9",
-            priceSub = stringResource(R.string.hub_campfire_price_sub),
             onClick = { navController.navigate(Screen.CampfirePage) },
         )
         Spacer(modifier = Modifier.height(tokens.spaceM))
@@ -162,9 +155,6 @@ fun DonatePage(navController: NavHostController) {
             accent = WarmTeal,
             title = stringResource(R.string.share_rec_title),
             sub = stringResource(R.string.hub_share_sub),
-            badge = stringResource(R.string.hub_share_badge),
-            price = "¥0",
-            priceSub = stringResource(R.string.hub_share_price_sub),
             onClick = { navController.navigate(Screen.ShareRecommendPage) },
         )
 
@@ -269,9 +259,6 @@ private fun HubEntryCard(
     accent: Color,
     title: String,
     sub: String,
-    badge: String?,
-    price: String,
-    priceSub: String,
     onClick: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
@@ -301,50 +288,19 @@ private fun HubEntryCard(
         }
         Spacer(modifier = Modifier.width(tokens.rowPaddingH))
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    color = WarmText,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-                if (badge != null) {
-                    Spacer(modifier = Modifier.width(tokens.spaceS))
-                    Text(
-                        text = badge,
-                        color = Color(0xFF241407),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(accent)
-                            .padding(horizontal = tokens.spaceS, vertical = 2.dp),
-                    )
-                }
-            }
+            Text(
+                text = title,
+                color = WarmText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
             Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = sub,
                 color = WarmSub,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-            )
-        }
-        Spacer(modifier = Modifier.width(tokens.spaceS))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = price,
-                color = accent,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-            )
-            Text(
-                text = priceSub,
-                color = WarmSub,
-                fontSize = 11.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 maxLines = 1,
             )
         }
