@@ -41,7 +41,8 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 参考图风格顶部栏：左圆形菜单按钮 + 中间「笔记 / AI」分段胶囊 + 右圆形搜索（可选）/ 更多按钮。
+ * 参考图风格顶部栏：左圆形菜单按钮 + 中间「聊天 / 列表 / AI」三段胶囊 + 右圆形搜索（可选）/ 更多按钮。
+ * [selectedTab]：0 聊天 / 1 列表 / 2 AI（mask 分支聊天式首页三 tab）。
  * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入（不同页面内容不同）；
  * [onSearch] 为空时不展示搜索按钮（如 AI 页）。
  * [syncState] 非空时在搜索左侧展示云朵同步状态角标，点击走 [onSyncClick] 进同步设置页。
@@ -61,8 +62,8 @@ fun WorkBuddyTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：侧边栏菜单圆形按钮
@@ -71,11 +72,11 @@ fun WorkBuddyTopBar(
                 imageVector = Icons.Rounded.Menu,
                 contentDescription = stringResource(R.string.more),
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
 
-        // 中：「笔记 / AI」分段胶囊
+        // 中：「聊天 / 列表 / AI」三段胶囊
         Box(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
@@ -94,14 +95,19 @@ fun WorkBuddyTopBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SegmentTab(
-                    text = stringResource(R.string.nav_home),
+                    text = stringResource(R.string.home_tab_chat),
                     selected = selectedTab == 0,
                     onClick = { onSelectTab(0) }
                 )
                 SegmentTab(
-                    text = stringResource(R.string.home_tab_ai),
+                    text = stringResource(R.string.home_tab_list),
                     selected = selectedTab == 1,
                     onClick = { onSelectTab(1) }
+                )
+                SegmentTab(
+                    text = stringResource(R.string.home_tab_ai),
+                    selected = selectedTab == 2,
+                    onClick = { onSelectTab(2) }
                 )
             }
         }
@@ -118,7 +124,7 @@ fun WorkBuddyTopBar(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = stringResource(R.string.search_hint),
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(23.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
         }
@@ -128,7 +134,7 @@ fun WorkBuddyTopBar(
             TopCircleButton(onClick = { moreExpanded = true }) {
                 MoreDotsIcon(
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
             moreMenu(moreExpanded) { moreExpanded = false }
@@ -144,7 +150,7 @@ private fun TopCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .shadow(
                 elevation = 6.dp,
                 shape = CircleShape,
@@ -170,11 +176,11 @@ private fun SegmentTab(
     val palette = LocalAppPalette.current
     Box(
         modifier = Modifier
-            .width(72.dp)
+            .width(52.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(if (selected) palette.soft else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -182,7 +188,7 @@ private fun SegmentTab(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) palette.primary else SaltTheme.colors.subText
         )

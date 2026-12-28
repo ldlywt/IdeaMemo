@@ -123,7 +123,7 @@ import java.time.ZoneId
 fun AllNotePage(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
-    onSwitchToAi: () -> Unit = {},
+    onSelectTab: (Int) -> Unit = {},
     externalShowInputDialog: Boolean = false,
     onExternalShowInputDialogChange: (Boolean) -> Unit = {},
     externalShareDraft: String? = null,
@@ -201,9 +201,9 @@ fun AllNotePage(
             // 批量选择状态：保留紧凑顶栏展示已选数量与操作按钮。
             customTopBar = if (selectionMode) null else ({
                 WorkBuddyTopBar(
-                    selectedTab = 0,
+                    selectedTab = 1,
                     onOpenDrawer = onOpenDrawer,
-                    onSelectTab = { if (it == 1) onSwitchToAi() },
+                    onSelectTab = onSelectTab,
                     onSearch = {
                         navController.navigate(Screen.Search) {
                             launchSingleTop = true

@@ -193,6 +193,15 @@
     <string name="pro_features_title">Pro 功能</string>
     <string name="home_tab_statistics">統計</string>
     <string name="home_tab_ai">AI</string>
+    <string name="home_tab_chat">聊天</string>
+    <string name="home_tab_list">列表</string>
+    <string name="chat_empty_hint">在下方發下第一條想法，它會變成一張卡片。</string>
+    <string name="chat_yesterday">昨天</string>
+    <string name="chat_emoji">表情</string>
+    <string name="chat_hold_to_talk">按住說話</string>
+    <string name="chat_release_to_send">鬆開 發送</string>
+    <string name="chat_voice_input">語音輸入</string>
+    <string name="chat_keyboard_input">鍵盤輸入</string>
     <string name="home_tab_data">數據</string>
     <string name="pro_share_card_title">進階分享長圖</string>
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>
