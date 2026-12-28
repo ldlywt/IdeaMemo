@@ -202,6 +202,15 @@
     <string name="chat_release_to_send">鬆開 發送</string>
     <string name="chat_voice_input">語音輸入</string>
     <string name="chat_keyboard_input">鍵盤輸入</string>
+    <string name="chat_plus_album">相簿</string>
+    <string name="chat_plus_camera">拍攝</string>
+    <string name="chat_plus_voice">語音</string>
+    <string name="chat_image_need_text">配上文字再傳送</string>
+    <string name="chat_max_images">最多新增 9 張圖片</string>
+    <string name="chat_ai_tag_generating">AI 產生標籤中…</string>
+    <string name="chat_ai_reminder">開啟 AI 自動標籤，無標籤傳送時自動幫你歸類</string>
+    <string name="chat_ai_reminder_enable">去開啟</string>
+    <string name="chat_ai_reminder_never">不再提醒</string>
     <string name="home_tab_data">數據</string>
     <string name="pro_share_card_title">進階分享長圖</string>
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>

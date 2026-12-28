@@ -227,6 +227,15 @@
     <string name="chat_release_to_send">松开 发送</string>
     <string name="chat_voice_input">语音输入</string>
     <string name="chat_keyboard_input">键盘输入</string>
+    <string name="chat_plus_album">相册</string>
+    <string name="chat_plus_camera">拍摄</string>
+    <string name="chat_plus_voice">语音</string>
+    <string name="chat_image_need_text">配上文字再发送</string>
+    <string name="chat_max_images">最多添加 9 张图片</string>
+    <string name="chat_ai_tag_generating">AI 生成标签中…</string>
+    <string name="chat_ai_reminder">开启 AI 自动标签，无标签发送时自动帮你归类</string>
+    <string name="chat_ai_reminder_enable">去开启</string>
+    <string name="chat_ai_reminder_never">不再提醒</string>
     <string name="home_tab_data">数据</string>
     <string name="pro_share_card_title">高级分享长图</string>
     <string name="pro_share_card_sub">海报、简约、夜读、水墨 4 种长图风格，纸张风格永久免费。</string>
