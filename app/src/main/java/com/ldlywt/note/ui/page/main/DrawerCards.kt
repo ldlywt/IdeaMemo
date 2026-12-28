@@ -214,7 +214,7 @@ internal fun DrawerProfileCard(
                     )
                     Spacer(Modifier.width(density.spaceXs - 1.dp))
                     Text(
-                        text = "PRO",
+                        text = stringResource(R.string.hub_pro_badge),
                         maxLines = 1,
                         softWrap = false,
                         fontSize = 10.sp,

@@ -140,7 +140,7 @@ fun DonatePage(navController: NavHostController) {
             accent = WarmGold,
             title = stringResource(R.string.hub_pro_title),
             sub = stringResource(R.string.hub_pro_sub),
-            badge = if (proActivated) stringResource(R.string.pro_activated) else "PRO",
+            badge = if (proActivated) stringResource(R.string.pro_activated) else stringResource(R.string.hub_pro_badge),
             price = stringResource(R.string.hub_pro_price),
             priceSub = stringResource(R.string.hub_pro_price_sub),
             onClick = { navController.navigate(Screen.ProPage) },
