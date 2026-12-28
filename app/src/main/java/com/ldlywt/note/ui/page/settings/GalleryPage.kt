@@ -57,6 +57,7 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.time.Instant
@@ -118,11 +119,13 @@ private fun formatGalleryMonth(month: String): String {
 fun GalleryPage(
     navHostController: NavHostController
 ) {
+    val tokens = LocalDensityTokens.current
     val noteState = LocalMemosState.current
     val memos = remember { mutableStateMapOf<String, List<GalleryItem>>() }
     val palette = rememberGalleryPalette()
-    // 相册密度：3 / 4 列可切，旋转与进程重建后保持
-    var columns by rememberSaveable { mutableIntStateOf(3) }
+    // 相册密度：3 / 4 列可切，旋转与进程重建后保持；默认列数随界面密度
+    // （标准 3 列 / 紧凑 4 列），用户手动切换后以用户选择为准
+    var columns by rememberSaveable { mutableIntStateOf(tokens.galleryDefaultColumns) }
 
     LaunchedEffect(Unit) {
         val galleryList = mutableListOf<GalleryItem>()
@@ -169,7 +172,7 @@ fun GalleryPage(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
                     .navigationBarsPadding(),
             ) {
                 GalleryCard(palette = palette) {
@@ -184,7 +187,7 @@ fun GalleryPage(
                             text = "🖼️",
                             style = SaltTheme.textStyles.main.copy(fontSize = 56.sp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(tokens.spaceM))
                         Text(
                             text = "暂无图片",
                             fontSize = 18.sp,
@@ -195,7 +198,7 @@ fun GalleryPage(
                             text = "添加笔记时上传图片即可在画廊中查看",
                             fontSize = 13.sp,
                             color = palette.subText,
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = tokens.spaceS - 2.dp),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -213,16 +216,16 @@ fun GalleryPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(top = tokens.spaceXs, bottom = tokens.space2Xl),
             ) {
                 item(key = "overview") {
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = tokens.spaceL)) {
                         GalleryCard(palette = palette) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    .padding(tokens.spaceL),
+                                verticalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp),
                             ) {
                                 Text(
                                     text = "记忆速览",
@@ -264,9 +267,9 @@ fun GalleryPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(horizontal = tokens.spaceL)
+                                .padding(bottom = tokens.galleryGap),
+                            horizontalArrangement = Arrangement.spacedBy(tokens.galleryGap),
                         ) {
                             rowItems.forEachIndexed { columnIndex, photo ->
                                 val absoluteIndex = rowIndex * columns + columnIndex
@@ -303,16 +306,17 @@ private fun GalleryCard(
     palette: GalleryPalette,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(
                 elevation = 4.dp,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                 spotColor = palette.shadow,
                 ambientColor = palette.shadow,
             )
-            .background(palette.card, RoundedCornerShape(16.dp)),
+            .background(palette.card, RoundedCornerShape(tokens.groupCardCorner - 4.dp)),
         content = content,
     )
 }
@@ -324,12 +328,13 @@ private fun GalleryMonthHeader(
     count: Int,
     palette: GalleryPalette,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 16.dp)
-            .padding(top = 16.dp, bottom = 8.dp),
+            .padding(horizontal = tokens.spaceL)
+            .padding(top = tokens.spaceL, bottom = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -356,11 +361,12 @@ private fun GalleryDensityToggle(
     palette: GalleryPalette,
     onColumnsChange: (Int) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(palette.soft)
-            .padding(3.dp),
+            .padding(tokens.spaceXs - 1.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -377,7 +383,7 @@ private fun GalleryDensityToggle(
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) palette.brand else Color.Transparent)
                     .clickable { onColumnsChange(option) }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs)
             )
         }
     }
@@ -391,12 +397,13 @@ private fun GalleryPhotoCell(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val aspectState = rememberImageAspectRatio(path)
     val isLong = aspectState.value?.let { it < LONG_IMAGE_MAX_ASPECT } == true
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
             .background(palette.placeholder)
             .clickable { onClick() },
     ) {
@@ -418,7 +425,7 @@ private fun GalleryPhotoCell(
             LongImageBadge(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(6.dp)
+                    .padding(tokens.spaceS - 2.dp)
             )
         }
     }

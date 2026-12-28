@@ -43,6 +43,7 @@ import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -66,6 +67,7 @@ private fun Level.color(): Color {
 
 @Composable
 fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
+    val tokens = LocalDensityTokens.current
     val noteViewModel = LocalMemosViewModel.current
 
     val endDate = remember { LocalDate.now() }
@@ -75,7 +77,7 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
 
     Column(
         modifier = Modifier
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = tokens.spaceM)
             .fillMaxWidth()
     ) {
         val state = rememberHeatMapCalendarState(
@@ -85,9 +87,9 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
             firstDayOfWeek = firstDayOfWeekFromLocale(),
         )
         HeatMapCalendar(
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(vertical = tokens.sectionGap),
             state = state,
-            contentPadding = PaddingValues(end = 6.dp),
+            contentPadding = PaddingValues(end = tokens.spaceS - 2.dp),
             dayContent = { day, week ->
                 val inRange = activeRange == null || day.date in activeRange
                 val level = if (inRange) (noteViewModel.levelMemosMap[day.date] ?: Level.Zero) else Level.Zero
@@ -168,10 +170,11 @@ private fun LevelBox(color: Color, isToday: Boolean = false, onClick: (() -> Uni
 
 @Composable
 private fun WeekHeader(dayOfWeek: DayOfWeek) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .height(daySize) // Must set a height on the day of week so it aligns with the day.
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = tokens.spaceXs),
     ) {
         Text(
             text = dayOfWeek.displayText(),

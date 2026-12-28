@@ -117,6 +117,7 @@ import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -138,6 +139,7 @@ fun MemoInputPage(
     memoId: Long,
     memoInputViewModel: MemoInputViewModel = hiltViewModel(),
 ) {
+    val tokens = LocalDensityTokens.current
     val noteState = LocalMemosState.current
     val palette = LocalAppPalette.current
     val focusRequester = remember { FocusRequester() }
@@ -298,25 +300,32 @@ fun MemoInputPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
                         .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground)
                         .clickable { requestBack() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(tokens.topCircleButton)
+                            .clip(CircleShape)
+                            .background(SaltTheme.colors.subBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            tint = SaltTheme.colors.text,
+                            modifier = Modifier.size(tokens.iconGlyph)
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceM))
                 Text(
                     text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
                     fontSize = 17.sp,
@@ -336,7 +345,7 @@ fun MemoInputPage(
                             else palette.primary.copy(alpha = 0.35f)
                         )
                         .clickable(enabled = canSubmit) { submit() }
-                        .padding(horizontal = 20.dp, vertical = 9.dp),
+                        .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS + 1.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -366,8 +375,8 @@ fun MemoInputPage(
                 } else {
                     if (tagSuggestions.isNotEmpty() && tagFragment != null) {
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+                            horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
                         ) {
                             items(tagSuggestions, key = { it.tag }) { tag ->
                                 Box(
@@ -383,7 +392,7 @@ fun MemoInputPage(
                                                 TextRange(tagFragment.first + insert.length)
                                             )
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 2.dp)
                                 ) {
                                     Text(
                                         text = "#${tag.tag.removePrefix("#")}",
@@ -399,7 +408,7 @@ fun MemoInputPage(
                     }
                     // 格式工具行：点按应用格式，底层写 Markdown 符号
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        contentPadding = PaddingValues(horizontal = tokens.spaceS, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -452,7 +461,7 @@ fun MemoInputPage(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                            .padding(horizontal = tokens.spaceS, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = {
@@ -495,7 +504,7 @@ fun MemoInputPage(
                             fontSize = 12.sp,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(end = 12.dp)
+                            modifier = Modifier.padding(end = tokens.spaceM)
                         )
                     }
                 }
@@ -516,7 +525,7 @@ fun MemoInputPage(
                     .withZone(ZoneId.systemDefault()).format(instant)
             }
             Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceXs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -526,12 +535,12 @@ fun MemoInputPage(
                     maxLines = 1,
                     softWrap = false
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceS))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(palette.soft)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .padding(horizontal = tokens.spaceS, vertical = 2.dp)
                 ) {
                     Text(
                         text = "Markdown · .md",
@@ -548,7 +557,7 @@ fun MemoInputPage(
                 onValueChange = { title = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                    .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS - 2.dp),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 22.sp,
                     lineHeight = 30.sp,
@@ -578,7 +587,7 @@ fun MemoInputPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS - 2.dp)
                     .focusRequester(focusRequester),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 16.5.sp,
@@ -604,7 +613,7 @@ fun MemoInputPage(
                 val audios = attachments.filter { it.type == Attachment.Type.AUDIO }
                 val images = attachments.filter { it.type != Attachment.Type.AUDIO }
                 audios.forEach { resource ->
-                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceXs)) {
                         InputAudio(attachment = resource, isEdit = true, delete = {
                             memoInputViewModel.deleteResource(it)
                         })
@@ -616,16 +625,16 @@ fun MemoInputPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 340.dp)
-                            .padding(bottom = 8.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(bottom = tokens.spaceS),
+                        contentPadding = PaddingValues(horizontal = tokens.spaceXl, vertical = tokens.spaceS - 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
                     ) {
                         items(images, key = { it.path }) { resource ->
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(4f / 3f)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                             ) {
                                 AsyncImage(
                                     model = resource.path,
@@ -636,7 +645,7 @@ fun MemoInputPage(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(6.dp)
+                                        .padding(tokens.spaceS - 2.dp)
                                         .size(24.dp)
                                         .clip(CircleShape)
                                         .background(Color.Black.copy(alpha = 0.45f))
@@ -657,7 +666,7 @@ fun MemoInputPage(
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(4f / 3f)
-                                    .clip(RoundedCornerShape(16.dp))
+                                    .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                                     .drawBehind {
                                         drawRoundRect(
                                             color = dashColor,
@@ -678,7 +687,7 @@ fun MemoInputPage(
                                         imageVector = Icons.Outlined.Add,
                                         contentDescription = stringResource(R.string.add_image),
                                         tint = SaltTheme.colors.subText,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(tokens.iconGlyph + 4.dp)
                                     )
                                     Text(
                                         text = stringResource(R.string.add_image),
@@ -736,10 +745,11 @@ private fun FormatTextButton(
     fontStyle: FontStyle = FontStyle.Normal,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
+            .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -757,12 +767,13 @@ private fun FormatTextButton(
 
 @Composable
 private fun FormatIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+    val tokens = LocalDensityTokens.current
+    IconButton(onClick = onClick, modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))) {
         Icon(
             imageVector = icon,
             contentDescription = description,
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(tokens.iconGlyph)
         )
     }
 }

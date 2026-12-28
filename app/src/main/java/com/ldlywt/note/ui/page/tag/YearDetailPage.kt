@@ -40,6 +40,7 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.utils.toMM
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
@@ -65,6 +66,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun YearBottomSheet(show: Boolean, onDismissRequest: () -> Unit) {
+        val tokens = LocalDensityTokens.current
 
         val monthList = arrayListOf<String>("01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12")
 
@@ -91,8 +93,8 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
+                    verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
                 ) {
                     repeat(monthList.size) { index ->
                         Text(
@@ -109,11 +111,11 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                                     pageTitle.value = year.plus("/").plus(monthList[index])
                                     onDismissRequest()
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 2.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(tokens.space3Xl + 8.dp))
             }
         }
     }

@@ -63,6 +63,7 @@ import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,6 +77,7 @@ import java.util.Locale
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
+    val tokens = LocalDensityTokens.current
 
     val noteViewModel = LocalMemosViewModel.current
     val currentMonth = remember { YearMonth.now() }
@@ -191,7 +193,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
             }
 
             item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(if (filterList.isEmpty()) 24.dp else 120.dp))
+                Spacer(modifier = Modifier.height(if (filterList.isEmpty()) tokens.space2Xl else 120.dp))
             }
         }
     }
@@ -204,16 +206,17 @@ private fun CalendarTopBar(
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = tokens.spaceL, end = tokens.rowPaddingH, top = tokens.spaceS - 2.dp, bottom = tokens.spaceS - 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DrawerMenuButton(onClick = onOpenDrawer)
 
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceXs))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -237,7 +240,7 @@ private fun CalendarTopBar(
                 .clip(RoundedCornerShape(50))
                 .background(palette.primary.copy(alpha = 0.12f))
                 .clickable(onClick = onToday)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -246,7 +249,7 @@ private fun CalendarTopBar(
                 tint = palette.primary,
                 modifier = Modifier.size(15.dp),
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
             Text(
                 text = stringResource(R.string.calendar_today),
                 style = SaltTheme.textStyles.main.copy(
@@ -268,6 +271,7 @@ private fun CalendarCard(
     onSelectDate: (CalendarDay) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalDensityTokens.current
     val noteViewModel = LocalMemosViewModel.current
     val palette = LocalAppPalette.current
     val scope = rememberCoroutineScope()
@@ -280,16 +284,16 @@ private fun CalendarCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .shadow(elevation = 6.dp, shape = RoundedCornerShape(24.dp), clip = false)
-            .clip(RoundedCornerShape(24.dp))
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs)
+            .shadow(elevation = 6.dp, shape = RoundedCornerShape(tokens.groupCardCorner + 4.dp), clip = false)
+            .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
             .background(if (palette.isDark) SaltTheme.colors.subBackground else Color.White)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceM),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 2.dp),
+                .padding(start = tokens.spaceS, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -300,7 +304,7 @@ private fun CalendarCard(
                 ),
             )
             if (monthRecordedDays > 0) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceS))
                 Text(
                     text = stringResource(R.string.calendar_month_recorded_days, monthRecordedDays),
                     style = SaltTheme.textStyles.main.copy(
@@ -311,7 +315,7 @@ private fun CalendarCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(palette.primary.copy(alpha = 0.10f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs - 1.dp),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -325,7 +329,7 @@ private fun CalendarCard(
                     imageVector = Icons.Rounded.ChevronLeft,
                     contentDescription = "Previous month",
                     tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(tokens.iconGlyph),
                 )
             }
             IconButton(
@@ -338,7 +342,7 @@ private fun CalendarCard(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = "Next month",
                     tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(tokens.iconGlyph),
                 )
             }
         }
@@ -374,11 +378,12 @@ private fun SelectedDateHeader(
     onExpandCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
-            .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+            .padding(start = tokens.spaceXl, end = tokens.spaceM, top = tokens.sectionGap, bottom = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -418,7 +423,7 @@ private fun SelectedDateHeader(
                     imageVector = Icons.Rounded.KeyboardArrowUp,
                     contentDescription = stringResource(R.string.calendar),
                     tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(tokens.iconGlyph),
                 )
             }
         }

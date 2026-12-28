@@ -54,6 +54,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 
@@ -67,6 +68,7 @@ fun SearchPage(
     navController: NavHostController,
     searchViewModel: SearchViewModel = hiltViewModel()
 ) {
+    val tokens = LocalDensityTokens.current
     val keyboardController = LocalSoftwareKeyboardController.current
     // 进入搜索页即展开，直接显示光标、键盘与搜索历史
     var searchBarExpanded by rememberSaveable { mutableStateOf(true) }
@@ -146,7 +148,7 @@ fun SearchPage(
                     .padding()
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceL))
                 }
                 if (searchQuery.isBlank()) {
                     item {
@@ -192,11 +194,12 @@ private fun SearchHistorySection(
     onRemove: (String) -> Unit,
     onClear: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     if (history.isEmpty()) return
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -212,10 +215,10 @@ private fun SearchHistorySection(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onClear() }
-                    .padding(4.dp)
+                    .padding(tokens.spaceXs)
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceS))
         SearchHistoryChips(
             history = history,
             onSearch = onSearch,
@@ -233,16 +236,18 @@ private fun SearchHistoryChips(
     onSearch: (String) -> Unit,
     onRemove: (String) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val textMeasurer = rememberTextMeasurer()
         // 测量用的文字样式需要和胶囊里的 Text 保持一致，保证行数计算准确
         val chipTextStyle = SaltTheme.textStyles.main.copy(fontSize = 14.sp)
         val maxWidthPx = with(density) { maxWidth.toPx() }
-        val rows = remember(history, maxWidthPx, chipTextStyle) {
-            val chipHorizontalPadding = with(density) { 10.dp.roundToPx() } * 2
+        val rows = remember(history, maxWidthPx, chipTextStyle, tokens) {
+            // 与 SearchHistoryChip 的实际内边距/间距保持一致（随密度档位变化）
+            val chipHorizontalPadding = with(density) { (tokens.sectionGap + tokens.spaceS).roundToPx() }
             val chipIconSpace = with(density) { (14.dp + 2.dp).roundToPx() }
-            val spacing = with(density) { 8.dp.roundToPx() }
+            val spacing = with(density) { tokens.spaceS.roundToPx() }
             val indices = mutableListOf<MutableList<Int>>()
             var currentRow: MutableList<Int>? = null
             var currentWidth = 0
@@ -266,9 +271,9 @@ private fun SearchHistoryChips(
             indices.take(HISTORY_MAX_ROWS)
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
             rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                     row.forEach { index ->
                         SearchHistoryChip(
                             keyword = history[index],
@@ -288,12 +293,13 @@ private fun SearchHistoryChip(
     onSearch: (String) -> Unit,
     onRemove: (String) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(SaltTheme.colors.subBackground)
             .clickable { onSearch(keyword) }
-            .padding(start = 10.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
+            .padding(start = tokens.sectionGap, top = tokens.spaceS - 2.dp, end = tokens.spaceS, bottom = tokens.spaceS - 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

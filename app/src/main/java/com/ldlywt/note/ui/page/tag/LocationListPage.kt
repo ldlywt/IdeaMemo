@@ -36,6 +36,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.str
 import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.YesNoDialog
 
@@ -43,6 +44,7 @@ import com.moriafly.salt.ui.dialog.YesNoDialog
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableSaltApi::class)
 @Composable
 fun LocationListPage(navHostController: NavHostController) {
+    val tokens = LocalDensityTokens.current
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
     val locationInfoList by noteViewModel.getAllLocationInfo().collectAsState(initial = emptyList())
     var showDialog by remember { mutableStateOf(false) }
@@ -64,14 +66,14 @@ fun LocationListPage(navHostController: NavHostController) {
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp),
+                .padding(start = tokens.spaceM, end = tokens.spaceM),
             content = {
                 repeat(locationInfoList.size) { index ->
                     ElevatedAssistChip(
                         onClick = {
                             navHostController.navigate(Screen.LocationDetail(locationInfoList[index]))
                         },
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = tokens.spaceXs),
                         label = {
                             Text(locationInfoList[index])
                         },

@@ -34,6 +34,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.toMinute
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
@@ -46,6 +47,7 @@ fun CardCalender(
     modifier: Modifier = Modifier,
     onNoteDeleted: (NoteShowBean) -> Unit = {},
 ) {
+    val tokens = LocalDensityTokens.current
 
     val palette = LocalAppPalette.current
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
@@ -53,13 +55,13 @@ fun CardCalender(
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(tokens.groupCardCorner),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
         ),
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs + 1.dp)
             .fillMaxWidth()
             .combinedClickable(
                 onClick = {
@@ -72,20 +74,20 @@ fun CardCalender(
     ) {
 
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier.padding(tokens.rowPaddingH)
         ) {
             Text(
                 text = note.createTime.toMinute(),
                 style = SaltTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(tokens.sectionGap))
             if (!note.noteTitle.isNullOrEmpty()) {
                 Text(
                     text = note.noteTitle ?: "",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = palette.primary,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceXs))
             }
             
             MarkdownText(
@@ -99,15 +101,15 @@ fun CardCalender(
             )
             
             if (note.attachments.any { it.type == Attachment.Type.IMAGE }) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceS))
                 CalenderImageCard(note, navHostController)
             }
 
             // 录音附件：与首页 NoteCard 保持一致，点击即可播放/暂停
             val audioAttachments = note.attachments.filter { it.type == Attachment.Type.AUDIO }
             if (audioAttachments.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(modifier = Modifier.height(tokens.spaceS))
+                Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp)) {
                     audioAttachments.forEach { attachment ->
                         AudioPlayerCard(
                             attachment = attachment,
@@ -116,7 +118,7 @@ fun CardCalender(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXs))
         }
     }
 
@@ -141,6 +143,7 @@ private val CalendarSheetActions = setOf(
 
 @Composable
 fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
+    val tokens = LocalDensityTokens.current
     val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
     if (images.isEmpty()) return
 
@@ -148,7 +151,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
         Box(
             modifier = Modifier
                 .size(80.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .clickable {
                     navHostController?.navigate(Screen.PictureDisplay(arrayListOf(images[0].path), 0, listOf(note.createTime)))
                 }
@@ -162,8 +165,8 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
         }
     } else {
         LazyRow(
-            modifier = Modifier.height(60.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.height(tokens.listRowMinHeight + 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp)
         ) {
             itemsIndexed(items = images, key = { _, attachment -> attachment.path }) { index, attachment ->
                 AsyncImage(
@@ -172,7 +175,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .clickable {
                             navHostController?.navigate(Screen.PictureDisplay(images.map { it.path }, index, listOf(note.createTime)))
                         },

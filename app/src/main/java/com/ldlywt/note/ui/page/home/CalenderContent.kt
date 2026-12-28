@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,7 @@ import com.kizitonwose.calendar.core.DayPosition
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import java.time.DayOfWeek
@@ -50,11 +52,12 @@ import java.util.Locale
 
 @Composable
 fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp)
+            .padding(top = tokens.spaceXs, bottom = 2.dp)
             .testTag("MonthHeader"),
     ) {
         for (dayOfWeek in daysOfWeek) {
@@ -83,6 +86,7 @@ fun Day(
     isSelected: Boolean,
     onClick: (CalendarDay) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val noteViewModel = LocalMemosViewModel.current
     val palette = LocalAppPalette.current
     val accent = palette.primary
@@ -90,7 +94,7 @@ fun Day(
     val isToday = day.date == today
     val isCurrentMonth = day.position == DayPosition.MonthDate
 
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp)
     val containerColor = when {
         isSelected -> accent
         isToday -> accent.copy(alpha = 0.12f)
@@ -99,6 +103,8 @@ fun Day(
 
     Box(
         modifier = Modifier
+            // 格高由列宽 aspectRatio 决定；下限保证窄屏下热区仍 ≥44dp
+            .heightIn(min = tokens.calendarCellMinHeight)
             .aspectRatio(1f)
             .testTag("MonthDay")
             .padding(horizontal = 2.5.dp, vertical = 2.dp)
@@ -176,7 +182,7 @@ fun Day(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 5.dp)
+                    .padding(bottom = tokens.spaceXs + 1.dp)
                     .size(level.dotSize())
                     .clip(CircleShape)
                     .background(dotColor.copy(alpha = level.dotAlpha())),

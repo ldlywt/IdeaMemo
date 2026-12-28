@@ -57,6 +57,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import java.text.DateFormatSymbols
@@ -165,6 +166,7 @@ private fun statsNegativeColor(isDark: Boolean): Color =
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun StatisticsPage(navController: NavHostController) {
+    val tokens = LocalDensityTokens.current
     val noteState = LocalMemosState.current
     val memos = noteState.notes
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
@@ -180,12 +182,12 @@ fun StatisticsPage(navController: NavHostController) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = tokens.sectionGap, vertical = tokens.sectionGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
                 onClick = { navController.debouncedPopBackStack() },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -193,7 +195,7 @@ fun StatisticsPage(navController: NavHostController) {
                     tint = palette.text,
                 )
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(tokens.spaceXs))
             Text(
                 text = stringResource(id = R.string.statistics),
                 fontSize = 24.sp,
@@ -210,8 +212,8 @@ fun StatisticsPage(navController: NavHostController) {
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.spaceM),
+            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceXs),
         ) {
             item { SummaryCard(stats = stats, periodMode = periodMode, palette = palette) }
             item { BarCard(stats = stats, periodMode = periodMode, palette = palette) }
@@ -406,24 +408,26 @@ private fun StatCard(
     palette: StatsPalette,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
+            .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(palette.surface)
-            .padding(horizontal = 18.dp, vertical = 18.dp),
+            .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceL + 2.dp),
         content = content,
     )
 }
 
-/** 40dp 圆角方形浅底 + 同色线性图标（统一设计语言）。 */
+/** 圆角方形浅底图标块（边长随密度）+ 同色线性图标（统一设计语言）。 */
 @Composable
 private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .size(tokens.iconBox)
+            .clip(RoundedCornerShape(tokens.iconBoxCorner))
             .background(accent.copy(alpha = if (palette.isDark) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center,
     ) {
@@ -431,7 +435,7 @@ private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette
             imageVector = icon,
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(tokens.iconGlyph),
         )
     }
 }
@@ -439,6 +443,7 @@ private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette
 /** 区块标题右侧的浅底小徽章（共 X 篇 · 日均 / Top 5 / 周期等元信息）。 */
 @Composable
 private fun MetaPill(text: String, palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     Text(
         text = text,
         fontSize = 11.sp,
@@ -448,7 +453,7 @@ private fun MetaPill(text: String, palette: StatsPalette) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(palette.soft)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
     )
 }
 
@@ -458,6 +463,7 @@ private fun PeriodTabs(
     onSelect: (PeriodMode) -> Unit,
     palette: StatsPalette,
 ) {
+    val tokens = LocalDensityTokens.current
     val modes = listOf(
         PeriodMode.MONTH to R.string.stats_period_month,
         PeriodMode.YEAR to R.string.stats_period_year,
@@ -467,7 +473,7 @@ private fun PeriodTabs(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(palette.soft)
-            .padding(3.dp),
+            .padding(tokens.spaceXs - 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         modes.forEach { (mode, labelRes) ->
@@ -478,7 +484,7 @@ private fun PeriodTabs(
                     // 选中：主题色实心；未选中：透明透出容器浅底
                     .background(if (active) palette.brand else Color.Transparent)
                     .clickable { onSelect(mode) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
             ) {
                 Text(
                     text = stringResource(labelRes),
@@ -499,6 +505,7 @@ private fun PeriodTabs(
 
 @Composable
 private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     val countLabel = when (periodMode) {
         PeriodMode.MONTH -> R.string.stats_month_added
         PeriodMode.YEAR -> R.string.stats_year_added
@@ -561,7 +568,7 @@ private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(tokens.spaceL + 2.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -578,7 +585,7 @@ private fun SummaryCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                         .background(
                             badgeColor.copy(alpha = if (palette.isDark) 0.18f else 0.10f)
                         )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -595,10 +602,11 @@ private fun formatDelta(value: Int): String = (if (value > 0) "+" else "") + val
 
 @Composable
 private fun SummaryDivider(palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .width(1.dp)
-            .height(64.dp)
+            .height(tokens.toolbarHeight + 8.dp)
             .background(palette.divider),
     )
 }
@@ -612,9 +620,10 @@ private fun SummaryNumber(
     palette: StatsPalette,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalDensityTokens.current
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         StatIconChip(icon = icon, accent = accent, palette = palette)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(tokens.sectionGap))
         Text(
             text = value,
             fontSize = 28.sp,
@@ -634,6 +643,7 @@ private fun SummaryNumber(
 
 @Composable
 private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     val titleRes = when (periodMode) {
         PeriodMode.MONTH -> R.string.stats_week_record
         PeriodMode.YEAR -> R.string.stats_year_months
@@ -658,7 +668,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
             Spacer(Modifier.weight(1f))
             MetaPill(text = summaryText, palette = palette)
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(tokens.spaceXl))
         val maxCount = (stats.bars.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
         // 柱子收窄居中：本周 22dp / 历年 20dp / 本年 12 根 14dp
         val barWidth = when {
@@ -708,7 +718,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
                         color = if (bar.isCurrent) palette.brand else palette.subText,
                         maxLines = 1,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(tokens.spaceXs))
                     Box(
                         modifier = Modifier
                             .width(barWidth)
@@ -726,7 +736,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(tokens.sectionGap))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(columnSpacing),
@@ -749,7 +759,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
             }
         }
         if (periodMode == PeriodMode.MONTH) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(tokens.spaceS - 2.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(columnSpacing),
@@ -771,7 +781,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
                                     .background(palette.soft)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    .padding(horizontal = tokens.spaceS - 2.dp, vertical = 2.dp),
                             )
                         }
                     }
@@ -783,6 +793,7 @@ private fun BarCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPa
 
 @Composable
 private fun TrendCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
+    val tokens = LocalDensityTokens.current
     val titleRes = when (periodMode) {
         PeriodMode.MONTH -> R.string.stats_last_6_weeks
         PeriodMode.YEAR -> R.string.stats_recent_months
@@ -807,7 +818,7 @@ private fun TrendCard(stats: PeriodStats, periodMode: PeriodMode, palette: Stats
             Spacer(Modifier.weight(1f))
             MetaPill(text = rangeLabel, palette = palette)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         val trend = stats.trend
         val maxCount = (trend.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
         Canvas(
@@ -882,7 +893,7 @@ private fun TrendCard(stats: PeriodStats, periodMode: PeriodMode, palette: Stats
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(tokens.spaceS))
         Row(modifier = Modifier.fillMaxWidth()) {
             trend.forEachIndexed { index, point ->
                 val isLast = index == trend.lastIndex
@@ -906,6 +917,7 @@ private fun TagDistributionCard(
     totalOccurrences: Int,
     palette: StatsPalette,
 ) {
+    val tokens = LocalDensityTokens.current
     StatCard(palette) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -920,7 +932,7 @@ private fun TagDistributionCard(
             Spacer(Modifier.weight(1f))
             MetaPill(text = stringResource(R.string.stats_top_n, 5), palette = palette)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(tokens.rowPaddingH))
         val displayTags = topTags.take(5)
         if (displayTags.isEmpty()) {
             Text(text = "--", fontSize = 12.sp, color = palette.subText)
@@ -934,7 +946,7 @@ private fun TagDistributionCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 7.dp),
+                        .padding(vertical = tokens.spaceS - 1.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -969,7 +981,7 @@ private fun TagDistributionCard(
                                 ),
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(tokens.sectionGap))
                     Text(
                         text = formatShare(share),
                         modifier = Modifier.width(44.dp),

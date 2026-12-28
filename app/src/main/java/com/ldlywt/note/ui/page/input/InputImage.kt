@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 
 /** 圆角方形缩略图 + 右上角半透明圆形删除角标（编辑态）。 */
 @Composable
@@ -30,6 +31,7 @@ fun InputImage(
     delete: (path: String) -> Unit,
     onclick: () -> Unit = {}
 ) {
+    val tokens = LocalDensityTokens.current
     Box {
         AsyncImage(
             model = attachment.path,
@@ -37,7 +39,7 @@ fun InputImage(
             modifier = Modifier
                 .fillMaxHeight()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                 .clickable(enabled = !isEdit) { onclick() },
             contentScale = ContentScale.Crop
         )
@@ -45,7 +47,7 @@ fun InputImage(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(4.dp)
+                    .padding(tokens.spaceXs)
                     .size(22.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.45f))

@@ -119,13 +119,14 @@ data class DensityTokens(
     val drawerChipPaddingV: Dp,
     val drawerChipGap: Dp,
 
-    // ---- 后续阶段预留（工具栏 / 横幅 / 日历 / 相册，阶段2+ 接入） ----
+    // ---- 工具栏 / 横幅 / 日历 / 相册（阶段2 接入） ----
     /** 通用工具栏上下内边距。 */
     val toolbarPaddingV: Dp,
     /** 横幅卡内边距。 */
     val bannerPaddingH: Dp,
     val bannerPaddingV: Dp,
-    /** 日历格最小高。 */
+    /** 日历格最小高下限（格子实际高由 aspectRatio 按列宽决定，紧凑档不低于
+     *  44dp 热区下限，故两档同为 44dp，收紧靠卡片内边距与间距）。 */
     val calendarCellMinHeight: Dp,
     /** 相册默认列数（用户手动切换后以用户选择为准）。 */
     val galleryDefaultColumns: Int,
@@ -137,6 +138,40 @@ data class DensityTokens(
     val drawerGear: Dp,
     val stylePreviewWidth: Dp,
     val stylePreviewHeight: Dp,
+
+    // ---- 阶段2：通用间距阶梯（标准档 = 改版前常用写死值，逐项对齐） ----
+    /** 间距阶梯：4/8/12/16/20/24/32 → 3/6/9/12/14/18/24。页面 padding/Spacer/spacedBy
+     *  优先按原值映射到阶梯（原值不在阶梯上时用阶梯 ± 偏移，标准档仍等于原值）。 */
+    val spaceXs: Dp,
+    val spaceS: Dp,
+    val spaceM: Dp,
+    val spaceL: Dp,
+    val spaceXl: Dp,
+    val space2Xl: Dp,
+    val space3Xl: Dp,
+
+    // ---- 阶段2：弹窗 / 底部面板 / 菜单 ----
+    val dialogPaddingH: Dp,
+    val dialogPaddingV: Dp,
+    val sheetPaddingH: Dp,
+    val sheetPaddingV: Dp,
+    /** 菜单 / 选项行高下限（紧凑档 44dp 即热区下限）。 */
+    val menuItemMinHeight: Dp,
+    /** 通用列表行高下限（标签行 / 回收站行等，原 56dp）。 */
+    val listRowMinHeight: Dp,
+    /** 通用工具栏 / 底部操作条高（原 56dp，紧凑 48dp 仍 ≥44 热区）。 */
+    val toolbarHeight: Dp,
+
+    // ---- 阶段2：空状态 / 小图标块 / 胶囊 ----
+    val emptyIconBox: Dp,
+    val emptyIconGlyph: Dp,
+    /** 小一号图标块（原 36dp，紧凑 30dp；热区由外层行高保证）。 */
+    val iconBoxSmall: Dp,
+    /** 通用胶囊（标签 chip / 筛选 chip）内边距。 */
+    val chipPaddingH: Dp,
+    val chipPaddingV: Dp,
+    /** 相册网格间距（原 6dp）。 */
+    val galleryGap: Dp,
 )
 
 /** 标准档：与紧凑化改版前的写死值逐项一致。 */
@@ -202,6 +237,26 @@ val StandardDensityTokens = DensityTokens(
     drawerGear = 36.dp,
     stylePreviewWidth = 52.dp,
     stylePreviewHeight = 34.dp,
+    spaceXs = 4.dp,
+    spaceS = 8.dp,
+    spaceM = 12.dp,
+    spaceL = 16.dp,
+    spaceXl = 20.dp,
+    space2Xl = 24.dp,
+    space3Xl = 32.dp,
+    dialogPaddingH = 24.dp,
+    dialogPaddingV = 20.dp,
+    sheetPaddingH = 20.dp,
+    sheetPaddingV = 16.dp,
+    menuItemMinHeight = 48.dp,
+    listRowMinHeight = 56.dp,
+    toolbarHeight = 56.dp,
+    emptyIconBox = 72.dp,
+    emptyIconGlyph = 32.dp,
+    iconBoxSmall = 36.dp,
+    chipPaddingH = 12.dp,
+    chipPaddingV = 6.dp,
+    galleryGap = 6.dp,
 )
 
 /** 紧凑档（默认）：逐项收一档，点按热区下限 44dp 不缩。 */
@@ -260,13 +315,33 @@ val CompactDensityTokens = DensityTokens(
     toolbarPaddingV = 6.dp,
     bannerPaddingH = 14.dp,
     bannerPaddingV = 14.dp,
-    calendarCellMinHeight = 38.dp,
+    calendarCellMinHeight = 44.dp,
     galleryDefaultColumns = 4,
     pickerDot = 24.dp,
     blockSpacer = 8.dp,
     drawerGear = 32.dp,
     stylePreviewWidth = 46.dp,
     stylePreviewHeight = 30.dp,
+    spaceXs = 3.dp,
+    spaceS = 6.dp,
+    spaceM = 9.dp,
+    spaceL = 12.dp,
+    spaceXl = 14.dp,
+    space2Xl = 18.dp,
+    space3Xl = 24.dp,
+    dialogPaddingH = 18.dp,
+    dialogPaddingV = 14.dp,
+    sheetPaddingH = 14.dp,
+    sheetPaddingV = 12.dp,
+    menuItemMinHeight = 44.dp,
+    listRowMinHeight = 44.dp,
+    toolbarHeight = 48.dp,
+    emptyIconBox = 56.dp,
+    emptyIconGlyph = 26.dp,
+    iconBoxSmall = 30.dp,
+    chipPaddingH = 10.dp,
+    chipPaddingV = 4.dp,
+    galleryGap = 4.dp,
 )
 
 fun densityTokensFor(density: UiDensity): DensityTokens = when (density) {

@@ -86,6 +86,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
@@ -104,6 +105,7 @@ import kotlin.math.max
  */
 @Composable
 fun MemoPreviewPage(memoId: Long) {
+    val tokens = LocalDensityTokens.current
     val memosViewModel = LocalMemosViewModel.current
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
     val commentList by remember(memoId) { memosViewModel.getCommentsByParentId(memoId) }.collectAsState(initial = emptyList())
@@ -153,14 +155,14 @@ fun MemoPreviewPage(memoId: Long) {
             }
             // 元信息 + 标题 + 正文
             item {
-                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                    Spacer(Modifier.height(16.dp))
+                Column(modifier = Modifier.padding(horizontal = tokens.spaceXl)) {
+                    Spacer(Modifier.height(tokens.spaceL))
                     MetaRow(
                         memo = currentMemo,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
                     )
                     if (!note.noteTitle.isNullOrBlank()) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(tokens.spaceM))
                         Text(
                             text = note.noteTitle!!,
                             fontSize = 24.sp,
@@ -170,7 +172,7 @@ fun MemoPreviewPage(memoId: Long) {
                         )
                     }
                     if (note.updateTime - note.createTime > 1000) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(tokens.spaceS))
                         Text(
                             text = stringResource(R.string.updated_at, relativeTime(note.updateTime)),
                             fontSize = 11.sp,
@@ -178,7 +180,7 @@ fun MemoPreviewPage(memoId: Long) {
                             maxLines = 1
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(tokens.rowPaddingH))
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
@@ -192,7 +194,7 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                     val place = note.city ?: note.locationInfo
                     if (!place.isNullOrBlank()) {
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(tokens.spaceL))
                         Text(
                             text = "📍 $place",
                             fontSize = 12.sp,
@@ -207,8 +209,8 @@ fun MemoPreviewPage(memoId: Long) {
             if (audios.isNotEmpty()) {
                 item {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceM),
+                        verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
                     ) {
                         audios.forEach { AudioPlayerCard(attachment = it, modifier = Modifier.fillMaxWidth()) }
                     }
@@ -217,7 +219,7 @@ fun MemoPreviewPage(memoId: Long) {
             // 追记时间线
             item {
                 Row(
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = tokens.spaceXl, end = tokens.spaceXl, top = tokens.space2Xl + 4.dp, bottom = tokens.spaceM),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -226,7 +228,7 @@ fun MemoPreviewPage(memoId: Long) {
                         fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(tokens.spaceS))
                     Text(
                         text = commentList.size.toString(),
                         fontSize = 12.sp,
@@ -235,9 +237,9 @@ fun MemoPreviewPage(memoId: Long) {
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
                             .background(palette.primary.copy(alpha = 0.12f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .padding(horizontal = tokens.spaceS, vertical = 2.dp)
                     )
                 }
             }
@@ -247,7 +249,7 @@ fun MemoPreviewPage(memoId: Long) {
                         text = stringResource(R.string.detail_no_followup),
                         fontSize = 13.sp,
                         color = SaltTheme.colors.subText,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceXs)
                     )
                 }
             } else {
@@ -266,13 +268,13 @@ fun MemoPreviewPage(memoId: Long) {
                     if (scrolled) SaltTheme.colors.background.copy(alpha = 0.92f) else Color.Transparent
                 )
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) {
                     navController.debouncedPopBackStack()
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(tokens.sectionGap))
                 if (scrolled) {
                     Text(
                         text = title,
@@ -295,15 +297,15 @@ fun MemoPreviewPage(memoId: Long) {
                     memosViewModel.insertOrUpdate(note.copy(isCollected = !note.isCollected))
                     toast(label.str)
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(tokens.spaceS))
                 GlassButton(Icons.Outlined.Share, R.string.share.str) {
                     navController.navigate(Screen.Share(memoId))
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(tokens.spaceS))
                 GlassButton(Icons.Outlined.Edit, R.string.edit.str) {
                     navController.navigate(Screen.InputDetail(memoId))
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(tokens.spaceS))
                 Box(
                     modifier = Modifier.onGloballyPositioned { coords ->
                         val p = coords.localToScreen(
@@ -338,7 +340,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
         ) {
             if (showCommentInput) {
                 CommentInputBar(
@@ -356,30 +358,30 @@ fun MemoPreviewPage(memoId: Long) {
                 LaunchedEffect(Unit) { focusRequester.requestFocus() }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(tokens.groupCardCorner + 8.dp),
                     color = SaltTheme.colors.subBackground,
                     shadowElevation = 6.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = tokens.spaceS, vertical = tokens.spaceS - 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(tokens.groupCardCorner + 2.dp))
                                 .clickable { showCommentInput = true }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 Icons.Outlined.ChatBubbleOutline,
                                 contentDescription = null,
                                 tint = SaltTheme.colors.subText,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(tokens.spaceS))
                             Text(
                                 text = stringResource(R.string.detail_followup_hint),
                                 fontSize = 14.sp,
@@ -414,32 +416,46 @@ private fun GlassButton(
     tint: Color? = null,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
+    // 外框热区 ≥44dp，内圈视觉直径随密度收一档（同顶栏圆形按钮）
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .shadow(3.dp, CircleShape)
+            .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
             .clip(CircleShape)
-            .background(SaltTheme.colors.background.copy(alpha = 0.85f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(20.dp))
+        Box(
+            modifier = Modifier
+                .size(tokens.topCircleButton)
+                .shadow(3.dp, CircleShape)
+                .clip(CircleShape)
+                .background(SaltTheme.colors.background.copy(alpha = 0.85f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(tokens.iconGlyph))
+        }
     }
 }
 
 @Composable
 private fun BottomIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick),
+        modifier = Modifier
+            .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(tokens.iconGlyph))
     }
 }
 
 /** 有图：全宽头图横滑 + 页码胶囊 + 圆点，底部渐变过渡到背景。 */
 @Composable
 private fun HeaderImages(images: List<Attachment>, noteId: Long) {
+    val tokens = LocalDensityTokens.current
     var containerAspect by remember(noteId) { mutableFloatStateOf(1.25f) }
     var ratioResolved by remember(noteId) { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { images.size })
@@ -478,9 +494,9 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
         )
         if (images.size > 1) {
             Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = tokens.rowPaddingH),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(tokens.spaceXs + 1.dp)
             ) {
                 images.indices.forEach { i ->
                     Box(
@@ -503,10 +519,10 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
                 softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 14.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .padding(end = tokens.spaceL, bottom = tokens.rowPaddingH)
+                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
                     .background(Color.Black.copy(alpha = 0.5f))
-                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                    .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs - 1.dp)
             )
         }
     }
@@ -515,6 +531,7 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
 /** 无图：日期大字排印头。 */
 @Composable
 private fun DateHeader(createTime: Long) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val date = Instant.ofEpochMilli(createTime).atZone(ZoneId.systemDefault()).toLocalDate()
     val weekday = date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
@@ -527,7 +544,7 @@ private fun DateHeader(createTime: Long) {
                 )
             )
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 4.dp)
+            .padding(start = tokens.spaceXl, end = tokens.spaceXl, top = 64.dp, bottom = tokens.spaceXs)
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -537,8 +554,8 @@ private fun DateHeader(createTime: Long) {
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.padding(bottom = 8.dp)) {
+            Spacer(Modifier.width(tokens.sectionGap))
+            Column(modifier = Modifier.padding(bottom = tokens.spaceS)) {
                 Text(
                     text = date.format(DateTimeFormatter.ofPattern("yyyy/MM", Locale.getDefault())),
                     fontSize = 15.sp,
@@ -562,12 +579,13 @@ private fun DateHeader(createTime: Long) {
 /** 元信息行：标签胶囊 + 相对时间 · 字数 · 阅读时长。 */
 @Composable
 private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val words = memo.note.content.count { !it.isWhitespace() }
     val readMinutes = max(1, (words + 399) / 400)
     Column {
         if (memo.tagList.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                 items(memo.tagList, key = { it.tag }) { tag ->
                     Text(
                         text = "#${tag.tag.removePrefix("#")}",
@@ -577,14 +595,14 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
                             .background(palette.primary.copy(alpha = 0.12f))
                             .clickable { onTagClick(tag.tag) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 2.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(tokens.sectionGap))
         }
         Text(
             text = stringResource(
@@ -604,12 +622,13 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
 /** 追记时间线单条：左侧轴线 + 节点 + 白卡。 */
 @Composable
 private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    Row(modifier = Modifier.padding(horizontal = 20.dp)) {
+    Row(modifier = Modifier.padding(horizontal = tokens.spaceXl)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .padding(top = 16.dp)
+                    .padding(top = tokens.spaceL)
                     .size(9.dp)
                     .clip(CircleShape)
                     .background(palette.primary)
@@ -623,22 +642,22 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(tokens.rowPaddingH))
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
             color = SaltTheme.colors.subBackground,
             modifier = Modifier
                 .weight(1f)
-                .padding(bottom = 12.dp)
+                .padding(bottom = tokens.spaceM)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM)) {
                 Text(
                     text = comment.note.content,
                     fontSize = 15.sp,
                     lineHeight = 23.sp,
                     color = SaltTheme.colors.text
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(tokens.spaceS - 2.dp))
                 Text(
                     text = relativeTime(comment.note.createTime),
                     fontSize = 11.sp,
@@ -658,19 +677,20 @@ private fun CommentInputBar(
     onDraftChange: (TextFieldValue) -> Unit,
     onSend: (String) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(tokens.groupCardCorner + 8.dp),
         color = SaltTheme.colors.subBackground,
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = tokens.spaceS, vertical = tokens.spaceS - 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (draft.text.isEmpty()) {
@@ -694,21 +714,28 @@ private fun CommentInputBar(
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
                     .clip(CircleShape)
-                    .background(palette.primary)
                     .clickable {
                         val content = draft.text.trim()
                         if (content.isNotBlank()) onSend(content)
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(R.string.send),
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(tokens.topCircleButton)
+                        .clip(CircleShape)
+                        .background(palette.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = stringResource(R.string.send),
+                        tint = Color.White,
+                        modifier = Modifier.size(tokens.iconGlyph - 2.dp)
+                    )
+                }
             }
         }
     }

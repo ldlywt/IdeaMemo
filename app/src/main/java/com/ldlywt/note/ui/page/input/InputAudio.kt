@@ -15,6 +15,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
@@ -26,11 +27,12 @@ fun InputAudio(
     isEdit: Boolean = true,
     delete: (path: String) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     AudioPlayerCard(
         attachment = attachment,
         modifier = Modifier
             .width(230.dp)
-            .height(56.dp),
+            .height(tokens.toolbarHeight),
         trailing = if (isEdit) {
             {
                 IconButton(
@@ -44,7 +46,7 @@ fun InputAudio(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.delete),
                         tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(tokens.iconGlyph - 2.dp)
                     )
                 }
             }

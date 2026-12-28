@@ -104,6 +104,7 @@ import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.withDefaultTag
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
@@ -122,6 +123,7 @@ fun ChatInputDialog(
     onExpandedChange: (Boolean) -> Unit = {},
     dismiss: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
@@ -281,17 +283,18 @@ fun ChatInputDialog(
 
     @Composable
     fun TagButton() {
+        val tokens = LocalDensityTokens.current
         IconButton(
             onClick = {
                 attachMenuExpanded = false
                 tagSearchQuery = ""
                 tagMenuExpanded = !tagMenuExpanded && tagList.isNotEmpty()
             },
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier.size(maxOf(tokens.topCircleButton + 2.dp, tokens.touchTargetMin))
         ) {
             SlantedTagIcon(
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(23.dp)
+                modifier = Modifier.size(tokens.iconGlyph + 3.dp)
             )
         }
     }
@@ -299,25 +302,27 @@ fun ChatInputDialog(
     // 语音按钮：直接接现有录音逻辑（与附件菜单「录音」同一入口）
     @Composable
     fun MicButton() {
+        val tokens = LocalDensityTokens.current
         IconButton(
             onClick = {
                 attachMenuExpanded = false
                 tagMenuExpanded = false
                 recordState.start()
             },
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier.size(maxOf(tokens.topCircleButton + 2.dp, tokens.touchTargetMin))
         ) {
             Icon(
                 imageVector = Icons.Outlined.Mic,
                 contentDescription = stringResource(R.string.record_audio),
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(23.dp)
+                modifier = Modifier.size(tokens.iconGlyph + 3.dp)
             )
         }
     }
 
     @Composable
     fun AttachButton() {
+        val tokens = LocalDensityTokens.current
         val palette = LocalAppPalette.current
         Box {
             // 「＋」主题色实心圆钮 + 白图标（触摸区保持 46dp，圆钮 36dp）
@@ -329,7 +334,7 @@ fun ChatInputDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(tokens.iconBoxSmall)
                         .clip(CircleShape)
                         .background(palette.primary),
                     contentAlignment = Alignment.Center
@@ -338,7 +343,7 @@ fun ChatInputDialog(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = stringResource(R.string.more),
                         tint = palette.onStrong,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(tokens.iconGlyph + 2.dp)
                     )
                 }
             }
@@ -353,14 +358,14 @@ fun ChatInputDialog(
                     Column(
                         modifier = Modifier
                             .width(160.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                             .background(SaltTheme.colors.background)
                             .border(
                                 width = 1.dp,
                                 color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp)
                             )
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = tokens.spaceS)
                     ) {
                         AttachMenuItem(
                             label = stringResource(R.string.record_audio),
@@ -393,20 +398,28 @@ fun ChatInputDialog(
 
     @Composable
     fun SendButton() {
+        val tokens = LocalDensityTokens.current
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(maxOf(tokens.iconBoxSmall, tokens.touchTargetMin))
                 .clip(CircleShape)
-                .background(SaltTheme.colors.text)
                 .clickable { submit() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Send,
-                contentDescription = stringResource(R.string.send),
-                tint = SaltTheme.colors.background,
-                modifier = Modifier.size(18.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(tokens.iconBoxSmall)
+                    .clip(CircleShape)
+                    .background(SaltTheme.colors.text),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                    contentDescription = stringResource(R.string.send),
+                    tint = SaltTheme.colors.background,
+                    modifier = Modifier.size(tokens.iconGlyph - 2.dp)
+                )
+            }
         }
     }
 
@@ -468,7 +481,7 @@ fun ChatInputDialog(
                 onClick = {}
             )
             .imePadding()
-            .padding(top = 22.dp)
+            .padding(top = tokens.spaceXl + 2.dp)
     ) {
         // 输入 # 时的标签补全弹框（锚定在输入卡片上方）
         TagSuggestionMenu(tagList)
@@ -478,10 +491,10 @@ fun ChatInputDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp)
+                    .padding(start = tokens.spaceM, end = tokens.spaceM, top = tokens.spaceS)
                     .background(SaltTheme.colors.subBackground, RoundedCornerShape(6.dp))
                     .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(6.dp))
-                    .padding(8.dp)
+                    .padding(tokens.spaceS)
             ) {
                 Text(
                     text = parentNote.note.content,
@@ -501,13 +514,13 @@ fun ChatInputDialog(
         } else {
             // 参考图风格：带柔和阴影的白色圆角输入卡片，添加图片后整张卡片向上扩展
             val hasAttachments = memoInputViewModel.uploadAttachments.isNotEmpty()
-            val cardShape = RoundedCornerShape(24.dp)
+            val cardShape = RoundedCornerShape(tokens.groupCardCorner + 4.dp)
             val isDarkTheme = LocalAppPalette.current.isDark
             // 外层为阴影留出扩散空间：卡片内缩 14dp，阴影画布比卡片大一圈
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 10.dp)
+                    .padding(bottom = tokens.sectionGap)
             ) {
                 // 明显柔和投影：与卡片同形的深色圆角矩形在更大的画布内高斯模糊（API 31+）
                 Box(
@@ -518,7 +531,7 @@ fun ChatInputDialog(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp)
+                            .padding(start = tokens.rowPaddingH, end = tokens.rowPaddingH, top = tokens.sectionGap, bottom = tokens.rowPaddingH)
                             .clip(cardShape)
                             .background(Color.Black.copy(alpha = 0.42f))
                     )
@@ -526,7 +539,7 @@ fun ChatInputDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp)
+                        .padding(start = tokens.rowPaddingH, end = tokens.rowPaddingH, top = tokens.sectionGap, bottom = tokens.rowPaddingH)
                         .shadow(
                             elevation = 12.dp,
                             shape = cardShape,
@@ -554,8 +567,8 @@ fun ChatInputDialog(
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            .padding(start = tokens.spaceM, end = tokens.spaceM, top = tokens.spaceM, bottom = tokens.spaceXs),
+                        horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         items(memoInputViewModel.uploadAttachments.toList(), key = { it.path }) { resource ->
@@ -564,7 +577,7 @@ fun ChatInputDialog(
                                     memoInputViewModel.deleteResource(pat)
                                 })
                             } else {
-                                Box(modifier = Modifier.size(56.dp)) {
+                                Box(modifier = Modifier.size(tokens.toolbarHeight)) {
                                     InputImage(attachment = resource, isEdit = true, delete = { pat ->
                                         memoInputViewModel.deleteResource(pat)
                                     })
@@ -578,13 +591,13 @@ fun ChatInputDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 50.dp),
+                        .heightIn(min = tokens.menuItemMinHeight + 2.dp),
                     // 多行时图标沉底对齐最后一行；底部 padding 与单行居中时一致
                     verticalAlignment = Alignment.Bottom
                 ) {
                     if (!hasAttachments) {
-                        Box(modifier = Modifier.padding(bottom = 4.dp)) { TagButton() }
-                        Box(modifier = Modifier.padding(bottom = 4.dp)) { MicButton() }
+                        Box(modifier = Modifier.padding(bottom = tokens.spaceXs)) { TagButton() }
+                        Box(modifier = Modifier.padding(bottom = tokens.spaceXs)) { MicButton() }
                     }
 
                     // 中间输入区（# 标签补全保留）
@@ -611,7 +624,7 @@ fun ChatInputDialog(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = if (hasAttachments) 16.dp else 0.dp, vertical = 12.dp)
+                            .padding(horizontal = if (hasAttachments) tokens.spaceL else 0.dp, vertical = tokens.spaceM)
                             .heightIn(min = 26.dp, max = 140.dp)
                             .focusRequester(focusRequester)
                             .onFocusChanged { isFocused = it.isFocused }
@@ -649,7 +662,7 @@ fun ChatInputDialog(
                     if (!hasAttachments) {
                         Box(modifier = Modifier.padding(bottom = 2.dp)) { AttachButton() }
                         if (hasContent) {
-                            Box(modifier = Modifier.padding(end = 8.dp, bottom = 7.dp)) {
+                            Box(modifier = Modifier.padding(end = tokens.spaceS, bottom = tokens.spaceS - 1.dp)) {
                                 SendButton()
                             }
                         }
@@ -661,7 +674,7 @@ fun ChatInputDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 2.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
+                            .padding(start = 2.dp, end = tokens.spaceS, top = 2.dp, bottom = tokens.spaceS),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -671,7 +684,7 @@ fun ChatInputDialog(
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
                         ) {
                             AttachButton()
                             if (hasContent) {
@@ -693,19 +706,20 @@ private fun AttachMenuItem(
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(18.dp)
+        horizontalArrangement = Arrangement.spacedBy(tokens.spaceL + 2.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(tokens.iconGlyph + 2.dp)
         )
         Text(
             text = label,

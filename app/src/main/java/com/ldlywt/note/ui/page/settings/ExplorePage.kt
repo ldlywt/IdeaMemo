@@ -59,6 +59,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -84,6 +85,7 @@ fun ExplorePage(
     viewModel: ExploreViewModel = hiltViewModel(),
     onBack: (() -> Unit)? = null,
 ) {
+    val tokens = LocalDensityTokens.current
     val noteState = LocalMemosState.current
     val scope = rememberCoroutineScope()
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -116,13 +118,13 @@ fun ExplorePage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 10.dp),
+                .height(tokens.toolbarHeight + 8.dp)
+                .padding(horizontal = tokens.sectionGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
                 onClick = { onBack?.invoke() ?: navHostController.debouncedPopBackStack() },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -162,8 +164,8 @@ fun ExplorePage(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.rowPaddingH),
+            contentPadding = PaddingValues(start = tokens.spaceL, end = tokens.spaceL, top = tokens.spaceXs, bottom = tokens.space3Xl),
         ) {
             // 1. 漫步卡片 + 分页圆点
             if (walkNotes.isEmpty()) {
@@ -195,7 +197,7 @@ fun ExplorePage(
                             },
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(tokens.rowPaddingH))
                     WalkPageDots(
                         count = walkNotes.size,
                         currentPage = pagerState.currentPage,
@@ -207,7 +209,7 @@ fun ExplorePage(
             // 2. 「回望」区块标题
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = tokens.spaceS - 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -217,7 +219,7 @@ fun ExplorePage(
                             .clip(RoundedCornerShape(50))
                             .background(DrawerBrandGreen),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(tokens.sectionGap))
                     Text(
                         text = stringResource(R.string.walk_look_back),
                         fontSize = 18.sp,
@@ -263,6 +265,7 @@ private fun WalkNoteCard(
     navHostController: NavHostController,
     onWriteThought: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val createdDate = Instant.ofEpochMilli(note.createTime)
         .atZone(ZoneId.systemDefault()).toLocalDate()
     val dateText = createdDate.format(DateTimeFormatter.ofPattern("yyyy M.d E", Locale.getDefault()))
@@ -280,7 +283,7 @@ private fun WalkNoteCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(420.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
@@ -290,7 +293,7 @@ private fun WalkNoteCard(
                 ),
             )
             .clickable { navHostController.navigate(Screen.MemoPreview(note.noteId)) }
-            .padding(18.dp),
+            .padding(tokens.spaceL + 2.dp),
     ) {
         // 日期 + 相对时间
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +311,7 @@ private fun WalkNoteCard(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(tokens.spaceM))
 
         // 正文：简洁浅色布局，不使用内嵌面板或装饰竖线
         Column(modifier = Modifier.weight(1f)) {
@@ -321,7 +324,7 @@ private fun WalkNoteCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(tokens.spaceS - 2.dp))
             }
             MarkdownText(
                 markdown = plainContent,
@@ -335,8 +338,8 @@ private fun WalkNoteCard(
                 autoLink = autoLink,
             )
             if (tags.isNotEmpty() || hasImage || audioCount > 0) {
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(tokens.sectionGap))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                     tags.take(6).forEach { tag ->
                         Text(
                             text = TopicUtils.displayTag(tag),
@@ -345,7 +348,7 @@ private fun WalkNoteCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(DrawerBrandGreen.copy(alpha = 0.10f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs)
                                 .clickable { navHostController.navigate(Screen.TagDetail(tag)) },
                         )
                     }
@@ -357,7 +360,7 @@ private fun WalkNoteCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(SaltTheme.colors.background)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
                         )
                     }
                     if (audioCount > 0) {
@@ -368,14 +371,14 @@ private fun WalkNoteCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(SaltTheme.colors.background)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
                         )
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(tokens.spaceM))
 
         // 底部：来源 + 字数 + 写感想
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -394,7 +397,7 @@ private fun WalkNoteCard(
                     .clip(RoundedCornerShape(50))
                     .background(DrawerBrandGreen.copy(alpha = 0.12f))
                     .clickable(onClick = onWriteThought)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS - 1.dp),
             )
         }
     }
@@ -418,9 +421,10 @@ private fun WalkPageDots(
     currentPage: Int,
     onSelect: (Int) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(tokens.spaceS - 1.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { index ->
@@ -443,16 +447,17 @@ private fun WalkPageDots(
 
 @Composable
 private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
                 ),
             )
-            .padding(18.dp),
+            .padding(tokens.spaceL + 2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -469,7 +474,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(tokens.sectionGap))
 
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -479,12 +484,12 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                 color = SaltTheme.colors.text,
                 lineHeight = 42.sp,
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(tokens.spaceXs))
             Text(
                 text = stringResource(R.string.walk_unit_note),
                 fontSize = 14.sp,
                 color = SaltTheme.colors.subText,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = tokens.spaceS - 2.dp),
             )
             Spacer(Modifier.weight(1f))
             val deltaText = when {
@@ -499,24 +504,24 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(DrawerBrandGreen.copy(alpha = 0.10f))
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs + 1.dp)
                     .padding(bottom = 2.dp),
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(tokens.spaceL + 2.dp))
 
         // 本月每日柱状图
         val maxBar = stats.monthDaily.maxOfOrNull { it } ?: 1
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(tokens.menuItemMinHeight),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             stats.monthDaily.forEach { count ->
-                val h = if (count > 0) (44.dp * (count.toFloat() / maxBar.coerceAtLeast(1))).coerceAtLeast(6.dp) else 2.dp
+                val h = if (count > 0) ((tokens.menuItemMinHeight - 4.dp) * (count.toFloat() / maxBar.coerceAtLeast(1))).coerceAtLeast(6.dp) else 2.dp
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -527,14 +532,14 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = tokens.spaceXs),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(text = "1", fontSize = 10.sp, color = SaltTheme.colors.subText)
             Text(text = "${today.lengthOfMonth()}", fontSize = 10.sp, color = SaltTheme.colors.subText)
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(tokens.rowPaddingH))
 
         // 底部统计：有记录占比 / 天数 / 字数 / 最常写标签 + 一条进度轨迹
         val percent = if (today.dayOfMonth > 0)
@@ -551,7 +556,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                     fontWeight = FontWeight.Bold,
                     color = DrawerBrandGreen,
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(tokens.spaceS - 2.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "${stats.thisMonthActiveDays}/${today.dayOfMonth} ${stringResource(R.string.walk_days_recorded)}",
@@ -583,7 +588,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(tokens.sectionGap))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -613,19 +618,20 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
 
 @Composable
 private fun WalkHeatmapCard(stats: WalkStats) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
                 ),
             )
-            .padding(vertical = 14.dp),
+            .padding(vertical = tokens.rowPaddingH),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = tokens.spaceL + 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -655,16 +661,17 @@ private fun WalkMindCloudCard(
     tags: List<Pair<String, Int>>,
     onTagClick: (String) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(SaltTheme.colors.subBackground, SaltTheme.colors.background),
                 ),
             )
-            .padding(18.dp),
+            .padding(tokens.spaceL + 2.dp),
     ) {
         Text(
             text = stringResource(R.string.walk_often_think),
@@ -673,7 +680,7 @@ private fun WalkMindCloudCard(
             color = SaltTheme.colors.text,
         )
         if (tags.isEmpty()) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(tokens.spaceL))
             Text(
                 text = stringResource(R.string.no_tag),
                 fontSize = 13.sp,
@@ -681,18 +688,18 @@ private fun WalkMindCloudCard(
             )
         } else {
             val maxCount = tags.first().second
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(tokens.rowPaddingH))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
+                verticalArrangement = Arrangement.spacedBy(tokens.spaceS),
             ) {
                 tags.take(14).forEachIndexed { index, (tag, count) ->
                     val ratio = count.toFloat() / maxCount.coerceAtLeast(1)
                     val isPrimary = index == 0
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                             .background(
                                 if (isPrimary) DrawerBrandGreen
                                 else SaltTheme.colors.subBackground,
@@ -701,10 +708,10 @@ private fun WalkMindCloudCard(
                                 1.dp,
                                 if (isPrimary) Color.Transparent
                                 else DrawerBrandGreen.copy(alpha = 0.14f + ratio * 0.18f),
-                                RoundedCornerShape(16.dp),
+                                RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                             )
                             .clickable { onTagClick(tag) }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -715,7 +722,7 @@ private fun WalkMindCloudCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(tokens.spaceS))
                         Text(
                             text = count.toString(),
                             fontSize = 11.sp,
