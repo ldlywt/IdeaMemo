@@ -237,6 +237,13 @@ object SharedPreferencesUtils {
 
     suspend fun aiChannelReadyNow(): Boolean = aiChannelReady.first()
 
+    /**
+     * 智谱 / DeepSeek 是否任一已填 Key（读真实持久化值，避免首帧误判）。
+     * AI 入口门控用：两者都没填才跳配置页，任一已填放行。
+     */
+    suspend fun hasAnyAiKeyNow(): Boolean =
+        !zhipuApiKey.first().isNullOrBlank() || !deepSeekApiKey.first().isNullOrBlank()
+
     suspend fun clearDavConfig() {
         sharedPreferences.edit { preferences ->
             preferences[PreferencesKeys.DAV_LOGIN_SUCCESS] = false

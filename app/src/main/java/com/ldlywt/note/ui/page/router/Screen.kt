@@ -107,6 +107,18 @@ sealed class Screen {
     @Serializable
     object AiYearLetter : Screen()
 
+    /** AI 对话列表页：历史会话列表 + 新建对话，点会话进 AiChat 继续聊。 */
+    @Serializable
+    object AiChatList : Screen()
+
+    /** AI 配置页：通道选择（智谱免费 Key / DeepSeek 自备 Key）+ 自动标签 + 洞察频率。 */
+    @Serializable
+    object AiSettings : Screen()
+
+    /** AI 灵感功能结果页：feature 为 AiFeatureKind.name（旧笔记重逢/本月回顾/待办梳理）。 */
+    @Serializable
+    data class AiFeature(val feature: String) : Screen()
+
     /**
      * AI 聊天页（独立全屏页）：问 AI / 快捷生成 / 历史会话都进这里。
      * sessionId 指定要打开的历史会话；initialPrompt 进页自动发送（快捷生成）；

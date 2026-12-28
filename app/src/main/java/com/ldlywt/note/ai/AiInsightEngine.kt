@@ -85,6 +85,15 @@ data class YearLetter(
 )
 
 /** 洞察本地持久化：频率、「不感兴趣」日期、当日 AI 洞察缓存、失败尝试日期。 */
+/** AI 灵感功能：入口页点击后跳独立结果页生成，全部只依据本地抽到的真实笔记。 */
+enum class AiFeatureKind { OLD_NOTE, MONTHLY_REVIEW, TODO_DIGEST }
+
+/** 灵感功能生成结果：正文 + 本次依据的引用笔记（可点开核对原文）。 */
+data class AiFeatureResult(
+    val text: String,
+    val references: List<NoteReference>,
+)
+
 data class AiInsightPrefs(
     val frequency: AiInsightFrequency = AiInsightFrequency.DAILY,
     val dismissedDate: String? = null,
@@ -309,6 +318,145 @@ class AiInsightEngine @Inject constructor(
             totalCount = total,
         )
     }
+
+    /**
+     * 灵感功能生成：本地先按功能抽真实笔记（素材不足明确报错、不编造），
+     * 再把抽样原文交给所选 AI 通道（智谱 / DeepSeek）按克制提示词生成。
+     */
+    suspend fun generateFeature(kind: AiFeatureKind): AiFeatureResult {
+        val (systemPrompt, userText, sampled, maxTokens) = withContext(Dispatchers.IO) {
+            val beans = loadBeans()
+            when (kind) {
+                AiFeatureKind.OLD_NOTE -> {
+                    val now = System.currentTimeMillis()
+                    val meaningful = beans.filter { insightMeaningLength(it.note.content) >= 18 }
+                    val old = meaningful.filter { now - it.note.createTime >= 90 * DAY_MS }
+                        .ifEmpty { meaningful.filter { now - it.note.createTime >= 30 * DAY_MS } }
+                        .ifEmpty { meaningful }
+                    if (old.isEmpty()) error("还没有足够内容的旧笔记，先多记几条再来重逢")
+                    val picked = listOf(old.random())
+                    FeatureInput(
+                        systemPrompt = """
+                            你是 IdeaMemo 的笔记助手。用户随机翻到一条自己以前写的笔记。
+                            只依据这条笔记本身，用简体中文写三小段，每段一两句、总长 120~180 字：
+                            第一段点出这条笔记当时在想什么（具体，不复述原文）；
+                            第二段说它为什么值得现在重看（和时间流逝有关，但不要鸡汤、不要抒情套话）；
+                            第三段以「🧭」开头，提一个能接着想下去的具体问题。
+                            不编造笔记里没有的人、事、日期；不用标题，不用列表。
+                        """.trimIndent(),
+                        userText = "这是我以前写的一条笔记：\n\n" + notesTextOf(picked),
+                        sampled = picked,
+                        maxTokens = 420,
+                    )
+                }
+                AiFeatureKind.MONTHLY_REVIEW -> {
+                    val monthStart = Calendar.getInstance().apply {
+                        set(Calendar.DAY_OF_MONTH, 1)
+                        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    val monthBeans = beans.filter { it.note.createTime >= monthStart }
+                    val meaningful = monthBeans
+                        .filter { insightMeaningLength(it.note.content) >= 8 }
+                        .ifEmpty { monthBeans }
+                    if (meaningful.size < 3) {
+                        error("这个月的笔记还不够做回顾，至少需要 3 条有内容的记录")
+                    }
+                    val sampled = meaningful.sortedBy { it.note.createTime }
+                        .let { sorted ->
+                            if (sorted.size <= 12) sorted
+                            else (0 until 12).map { sorted[it * sorted.size / 12] }
+                                .distinctBy { it.note.noteId }
+                        }
+                    val tagCounts = monthBeans.flatMap { bean ->
+                        bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                            .map { if (it.startsWith("#")) it else "#$it" }.distinct()
+                    }.groupingBy { it }.eachCount().entries
+                        .sortedByDescending { it.value }.take(6)
+                    val stats = buildString {
+                        append("本月共记录 ").append(monthBeans.size).append(" 篇笔记。")
+                        if (tagCounts.isNotEmpty()) {
+                            append("最常出现的标签：")
+                                .append(tagCounts.joinToString("，") { "${it.key} ${it.value}篇" })
+                                .append("。")
+                        }
+                    }
+                    FeatureInput(
+                        systemPrompt = """
+                            你是 IdeaMemo 的笔记助手，帮用户回顾这个月的笔记。
+                            只依据给出的笔记与本地统计，用简体中文写一份克制的月度小结，300~450 字：
+                            先用一两句说这个月主要在忙什么、想什么；
+                            再分「值得留意的」「还没想完的」两小节（用加粗小标题），各列 2~3 条具体观察；
+                            最后以「🧭」开头提一个下个月可以接着想的问题。
+                            不编造笔记里没有的事实与数字，不鸡汤，不用夸张修辞。
+                        """.trimIndent(),
+                        userText = "本地统计（真实数据）：$stats\n\n以下是本月抽样的笔记：\n\n" +
+                            notesTextOf(sampled),
+                        sampled = sampled,
+                        maxTokens = 900,
+                    )
+                }
+                AiFeatureKind.TODO_DIGEST -> {
+                    val cutoff = System.currentTimeMillis() - 90 * DAY_MS
+                    val withTodos = beans.filter { it.note.createTime >= cutoff }
+                        .filter { countOpenTodos(it.note.content) > 0 }
+                        .take(12)
+                    if (withTodos.isEmpty()) {
+                        error("近 90 天的笔记里没找到未完成的待办（- [ ] 这类），不用梳理")
+                    }
+                    FeatureInput(
+                        systemPrompt = """
+                            你是 IdeaMemo 的笔记助手，帮用户梳理笔记里未完成的待办。
+                            只提取笔记中明确写着未完成/待办的事项，用简体中文输出 Markdown 清单：
+                            每条一行「- [ ] 事项」，事项后用括号注明出自哪天的笔记（如（06-12））；
+                            意思重复的合并成一条；看起来已过时或已被后续笔记完成的，单独放在
+                            「可能已过时」小节下并简短说明依据。
+                            不新增笔记里没有的事项，不猜截止日期，不加鸡汤和催促语气。
+                        """.trimIndent(),
+                        userText = "以下是我近 90 天含未完成待办的笔记：\n\n" + notesTextOf(withTodos),
+                        sampled = withTodos,
+                        maxTokens = 800,
+                    )
+                }
+            }
+        }
+        val raw = repository.generateFeatureText(systemPrompt, userText, maxTokens)
+        val text = raw.trim()
+            .removePrefix("```markdown").removePrefix("```")
+            .removeSuffix("```").trim()
+        if (text.length < 20) error("生成得太短，请再试一次")
+        return AiFeatureResult(text = text, references = sampled.map { it.toReference() })
+    }
+
+    private data class FeatureInput(
+        val systemPrompt: String,
+        val userText: String,
+        val sampled: List<NoteShowBean>,
+        val maxTokens: Int,
+    )
+
+    /** 把抽样笔记拼成发送文本：日期 + 标题 + 标签（带 #）+ 正文截断。 */
+    private fun notesTextOf(sampled: List<NoteShowBean>): String =
+        sampled.joinToString("\n\n---\n\n") { bean ->
+            val tags = bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                .map { if (it.startsWith("#")) it else "#$it" }
+                .distinct().joinToString(" ")
+            buildString {
+                append("【").append(formatDate(bean.note.createTime)).append("】")
+                bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
+                if (tags.isNotBlank()) append(tags).append("\n")
+                append(bean.note.content.trim().take(MAX_RANDOM_NOTE_CHARS))
+            }
+        }
+
+    /** 把灵感功能结果存为新笔记（带 #AI 标签，与一封信/AI 回答存笔记口径一致）。 */
+    suspend fun saveFeatureNote(title: String, text: String): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val content = "#AI\n\n# $title\n\n${text.trim()}"
+                tagNoteRepo.insertOrUpdate(Note(content = content))
+            }.isSuccess
+        }
 
     /** 把生成的信存为新笔记（带 #AI 标签，与 AI 回答存笔记口径一致）。 */
     suspend fun saveYearLetter(text: String): Boolean = withContext(Dispatchers.IO) {
@@ -763,5 +911,62 @@ class AiInsightViewModel @Inject constructor(
             AiInsightStore.markFailed(today)
             candidate
         }
+    }
+}
+
+data class AiFeatureUiState(
+    val result: AiFeatureResult? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+    val saved: Boolean = false,
+)
+
+/** 灵感功能结果页状态：进页生成一次，可换一条/重试，可存为笔记；离开取消未完成请求。 */
+@HiltViewModel
+class AiFeatureViewModel @Inject constructor(
+    private val engine: AiInsightEngine,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AiFeatureUiState())
+    val uiState: StateFlow<AiFeatureUiState> = _uiState.asStateFlow()
+
+    private var job: Job? = null
+    private var kind: AiFeatureKind? = null
+
+    fun generate(kind: AiFeatureKind) {
+        if (job?.isActive == true) return
+        this.kind = kind
+        _uiState.value = AiFeatureUiState(loading = true)
+        job = viewModelScope.launch {
+            try {
+                val result = engine.generateFeature(kind)
+                _uiState.value = AiFeatureUiState(result = result)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _uiState.value = AiFeatureUiState(
+                    error = t.message?.takeIf { it.isNotBlank() } ?: "生成失败，请稍后重试",
+                )
+            }
+        }
+    }
+
+    fun regenerate() {
+        kind?.let { generate(it) }
+    }
+
+    fun save(title: String, onResult: (Boolean) -> Unit) {
+        val result = _uiState.value.result ?: run { onResult(false); return }
+        if (_uiState.value.saved) { onResult(true); return }
+        viewModelScope.launch {
+            val saved = engine.saveFeatureNote(title, result.text)
+            if (saved) _uiState.value = _uiState.value.copy(saved = true)
+            onResult(saved)
+        }
+    }
+
+    override fun onCleared() {
+        job?.cancel()
+        super.onCleared()
     }
 }

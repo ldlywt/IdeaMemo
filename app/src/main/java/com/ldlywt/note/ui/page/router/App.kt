@@ -33,6 +33,9 @@ import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
+import com.ldlywt.note.ui.page.settings.AiChatListPage
+import com.ldlywt.note.ui.page.settings.AiFeaturePage
+import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.AiTagOrganizePage
 import com.ldlywt.note.ui.page.settings.AiYearLetterPage
@@ -245,6 +248,19 @@ fun NavHostContainer(
 
         composable<Screen.AiYearLetter> {
             AiYearLetterPage(navController = navController)
+        }
+
+        composable<Screen.AiChatList> {
+            AiChatListPage(navController = navController)
+        }
+
+        composable<Screen.AiSettings> {
+            AiSettingsPage(navController = navController)
+        }
+
+        composable<Screen.AiFeature> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiFeature>()
+            AiFeaturePage(navController = navController, feature = args.feature)
         }
 
         composable<Screen.AiChat> { navBackStackEntry ->

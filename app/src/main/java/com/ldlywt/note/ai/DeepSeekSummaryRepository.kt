@@ -212,6 +212,22 @@ class DeepSeekSummaryRepository @Inject constructor() {
         maxTokens = 1800,
     )
 
+    /**
+     * 灵感功能（旧笔记重逢/本月回顾/待办梳理）通用生成：
+     * 调用方已从本地抽好真实笔记并写好克制的系统提示词，这里只走所选通道发送。
+     */
+    suspend fun generateFeatureText(
+        systemPrompt: String,
+        userText: String,
+        maxTokens: Int,
+    ): String = chat(
+        messages = listOf(
+            ChatRequest.Message(role = "system", content = systemPrompt),
+            ChatRequest.Message(role = "user", content = userText),
+        ),
+        maxTokens = maxTokens,
+    )
+
     /** 规范化单个标签 token：去 #、去空白与换行、只保留符合 TopicUtils 正则的字符、限制长度。 */
     private fun sanitizeTagToken(raw: String): String? {
         val cleaned = raw.trim().trim('#').trim().replace(Regex("\\s+"), "")
