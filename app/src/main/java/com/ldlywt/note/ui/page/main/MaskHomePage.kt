@@ -125,6 +125,7 @@ import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -160,6 +161,32 @@ fun MaskHomePage(
     var aiReminderClosed by rememberSaveable { mutableStateOf(false) }
     // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置弹框
     var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    // 首页 AI 是薪火计划权益：未开启时点 AI tab 不进 AI 页，改跳薪火计划页。
+    // DataStore 异步读取，用 first() 取真实值，避免 collectAsState 初始 false 误判已开启用户。
+    fun selectTab(tab: Int, onAiAllowed: () -> Unit = {}) {
+        if (tab != 2) {
+            onSelectedTabChange(tab)
+            return
+        }
+        scope.launch {
+            if (SharedPreferencesUtils.proActivated.first()) {
+                onAiAllowed()
+                onSelectedTabChange(2)
+            } else {
+                navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+            }
+        }
+    }
+
+    // 状态恢复后若停在 AI tab 但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回聊天 tab
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 2 && !SharedPreferencesUtils.proActivated.first()) {
+            onSelectedTabChange(0)
+            navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+        }
+    }
 
     // 系统分享文本进来：切到聊天 tab，文本填入底部输入栏
     LaunchedEffect(externalShareDraft) {
@@ -172,7 +199,7 @@ fun MaskHomePage(
         1 -> AllNotePage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { onSelectedTabChange(it) },
+            onSelectTab = { selectTab(it) },
             externalShowInputDialog = externalShowInputDialog,
             onExternalShowInputDialogChange = onExternalShowInputDialogChange,
             externalShareDraft = externalShareDraft,
@@ -181,7 +208,7 @@ fun MaskHomePage(
         2 -> AiSummaryPage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { onSelectedTabChange(it) },
+            onSelectTab = { selectTab(it) },
             isEmbedded = true,
             openSettingsRequest = openAiSettingsRequest,
             onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
@@ -189,7 +216,7 @@ fun MaskHomePage(
         else -> ChatHomeTab(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
-            onSelectTab = { onSelectedTabChange(it) },
+            onSelectTab = { selectTab(it) },
             shareDraft = externalShareDraft,
             onShareDraftConsumed = {
                 onExternalShareDraftConsumed()
@@ -200,8 +227,7 @@ fun MaskHomePage(
             aiReminderClosed = aiReminderClosed,
             onAiReminderClose = { aiReminderClosed = true },
             onOpenAiSettings = {
-                openAiSettingsRequest++
-                onSelectedTabChange(2)
+                selectTab(2) { openAiSettingsRequest++ }
             },
         )
     }
