@@ -184,7 +184,7 @@
     <string name="donate_para_3">如果它真的幫到了你，歡迎隨意打賞支持一下，金額多少都可以，我都一樣感謝。</string>
     <string name="donate_para_4">不打賞也沒關係，免費使用就好，能有人用它、覺得它好用，對我來說就已經很值得了。</string>
     <string name="donate_pay_button">支付寶</string>
-    <string name="pro_title">IdeaMemo Pro</string>
+    <string name="pro_title">薪火計畫</string>
     <string name="pro_subtitle">包含 AI 總結功能。</string>
     <string name="pro_ai_card_title">AI</string>
     <string name="pro_ai_card_sub">自動總結你的筆記，也可輸入問題，讓 AI 結合筆記內容回答。</string>
@@ -216,7 +216,7 @@
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>
     <string name="pro_share_hint">開啟任意筆記，點擊分享即可使用這些風格</string>
 
-    <string name="pro_donate_title">捐贈支持</string>
+    <string name="pro_donate_title">薪火計畫</string>
     <string name="pro_benefits_title">Pro 權益</string>
     <string name="pro_benefit_ai_title">AI 智慧總結</string>
     <string name="pro_benefit_ai_desc">一鍵自動總結你的筆記，快速掌握內容重點。</string>
@@ -226,11 +226,12 @@
     <string name="pro_benefit_share_desc">海報、簡約、夜讀、水墨 4 種專屬長圖風格，紙張風格免費。</string>
 
     <!-- Support hub: Pro / Campfire / Share (independent) -->
-        <string name="support_hub_title">支持 IdeaMemo</string>
+        <string name="xinhuo_plan_title">薪火計畫</string>
+        <string name="support_hub_title">薪火計畫</string>
     <string name="support_hero_title_prefix">眾人拾柴</string>
     <string name="support_hero_title_accent">火焰高</string>
     <string name="support_hero_sub">IdeaMemo 開源免費、資料在你手裡。\n下面三種方式，任選一種支持它。</string>
-    <string name="hub_pro_title">Pro 功能</string>
+    <string name="hub_pro_title">薪火計畫 · Pro 功能</string>
     <string name="hub_pro_price">任意金額</string>
     <string name="hub_pro_price_sub">預設 ¥6</string>
     <string name="hub_campfire_badge">致謝牆</string>
@@ -238,15 +239,15 @@
     <string name="hub_share_badge">免費</string>
     <string name="hub_share_price_sub">喊一嗓子</string>
     <string name="hub_footer">IdeaMemo · 開源免費（GPL-3.0）· 無帳號 · 資料在自己手裡</string>
-    <string name="support_hub_sub">支持 IdeaMemo 的三種方式，各自獨立，選適合你的就好。</string>
+    <string name="support_hub_sub">薪火計畫的三種參與方式，各自獨立，選適合你的就好。</string>
     <string name="hub_pro_sub">AI 智能總結 · 向筆記提問 · 進階分享長圖</string>
-    <string name="hub_campfire_title">篝火計畫</string>
+    <string name="hub_campfire_title">薪火計畫 · 添柴致謝</string>
     <string name="hub_campfire_sub">致謝牆留名 · 專屬資料遷移 APK</string>
-    <string name="hub_share_title">分享推薦</string>
+    <string name="hub_share_title">薪火計畫 · 分享推薦</string>
     <string name="hub_share_sub">在常用平台分享心得或資料 · 小紅書 @IdeaMemo</string>
     <string name="hub_independent_note">三種方式相互獨立，任選一種即可
 互不捆綁，選了這個不影響那個</string>
-    <string name="pro_page_title">IdeaMemo Pro</string>
+    <string name="pro_page_title">薪火計畫 · Pro 功能</string>
     <string name="pro_intro">任意捐贈金額即可開啟 Pro：預設 ¥6，低於 6 也可以（最低 ¥0.01）。用微信、支付寶或 Ko-fi 支付後，點下方按鈕啟用。</string>
     <string name="pro_amount_label">金額（¥）</string>
     <string name="pro_amount_invalid">請輸入不低於 ¥0.01 的金額。</string>
@@ -254,9 +255,9 @@
     <string name="pay_wechat">微信支付</string>
     <string name="pay_kofi">Ko-fi（海外）</string>
     <string name="pay_wechat_qr_hint">截圖或長按儲存後，在微信裡掃一掃付款。</string>
-    <string name="pro_not_campfire_note">開啟 Pro 與篝火計畫相互獨立，開啟 Pro 不等於參加篝火計畫。</string>
-    <string name="campfire_title">篝火計畫</string>
-    <string name="campfire_intro">IdeaMemo 由一個人開發維護。篝火計畫是一次固定 ¥29.9 的贊助，讓這堆火繼續燒下去，也認真說一聲謝謝。</string>
+    <string name="pro_not_campfire_note">開啟 Pro 與薪火計畫相互獨立，開啟 Pro 不等於參加薪火計畫。</string>
+    <string name="campfire_title">薪火計畫 · 添柴致謝</string>
+    <string name="campfire_intro">IdeaMemo 由一個人開發維護。薪火計畫是一次固定 ¥29.9 的贊助，讓這堆火繼續燒下去，也認真說一聲謝謝。</string>
     <string name="campfire_price_label">固定贊助金額</string>
     <string name="campfire_benefit_wall_title">致謝牆</string>
     <string name="campfire_benefit_wall_desc">贊助 ≥¥29.9 的朋友，未來版本會列入致謝牆。轉帳時請在備註裡留下想展示的稱呼；未備註的預設顯示為「匿名」。</string>
@@ -266,13 +267,13 @@
     <string name="campfire_wall_title">致謝牆</string>
     <string name="campfire_wall_empty">這裡暫時還沒有名單。確認贊助後會在未來版本更新致謝名單，在此之前不會編造任何名字。</string>
     <string name="campfire_status_note">查狀態請保留轉帳記錄；稱呼以轉帳備註為準，名單隨未來版本一併發布。</string>
-    <string name="campfire_not_pro_note">篝火計畫與 Pro 相互獨立，參加篝火不自動開啟 Pro。如也想要 Pro，在 Pro 頁任意金額即可開啟。</string>
-    <string name="share_rec_title">分享推薦</string>
+    <string name="campfire_not_pro_note">薪火計畫與 Pro 相互獨立，參加添柴致謝不自動開啟 Pro。如也想要 Pro，在 Pro 頁任意金額即可開啟。</string>
+    <string name="share_rec_title">薪火計畫 · 分享推薦</string>
     <string name="share_rec_story_title">緣起</string>
     <string name="share_rec_story">IdeaMemo 最開始是我給自己做的小工具：想法冒出來的一瞬間有個地方放下，不用帳號、沒有資訊流、也不吵。它一直免費開源，是因為筆記是很私人的東西，應該屬於寫下它的人。\n\n這裡沒有廣告預算，也沒有營運團隊。今天用 IdeaMemo 的人，幾乎都是聽別人提了一句才來的。所以對這個小 App 來說，你的一次分享，比任何商店排名都重要。</string>
     <string name="share_rec_how_title">參與方式</string>
     <string name="share_rec_how">在你常用的平台分享 IdeaMemo 的使用心得或你的記錄資料就可以：小紅書、B站、抖音、公眾號，或其他任何平台。一張熱力圖截圖、一篇得意的筆記、幾句真心話都算。小紅書平台請 @IdeaMemo，方便我找到並感謝你。</string>
-    <string name="share_rec_pro_note">分享也能開啟 Pro：發布後點下方按鈕即可啟用。這與付費開啟 Pro、參加篝火計畫相互獨立。</string>
+    <string name="share_rec_pro_note">分享也能開啟 Pro：發布後點下方按鈕即可啟用。這與付費開啟 Pro、參加薪火計畫相互獨立。</string>
     <string name="share_rec_activate_button">我已分享，開啟 Pro</string>
     <string name="share_rec_copy_button">複製推薦文案</string>
     <string name="share_rec_copy_text">我一直在用 IdeaMemo 隨手記下冒出來的想法：資料在自己手裡、開源，有標籤、日曆熱力圖和 AI 總結。如果你的筆記也想要個安靜的家，可以試試。</string>
@@ -774,7 +775,7 @@
     <string name="attach_file">檔案</string>
     <string name="home_data_sync">資料同步</string>
     <string name="tab_review">回顧</string>
-    <string name="settings_pro_sub">解鎖 AI 摘要、筆記問答與高級分享長圖</string>
+    <string name="settings_pro_sub">添柴、分享或任意金額開啟 Pro：AI 摘要、筆記問答與高級分享長圖</string>
     <string name="settings_pro_activated_sub">全部 Pro 權益已解鎖</string>
     <string name="settings_biometric_sub">開啟應用時進行生物辨識驗證</string>
     <string name="settings_data_manager_sub">備份、還原、匯入與匯出筆記</string>

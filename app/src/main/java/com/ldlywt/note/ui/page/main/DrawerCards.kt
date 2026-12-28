@@ -22,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +132,7 @@ internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean
 }
 
 /**
- * 头部卡片：主题色渐变 Logo 标记 + 应用名 + PRO 金色徽章（仅已激活显示）
+ * 头部卡片：火焰渐变标记 + 薪火计划 + PRO 金色徽章（仅已激活显示）
  * + 三项小统计（笔记数 · 标签数 · 连续记录天数）+ 设置齿轮。
  * 整卡点击进 Pro 页、齿轮进设置的逻辑与改版前一致。
  */
@@ -158,20 +157,20 @@ internal fun DrawerProfileCard(
             .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // 主题色渐变圆角方形 Logo 标记（与数据概览卡同款渐变方向）
+            // 薪火计划火焰标记：橙红渐变圆角方形 + Whatshot 图标，点击进薪火计划页
             Box(
                 modifier = Modifier
                     .size(density.logoBox)
                     .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
+                            colors = listOf(Color(0xFFD94F04), Color(0xFFF59E0B))
                         )
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Lightbulb,
+                    imageVector = Icons.Outlined.Whatshot,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(density.logoGlyph),
@@ -180,7 +179,7 @@ internal fun DrawerProfileCard(
             Spacer(Modifier.width(density.spaceM))
             // 标题占剩余宽度可省略，PRO 徽章固定不压缩，避免竖排挤压
             Text(
-                text = stringResource(R.string.app_name),
+                text = stringResource(R.string.xinhuo_plan_title),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 softWrap = false,
