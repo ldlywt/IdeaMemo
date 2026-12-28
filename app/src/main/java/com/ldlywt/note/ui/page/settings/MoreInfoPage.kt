@@ -55,6 +55,7 @@ import com.moriafly.salt.ui.RoundedColumn
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 
@@ -92,6 +93,7 @@ fun ContactDialog(block: () -> Unit) {
 fun MoreInfoPage(
     navController: NavHostController
 ) {
+    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
 
     val settingList = listOf(
@@ -136,7 +138,7 @@ fun MoreInfoPage(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceS))
                 ResourcesCompat.getDrawable(
                     context.resources,
                     R.mipmap.ic_launcher,
@@ -145,25 +147,25 @@ fun MoreInfoPage(
                     Image(
                         modifier = Modifier
                             .size(96.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(tokens.iconBoxCorner)),
                         bitmap = (it).toBitmap().asImageBitmap(),
                         contentDescription = null
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceS))
                 Text(
                     text = stringResource(
                         id = R.string.app_name
                     ), fontSize = 19.sp, color = SaltTheme.colors.text
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceS))
                 Text(
                     text = context.packageManager.getPackageInfo(
                         context.packageName,
                         0
                     ).versionName!!, color = SaltTheme.colors.text
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceXs))
             }
         }
 

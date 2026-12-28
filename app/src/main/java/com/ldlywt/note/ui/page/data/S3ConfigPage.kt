@@ -53,6 +53,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
 
@@ -66,6 +67,7 @@ fun S3ConfigPage(
     navController: NavHostController,
     viewModel: DataManagerViewModel = hiltViewModel(),
 ) {
+    val tokens = LocalDensityTokens.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val palette = LocalAppPalette.current
@@ -137,8 +139,8 @@ fun S3ConfigPage(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = tokens.spaceXl),
+            verticalArrangement = Arrangement.spacedBy(tokens.rowPaddingH)
         ) {
             Spacer(modifier = Modifier.height(2.dp))
 
@@ -185,17 +187,17 @@ fun S3ConfigPage(
                 onChange = { pathStyle = it }
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(tokens.spaceM)
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(tokens.menuItemMinHeight)
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .background(SaltTheme.colors.subBackground)
                         .clickable(enabled = !busy) { runCheck(thenSave = false) },
                     contentAlignment = Alignment.Center
@@ -210,8 +212,8 @@ fun S3ConfigPage(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(tokens.menuItemMinHeight)
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .background(palette.strong)
                         .clickable(enabled = !busy) { runCheck(thenSave = true) },
                     contentAlignment = Alignment.Center
@@ -225,7 +227,7 @@ fun S3ConfigPage(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
         }
     }
 }
@@ -238,20 +240,21 @@ private fun S3Field(
     onChange: (String) -> Unit,
     hint: String,
 ) {
+    val tokens = LocalDensityTokens.current
     Column {
         Text(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = SaltTheme.colors.text,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(bottom = tokens.spaceS)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(SaltTheme.colors.subBackground)
-                .padding(horizontal = 14.dp, vertical = 15.dp)
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceL - 1.dp)
         ) {
             if (value.isEmpty()) {
                 Text(
@@ -286,20 +289,21 @@ private fun S3SecretField(
     visible: Boolean,
     onToggleVisible: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Column {
         Text(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             color = SaltTheme.colors.text,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(bottom = tokens.spaceS)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(SaltTheme.colors.subBackground)
-                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS - 2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -324,7 +328,7 @@ private fun S3SecretField(
                         cursorBrush = SolidColor(LocalAppPalette.current.primary),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 9.dp)
+                            .padding(vertical = tokens.spaceS + 1.dp)
                     )
                 }
                 Icon(
@@ -332,7 +336,7 @@ private fun S3SecretField(
                     contentDescription = null,
                     tint = SaltTheme.colors.subText,
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(tokens.iconGlyph + 2.dp)
                         .clickable { onToggleVisible() }
                 )
             }
@@ -346,14 +350,15 @@ private fun S3PathStyleRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(tokens.iconBoxCorner))
             .background(SaltTheme.colors.subBackground)
             .clickable { onChange(!checked) }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -371,7 +376,7 @@ private fun S3PathStyleRow(
                 color = SaltTheme.colors.subText
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Switch(
             checked = checked,
             onCheckedChange = { onChange(it) },

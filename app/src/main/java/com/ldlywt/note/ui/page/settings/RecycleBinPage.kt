@@ -55,6 +55,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toTime
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
@@ -62,6 +63,7 @@ import kotlinx.coroutines.launch
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun RecycleBinPage(navController: NavHostController) {
+    val tokens = LocalDensityTokens.current
     val viewModel = LocalMemosViewModel.current
     val deletedNotes by viewModel.deletedNotes.collectAsState()
     val scope = rememberCoroutineScope()
@@ -91,7 +93,7 @@ fun RecycleBinPage(navController: NavHostController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(tokens.emptyIconBox)
                             .clip(RoundedCornerShape(50))
                             .background(palette.soft),
                         contentAlignment = Alignment.Center
@@ -100,22 +102,22 @@ fun RecycleBinPage(navController: NavHostController) {
                             imageVector = Icons.Outlined.DeleteOutline,
                             contentDescription = null,
                             tint = palette.primary,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(tokens.emptyIconGlyph)
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceL))
                     Text(
                         text = stringResource(R.string.recycle_bin_empty),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                     Text(
                         text = stringResource(R.string.recycle_bin_empty_hint),
                         fontSize = 12.5.sp,
                         color = SaltTheme.colors.subText,
-                        modifier = Modifier.padding(horizontal = 40.dp)
+                        modifier = Modifier.padding(horizontal = tokens.space3Xl + 8.dp)
                     )
                 }
             }
@@ -128,7 +130,7 @@ fun RecycleBinPage(navController: NavHostController) {
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
             ) {
                 items(deletedNotes, key = { it.note.noteId }) { bean ->
                     RecycleBinItem(
@@ -185,14 +187,15 @@ private fun RecycleBinHeader(
     count: Int,
     onEmpty: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS - 2.dp)
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(cardColor())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -206,10 +209,10 @@ private fun RecycleBinHeader(
                 imageVector = Icons.Outlined.DeleteOutline,
                 contentDescription = null,
                 tint = palette.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(tokens.iconGlyph)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(tokens.sectionGap))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.recycle_bin_header),
@@ -238,12 +241,13 @@ private fun HeaderPillAction(
     text: String,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(SaltTheme.colors.background)
             .clickable(showRipple = false, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -252,7 +256,7 @@ private fun HeaderPillAction(
             tint = SaltTheme.colors.subText,
             modifier = Modifier.size(14.dp)
         )
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
         Text(
             text = text,
             fontSize = 12.sp,
@@ -267,6 +271,7 @@ private fun RecycleBinItem(
     onRestore: () -> Unit,
     onDeletePermanently: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val note = bean.note
     val cover = remember(bean.note.noteId) {
@@ -276,10 +281,10 @@ private fun RecycleBinItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .padding(horizontal = tokens.spaceL)
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(cardColor())
-            .padding(14.dp)
+            .padding(tokens.rowPaddingH)
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f)) {
@@ -292,7 +297,7 @@ private fun RecycleBinItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceXs))
                 }
                 Text(
                     text = note.content,
@@ -304,19 +309,19 @@ private fun RecycleBinItem(
                 )
             }
             if (cover != null) {
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(tokens.sectionGap))
                 AsyncImage(
                     model = cover,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(tokens.sectionGap))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -334,7 +339,7 @@ private fun RecycleBinItem(
                 content = SaltTheme.colors.subText,
                 onClick = onDeletePermanently
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceS))
             ItemPillAction(
                 icon = Icons.Outlined.Restore,
                 text = stringResource(R.string.restore),
@@ -354,12 +359,13 @@ private fun ItemPillAction(
     content: Color,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(container)
             .clickable(showRipple = false, onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 6.dp),
+            .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS - 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -368,7 +374,7 @@ private fun ItemPillAction(
             tint = content,
             modifier = Modifier.size(13.dp)
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceXs))
         Text(
             text = text,
             fontSize = 11.5.sp,

@@ -50,6 +50,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import com.ldlywt.note.component.TitleBar
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.UnstableSaltApi
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,7 @@ private val DonateButtonColor = Color(0xFF1B1A5E)
 /** 原「为爱发电」页，现定位为 IdeaMemo Pro：保留赞助入口，底部介绍 AI 功能。 */
 @Composable
 fun DonatePage(navController: NavHostController) {
+    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
@@ -78,7 +80,7 @@ fun DonatePage(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
+                .padding(horizontal = tokens.space2Xl, vertical = tokens.space2Xl),
         ) {
             // 标题：❤️ + 捐赠支持
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -86,9 +88,9 @@ fun DonatePage(navController: NavHostController) {
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = null,
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(tokens.iconBoxSmall - 6.dp)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(tokens.sectionGap))
                 Text(
                     text = stringResource(R.string.pro_donate_title),
                     color = SaltTheme.colors.text,
@@ -97,7 +99,7 @@ fun DonatePage(navController: NavHostController) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
 
             // 说明文字：多段、行距宽松，左对齐
             listOf(
@@ -112,10 +114,10 @@ fun DonatePage(navController: NavHostController) {
                     fontSize = 17.sp,
                     lineHeight = 27.sp
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceL))
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
 
             // 按钮一：支付宝付款
             DonateActionButton(
@@ -123,7 +125,7 @@ fun DonatePage(navController: NavHostController) {
                 onClick = { DonateUtils.openALiPay(context) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             // 按钮二：KO-FI
             DonateActionButton(
@@ -131,7 +133,7 @@ fun DonatePage(navController: NavHostController) {
                 onClick = { context.openUrl("https://ko-fi.com/ldlywt") }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             // 按钮三：我已付款，激活 Plus
             DonateActionButton(
@@ -145,7 +147,7 @@ fun DonatePage(navController: NavHostController) {
                 buttonColor = if (proActivated) SaltTheme.colors.highlight else DonateButtonColor
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(tokens.space3Xl))
 
             // 底部：Pro 权益清单卡片，逐条展示每项权益（始终可见）
             ProBenefitsCard(
@@ -153,7 +155,7 @@ fun DonatePage(navController: NavHostController) {
                 onShareClick = { toast(context.getString(R.string.pro_share_hint)) }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
         }
     }
 }
@@ -164,19 +166,20 @@ private fun ProBenefitsCard(
     onAiClick: () -> Unit,
     onShareClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(SaltTheme.colors.subBackground)
-            .padding(vertical = 6.dp)
+            .padding(vertical = tokens.spaceS - 2.dp)
     ) {
         Text(
             text = stringResource(R.string.pro_benefits_title),
             color = SaltTheme.colors.text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.sectionGap)
         )
 
         BenefitRow(
@@ -209,17 +212,18 @@ private fun BenefitRow(
     desc: String,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(tokens.iconBox + 2.dp)
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(SaltTheme.colors.highlight.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
@@ -227,10 +231,10 @@ private fun BenefitRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = SaltTheme.colors.highlight,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(tokens.iconGlyph + 2.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(tokens.rowPaddingH))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -238,7 +242,7 @@ private fun BenefitRow(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
             Text(
                 text = desc,
                 color = SaltTheme.colors.subText,
@@ -251,10 +255,11 @@ private fun BenefitRow(
 
 @Composable
 private fun BenefitDivider() {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = tokens.spaceL)
             .height(1.dp)
             .background(SaltTheme.colors.subText.copy(alpha = 0.12f))
     )
@@ -263,22 +268,23 @@ private fun BenefitDivider() {
 /** Plus 功能 AI 卡片：图标 + 标题 + 简介，点击跳转到 AI 总结页。侧边栏与 Pro 页共用。 */
 @Composable
 fun ProAiFeatureCard(onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(tokens.spaceL),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Outlined.AutoAwesome,
             contentDescription = null,
             tint = SaltTheme.colors.highlight,
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(tokens.iconBoxSmall - 6.dp)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(tokens.rowPaddingH))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.pro_ai_card_title),
@@ -286,7 +292,7 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = stringResource(R.string.pro_ai_card_sub),
                 color = SaltTheme.colors.subText,
@@ -300,22 +306,23 @@ fun ProAiFeatureCard(onClick: () -> Unit) {
 /** Plus 权益：高级分享长图卡片。与 AI 卡片同款样式。 */
 @Composable
 fun ProShareFeatureCard(onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(tokens.spaceL),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Outlined.Image,
             contentDescription = null,
             tint = SaltTheme.colors.highlight,
-            modifier = Modifier.size(30.dp)
+            modifier = Modifier.size(tokens.iconBoxSmall - 6.dp)
         )
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(tokens.rowPaddingH))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.pro_share_card_title),
@@ -323,7 +330,7 @@ fun ProShareFeatureCard(onClick: () -> Unit) {
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = stringResource(R.string.pro_share_card_sub),
                 color = SaltTheme.colors.subText,
@@ -343,10 +350,11 @@ private fun DonateActionButton(
     enabled: Boolean = true,
     buttonColor: Color = DonateButtonColor
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(tokens.toolbarHeight - 2.dp)
             .clip(RoundedCornerShape(50))
             .background(buttonColor)
             .clickable(enabled = enabled, onClick = onClick),
@@ -357,9 +365,9 @@ private fun DonateActionButton(
             imageVector = Icons.Filled.Favorite,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(tokens.iconGlyph)
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(tokens.sectionGap))
         Text(
             text = text,
             color = Color.White,

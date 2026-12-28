@@ -80,6 +80,7 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import kotlinx.coroutines.launch
@@ -94,6 +95,7 @@ fun SyncSettingsPage(
     navController: NavHostController,
     viewModel: SyncViewModel = hiltViewModel(),
 ) {
+    val tokens = LocalDensityTokens.current
     val state by viewModel.syncState.collectAsState()
     val history by viewModel.syncHistory.collectAsState()
     val autoPull by viewModel.autoPull.collectAsState(true)
@@ -145,8 +147,8 @@ fun SyncSettingsPage(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
         ) {
             item {
                 SyncStatusCard(
@@ -233,42 +235,42 @@ fun SyncSettingsPage(
             item { SyncSectionLabel(R.string.sync_manual_section.str) }
             item {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(horizontal = tokens.spaceL),
+                    verticalArrangement = Arrangement.spacedBy(tokens.sectionGap),
                 ) {
                     Button(
                         onClick = { runManual { viewModel.syncNow() } },
                         enabled = configured && !syncing,
                         modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LocalAppPalette.current.primary,
                             contentColor = Color.White,
                         ),
                     ) {
-                        Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Outlined.Sync, contentDescription = null, modifier = Modifier.size(tokens.iconGlyph))
+                        Spacer(Modifier.width(tokens.spaceS))
                         Text(R.string.sync_now.str, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
                         OutlinedButton(
                             onClick = { runManual { viewModel.pullNow() } },
                             enabled = configured && !syncing,
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f).height(tokens.menuItemMinHeight),
+                            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                         ) {
                             Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(tokens.spaceS - 2.dp))
                             Text(R.string.sync_pull_now.str, fontSize = 15.sp)
                         }
                         OutlinedButton(
                             onClick = { runManual { viewModel.pushNow() } },
                             enabled = configured && !syncing,
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f).height(tokens.menuItemMinHeight),
+                            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                         ) {
                             Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(tokens.spaceS - 2.dp))
                             Text(R.string.sync_push_now.str, fontSize = 15.sp)
                         }
                     }
@@ -305,7 +307,7 @@ fun SyncSettingsPage(
                             text = R.string.sync_history_empty.str,
                             fontSize = 14.sp,
                             color = SaltTheme.colors.subText,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                            modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
                         )
                     }
                 }
@@ -415,6 +417,7 @@ private fun SyncStatusCard(
     deviceName: String,
     onConflictClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val isConflictPending = state is SyncState.Failed && state.message == "conflict-pending"
     val (icon, title, subtitle) = when (state) {
@@ -470,25 +473,25 @@ private fun SyncStatusCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = tokens.spaceL)
+            .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(syncCardColor())
             .clickable(enabled = isConflictPending || state is SyncState.Conflict) {
                 onConflictClick()
             }
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(tokens.iconBox + 8.dp)
                     .clip(CircleShape)
                     .background(accent.copy(alpha = if (palette.isDark) 0.20f else 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(tokens.iconGlyph + 6.dp))
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(tokens.rowPaddingH))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -496,7 +499,7 @@ private fun SyncStatusCard(
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(tokens.spaceXs - 1.dp))
                 Text(
                     text = subtitle,
                     fontSize = 13.sp,
@@ -506,7 +509,7 @@ private fun SyncStatusCard(
             }
         }
         if (state is SyncState.Syncing) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(tokens.rowPaddingH))
             if (state.progress != null) {
                 LinearProgressIndicator(
                     progress = { state.progress.coerceIn(0f, 1f) },
@@ -532,6 +535,7 @@ private fun SyncStatusCard(
  */
 @Composable
 fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
+    val tokens = LocalDensityTokens.current
     val state by viewModel.syncState.collectAsState()
     val conflict = (state as? SyncState.Conflict)?.info ?: return
     var resolution by remember(conflict) { mutableStateOf(ConflictResolution.KEEP_BOTH) }
@@ -552,7 +556,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                 modifier = Modifier
                     .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(tokens.spaceM)
             ) {
                 Text(
                     text = R.string.sync_conflict_desc.str,
@@ -560,7 +564,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                     lineHeight = 20.sp,
                     color = SaltTheme.colors.subText,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
                     SyncVersionCard(
                         icon = Icons.Outlined.Computer,
                         title = R.string.sync_conflict_remote.str,
@@ -634,19 +638,20 @@ private fun SyncVersionCard(
     lines: List<String>,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(SaltTheme.colors.subBackground)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Icon(icon, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(tokens.iconGlyph - 2.dp))
+            Spacer(Modifier.width(tokens.spaceS - 2.dp))
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = SaltTheme.colors.text)
         }
         lines.forEach { line ->
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(tokens.spaceXs))
             Text(line, fontSize = 12.sp, lineHeight = 16.sp, color = SaltTheme.colors.subText)
         }
     }
@@ -659,23 +664,24 @@ private fun SyncResolutionRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) palette.primary else SaltTheme.colors.subText.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
             )
             .background(if (selected) palette.soft else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SyncRadio(selected = selected)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(tokens.spaceM))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = SaltTheme.colors.text)
             Spacer(Modifier.height(2.dp))
@@ -719,48 +725,52 @@ private fun syncCardColor(): Color {
 
 @Composable
 private fun SyncSectionLabel(title: String) {
+    val tokens = LocalDensityTokens.current
     Text(
         text = title,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+        modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = 2.dp)
     )
 }
 
 @Composable
 private fun SyncGroupCard(content: @Composable ColumnScope.() -> Unit) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = tokens.spaceL)
+            .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(syncCardColor())
-            .padding(vertical = 6.dp),
+            .padding(vertical = tokens.spaceS - 2.dp),
         content = content
     )
 }
 
 @Composable
 private fun SyncRowIcon(icon: ImageVector, accent: Color) {
+    val tokens = LocalDensityTokens.current
     val isDark = LocalAppPalette.current.isDark
     Box(
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .size(tokens.iconBox)
+            .clip(RoundedCornerShape(tokens.iconBoxCorner))
             .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(tokens.iconGlyph))
     }
 }
 
 @Composable
 private fun SyncRowDivider() {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 65.dp, end = 14.dp)
+            .padding(start = tokens.rowDividerIndent, end = tokens.rowPaddingH)
             .height(0.5.dp)
             .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
     )
@@ -776,6 +786,7 @@ private fun SyncRow(
     danger: Boolean = false,
     showDivider: Boolean = false,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val accent = if (danger) Color(0xFFE5484D) else palette.primary
     Column {
@@ -784,11 +795,11 @@ private fun SyncRow(
                 .fillMaxWidth()
                 .heightIn(min = 68.dp)
                 .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SyncRowIcon(icon = icon, accent = accent)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.rowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -803,13 +814,13 @@ private fun SyncRow(
             }
             if (!trailingText.isNullOrBlank()) {
                 Text(trailingText, fontSize = 13.sp, color = SaltTheme.colors.subText)
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(tokens.spaceXs))
             }
             Icon(
                 Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
             )
         }
         if (showDivider) SyncRowDivider()
@@ -825,6 +836,7 @@ private fun SyncSwitchRow(
     onChange: (Boolean) -> Unit,
     showDivider: Boolean = false,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Column {
         Row(
@@ -832,11 +844,11 @@ private fun SyncSwitchRow(
                 .fillMaxWidth()
                 .heightIn(min = 68.dp)
                 .clickable { onChange(!enabled) }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SyncRowIcon(icon = icon, accent = palette.primary)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.rowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = SaltTheme.colors.text)
                 if (!desc.isNullOrBlank()) {
@@ -866,6 +878,7 @@ private fun SyncProviderRow(
     showDivider: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Column {
         Row(
@@ -873,11 +886,11 @@ private fun SyncProviderRow(
                 .fillMaxWidth()
                 .heightIn(min = 68.dp)
                 .clickable { onClick() }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SyncRowIcon(icon = icon, accent = palette.primary)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.rowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = SaltTheme.colors.text)
                 Spacer(Modifier.height(2.dp))
@@ -898,6 +911,7 @@ private fun SyncHistoryRow(
     detail: String,
     showDivider: Boolean,
 ) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val icon = when (direction) {
         SyncDirection.PULL -> Icons.Outlined.CloudDownload
@@ -916,14 +930,14 @@ private fun SyncHistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SyncRowIcon(
                 icon = icon,
                 accent = if (success) palette.primary else Color(0xFFE5484D),
             )
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.rowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = listOfNotNull(
