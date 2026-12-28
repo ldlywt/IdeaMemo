@@ -1,6 +1,5 @@
 package com.ldlywt.note.ui.page.settings
 
-import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,13 +56,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +75,6 @@ import com.ldlywt.note.ai.AiChannel
 import com.ldlywt.note.ai.AiFeatureKind
 import com.ldlywt.note.ai.AiFeatureViewModel
 import com.ldlywt.note.ai.AiInsightFrequency
-import com.ldlywt.note.ai.AiInsightType
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryViewModel
@@ -1050,275 +1046,6 @@ private fun AiProviderButton(
             color = SaltTheme.colors.subText,
             maxLines = 1,
         )
-    }
-}
-
-/**
- * AI 洞察页（设计 insight 页）：深色大卡（标题 + 正文 + 橙色反问），
- * 先展示每日洞察，「换一条」随机翻旧笔记生成新洞察，可分享/深聊，
- * 引用笔记可点开核对原文。
- */
-@Composable
-fun AiInsightPage(navController: NavHostController) {
-    AiProGate(navController = navController) {
-        val viewModel: AiInsightViewModel = hiltViewModel()
-        val state by viewModel.uiState.collectAsState()
-        val context = LocalContext.current
-        // 先给每日洞察加载留一拍；仍为空（关闭/素材不足）才随机生成一条
-        val latestState by androidx.compose.runtime.rememberUpdatedState(state)
-        LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(700)
-            val current = latestState
-            if (current.insight == null && current.randomInsight == null &&
-                !current.randomInsightLoading && current.randomInsightError == null
-            ) {
-                viewModel.generateRandomInsight()
-            }
-        }
-        val random = state.randomInsight
-        val daily = state.insight
-        // 随机洞察文本解析：💡标题 / 正文 / 🧭反问
-        val randomLines = remember(random?.text) {
-            random?.text?.lineSequence()?.map { it.trim() }
-                ?.filter { it.isNotBlank() }?.toList().orEmpty()
-        }
-        val bucketLabel = stringResource(
-            when (daily?.bucket) {
-                0 -> R.string.ai_insight_bucket_morning
-                1 -> R.string.ai_insight_bucket_afternoon
-                3 -> R.string.ai_insight_bucket_night
-                else -> R.string.ai_insight_bucket_evening
-            },
-        )
-        val dailyDate = remember(daily?.oldestTime) {
-            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                .format(daily?.oldestTime ?: 0L)
-        }
-        val dailyHeadline = daily?.let { insight ->
-            insight.headline.ifBlank {
-                stringResource(
-                    when (insight.type) {
-                        AiInsightType.HABIT -> R.string.ai_insight_local_habit
-                        AiInsightType.THEME -> R.string.ai_insight_local_theme
-                        AiInsightType.REUNION -> R.string.ai_insight_local_reunion
-                        AiInsightType.FOLLOW_UP -> R.string.ai_insight_local_follow_up
-                    },
-                    when (insight.type) {
-                        AiInsightType.HABIT -> bucketLabel
-                        AiInsightType.THEME -> insight.tag.orEmpty()
-                        AiInsightType.REUNION -> dailyDate
-                        AiInsightType.FOLLOW_UP -> ""
-                    },
-                )
-            }
-        }
-        val dailyEvidence = daily?.let { insight ->
-            when (insight.type) {
-                AiInsightType.HABIT -> stringResource(
-                    R.string.ai_insight_evidence_habit,
-                    insight.noteCount, insight.itemCount, bucketLabel,
-                )
-                AiInsightType.THEME -> stringResource(
-                    R.string.ai_insight_evidence_theme,
-                    insight.noteCount, insight.tag.orEmpty(),
-                )
-                AiInsightType.REUNION -> stringResource(
-                    R.string.ai_insight_evidence_reunion, dailyDate,
-                )
-                AiInsightType.FOLLOW_UP -> stringResource(
-                    R.string.ai_insight_evidence_follow_up,
-                    insight.itemCount, insight.noteCount, dailyDate,
-                )
-            }
-        }
-        val dailyQuestion = daily?.let { insight ->
-            insight.question.ifBlank {
-                stringResource(
-                    when (insight.type) {
-                        AiInsightType.HABIT -> R.string.ai_insight_question_habit
-                        AiInsightType.THEME -> R.string.ai_insight_question_theme
-                        AiInsightType.REUNION -> R.string.ai_insight_question_reunion
-                        AiInsightType.FOLLOW_UP -> R.string.ai_insight_question_follow_up
-                    },
-                )
-            }
-        }
-        val headline = when {
-            random != null -> randomLines.firstOrNull { it.contains("💡") }
-                ?.replace("💡", "")?.removePrefix("###")?.trim()
-                ?: randomLines.firstOrNull().orEmpty()
-            else -> dailyHeadline.orEmpty()
-        }
-        val body = when {
-            random != null -> randomLines
-                .filterNot { it.contains("💡") || it.contains("🧭") }
-                .joinToString("\n\n")
-            else -> dailyEvidence.orEmpty()
-        }
-        val question = when {
-            random != null -> randomLines.firstOrNull { it.contains("🧭") }
-                ?.replace("🧭", "")?.removePrefix(">")?.trim().orEmpty()
-            else -> dailyQuestion.orEmpty()
-        }
-        val references = random?.references ?: daily?.references.orEmpty()
-        val shareTitle = stringResource(R.string.ai_random_insight_title)
-        RYScaffold(
-            navController = null,
-            customTopBar = {
-                AiDesignTopBar(
-                    navController = navController,
-                    title = stringResource(R.string.ai_random_insight_title),
-                    subtitle = stringResource(R.string.ai_insight_page_sub),
-                )
-            },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 36.dp),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(AiDesign.dark)
-                        .padding(horizontal = 20.dp, vertical = 22.dp),
-                ) {
-                    when {
-                        state.randomInsightLoading -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator(
-                                color = AiDesign.spark,
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.5.dp,
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.ai_random_insight_loading),
-                                fontSize = 14.5.sp,
-                                lineHeight = 22.sp,
-                                color = AiDesign.darkBody,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        state.randomInsightError != null && random == null && daily == null ->
-                            Text(
-                                text = state.randomInsightError.orEmpty(),
-                                fontSize = 15.sp,
-                                lineHeight = 24.sp,
-                                color = AiDesign.darkBody,
-                            )
-                        else -> {
-                            Text(
-                                text = headline,
-                                fontSize = 20.sp,
-                                lineHeight = 28.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFF5EDE2),
-                            )
-                            if (body.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = body,
-                                    fontSize = 15.sp,
-                                    lineHeight = 27.sp,
-                                    color = AiDesign.darkBody,
-                                )
-                            }
-                            if (question.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(1.dp)
-                                        .background(Color(0xFF453A2C)),
-                                )
-                                Spacer(modifier = Modifier.height(15.dp))
-                                Text(
-                                    text = question,
-                                    fontSize = 14.5.sp,
-                                    lineHeight = 24.sp,
-                                    color = AiDesign.spark,
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                AiDesignPrimaryButton(
-                    text = stringResource(
-                        if (state.randomInsightError != null) R.string.ai_random_insight_retry
-                        else R.string.ai_random_insight_again,
-                    ),
-                    enabled = !state.randomInsightLoading,
-                    onClick = viewModel::generateRandomInsight,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                AiDesignGhostButton(
-                    text = stringResource(R.string.ai_insight_share),
-                    enabled = headline.isNotBlank(),
-                ) {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, shareTitle)
-                        putExtra(
-                            Intent.EXTRA_TEXT,
-                            listOf(headline, body, question)
-                                .filter { it.isNotBlank() }.joinToString("\n\n") +
-                                "\n\n— IdeaMemo",
-                        )
-                    }
-                    runCatching {
-                        context.startActivity(Intent.createChooser(intent, shareTitle))
-                    }
-                }
-                if (question.isNotBlank() && references.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.ai_insight_deep_chat),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AiDesign.orange,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .clickable {
-                                navController.navigate(
-                                    Screen.AiChat(
-                                        initialPrompt = question,
-                                        newChat = true,
-                                        pinnedNoteIds = references.map { it.noteId },
-                                        pinnedOnly = true,
-                                    ),
-                                )
-                            }
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                    )
-                }
-                if (references.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Text(
-                        text = stringResource(R.string.ai_random_insight_references),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFA39A8F),
-                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
-                    )
-                    references.forEach { reference ->
-                        AiReferenceNoteCard(
-                            reference = reference,
-                            onClick = {
-                                navController.navigate(Screen.MemoPreview(reference.noteId))
-                            },
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                    }
-                }
-            }
-        }
     }
 }
 

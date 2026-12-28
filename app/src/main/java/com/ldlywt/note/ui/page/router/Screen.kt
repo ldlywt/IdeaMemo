@@ -115,7 +115,7 @@ sealed class Screen {
     @Serializable
     object AiSettings : Screen()
 
-    /** AI 洞察页：深色大卡展示每日洞察，「换一条」随机翻旧笔记生成。 */
+    /** AI 洞察页：深棕信封开启深度报告，按时间段翻阅笔记，「换一条」重新抽样生成。 */
     @Serializable
     object AiInsight : Screen()
 

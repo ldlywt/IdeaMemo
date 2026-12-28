@@ -30,7 +30,6 @@ import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
-import kotlin.random.Random
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,10 +69,53 @@ data class AiInsight(
     val references: List<NoteReference> = emptyList(),
 )
 
-/** 点击「AI 洞察」后即时生成的一条随机洞察及其真实抽样引用。 */
-data class RandomAiInsight(
-    val text: String,
-    val references: List<NoteReference>,
+/** AI 洞察可选时间段（设计：近 30 天 / 90 天 / 半年 / 一年，默认 90 天）。 */
+enum class AiInsightRange(val days: Int) {
+    DAYS_30(30), DAYS_90(90), HALF_YEAR(180), YEAR(365),
+}
+
+/** 深度洞察报告里的一条按月时间线。 */
+data class DeepInsightTimelineItem(val whenLabel: String, val what: String)
+
+/** 深度洞察报告里的一个重复模式，带一句笔记原话引用。 */
+data class DeepInsightPattern(
+    val title: String,
+    val freq: String,
+    val body: String,
+    val quote: String,
+    val quoteSource: String,
+)
+
+/**
+ * 按所选时间段生成的深度洞察报告（设计 ideamemo-aidong-cha-she-ji）：
+ * 核心洞察 + 按月时间线 + 3 个重复模式（带原话引用）+ 盲区 + 反思问题，
+ * 正文约 600–900 字。篇数/跨度/标签碎片均为本地真实统计，不经 AI。
+ */
+data class DeepAiInsight(
+    val title: String,
+    val core: String,
+    val timeline: List<DeepInsightTimelineItem>,
+    val patterns: List<DeepInsightPattern>,
+    val blindSpot: String,
+    val question: String,
+    val range: AiInsightRange,
+    /** 所选时间段内笔记总篇数（本地翻阅计数）。 */
+    val totalCount: Int,
+    /** 实际抽样精读、发送给 AI 的篇数。 */
+    val sampledCount: Int,
+    val startTime: Long,
+    val endTime: Long,
+    /** 该时段真实高频标签，生成中作笔记碎片飞入信封。 */
+    val fragments: List<String>,
+)
+
+/** 生成前本地统计：该时段总篇数、跨度与真实标签碎片（信封场景展示用）。 */
+data class AiInsightRangeInfo(
+    val range: AiInsightRange,
+    val totalCount: Int,
+    val startTime: Long,
+    val endTime: Long,
+    val fragments: List<String>,
 )
 
 /** 「写给过去一年自己的一封信」结果：信件正文 + 本次按月抽样的真实笔记数/覆盖月份。 */
@@ -283,35 +325,243 @@ class AiInsightEngine @Inject constructor(
         return candidate.copy(headline = headline, question = question, fromAi = true)
     }
 
-    /**
-     * 即时随机洞察：本地先筛掉纯待办/纯链接，再跨时间段、月份与主题随机抽 2~4 条，
-     * 只把抽样原文发给所选 AI 通道。每次点击重新抽样；素材不足时明确报错，不编造。
-     */
-    suspend fun generateRandomInsight(): RandomAiInsight {
-        val sampled = withContext(Dispatchers.IO) { sampleInsightNotes() }
-        if (sampled.size < 2) {
-            error("可用于洞察的笔记还不够，至少需要 2 条有思考或感受的记录")
+    /** 生成前统计所选时间段：总篇数、跨度、真实高频标签（碎片飞入用），纯本地。 */
+    suspend fun insightRangeInfo(range: AiInsightRange): AiInsightRangeInfo =
+        withContext(Dispatchers.IO) {
+            val end = System.currentTimeMillis()
+            val start = end - range.days * DAY_MS
+            val inRange = loadBeans().filter { it.note.createTime >= start }
+            AiInsightRangeInfo(
+                range = range,
+                totalCount = inRange.size,
+                startTime = start,
+                endTime = end,
+                fragments = topTagsOf(inRange, 4),
+            )
         }
-        val notesText = sampled.joinToString("\n\n---\n\n") { bean ->
-            val tags = bean.tagList.map { it.tag }.filter { it.isNotBlank() }
-                .map { if (it.startsWith("#")) it else "#$it" }
-                .distinct().joinToString(" ")
-            buildString {
-                append("【").append(formatDate(bean.note.createTime)).append("】")
-                bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
-                if (tags.isNotBlank()) append(tags).append("\n")
-                append(bean.note.content.trim().take(MAX_RANDOM_NOTE_CHARS))
+
+    private fun topTagsOf(beans: List<NoteShowBean>, limit: Int): List<String> =
+        beans.flatMap { bean ->
+            bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                .map { if (it.startsWith("#")) it else "#$it" }.distinct()
+        }.groupingBy { it }.eachCount().entries
+            .sortedByDescending { it.value }.take(limit).map { it.key }
+
+    /**
+     * 深度洞察：按所选时间段（近 30 天 / 90 天 / 半年 / 一年）翻阅笔记，
+     * 本地算真实统计（总篇数、各月篇数、高频标签频次），再按月分层抽样精读，
+     * 只把抽样原文 + 本地统计发给所选 AI 通道，生成 600–900 字结构化报告
+     * （核心洞察 + 按月时间线 + 3 个模式带原话 + 盲区 + 反思问题）。
+     * 素材不足明确报错、格式不完整只重试一次，都不编造。
+     */
+    suspend fun generateDeepInsight(range: AiInsightRange): DeepAiInsight {
+        val input = withContext(Dispatchers.IO) {
+            val end = System.currentTimeMillis()
+            val start = end - range.days * DAY_MS
+            val inRange = loadBeans().filter { it.note.createTime >= start }
+            val meaningful = inRange.filter { insightMeaningLength(it.note.content) >= 12 }
+                .ifEmpty { inRange.filter { insightMeaningLength(it.note.content) >= 6 } }
+            if (meaningful.size < 3) {
+                error("这段时间可用于洞察的笔记还不够，至少需要 3 条有内容的记录，可以换一个更长的时间段")
+            }
+            // 按月分层抽样：每月随机取若干条（换一条时抽样不同），
+            // 并保证时段首尾各有一条，时间线对照才有依据。
+            val cap = when (range) {
+                AiInsightRange.DAYS_30 -> 24
+                AiInsightRange.DAYS_90 -> 30
+                AiInsightRange.HALF_YEAR -> 36
+                AiInsightRange.YEAR -> 40
+            }
+            val byMonth = meaningful.groupBy { monthKey(it.note.createTime) }.toSortedMap()
+            val perMonth = maxOf(2, (cap + byMonth.size - 1) / byMonth.size)
+            val picked = linkedMapOf<Long, NoteShowBean>()
+            val sortedAll = meaningful.sortedBy { it.note.createTime }
+            picked[sortedAll.first().note.noteId] = sortedAll.first()
+            picked[sortedAll.last().note.noteId] = sortedAll.last()
+            byMonth.values.forEach { monthBeans ->
+                monthBeans.shuffled().take(perMonth).forEach { bean ->
+                    if (picked.size < cap) picked[bean.note.noteId] = bean
+                }
+            }
+            val sampled = picked.values.sortedBy { it.note.createTime }
+            val monthCounts = inRange.groupBy { monthKey(it.note.createTime) }.toSortedMap()
+            val tagCounts = inRange.flatMap { bean ->
+                bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                    .map { if (it.startsWith("#")) it else "#$it" }.distinct()
+            }.groupingBy { it }.eachCount().entries
+                .sortedByDescending { it.value }.take(8)
+            val rangeLabel = when (range) {
+                AiInsightRange.DAYS_30 -> "近 30 天"
+                AiInsightRange.DAYS_90 -> "近 90 天"
+                AiInsightRange.HALF_YEAR -> "近半年"
+                AiInsightRange.YEAR -> "近一年"
+            }
+            val stats = buildString {
+                append("所选时间段：").append(rangeLabel)
+                    .append("（").append(formatDate(start)).append(" 至 ")
+                    .append(formatDate(end)).append("）\n")
+                append("该时段共记录 ").append(inRange.size)
+                    .append(" 篇笔记，本次按月抽样精读 ").append(sampled.size).append(" 篇。\n")
+                append("各月篇数：")
+                    .append(monthCounts.entries.joinToString("，") { "${it.key} ${it.value.size}篇" })
+                    .append("\n")
+                if (tagCounts.isNotEmpty()) {
+                    append("高频标签（频次只能引用这里的数字）：")
+                        .append(tagCounts.joinToString("，") { "${it.key} 出现 ${it.value} 次" })
+                }
+            }
+            val notesText = sampled.joinToString("\n\n---\n\n") { bean ->
+                val tags = bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                    .map { if (it.startsWith("#")) it else "#$it" }
+                    .distinct().joinToString(" ")
+                buildString {
+                    append("【").append(formatDate(bean.note.createTime)).append("】")
+                    bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
+                    if (tags.isNotBlank()) append(tags).append("\n")
+                    append(bean.note.content.trim().take(MAX_DEEP_NOTE_CHARS))
+                }
+            }
+            DeepInsightInput(
+                rangeLabel = rangeLabel,
+                stats = stats,
+                notesText = notesText,
+                totalCount = inRange.size,
+                sampledCount = sampled.size,
+                startTime = start,
+                endTime = end,
+                fragments = topTagsOf(inRange, 4),
+            )
+        }
+        var report = parseDeepInsight(
+            repository.generateDeepInsightText(input.rangeLabel, input.stats, input.notesText),
+        )
+        if (report == null) {
+            // 模型偶尔不守分段格式时只重试一次，避免把残缺报告直接展示给用户。
+            report = parseDeepInsight(
+                repository.generateDeepInsightText(input.rangeLabel, input.stats, input.notesText),
+            )
+        }
+        val parsed = report ?: error("AI 洞察格式不完整，请再试一次")
+        return DeepAiInsight(
+            title = parsed.title,
+            core = parsed.core,
+            timeline = parsed.timeline,
+            patterns = parsed.patterns,
+            blindSpot = parsed.blindSpot,
+            question = parsed.question,
+            range = range,
+            totalCount = input.totalCount,
+            sampledCount = input.sampledCount,
+            startTime = input.startTime,
+            endTime = input.endTime,
+            fragments = input.fragments,
+        )
+    }
+
+    private data class DeepInsightInput(
+        val rangeLabel: String,
+        val stats: String,
+        val notesText: String,
+        val totalCount: Int,
+        val sampledCount: Int,
+        val startTime: Long,
+        val endTime: Long,
+        val fragments: List<String>,
+    )
+
+    private data class ParsedDeepInsight(
+        val title: String,
+        val core: String,
+        val timeline: List<DeepInsightTimelineItem>,
+        val patterns: List<DeepInsightPattern>,
+        val blindSpot: String,
+        val question: String,
+    )
+
+    /**
+     * 解析深度洞察分段标记（【标题】【核心洞察】【时间线】【模式1..3】【盲区】【反思问题】）。
+     * 结构不完整（缺标题/核心/盲区/问题、时间线不足 2 条、模式不足 3 个或缺原话引用、
+     * 篇幅明显偏离 600–900 字）返回 null，由上层重试一次。
+     */
+    private fun parseDeepInsight(raw: String): ParsedDeepInsight? {
+        val text = raw.trim()
+            .removePrefix("```markdown").removePrefix("```")
+            .removeSuffix("```").trim()
+        val marker = Regex("【(标题|核心洞察|时间线|模式[123]|盲区|反思问题)】")
+        val matches = marker.findAll(text).toList()
+        if (matches.isEmpty()) return null
+        val sections = mutableMapOf<String, String>()
+        matches.forEachIndexed { index, match ->
+            val from = match.range.last + 1
+            val to = matches.getOrNull(index + 1)?.range?.first ?: text.length
+            sections[match.groupValues[1]] = text.substring(from, to).trim()
+        }
+        fun clean(value: String?): String = value.orEmpty()
+            .lineSequence().map { it.trim().trimStart('#', '>', '-', '·').trim() }
+            .filter { it.isNotBlank() }.joinToString("\n").trim()
+        val title = clean(sections["标题"]).lineSequence().firstOrNull()
+            ?.replace("**", "")?.trim().orEmpty()
+        val core = clean(sections["核心洞察"]).replace("\n", "")
+        val blindSpot = clean(sections["盲区"]).replace("\n", "")
+        val question = clean(sections["反思问题"]).lineSequence().firstOrNull()
+            ?.replace("**", "")?.trim().orEmpty()
+        val timeline = clean(sections["时间线"]).lineSequence()
+            .map { it.trim() }.filter { it.isNotBlank() }
+            .mapNotNull { line ->
+                val sep = line.indexOfFirst { it == '：' || it == ':' }
+                if (sep <= 0) {
+                    null
+                } else {
+                    val whenLabel = line.substring(0, sep).trim()
+                    val what = line.substring(sep + 1).trim()
+                    if (whenLabel.isBlank() || what.isBlank()) null
+                    else DeepInsightTimelineItem(whenLabel, what)
+                }
+            }.take(4).toList()
+        val patterns = listOf("模式1", "模式2", "模式3").mapNotNull { key ->
+            parseDeepPattern(sections[key])
+        }
+        val visibleLength = text.replace(Regex("[#>*\s【】]"), "").length
+        if (title.isBlank() || core.length < 40 || blindSpot.length < 20 ||
+            question.isBlank() || timeline.size < 2 || patterns.size < 3 ||
+            visibleLength < 380 || visibleLength > 1600
+        ) {
+            return null
+        }
+        return ParsedDeepInsight(title, core, timeline, patterns, blindSpot, question)
+    }
+
+    /** 解析一个模式段：首行「标题｜频次」，其后说明，引用行带原话与出处。 */
+    private fun parseDeepPattern(section: String?): DeepInsightPattern? {
+        val lines = section.orEmpty().lineSequence()
+            .map { it.trim().trimStart('#', '>', '-', '·').trim() }
+            .filter { it.isNotBlank() }.toList()
+        if (lines.isEmpty()) return null
+        val header = lines.first().replace(Regex("^模式[123][：:]?\\s*"), "")
+        val headerParts = header.split("｜", "|").map { it.trim() }
+        val title = headerParts.firstOrNull()?.replace("**", "")?.trim().orEmpty()
+        val freq = headerParts.getOrNull(1)?.replace("**", "")?.trim().orEmpty()
+        var quote = ""
+        var quoteSource = ""
+        val bodyLines = mutableListOf<String>()
+        lines.drop(1).forEach { line ->
+            val isQuote = line.startsWith("引用") || line.startsWith("「") ||
+                line.startsWith("“") || line.startsWith("\"")
+            if (isQuote && quote.isBlank()) {
+                val quoted = Regex("[「“\"](.+?)[」”\"]").find(line)
+                quote = quoted?.groupValues?.get(1)?.trim().orEmpty()
+                if (quote.isBlank()) {
+                    quote = line.removePrefix("引用").trimStart('：', ':').trim()
+                }
+                quoteSource = Regex("[（(](.+?)[）)]").find(line, quoted?.range?.last ?: 0)
+                    ?.groupValues?.get(1)?.trim().orEmpty()
+            } else if (!isQuote) {
+                bodyLines += line
             }
         }
-        var normalized = normalizeRandomInsight(repository.generateRandomInsightText(notesText))
-        if (normalized == null) {
-            // 模型偶尔不守格式时只重试一次，避免把冗长总结直接展示给用户。
-            normalized = normalizeRandomInsight(repository.generateRandomInsightText(notesText))
-        }
-        return RandomAiInsight(
-            text = normalized ?: error("AI 洞察格式不完整，请再试一次"),
-            references = sampled.map { it.toReference() },
-        )
+        val body = bodyLines.joinToString("").trim()
+        if (title.isBlank() || body.isBlank() || quote.isBlank()) return null
+        return DeepInsightPattern(title, freq, body, quote, quoteSource)
     }
 
     /**
@@ -517,7 +767,7 @@ class AiInsightEngine @Inject constructor(
                 append("【").append(formatDate(bean.note.createTime)).append("】")
                 bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
                 if (tags.isNotBlank()) append(tags).append("\n")
-                append(bean.note.content.trim().take(MAX_RANDOM_NOTE_CHARS))
+                append(bean.note.content.trim().take(MAX_FEATURE_NOTE_CHARS))
             }
         }
 
@@ -547,32 +797,6 @@ class AiInsightEngine @Inject constructor(
         val monthCount: Int,
     )
 
-    private fun sampleInsightNotes(): List<NoteShowBean> {
-        val beans = loadBeans()
-        val meaningful = beans.filter { insightMeaningLength(it.note.content) >= 18 }
-            .ifEmpty { beans.filter { insightMeaningLength(it.note.content) >= 8 } }
-        if (meaningful.size < 2) return meaningful
-        val target = Random.nextInt(2, 5).coerceAtMost(meaningful.size)
-        val shuffled = meaningful.shuffled()
-        val selected = mutableListOf(shuffled.first())
-        val remaining = shuffled.drop(1).toMutableList()
-        while (selected.size < target && remaining.isNotEmpty()) {
-            val next = remaining.maxByOrNull { candidate ->
-                var score = Random.nextDouble(0.0, 2.0)
-                if (selected.none { ageBucket(it.note.createTime) == ageBucket(candidate.note.createTime) }) score += 3.0
-                if (selected.none { monthKey(it.note.createTime) == monthKey(candidate.note.createTime) }) score += 2.0
-                val candidateTags = candidate.tagList.map { it.tag.removePrefix("#") }.toSet()
-                if (candidateTags.isNotEmpty() && selected.none { bean ->
-                        bean.tagList.any { it.tag.removePrefix("#") in candidateTags }
-                    }) score += 2.0
-                score
-            } ?: break
-            selected += next
-            remaining -= next
-        }
-        return selected.sortedBy { it.note.createTime }
-    }
-
     /** 去掉链接、图片、标签与待办行后剩余的实质文字长度，用于避开纯清单/纯链接。 */
     private fun insightMeaningLength(content: String): Int {
         val cleaned = content.lineSequence()
@@ -589,30 +813,8 @@ class AiInsightEngine @Inject constructor(
         return cleaned.length
     }
 
-    private fun ageBucket(time: Long): Int {
-        val ageDays = (System.currentTimeMillis() - time) / DAY_MS
-        return when {
-            ageDays <= 30 -> 0
-            ageDays <= 180 -> 1
-            ageDays <= 365 -> 2
-            else -> 3
-        }
-    }
-
     private fun monthKey(time: Long): String =
         SimpleDateFormat("yyyy-MM", Locale.US).format(time)
-
-    private fun normalizeRandomInsight(raw: String): String? {
-        val text = raw.trim()
-            .removePrefix("```markdown").removePrefix("```")
-            .removeSuffix("```").trim()
-        if (!text.contains("💡") || !text.contains("🧭")) return null
-        val lines = text.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
-        if (lines.size > 8) return null
-        val visibleLength = text.replace(Regex("[#>*\\s]"), "").length
-        if (visibleLength > 220) return null
-        return lines.joinToString("\n\n")
-    }
 
     /**
      * 洞察文案能否走 AI：仅智谱 / DeepSeek 已填 Key 时走 AI，
@@ -794,7 +996,8 @@ class AiInsightEngine @Inject constructor(
     private companion object {
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val MIN_NOTES = 3
-        const val MAX_RANDOM_NOTE_CHARS = 700
+        const val MAX_DEEP_NOTE_CHARS = 320
+        const val MAX_FEATURE_NOTE_CHARS = 700
         const val MAX_YEAR_NOTES_PER_MONTH = 4
         const val MAX_YEAR_NOTE_CHARS = 420
     }
@@ -803,9 +1006,11 @@ class AiInsightEngine @Inject constructor(
 data class AiInsightUiState(
     val insight: AiInsight? = null,
     val frequency: AiInsightFrequency = AiInsightFrequency.DAILY,
-    val randomInsight: RandomAiInsight? = null,
-    val randomInsightLoading: Boolean = false,
-    val randomInsightError: String? = null,
+    val deepInsight: DeepAiInsight? = null,
+    val deepInsightLoading: Boolean = false,
+    val deepInsightError: String? = null,
+    /** 当前所选时间段的本地统计（信封场景篇数/碎片）；null 表示尚未读完。 */
+    val insightRangeInfo: AiInsightRangeInfo? = null,
     val yearLetter: YearLetter? = null,
     val yearLetterLoading: Boolean = false,
     val yearLetterError: String? = null,
@@ -829,7 +1034,7 @@ class AiInsightViewModel @Inject constructor(
 
     private var prefs: AiInsightPrefs? = null
     private var refreshJob: Job? = null
-    private var randomInsightJob: Job? = null
+    private var deepInsightJob: Job? = null
     private var yearLetterJob: Job? = null
     /** 已处理过的 (日期, 频率, 关闭日期, 缓存日期) 组合，避免 prefs 流重复触发请求。 */
     private var handledKey: String? = null
@@ -864,42 +1069,55 @@ class AiInsightViewModel @Inject constructor(
         viewModelScope.launch { AiInsightStore.dismissToday(engine.today()) }
     }
 
-    /** 点击「AI 洞察」/「换一条」时重新随机抽样生成；重复点击不并发请求。 */
-    fun generateRandomInsight() {
-        if (randomInsightJob?.isActive == true) return
+    /** 切换洞察时间段时刷新本地统计（总篇数/标签碎片），不发请求。 */
+    fun loadInsightRangeInfo(range: AiInsightRange) {
+        viewModelScope.launch {
+            runCatching { engine.insightRangeInfo(range) }.onSuccess { info ->
+                if (_uiState.value.insightRangeInfo?.range != range ||
+                    _uiState.value.insightRangeInfo != info
+                ) {
+                    _uiState.value = _uiState.value.copy(insightRangeInfo = info)
+                }
+            }
+        }
+    }
+
+    /** 点击「开始洞察」/「换一条」时按所选时间段重新抽样生成深度报告；不并发请求。 */
+    fun generateDeepInsight(range: AiInsightRange) {
+        if (deepInsightJob?.isActive == true) return
         _uiState.value = _uiState.value.copy(
-            randomInsight = null,
-            randomInsightLoading = true,
-            randomInsightError = null,
+            deepInsight = null,
+            deepInsightLoading = true,
+            deepInsightError = null,
         )
-        randomInsightJob = viewModelScope.launch {
+        deepInsightJob = viewModelScope.launch {
             try {
-                val result = engine.generateRandomInsight()
+                val result = engine.generateDeepInsight(range)
                 _uiState.value = _uiState.value.copy(
-                    randomInsight = result,
-                    randomInsightLoading = false,
-                    randomInsightError = null,
+                    deepInsight = result,
+                    deepInsightLoading = false,
+                    deepInsightError = null,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
                 _uiState.value = _uiState.value.copy(
-                    randomInsightLoading = false,
-                    randomInsightError = t.message?.takeIf { it.isNotBlank() }
+                    deepInsightLoading = false,
+                    deepInsightError = t.message?.takeIf { it.isNotBlank() }
                         ?: "AI 洞察生成失败，请稍后重试",
                 )
             }
         }
     }
 
-    /** 关闭随机洞察弹窗时取消未完成请求并清掉本次结果。 */
-    fun clearRandomInsight() {
-        randomInsightJob?.cancel()
-        randomInsightJob = null
+    /** 离开洞察页时取消未完成请求并清掉本次报告，下次进页回到信封待开启。 */
+    fun clearDeepInsight() {
+        deepInsightJob?.cancel()
+        deepInsightJob = null
         _uiState.value = _uiState.value.copy(
-            randomInsight = null,
-            randomInsightLoading = false,
-            randomInsightError = null,
+            deepInsight = null,
+            deepInsightLoading = false,
+            deepInsightError = null,
         )
     }
 
