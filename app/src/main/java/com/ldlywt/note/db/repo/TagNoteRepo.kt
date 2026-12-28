@@ -439,21 +439,23 @@ class TagNoteRepo(
 
     /**
      * 「根据内容自动生成标签」开关打开时：保存的无标签笔记异步补一个
-     * 不超过 4 字、贴合内容、优先复用现有标签的标签。配置了 DeepSeek Key
-     * 时由 AI 生成，否则用本地内容规则引擎。不阻塞保存主流程。
+     * 不超过 4 字、贴合内容、优先复用现有标签的标签。已开启薪火且所选
+     * AI 通道可发（智谱/DeepSeek 已填 Key，或免注册体验）时由 AI 生成，
+     * 否则（含体验通道限速中）用本地内容规则引擎。不阻塞保存主流程。
      */
     private fun autoTagIfNeeded(noteId: Long) {
         autoTagScope.launch {
             runCatching {
                 if (!SharedPreferencesUtils.aiAutoTag.first()) return@launch
+                // 整个 AI 模块在薪火计划内：未开启时自动标签（含本地规则）不运行
+                if (!SharedPreferencesUtils.proActivated.first()) return@launch
                 val fresh = noteDao.queryAnyById(noteId) ?: return@launch
                 if (fresh.isDeleted) return@launch
                 if (TopicUtils.getTopicListByString(fresh.content).isNotEmpty()) return@launch
                 val body = LocalTagOptimizer.stripTags(fresh.content)
                 if (body.isBlank()) return@launch
                 val existing = queryAllTagList().map { it.tag.removePrefix("#").trim() }.filter { it.isNotBlank() }
-                val aiKey = SharedPreferencesUtils.deepSeekApiKey.first()
-                val tag = (if (!aiKey.isNullOrBlank()) {
+                val tag = (if (SharedPreferencesUtils.aiChannelReadyNow()) {
                     runCatching { autoTagAi.suggestTag(body, existing) }.getOrNull()
                 } else {
                     null

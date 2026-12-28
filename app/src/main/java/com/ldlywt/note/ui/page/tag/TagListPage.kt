@@ -77,12 +77,14 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.sortedByPreference
 import com.ldlywt.note.utils.toDate
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -256,12 +258,22 @@ fun TagListPage(
                         )
                     }
                 }
-                // 3. 空标签清理小字行（跳 AI 页既有标签清理）
+                // 3. 空标签清理小字行（AI 标签整理在薪火计划内：未开启跳薪火计划页）
                 if (emptyTagCount > 0) {
                     item {
                         EmptyTagCleanupRow(
                             emptyCount = emptyTagCount,
-                            onClick = { navController.navigate(Screen.AiSummary) }
+                            onClick = {
+                                scope.launch {
+                                    if (SharedPreferencesUtils.proActivated.first()) {
+                                        navController.navigate(Screen.AiSummary)
+                                    } else {
+                                        navController.navigate(Screen.DonatePage) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            }
                         )
                     }
                 }

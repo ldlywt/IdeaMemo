@@ -186,8 +186,14 @@ fun NoteActionMenu(
                             onDismissRequest()
                             if (aiTagBusy) return@MenuRow
                             scope.launch {
-                                val key = SharedPreferencesUtils.deepSeekApiKey.first()
-                                if (key.isNullOrBlank()) {
+                                // AI 生成标签在薪火计划内：未开启跳薪火计划页，不直接生成
+                                if (!SharedPreferencesUtils.proActivated.first()) {
+                                    navHostController.navigate(Screen.DonatePage) {
+                                        launchSingleTop = true
+                                    }
+                                    return@launch
+                                }
+                                if (!SharedPreferencesUtils.aiChannelReadyNow()) {
                                     toast(R.string.ai_key_missing_hint.str)
                                     return@launch
                                 }

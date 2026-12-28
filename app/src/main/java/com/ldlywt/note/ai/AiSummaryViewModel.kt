@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -118,9 +117,13 @@ class AiSummaryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AiSummaryUiState())
     val uiState: StateFlow<AiSummaryUiState> = _uiState.asStateFlow()
 
-    val isConfigured: StateFlow<Boolean> = SharedPreferencesUtils.deepSeekApiKey
-        .map { !it.isNullOrBlank() }
+    /** 当前所选 AI 通道是否可直接发送（体验通道免 Key 恒可发，智谱/DeepSeek 需已填 Key）。 */
+    val isConfigured: StateFlow<Boolean> = SharedPreferencesUtils.aiChannelReady
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** 当前生效的 AI 通道，供顶栏状态与限速条展示。 */
+    val aiChannel: StateFlow<AiChannel> = SharedPreferencesUtils.aiChannel
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AiChannel.POLLINATIONS)
 
     private val messageId = AtomicLong(1L)
     private var restored = false
@@ -523,7 +526,7 @@ class AiSummaryViewModel @Inject constructor(
                 }
                 if (!isConfigured.value) {
                     if (token == generationToken) {
-                        appendAssistant("请先在右上角配置 DeepSeek API Key，之后即可结合所选时间段的笔记持续对话。")
+                        appendAssistant("请先在 AI 设置里填入智谱免费 Key，或切换到免注册体验通道，之后即可结合所选时间段的笔记持续对话。")
                     }
                     return@launch
                 }

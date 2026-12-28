@@ -245,7 +245,7 @@
     <string name="pro_donate_title">薪火计划</string>
     <string name="pro_benefits_title">薪火计划权益</string>
     <string name="pro_benefit_ai_title">AI 智能总结</string>
-    <string name="pro_benefit_ai_desc">一键自动总结你的笔记，快速把握内容要点。</string>
+    <string name="pro_benefit_ai_desc">自动标签、总结提问、标签整理，智谱免费 Key 不限量，也可免注册体验。</string>
     <string name="pro_benefit_qa_title">向笔记提问</string>
     <string name="pro_benefit_qa_desc">基于你的笔记内容提问，让 AI 结合笔记为你解答。</string>
     <string name="pro_benefit_share_title">高级分享长图</string>
@@ -506,7 +506,7 @@
 
     <!-- AI 笔记摘要（DeepSeek） -->
     <string name="ai_summary">AI</string>
-    <string name="ai_summary_desc">借助 DeepSeek 总结并思考你最近的笔记。只有点击「生成总结」时才会发送所选范围的笔记。</string>
+    <string name="ai_summary_desc">借助 AI 通道（智谱免费 / 免注册体验 / DeepSeek）总结并思考你的笔记。只有你主动使用 AI 时才会发送所选范围的笔记。</string>
     <string name="ai_key_title">DeepSeek API Key</string>
     <string name="ai_key_sub">用于手动生成笔记总结</string>
     <string name="ai_key_saved">已安全保存在本机</string>
@@ -528,7 +528,7 @@
     <string name="ai_generate">生成总结</string>
     <string name="ai_generating">正在生成…</string>
     <string name="ai_generating_hint">正在阅读你的笔记并思考…</string>
-    <string name="ai_key_missing_hint">请先在本页配置 DeepSeek API Key。</string>
+    <string name="ai_key_missing_hint">请先在 AI 设置中填入智谱免费 Key，或切换到免注册体验通道。</string>
     <string name="ai_summary_failed">生成失败</string>
     <string name="ai_summary_placeholder">选择时间范围并点击「生成总结」，即可查看总结与思考。</string>
     <string name="ai_summary_result">已总结 %1$d 条笔记</string>
@@ -705,7 +705,7 @@
     <string name="ai_tag_generate_desc">逐条读取无标签笔记的正文，按内容生成最贴切的短标签</string>
     <string name="ai_tag_optimize_desc">逐条读取每条笔记的正文，重新生成标签替换原标签，并列出全部「原标签 → 新标签」</string>
     <string name="ai_tag_mode_local">本地内容规则 · 无需 API Key</string>
-    <string name="ai_tag_mode_ai">DeepSeek · 逐条分析正文</string>
+    <string name="ai_tag_mode_ai">AI 通道 · 逐条分析正文</string>
     <string name="ai_tag_result_title">按内容生成的标签清单（共 %1$d 项）</string>
     <string name="ai_tag_copy_list">复制清单</string>
     <string name="ai_tag_copied">清单已复制到剪贴板</string>
@@ -810,7 +810,7 @@
     <string name="settings_more_sub">分享、评价、协议与开源信息</string>
     <!-- AI 聊天页（改版） -->
     <string name="ai_chat_status_configured">DeepSeek · Key 存本机</string>
-    <string name="ai_chat_status_unconfigured">DeepSeek · 未配置 API Key，点右上角菜单设置</string>
+    <string name="ai_chat_status_unconfigured">还没填 Key，点右上角菜单在 AI 设置里配置</string>
     <string name="ai_chat_context_ref">正在参考：%1$s笔记 · %2$d篇</string>
     <string name="ai_chat_context_pinned"> · 手选%1$d篇</string>
     <string name="ai_chat_context_title">参考范围</string>
@@ -954,10 +954,49 @@
     <string name="ai_v3_greeting_evening">晚上好</string>
     <string name="ai_v3_greeting_sub">想从笔记里聊点什么？</string>
     <string name="ai_v3_no_key_title">AI 还未配置</string>
-    <string name="ai_v3_no_key_desc">配置 DeepSeek API Key 后即可结合笔记对话，Key 只保存在本机。</string>
+    <string name="ai_v3_no_key_desc">填入智谱免费 Key 即可不限量使用；也可以先用免注册体验通道试试。</string>
     <string name="ai_v3_no_key_action">去配置</string>
     <string name="ai_settings_title">AI 设置</string>
-    <string name="ai_settings_key_desc">用于总结与对话的 DeepSeek API Key</string>
+    <string name="ai_settings_key_desc">智谱免费 / 免注册体验 / DeepSeek 自备 Key</string>
+    <string name="pro_ai_hint">开启薪火计划后即可使用 AI（智谱免费 Key 或免注册体验）</string>
+    <string name="ai_pro_locked_title">AI 在薪火计划内</string>
+    <string name="ai_pro_locked_desc">自动标签、总结提问、标签整理都在薪火计划内。开启后可用智谱免费 Key（不限量）或免注册体验通道。</string>
+    <string name="ai_pro_locked_action">去开启薪火计划</string>
+    <string name="ai_channel_title">选择 AI 服务（免费）</string>
+    <string name="ai_channel_sub">按所选通道发送，IdeaMemo 不收集你的笔记到自己的服务器。</string>
+    <string name="ai_channel_xinhuo_badge">薪火计划</string>
+    <string name="ai_channel_badge_recommended">推荐</string>
+    <string name="ai_channel_badge_limited">有限额</string>
+    <string name="ai_channel_badge_advanced">进阶</string>
+    <string name="ai_channel_zhipu_title">智谱 GLM 免费</string>
+    <string name="ai_channel_zhipu_desc">注册一次填 Key，中文强、200K 上下文、不限量、速度快。Key 只存在你的手机里。</string>
+    <string name="ai_channel_pollinations_title">免注册体验</string>
+    <string name="ai_channel_pollinations_desc">不用注册直接用。约 45 秒才能问一次，每天 100 次，适合先试试。</string>
+    <string name="ai_channel_deepseek_title">DeepSeek 自备 Key</string>
+    <string name="ai_channel_deepseek_desc">用自己的 DeepSeek Key，按量付费给 DeepSeek。</string>
+    <string name="ai_channel_key_missing">还没填 Key，填好即可使用</string>
+    <string name="ai_channel_key_change">更换 Key</string>
+    <string name="ai_no_key_desc_zhipu">填入智谱免费 Key 即可不限量使用；也可以先用免注册体验通道试试。</string>
+    <string name="ai_no_key_desc_deepseek">当前通道是 DeepSeek，还没填 Key。可以填 Key，或先用免注册体验通道试试。</string>
+    <string name="ai_no_key_action_zhipu">去获取智谱免费 Key</string>
+    <string name="ai_no_key_action_deepseek">配置 DeepSeek Key</string>
+    <string name="ai_no_key_action_experience">免注册体验</string>
+    <string name="ai_pollinations_waiting">体验通道限速中，约 %1$d 秒后可再问（今日剩余 %2$d/100 次）</string>
+    <string name="ai_pollinations_ready">AI · 免注册体验通道，今日剩余 %1$d/100 次，约 45 秒可问一次</string>
+    <string name="ai_pollinations_upgrade">换智谱免费 Key，不用等</string>
+    <string name="ai_tag_pollinations_notice">体验通道约 45 秒才能请求一次，批量标签整理已禁用 AI 部分（本地规则仍可用）。换智谱免费 Key 后可逐条用 AI 整理。</string>
+    <string name="ai_privacy_zhipu">使用 AI 时，你选中的笔记内容会发送到智谱服务器生成结果。Key 只保存在本机、不参与备份，IdeaMemo 不收集、不上传你的笔记到自己的服务器。免费模型不产生费用；Key 里没有余额就扣不了费。</string>
+    <string name="ai_privacy_pollinations">使用 AI 时，你选中的笔记内容会发送到 Pollinations 服务器生成结果（境外处理、短期缓存）。单次最多发送约 1.6 万字符，超长笔记会被截断；批量标签整理在此通道禁用。IdeaMemo 不收集你的笔记到自己的服务器。</string>
+    <string name="ai_privacy_deepseek">Key 仅保存在本机，不参与任何备份。只有你主动使用 AI 时，所选范围内的笔记才会发送给 DeepSeek。</string>
+    <string name="ai_zhipu_key_title">智谱免费 Key</string>
+    <string name="ai_zhipu_step1">打开智谱开放平台注册：bigmodel.cn，手机号注册约 1 分钟</string>
+    <string name="ai_zhipu_step2">在控制台创建 API Key，模型用免费的 GLM-4.7-Flash，不用充值</string>
+    <string name="ai_zhipu_step3">复制 Key，粘贴到下面，只保存在本机，卸载即删除</string>
+    <string name="ai_zhipu_open_site">打开 bigmodel.cn 注册</string>
+    <string name="ai_zhipu_key_placeholder">粘贴智谱 API Key</string>
+    <string name="ai_key_test_enable">测试连接并启用</string>
+    <string name="ai_chat_status_zhipu">智谱 GLM 免费 · Key 存本机</string>
+    <string name="ai_chat_status_pollinations">免注册体验 · 约 45 秒一次</string>
     <string name="ai_insight_type_habit">习惯发现</string>
     <string name="ai_insight_type_theme">主题浮现</string>
     <string name="ai_insight_type_reunion">旧笔记重逢</string>

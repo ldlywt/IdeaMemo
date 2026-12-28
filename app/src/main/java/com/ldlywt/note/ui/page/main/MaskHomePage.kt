@@ -725,19 +725,23 @@ private fun ChatInputBar(
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
-    // AI 自动标签是否可用 = 开关开 + 已配置 Key；null 表示 DataStore 尚未读到，先不闪提醒条
+    // AI 自动标签是否可用 = 已开启薪火 + 开关开 + 所选通道可发（体验通道免 Key）；
+    // null 表示 DataStore 尚未读到，先不闪提醒条。未开启薪火时点「去开启」跳薪火计划页。
     val aiAutoTag by remember {
         SharedPreferencesUtils.aiAutoTag.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
     val hasAiKey by remember {
-        SharedPreferencesUtils.deepSeekApiKey.map<String?, Boolean?> { !it.isNullOrBlank() }
+        SharedPreferencesUtils.aiChannelReady.map<Boolean, Boolean?> { it }
+    }.collectAsState(initial = null)
+    val proActivated by remember {
+        SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
     val aiReminderDismissed by remember {
         SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
-    val aiTagEnabled = aiAutoTag == true && hasAiKey == true
+    val aiTagEnabled = proActivated == true && aiAutoTag == true && hasAiKey == true
     val showAiReminder = !aiReminderClosed && aiReminderDismissed == false &&
-        aiAutoTag != null && hasAiKey != null && !aiTagEnabled
+        aiAutoTag != null && hasAiKey != null && proActivated != null && !aiTagEnabled
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val allTags = LocalTags.current
     val tagList = remember(allTags, tagSortMode) {
@@ -892,7 +896,7 @@ private fun ChatInputBar(
             )
             .navigationBarsPadding()
     ) {
-        // AI 自动标签轻提醒条：开关未开或无 Key 时出现（去开启 / 不再提醒 / 关闭）
+        // AI 自动标签轻提醒条：未开启薪火 / 开关未开 / 通道未就绪时出现（去开启 / 不再提醒 / 关闭）
         if (showAiReminder) {
             Row(
                 modifier = Modifier

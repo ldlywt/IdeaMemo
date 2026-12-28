@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** DeepSeek Key 连通性测试的结果，UI 层据此选用对应文案。 */
+/** AI 通道 Key 连通性测试的结果，UI 层据此选用对应文案。 */
 sealed interface AiConnectionTest {
     object Testing : AiConnectionTest
     data class Success(val message: String) : AiConnectionTest
@@ -30,12 +30,13 @@ class AiSettingsViewModel @Inject constructor(
 
     /**
      * [draft] 是输入框里尚未保存的 Key：优先用它测试，为空时仓库会读取本机已保存的 Key。
+     * [channel] 是正在配置的通道（智谱 / DeepSeek），不必先选中再测试。
      */
-    fun testConnection(draft: String) {
+    fun testConnection(draft: String, channel: AiChannel) {
         if (_testState.value is AiConnectionTest.Testing) return
         viewModelScope.launch {
             _testState.value = AiConnectionTest.Testing
-            runCatching { repository.testConnection(draft) }
+            runCatching { repository.testConnection(draft, channel) }
                 .onSuccess { message -> _testState.value = AiConnectionTest.Success(message) }
                 .onFailure { throwable ->
                     _testState.value = AiConnectionTest.Failure(

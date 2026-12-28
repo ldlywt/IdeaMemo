@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -89,6 +90,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -101,6 +103,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.ai.AiChannel
 import com.ldlywt.note.ai.AiConnectionTest
 import com.ldlywt.note.ai.AiInsight
 import com.ldlywt.note.ai.AiInsightFrequency
@@ -126,6 +129,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.ItemEditPassword
@@ -135,6 +139,7 @@ import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -142,21 +147,125 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
+ * 薪火门控：整个 AI 模块在薪火计划内。未开启时独立页直接换成薪火计划页
+ * （不留 AI 页在返回栈里），内嵌页（首页 AI tab / 抽屉 pager）显示锁定引导卡，
+ * 点按钮跳薪火计划页。DataStore 异步读，首帧未知时只显示背景不闪 AI 内容。
+ */
+@Composable
+private fun AiProGate(
+    navController: NavHostController,
+    isEmbedded: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    var proActivated by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(Unit) {
+        proActivated = SharedPreferencesUtils.proActivated.first()
+    }
+    when (proActivated) {
+        null -> Box(
+            modifier = Modifier.fillMaxSize().background(SaltTheme.colors.background),
+        )
+        true -> content()
+        false -> if (isEmbedded) {
+            AiProLockedCard(
+                onOpenXinhuo = {
+                    navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+                },
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.navigate(Screen.DonatePage) {
+                    launchSingleTop = true
+                    navController.currentDestination?.id?.let { currentId ->
+                        popUpTo(currentId) { inclusive = true }
+                    }
+                }
+            }
+            Box(modifier = Modifier.fillMaxSize().background(SaltTheme.colors.background))
+        }
+    }
+}
+
+/** 内嵌 AI 页未开启薪火时的锁定引导：说明 AI 在薪火计划内，按钮跳薪火计划页。 */
+@Composable
+private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SaltTheme.colors.background)
+            .statusBarsPadding()
+            .padding(tokens.spaceL),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        AiIconBox(icon = Icons.Outlined.Whatshot, accent = palette.primary)
+        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Text(
+            text = stringResource(R.string.ai_pro_locked_title),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = SaltTheme.colors.text,
+        )
+        Spacer(modifier = Modifier.height(tokens.spaceS))
+        Text(
+            text = stringResource(R.string.ai_pro_locked_desc),
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            color = SaltTheme.colors.subText,
+        )
+        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Text(
+            text = stringResource(R.string.ai_pro_locked_action),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .background(palette.primary)
+                .clickable(onClick = onOpenXinhuo)
+                .padding(horizontal = tokens.spaceL + 4.dp, vertical = tokens.spaceM - 2.dp),
+        )
+    }
+}
+
+/**
  * AI 首屏 v3 极简版：问候语 + AI 洞察卡 + 参考范围行 + 三个快捷提问 + 输入框。
  * 统计横幅、快捷生成四卡、标签任务中心、自动标签开关已移走：
  * 标签整理走快捷提问进二级页，自动标签与洞察频率进右上角 AI 设置。
  * 参考范围默认「最近一个月 + 全部标签」，不叠加历史会话的标签。
+ * 通道：智谱免费主通道 / 免注册体验兜底 / DeepSeek 自备 Key，整个 AI 模块在薪火计划内。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun AiSummaryPage(
     navController: NavHostController,
     onOpenDrawer: () -> Unit = { navController.debouncedPopBackStack() },
     onSelectTab: (Int) -> Unit = { navController.debouncedPopBackStack() },
     isEmbedded: Boolean = false,
-    // 聊天首页提醒条「去开启」：>0 时直接打开 AI 设置弹框（含自动标签开关与 Key 入口），打开后回调清零
     openSettingsRequest: Int = 0,
     onOpenSettingsRequestConsumed: () -> Unit = {},
+) {
+    AiProGate(navController = navController, isEmbedded = isEmbedded) {
+        AiSummaryContent(
+            navController = navController,
+            onOpenDrawer = onOpenDrawer,
+            onSelectTab = onSelectTab,
+            openSettingsRequest = openSettingsRequest,
+            onOpenSettingsRequestConsumed = onOpenSettingsRequestConsumed,
+        )
+    }
+}
+
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun AiSummaryContent(
+    navController: NavHostController,
+    onOpenDrawer: () -> Unit,
+    onSelectTab: (Int) -> Unit,
+    // 聊天首页提醒条「去开启」：>0 时直接打开 AI 设置弹框（含通道选择与自动标签开关），打开后回调清零
+    openSettingsRequest: Int,
+    onOpenSettingsRequestConsumed: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     val viewModel: AiSummaryViewModel = hiltViewModel()
@@ -165,7 +274,7 @@ fun AiSummaryPage(
     val uiState by viewModel.uiState.collectAsState()
     val insightState by insightViewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
-    var showKeyDialog by remember { mutableStateOf(false) }
+    var keyDialogChannel by remember { mutableStateOf<AiChannel?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
@@ -176,22 +285,15 @@ fun AiSummaryPage(
             onOpenSettingsRequestConsumed()
         }
     }
-    // Key 配置状态首帧未知时不闪现未配置引导，读到真实值后再决定
+    // 通道就绪状态首帧未知时不闪现未配置引导，读到真实值后再决定
     var keyKnownConfigured by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {
-        keyKnownConfigured = !SharedPreferencesUtils.deepSeekApiKey.first().isNullOrBlank()
+        keyKnownConfigured = SharedPreferencesUtils.aiChannelReadyNow()
     }
+    val aiChannel by viewModel.aiChannel.collectAsState()
     val weeklyPrompt = stringResource(R.string.ai_quick_weekly_prompt)
 
-    // Plus 守卫：DataStore 是异步的，不能用 collectAsState(false) 的初始值判断，
-    // 否则从侧边栏正常进入（已激活）时首帧仍为 false，会被误弹回导致跳不过去。
-    // 主页内嵌（底部 AI tab / 顶栏切换）时不弹出导航栈。
-    LaunchedEffect(Unit) {
-        if (!isEmbedded && !SharedPreferencesUtils.proActivated.first()) {
-            navController.debouncedPopBackStack()
-        }
-    }
-    // Key 刚配置好时把本地洞察文案升级为 AI 文案（同日缓存/失败不重复请求）
+    // 薪火守卫在 AiProGate；Key 刚配置好时把本地洞察文案升级为 AI 文案（同日缓存/失败不重复请求）
     LaunchedEffect(isConfigured) {
         if (isConfigured) insightViewModel.refresh(force = true)
     }
@@ -264,10 +366,19 @@ fun AiSummaryPage(
                     color = SaltTheme.colors.subText,
                 )
 
-                // 未配置 Key 时保留原有引导（洞察卡此时只显示本地规则文案）
+                // 所选通道需 Key 但还没填时引导配置（洞察卡此时只显示本地规则文案）；
+                // 免注册体验通道可直接用，改为限速状态条 + 升级智谱入口。
                 if (keyKnownConfigured == false && !isConfigured) {
                     Spacer(modifier = Modifier.height(tokens.spaceL))
-                    AiNoKeyCard(onSetup = { showKeyDialog = true })
+                    AiChannelSetupCard(
+                        channel = aiChannel,
+                        onSetupKey = { keyDialogChannel = it },
+                    )
+                } else if (aiChannel == AiChannel.POLLINATIONS) {
+                    Spacer(modifier = Modifier.height(tokens.spaceL))
+                    AiPollinationsLimitBar(
+                        onUpgrade = { keyDialogChannel = AiChannel.ZHIPU },
+                    )
                 }
 
                 // AI 洞察卡（关闭频率/当天不感兴趣/素材不足时整张不显示）
@@ -406,70 +517,157 @@ fun AiSummaryPage(
 
     if (showSettingsDialog) {
         AiSettingsDialog(
-            keyConfigured = isConfigured,
             insightFrequency = insightState.frequency,
             onFrequencyChange = insightViewModel::setFrequency,
-            onOpenKey = {
+            onOpenKey = { channel ->
                 showSettingsDialog = false
-                showKeyDialog = true
+                keyDialogChannel = channel
             },
             onDismiss = { showSettingsDialog = false },
         )
     }
 
-    if (showKeyDialog) {
+    keyDialogChannel?.let { channel ->
         ApiKeyDialog(
             viewModel = keyViewModel,
-            configured = isConfigured,
-            onDismiss = { showKeyDialog = false },
+            channel = channel,
+            onDismiss = { keyDialogChannel = null },
         )
     }
 }
 
-/** 未配置 Key 的引导卡（保留原有引导，点「去配置」开 Key 弹框）。 */
+/** 所选通道需 Key 但还没填时的引导卡：主按钮填对应 Key，次按钮切免注册体验/智谱免费。 */
 @Composable
-private fun AiNoKeyCard(onSetup: () -> Unit) {
+private fun AiChannelSetupCard(
+    channel: AiChannel,
+    onSetupKey: (AiChannel) -> Unit,
+) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    Row(
+    val scope = rememberCoroutineScope()
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
             .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(aiCardColor())
             .padding(tokens.spaceL),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
-        Spacer(modifier = Modifier.width(tokens.rowIconGap))
-        Column(modifier = Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
+            Spacer(modifier = Modifier.width(tokens.rowIconGap))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.ai_v3_no_key_title),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(
+                        if (channel == AiChannel.DEEPSEEK) R.string.ai_no_key_desc_deepseek
+                        else R.string.ai_no_key_desc_zhipu,
+                    ),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = SaltTheme.colors.subText,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
             Text(
-                text = stringResource(R.string.ai_v3_no_key_title),
-                fontSize = 15.sp,
+                text = stringResource(
+                    if (channel == AiChannel.DEEPSEEK) R.string.ai_no_key_action_deepseek
+                    else R.string.ai_no_key_action_zhipu,
+                ),
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(palette.primary)
+                    .clickable { onSetupKey(channel) }
+                    .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
             )
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = stringResource(R.string.ai_v3_no_key_desc),
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
-                color = SaltTheme.colors.subText,
+                text = stringResource(R.string.ai_no_key_action_experience),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.primary,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(palette.soft)
+                    .clickable {
+                        scope.launch {
+                            SharedPreferencesUtils.updateAiChannel(AiChannel.POLLINATIONS)
+                        }
+                    }
+                    .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
             )
         }
+    }
+}
+
+/**
+ * 免注册体验通道限速条：今日剩余次数 + 45 秒倒计时（每秒刷新），
+ * 限速等待时正是引导填智谱免费 Key 的时机，右侧一键升级。
+ */
+@Composable
+private fun AiPollinationsLimitBar(onUpgrade: () -> Unit) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    val nextAllowedAt by SharedPreferencesUtils.pollinationsNextAllowedAt.collectAsState(0L)
+    val usedToday by SharedPreferencesUtils.pollinationsUsedToday.collectAsState(0)
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(nextAllowedAt) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (nextAllowedAt <= now) break
+            delay(1000)
+        }
+    }
+    val remainingSeconds = ((nextAllowedAt - now).coerceAtLeast(0) + 999) / 1000
+    val remainingToday = (100 - usedToday).coerceAtLeast(0)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+            .background(palette.soft)
+            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (remainingSeconds > 0) {
+                stringResource(
+                    R.string.ai_pollinations_waiting,
+                    remainingSeconds.toInt(), remainingToday,
+                )
+            } else {
+                stringResource(R.string.ai_pollinations_ready, remainingToday)
+            },
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            color = SaltTheme.colors.text,
+            modifier = Modifier.weight(1f),
+        )
         Spacer(modifier = Modifier.width(tokens.sectionGap))
         Text(
-            text = stringResource(R.string.ai_v3_no_key_action),
-            fontSize = 13.sp,
+            text = stringResource(R.string.ai_pollinations_upgrade),
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            color = palette.primary,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
                 .clip(RoundedCornerShape(99.dp))
-                .background(palette.primary)
-                .clickable(onClick = onSetup)
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
+                .clickable(onClick = onUpgrade)
+                .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
         )
     }
 }
@@ -697,20 +895,24 @@ private fun AiQuickQuestionRow(
 }
 
 /**
- * AI 设置弹层（右上角入口）：DeepSeek Key、自动生成标签开关、洞察频率。
- * 自动标签与洞察频率从首屏/对话菜单移入这里，首屏只保留对话核心。
+ * AI 设置弹层（右上角入口）：AI 通道选择（智谱免费主通道 / 免注册体验兜底 /
+ * DeepSeek 自备 Key）+ 对应 Key 引导与隐私说明 + 自动生成标签开关 + 洞察频率。
+ * 通道显式选择后严格按所选发送；整个 AI 模块在薪火计划内（入口已门控）。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiSettingsDialog(
-    keyConfigured: Boolean,
     insightFrequency: AiInsightFrequency,
     onFrequencyChange: (AiInsightFrequency) -> Unit,
-    onOpenKey: () -> Unit,
+    onOpenKey: (AiChannel) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
+    val scope = rememberCoroutineScope()
+    val channel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.POLLINATIONS)
+    val zhipuKey by SharedPreferencesUtils.zhipuApiKey.collectAsState(null)
+    val deepSeekKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(null)
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
@@ -728,6 +930,17 @@ private fun AiSettingsDialog(
                     title = stringResource(R.string.ai_settings_title),
                     modifier = Modifier.weight(1f),
                 )
+                Text(
+                    text = stringResource(R.string.ai_channel_xinhuo_badge),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(palette.soft)
+                        .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
+                )
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
@@ -740,46 +953,104 @@ private fun AiSettingsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 520.dp)
+                    .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                // DeepSeek Key 入口（复用原 Key 弹框保存/测试）
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-                        .background(SaltTheme.colors.background)
-                        .clickable(onClick = onOpenKey)
-                        .padding(tokens.rowPaddingH),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
-                    Spacer(modifier = Modifier.width(tokens.rowIconGap))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.ai_key_title),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text,
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(
-                                if (keyConfigured) R.string.ai_key_saved
-                                else R.string.ai_settings_key_desc,
+                // 通道选择：三通道并列，智谱推荐为主通道，体验通道兜底
+                Text(
+                    text = stringResource(R.string.ai_channel_title),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.ai_channel_sub),
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = SaltTheme.colors.subText,
+                )
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
+                AiChannelOption(
+                    title = stringResource(R.string.ai_channel_zhipu_title),
+                    badge = stringResource(R.string.ai_channel_badge_recommended),
+                    desc = stringResource(R.string.ai_channel_zhipu_desc),
+                    selected = channel == AiChannel.ZHIPU,
+                    onClick = {
+                        scope.launch { SharedPreferencesUtils.updateAiChannel(AiChannel.ZHIPU) }
+                    },
+                )
+                Spacer(modifier = Modifier.height(tokens.spaceS))
+                AiChannelOption(
+                    title = stringResource(R.string.ai_channel_pollinations_title),
+                    badge = stringResource(R.string.ai_channel_badge_limited),
+                    desc = stringResource(R.string.ai_channel_pollinations_desc),
+                    selected = channel == AiChannel.POLLINATIONS,
+                    onClick = {
+                        scope.launch {
+                            SharedPreferencesUtils.updateAiChannel(AiChannel.POLLINATIONS)
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(tokens.spaceS))
+                AiChannelOption(
+                    title = stringResource(R.string.ai_channel_deepseek_title),
+                    badge = stringResource(R.string.ai_channel_badge_advanced),
+                    desc = stringResource(R.string.ai_channel_deepseek_desc),
+                    selected = channel == AiChannel.DEEPSEEK,
+                    onClick = {
+                        scope.launch {
+                            SharedPreferencesUtils.updateAiChannel(AiChannel.DEEPSEEK)
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(tokens.spaceM))
+                // 所选通道的下一步：填 Key / 看限速，并明示隐私去向
+                when (channel) {
+                    AiChannel.ZHIPU -> {
+                        AiChannelKeyRow(
+                            configured = !zhipuKey.isNullOrBlank(),
+                            actionText = stringResource(
+                                if (!zhipuKey.isNullOrBlank()) R.string.ai_channel_key_change
+                                else R.string.ai_no_key_action_zhipu,
                             ),
-                            fontSize = 12.sp,
+                            onClick = { onOpenKey(AiChannel.ZHIPU) },
+                        )
+                        Spacer(modifier = Modifier.height(tokens.spaceS))
+                        Text(
+                            text = stringResource(R.string.ai_privacy_zhipu),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
                             color = SaltTheme.colors.subText,
                         )
                     }
-                    Icon(
-                        imageVector = Icons.Outlined.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = SaltTheme.colors.subText,
-                        modifier = Modifier
-                            .size(tokens.iconGlyph - 2.dp)
-                            .rotate(-90f),
-                    )
+                    AiChannel.POLLINATIONS -> {
+                        AiPollinationsLimitBar(onUpgrade = { onOpenKey(AiChannel.ZHIPU) })
+                        Spacer(modifier = Modifier.height(tokens.spaceS))
+                        Text(
+                            text = stringResource(R.string.ai_privacy_pollinations),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                    AiChannel.DEEPSEEK -> {
+                        AiChannelKeyRow(
+                            configured = !deepSeekKey.isNullOrBlank(),
+                            actionText = stringResource(
+                                if (!deepSeekKey.isNullOrBlank()) R.string.ai_channel_key_change
+                                else R.string.ai_no_key_action_deepseek,
+                            ),
+                            onClick = { onOpenKey(AiChannel.DEEPSEEK) },
+                        )
+                        Spacer(modifier = Modifier.height(tokens.spaceS))
+                        Text(
+                            text = stringResource(R.string.ai_privacy_deepseek),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(tokens.spaceM))
                 // 自动生成标签开关（原首屏卡片搬家至此）
@@ -821,16 +1092,136 @@ private fun AiSettingsDialog(
     }
 }
 
+/** 通道选择卡：标题 + 徽章（推荐/有限额/进阶）+ 一行说明，选中描边 + 对勾。 */
+@Composable
+private fun AiChannelOption(
+    title: String,
+    badge: String,
+    desc: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+            .background(if (selected) palette.soft else SaltTheme.colors.background)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) palette.primary
+                else SaltTheme.colors.subText.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(tokens.rowPaddingH),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(modifier = Modifier.width(tokens.spaceS))
+                Text(
+                    text = badge,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(aiCardColor())
+                        .padding(horizontal = tokens.spaceS, vertical = 2.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = desc,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = SaltTheme.colors.subText,
+            )
+        }
+        if (selected) {
+            Spacer(modifier = Modifier.width(tokens.spaceS))
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(tokens.iconGlyph),
+            )
+        }
+    }
+}
+
+/** 所选 Key 通道的 Key 状态行：已保存/本机保存说明 + 去获取/更换按钮。 */
+@Composable
+private fun AiChannelKeyRow(
+    configured: Boolean,
+    actionText: String,
+    onClick: () -> Unit,
+) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+            .background(SaltTheme.colors.background)
+            .clickable(onClick = onClick)
+            .padding(tokens.rowPaddingH),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
+        Spacer(modifier = Modifier.width(tokens.rowIconGap))
+        Text(
+            text = stringResource(
+                if (configured) R.string.ai_key_saved else R.string.ai_channel_key_missing,
+            ),
+            fontSize = 13.sp,
+            color = SaltTheme.colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = actionText,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.primary,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
 /**
  * 标签整理二级页（首屏快捷提问唯一入口）：优化所有标签 / 精简小标签清理空标签 /
  * 为无标签笔记补标签，复用 AiTagViewModel 原逻辑——先逐条列出建议，确认后才应用，
  * 应用前本机备份原文且可一键恢复。
  */
-@OptIn(UnstableSaltApi::class)
 @Composable
 fun AiTagOrganizePage(navController: NavHostController) {
+    AiProGate(navController = navController) {
+        AiTagOrganizeContent(navController = navController)
+    }
+}
+
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun AiTagOrganizeContent(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
     val tagViewModel: AiTagViewModel = hiltViewModel()
+    val keyViewModel: AiSettingsViewModel = hiltViewModel()
+    val aiChannel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.POLLINATIONS)
+    var showZhipuKeyDialog by remember { mutableStateOf(false) }
     val tagState by tagViewModel.uiState.collectAsState()
     val tagStats by tagViewModel.stats.collectAsState()
     val tagBackup by tagViewModel.tagBackup.collectAsState()
@@ -898,6 +1289,35 @@ fun AiTagOrganizePage(navController: NavHostController) {
                 lineHeight = 19.sp,
                 color = SaltTheme.colors.subText,
             )
+            // 体验通道 45 秒一条，批量整理禁用 AI 部分（本地规则仍可用），引导换智谱
+            if (aiChannel == AiChannel.POLLINATIONS) {
+                Spacer(modifier = Modifier.height(tokens.spaceM))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                        .background(palette.soft)
+                        .padding(tokens.spaceM),
+                ) {
+                    Text(
+                        text = stringResource(R.string.ai_tag_pollinations_notice),
+                        fontSize = 12.5.sp,
+                        lineHeight = 18.sp,
+                        color = SaltTheme.colors.text,
+                    )
+                    Spacer(modifier = Modifier.height(tokens.spaceS))
+                    Text(
+                        text = stringResource(R.string.ai_pollinations_upgrade),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(99.dp))
+                            .clickable { showZhipuKeyDialog = true }
+                            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(tokens.rowPaddingH))
             TagTaskCenter(
                 tagState = tagState,
@@ -955,12 +1375,20 @@ fun AiTagOrganizePage(navController: NavHostController) {
             Spacer(modifier = Modifier.height(tokens.spaceL))
         }
     }
+
+    if (showZhipuKeyDialog) {
+        ApiKeyDialog(
+            viewModel = keyViewModel,
+            channel = AiChannel.ZHIPU,
+            onDismiss = { showZhipuKeyDialog = false },
+        )
+    }
 }
 
 /**
  * AI 聊天页（独立全屏页）：首屏输入/快捷提问/洞察深聊/历史会话都进这里。
- * 顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字 + 历史抽屉 / 新对话 / 更多菜单
- * （Key 设置 / 参考范围 / AI 设置；标签整理不在这里，唯一入口是首屏快捷提问）；
+ * 顶栏：返回 + 渐变头像 +「AI 助手」+ 通道状态小字 + 历史抽屉 / 新对话 / 更多菜单
+ * （参考范围 / AI 设置含通道选择；标签整理不在这里，唯一入口是首屏快捷提问）；
  * 输入框上方常驻上下文条（时间范围 + 标签范围 + 手选笔记，真实影响发送）；
  * 空状态给预设问题 chips（月度回顾/待办梳理等，各自带范围）；对话气泡带参考笔记卡与操作行。
  * 状态与发送逻辑全部复用 [AiSummaryViewModel]，会话经 AiChatHistoryStore 持久化。
@@ -968,7 +1396,6 @@ fun AiTagOrganizePage(navController: NavHostController) {
  * 入口动作等 historyLoaded 后再执行一次，避免与 ViewModel 恢复最近会话的异步竞态。
  * 快捷提问/深聊带范围参数开新对话（不叠加历史标签）；无参数进入则继续最近会话。
  */
-@OptIn(UnstableSaltApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AiChatPage(
     navController: NavHostController,
@@ -981,13 +1408,42 @@ fun AiChatPage(
     pinnedOnly: Boolean = false,
     showPresets: Boolean = false,
 ) {
+    AiProGate(navController = navController) {
+        AiChatContent(
+            navController = navController,
+            sessionId = sessionId,
+            initialPrompt = initialPrompt,
+            newChat = newChat,
+            rangeName = rangeName,
+            tag = tag,
+            pinnedNoteIds = pinnedNoteIds,
+            pinnedOnly = pinnedOnly,
+            showPresets = showPresets,
+        )
+    }
+}
+
+@OptIn(UnstableSaltApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun AiChatContent(
+    navController: NavHostController,
+    sessionId: Long?,
+    initialPrompt: String?,
+    newChat: Boolean,
+    rangeName: String?,
+    tag: String?,
+    pinnedNoteIds: List<Long>,
+    pinnedOnly: Boolean,
+    showPresets: Boolean,
+) {
     val viewModel: AiSummaryViewModel = hiltViewModel()
     val keyViewModel: AiSettingsViewModel = hiltViewModel()
     val insightViewModel: AiInsightViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val insightState by insightViewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
-    var showKeyDialog by remember { mutableStateOf(false) }
+    val aiChannel by viewModel.aiChannel.collectAsState()
+    var keyDialogChannel by remember { mutableStateOf<AiChannel?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
     var showAddContextDialog by remember { mutableStateOf(false) }
@@ -1058,10 +1514,10 @@ fun AiChatPage(
             customTopBar = {
                 AiChatTopBar(
                     isConfigured = isConfigured,
+                    channel = aiChannel,
                     onBack = { navController.debouncedPopBackStack() },
                     onOpenHistory = { scope.launch { drawerState.open() } },
                     onNewChat = { viewModel.newChat() },
-                    onOpenKey = { showKeyDialog = true },
                     onOpenScope = {
                         viewModel.refreshContextOptions()
                         showScopeDialog = true
@@ -1097,6 +1553,19 @@ fun AiChatPage(
                     )
                 }
                 Column(modifier = Modifier.imePadding()) {
+                    // 体验通道限速倒计时常驻输入框上方，等待时可一键换智谱
+                    if (aiChannel == AiChannel.POLLINATIONS) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SaltTheme.colors.background)
+                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                        ) {
+                            AiPollinationsLimitBar(
+                                onUpgrade = { keyDialogChannel = AiChannel.ZHIPU },
+                            )
+                        }
+                    }
                     AiContextBar(
                         uiState = uiState,
                         onClick = {
@@ -1141,39 +1610,38 @@ fun AiChatPage(
 
     if (showSettingsDialog) {
         AiSettingsDialog(
-            keyConfigured = isConfigured,
             insightFrequency = insightState.frequency,
             onFrequencyChange = insightViewModel::setFrequency,
-            onOpenKey = {
+            onOpenKey = { channel ->
                 showSettingsDialog = false
-                showKeyDialog = true
+                keyDialogChannel = channel
             },
             onDismiss = { showSettingsDialog = false },
         )
     }
 
-    if (showKeyDialog) {
+    keyDialogChannel?.let { channel ->
         ApiKeyDialog(
             viewModel = keyViewModel,
-            configured = isConfigured,
-            onDismiss = { showKeyDialog = false },
+            channel = channel,
+            onDismiss = { keyDialogChannel = null },
         )
     }
 }
 
 /**
- * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（Key 配置情况如实显示）
- * + 历史抽屉 / 新对话 / 更多菜单（Key 设置、参考范围、AI 设置）。
+ * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（当前通道如实显示）
+ * + 历史抽屉 / 新对话 / 更多菜单（参考范围、AI 设置含通道选择）。
  * 自动标签开关与洞察频率已移入 AI 设置；标签整理不在菜单里重复出现。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiChatTopBar(
     isConfigured: Boolean,
+    channel: AiChannel,
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     onNewChat: () -> Unit,
-    onOpenKey: () -> Unit,
     onOpenScope: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -1217,7 +1685,7 @@ private fun AiChatTopBar(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clickable(enabled = !isConfigured, onClick = onOpenKey),
+                .clickable(enabled = !isConfigured, onClick = onOpenSettings),
         ) {
             Text(
                 text = stringResource(R.string.ai_dash_title),
@@ -1230,8 +1698,14 @@ private fun AiChatTopBar(
             Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = stringResource(
-                    if (isConfigured) R.string.ai_chat_status_configured
-                    else R.string.ai_chat_status_unconfigured,
+                    when {
+                        channel == AiChannel.POLLINATIONS -> R.string.ai_chat_status_pollinations
+                        channel == AiChannel.ZHIPU && isConfigured ->
+                            R.string.ai_chat_status_zhipu
+                        channel == AiChannel.DEEPSEEK && isConfigured ->
+                            R.string.ai_chat_status_configured
+                        else -> R.string.ai_chat_status_unconfigured
+                    },
                 ),
                 fontSize = 11.sp,
                 color = if (isConfigured) SaltTheme.colors.subText else Color(0xFFD96A1B),
@@ -1270,14 +1744,6 @@ private fun AiChatTopBar(
                 modifier = Modifier.width(230.dp),
                 offset = DpOffset((-8).dp, 8.dp),
             ) {
-                MoreMenuItem(
-                    text = stringResource(R.string.ai_key_title),
-                    icon = Icons.Outlined.VpnKey,
-                    selected = isConfigured,
-                ) {
-                    moreExpanded = false
-                    onOpenKey()
-                }
                 MoreMenuItem(
                     text = stringResource(R.string.ai_chat_context_title),
                     icon = Icons.Outlined.DateRange,
@@ -2208,18 +2674,46 @@ private fun AiBottomInput(
 }
 
 
+/**
+ * Key 配置弹框（智谱 / DeepSeek 共用）：智谱带三步引导 + 打开 bigmodel.cn 注册；
+ * 保存或「测试连接并启用」成功都会把该通道设为当前所选通道。
+ * Key 只存本机（已排除备份），隐私去向在弹框内明示。
+ */
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun ApiKeyDialog(
     viewModel: AiSettingsViewModel,
-    configured: Boolean,
+    channel: AiChannel,
     onDismiss: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val testState by viewModel.testState.collectAsState()
-    var draft by remember { mutableStateOf("") }
+    var draft by remember(channel) { mutableStateOf("") }
     val isTesting = testState is AiConnectionTest.Testing
+    val zhipuKey by SharedPreferencesUtils.zhipuApiKey.collectAsState(null)
+    val deepSeekKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(null)
+    val configured = when (channel) {
+        AiChannel.ZHIPU -> !zhipuKey.isNullOrBlank()
+        AiChannel.DEEPSEEK -> !deepSeekKey.isNullOrBlank()
+        AiChannel.POLLINATIONS -> true
+    }
+    // 换通道打开时清掉上一通道的测试结果，避免误判「测试成功」自动保存
+    LaunchedEffect(channel) { viewModel.clearTestResult() }
+    // 测试连接并启用：草稿 Key 测试成功后自动保存并切换到该通道
+    LaunchedEffect(testState) {
+        if (testState is AiConnectionTest.Success && draft.isNotBlank()) {
+            val keyToSave = draft
+            draft = ""
+            if (channel == AiChannel.ZHIPU) {
+                SharedPreferencesUtils.updateZhipuApiKey(keyToSave)
+            } else {
+                SharedPreferencesUtils.updateDeepSeekApiKey(keyToSave)
+            }
+            SharedPreferencesUtils.updateAiChannel(channel)
+        }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -2235,8 +2729,13 @@ private fun ApiKeyDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(
                     icon = Icons.Outlined.VpnKey,
-                    title = stringResource(R.string.ai_key_title),
-                    subtitle = stringResource(if (configured) R.string.ai_key_saved else R.string.ai_key_sub),
+                    title = stringResource(
+                        if (channel == AiChannel.ZHIPU) R.string.ai_zhipu_key_title
+                        else R.string.ai_key_title,
+                    ),
+                    subtitle = stringResource(
+                        if (configured) R.string.ai_key_saved else R.string.ai_key_sub,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
@@ -2248,81 +2747,163 @@ private fun ApiKeyDialog(
                 }
             }
 
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            ItemEditPassword(
-                text = draft,
-                onChange = {
-                    draft = it
-                    viewModel.clearTestResult()
-                },
-                hint = if (configured) stringResource(R.string.ai_key_replace_hint) else stringResource(R.string.ai_key_placeholder),
-            )
-
-            Spacer(modifier = Modifier.height(tokens.spaceM))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
             ) {
-                TextButton(
-                    onClick = {
-                        scope.launch {
-                            SharedPreferencesUtils.updateDeepSeekApiKey(draft)
-                            draft = ""
-                        }
+                if (channel == AiChannel.ZHIPU) {
+                    // 智谱免费 Key 三步引导（方案效果图②）
+                    Spacer(modifier = Modifier.height(tokens.rowPaddingH))
+                    AiGuideStep(1, stringResource(R.string.ai_zhipu_step1))
+                    AiGuideStep(2, stringResource(R.string.ai_zhipu_step2))
+                    AiGuideStep(3, stringResource(R.string.ai_zhipu_step3))
+                    Spacer(modifier = Modifier.height(tokens.spaceS))
+                    TextButton(
+                        onClick = { context.openUrl("https://bigmodel.cn") },
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.ai_zhipu_open_site),
+                        textColor = LocalAppPalette.current.primary,
+                        backgroundColor = LocalAppPalette.current.soft,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(tokens.rowPaddingH))
+                ItemEditPassword(
+                    text = draft,
+                    onChange = {
+                        draft = it
+                        viewModel.clearTestResult()
                     },
-                    enabled = draft.isNotBlank(),
-                    modifier = Modifier.weight(1f),
-                    text = if (configured) stringResource(R.string.ai_key_update) else stringResource(R.string.ai_key_save),
+                    hint = if (configured) {
+                        stringResource(R.string.ai_key_replace_hint)
+                    } else if (channel == AiChannel.ZHIPU) {
+                        stringResource(R.string.ai_zhipu_key_placeholder)
+                    } else {
+                        stringResource(R.string.ai_key_placeholder)
+                    },
                 )
-                if (configured) {
+
+                Spacer(modifier = Modifier.height(tokens.spaceM))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap),
+                ) {
                     TextButton(
                         onClick = {
                             scope.launch {
-                                SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                                if (channel == AiChannel.ZHIPU) {
+                                    SharedPreferencesUtils.updateZhipuApiKey(draft)
+                                } else {
+                                    SharedPreferencesUtils.updateDeepSeekApiKey(draft)
+                                }
+                                SharedPreferencesUtils.updateAiChannel(channel)
                                 draft = ""
                             }
                         },
+                        enabled = draft.isNotBlank(),
                         modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.ai_key_remove),
-                        textColor = SaltTheme.colors.subText,
-                        backgroundColor = SaltTheme.colors.background,
+                        text = if (configured) stringResource(R.string.ai_key_update)
+                        else stringResource(R.string.ai_key_save),
                     )
+                    if (configured) {
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    if (channel == AiChannel.ZHIPU) {
+                                        SharedPreferencesUtils.updateZhipuApiKey(null)
+                                    } else {
+                                        SharedPreferencesUtils.updateDeepSeekApiKey(null)
+                                    }
+                                    draft = ""
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(R.string.ai_key_remove),
+                            textColor = SaltTheme.colors.subText,
+                            backgroundColor = SaltTheme.colors.background,
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            TextButton(
-                onClick = { viewModel.testConnection(draft) },
-                enabled = !isTesting && (draft.isNotBlank() || configured),
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(if (isTesting) R.string.ai_key_testing else R.string.ai_key_test),
-                textColor = Color.White,
-                backgroundColor = LocalAppPalette.current.primary,
-            )
-
-            when (val result = testState) {
-                is AiConnectionTest.Success -> Text(
-                    text = stringResource(R.string.ai_key_test_success),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = LocalAppPalette.current.primary,
-                    modifier = Modifier.padding(top = tokens.sectionGap),
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
+                TextButton(
+                    onClick = { viewModel.testConnection(draft, channel) },
+                    enabled = !isTesting && (draft.isNotBlank() || configured),
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(
+                        when {
+                            isTesting -> R.string.ai_key_testing
+                            draft.isNotBlank() -> R.string.ai_key_test_enable
+                            else -> R.string.ai_key_test
+                        },
+                    ),
+                    textColor = Color.White,
+                    backgroundColor = LocalAppPalette.current.primary,
                 )
-                is AiConnectionTest.Failure -> Text(
-                    text = stringResource(R.string.ai_key_test_failure, result.message),
-                    style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
-                    color = Color(0xFFD34242),
-                    modifier = Modifier.padding(top = tokens.sectionGap),
-                )
-                else -> Unit
-            }
 
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
+                when (val result = testState) {
+                    is AiConnectionTest.Success -> Text(
+                        text = stringResource(R.string.ai_key_test_success),
+                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        color = LocalAppPalette.current.primary,
+                        modifier = Modifier.padding(top = tokens.sectionGap),
+                    )
+                    is AiConnectionTest.Failure -> Text(
+                        text = stringResource(R.string.ai_key_test_failure, result.message),
+                        style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                        color = Color(0xFFD34242),
+                        modifier = Modifier.padding(top = tokens.sectionGap),
+                    )
+                    else -> Unit
+                }
+
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
+                Text(
+                    text = stringResource(
+                        if (channel == AiChannel.ZHIPU) R.string.ai_privacy_zhipu
+                        else R.string.ai_privacy_deepseek,
+                    ),
+                    style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
+                    color = SaltTheme.colors.subText,
+                )
+            }
+        }
+    }
+}
+
+/** 智谱 Key 引导的一步：序号圆点 + 说明。 */
+@Composable
+private fun AiGuideStep(index: Int, text: String) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    Row(
+        modifier = Modifier.padding(vertical = tokens.spaceXs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(palette.primary),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
-                text = stringResource(R.string.ai_key_privacy),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 11.sp),
-                color = SaltTheme.colors.subText,
+                text = index.toString(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
             )
         }
+        Spacer(modifier = Modifier.width(tokens.spaceS))
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            color = SaltTheme.colors.text,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

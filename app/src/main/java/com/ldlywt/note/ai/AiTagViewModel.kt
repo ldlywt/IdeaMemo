@@ -46,7 +46,7 @@ data class AiTagUiState(
     val applied: Boolean = false,
     /** 进度/结果归属于哪个操作卡 */
     val lastAction: AiTagAction? = null,
-    /** 本次是否使用 DeepSeek 按内容生成 */
+    /** 本次是否使用 AI 通道按内容生成（体验通道批量禁用，走本地规则） */
     val usingAi: Boolean = false,
 )
 
@@ -114,7 +114,8 @@ object AiTagBackupStore {
  * - 操作二：逐条读取所有笔记的正文（先剥离原标签），按内容重新生成标签建议，
  *   并把每条「原标签 → 新标签 + 依据 + 正文摘录」完整列出；
  * - 生成阶段只做预览、不写库；点击「是否应用」后才由 applyPending 覆盖原笔记标签；
- * - 配置了 DeepSeek API Key 时优先由 AI 依据正文生成，否则使用本地内容规则引擎；
+ * - 所选通道为智谱 / DeepSeek 且已填 Key 时优先由 AI 依据正文生成，否则使用本地内容规则引擎；
+ * - Pollinations 体验通道 45 秒一次，批量整理基本不可用，故在此禁用 AI 部分并引导换通道；
  * - 写回走 TagNoteRepo.updateNoteContent，不触碰评论、提醒等关联数据。
  */
 @HiltViewModel
@@ -597,7 +598,7 @@ class AiTagViewModel @Inject constructor(
         }
     }
 
-    /** 依据单条笔记正文提议标签：优先 DeepSeek，失败或不可用时使用本地内容规则。 */
+    /** 依据单条笔记正文提议标签：优先所选 AI 通道，失败或不可用时使用本地内容规则。 */
     private suspend fun propose(
         body: String,
         existingTags: List<String>,
@@ -612,8 +613,14 @@ class AiTagViewModel @Inject constructor(
         return Triple(tag, reason, false)
     }
 
+    /**
+     * 批量标签整理能否走 AI：须已开启薪火、所选通道非体验通道且 Key 已填。
+     * 体验通道 45 秒一条，整理几十条要排队半小时以上，直接禁用并由页面引导换智谱。
+     */
     private suspend fun aiAvailable(): Boolean = runCatching {
-        !SharedPreferencesUtils.deepSeekApiKey.first().isNullOrBlank()
+        SharedPreferencesUtils.proActivated.first() &&
+            SharedPreferencesUtils.aiChannelNow() != AiChannel.POLLINATIONS &&
+            SharedPreferencesUtils.aiChannelReadyNow()
     }.getOrDefault(false)
 
     private fun sanitizeTag(raw: String): String? {

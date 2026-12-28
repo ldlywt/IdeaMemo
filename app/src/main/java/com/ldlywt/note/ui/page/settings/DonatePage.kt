@@ -168,7 +168,14 @@ fun DonatePage(navController: NavHostController) {
         // 首页先告知 Pro 权益：三种方式随便选一种，都能开启全部 Pro。
         ProBenefitsCard(
             activated = proActivated,
-            onAiClick = { navController.navigate(Screen.AiSummary) },
+            onAiClick = {
+                // AI 在薪火计划内：未开启时留在薪火页提示开启，已开启才进 AI 页
+                if (proActivated) {
+                    navController.navigate(Screen.AiSummary)
+                } else {
+                    toast(context.getString(R.string.pro_ai_hint))
+                }
+            },
             onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
             onSyncClick = {
                 if (proActivated) {
