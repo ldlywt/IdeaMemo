@@ -12,11 +12,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +35,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.moriafly.salt.ui.SaltTheme
 
@@ -48,6 +58,22 @@ fun SyncCloudButton(
 ) {
     val palette = LocalAppPalette.current
     val syncing = state is SyncState.Syncing
+    // 同步成功变对勾 1.5s 后淡出回云朵
+    var wasSyncing by remember { mutableStateOf(false) }
+    var showSuccessCheck by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        if (syncing) {
+            wasSyncing = true
+            showSuccessCheck = false
+        } else if (wasSyncing && state is SyncState.Idle) {
+            wasSyncing = false
+            showSuccessCheck = true
+            kotlinx.coroutines.delay(1500)
+            showSuccessCheck = false
+        } else {
+            wasSyncing = false
+        }
+    }
     val rotation = if (syncing) {
         val transition = rememberInfiniteTransition(label = "syncRotation")
         val angle by transition.animateFloat(
@@ -60,9 +86,10 @@ fun SyncCloudButton(
     } else {
         0f
     }
-    val icon = when (state) {
-        is SyncState.NotConfigured -> Icons.Outlined.CloudOff
-        is SyncState.Syncing -> Icons.Outlined.Sync
+    val icon = when {
+        showSuccessCheck -> Icons.Outlined.Check
+        state is SyncState.NotConfigured -> Icons.Outlined.CloudOff
+        state is SyncState.Syncing -> Icons.Outlined.Sync
         else -> Icons.Outlined.Cloud
     }
     val tint = when (state) {
@@ -80,7 +107,7 @@ fun SyncCloudButton(
         modifier = modifier
             .size(maxOf(size, 44.dp))
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box {
@@ -102,6 +129,11 @@ fun SyncCloudButton(
                     contentDescription = stringResource(R.string.sync_badge_desc),
                     tint = tint,
                     modifier = Modifier
+                        .motionEnter(
+                            kind = MotionEnterKind.Pop,
+                            durationMs = Motion.Chip,
+                            enabled = showSuccessCheck,
+                        )
                         .size(size * 0.575f)
                         .rotate(rotation)
                 )

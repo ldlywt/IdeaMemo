@@ -3,6 +3,9 @@ package com.ldlywt.note.ui.page.router
 import android.annotation.SuppressLint
 import android.util.Log
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,7 +31,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ldlywt.note.ui.motion.LocalNavAnimatedScope
 import com.ldlywt.note.ui.motion.LocalReducedMotion
+import com.ldlywt.note.ui.motion.LocalSharedTransitionScope
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionFeedbackHost
 import com.ldlywt.note.ui.motion.rememberReducedMotion
@@ -114,7 +119,22 @@ fun App() {
         else -> false
     }
 
-    val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    val targetPalette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    // 设置/主题：全局颜色 300ms 平滑过渡，换主题像换衣服不像刷新
+    val colorSpec = tween<androidx.compose.ui.graphics.Color>(
+        Motion.Search, easing = Motion.StandardEasing
+    )
+    val palette = targetPalette.copy(
+        primary = animateColorAsState(targetPalette.primary, colorSpec, label = "palettePrimary").value,
+        strong = animateColorAsState(targetPalette.strong, colorSpec, label = "paletteStrong").value,
+        muted = animateColorAsState(targetPalette.muted, colorSpec, label = "paletteMuted").value,
+        soft = animateColorAsState(targetPalette.soft, colorSpec, label = "paletteSoft").value,
+        track = animateColorAsState(targetPalette.track, colorSpec, label = "paletteTrack").value,
+        heat = targetPalette.heat.mapIndexed { index, color ->
+            animateColorAsState(color, colorSpec, label = "paletteHeat$index").value
+        },
+        onStrong = animateColorAsState(targetPalette.onStrong, colorSpec, label = "paletteOnStrong").value,
+    )
     val colors = if (styleColors != null) {
         SaltColors(
             highlight = palette.primary,
@@ -131,6 +151,16 @@ fun App() {
         lightSaltColors(highlight = palette.primary)
     }
 
+    val animatedColors = SaltColors(
+        highlight = animateColorAsState(colors.highlight, colorSpec, label = "saltHighlight").value,
+        text = animateColorAsState(colors.text, colorSpec, label = "saltText").value,
+        subText = animateColorAsState(colors.subText, colorSpec, label = "saltSubText").value,
+        background = animateColorAsState(colors.background, colorSpec, label = "saltBackground").value,
+        subBackground = animateColorAsState(colors.subBackground, colorSpec, label = "saltSubBackground").value,
+        popup = animateColorAsState(colors.popup, colorSpec, label = "saltPopup").value,
+        stroke = animateColorAsState(colors.stroke, colorSpec, label = "saltStroke").value,
+    )
+
     val scaledDensity = Density(
         density = currentDensity.density,
         fontScale = currentDensity.fontScale * (fontScalePercent / 100f)
@@ -144,7 +174,7 @@ fun App() {
         LocalStyleTheme provides styleTheme,
     ) {
         SaltTheme(
-            colors = colors,
+            colors = animatedColors,
             configs = saltConfigs(isDarkTheme = darkTheme),
         ) {
             NavHostContainer(navController = navController)
@@ -180,7 +210,7 @@ private fun pagePopExit(durationMs: Int = Motion.Standard): ExitTransition =
     fadeOut(tween(durationMs, easing = Motion.ExitEasing)) +
         slideOutVertically(tween(durationMs, easing = Motion.ExitEasing)) { it / 10 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun NavHostContainer(
     navController: NavHostController,
@@ -206,6 +236,9 @@ fun NavHostContainer(
     val memosViewModel = LocalMemosViewModel.current
     val feedbackScope = androidx.compose.runtime.rememberCoroutineScope()
     Box(modifier = Modifier.fillMaxSize()) {
+    // 卡片 → 详情共享元素作用域（420ms，见 Motion.sharedNoteBounds）
+    SharedTransitionLayout {
+    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
     NavHost(
         navController,
         startDestination = if (firstLaunch == true) Screen.Welcome else Screen.Main,
@@ -234,7 +267,9 @@ fun NavHostContainer(
         }
 
         composable<Screen.Main> {
-            MainScreen(navController = navController)
+            CompositionLocalProvider(LocalNavAnimatedScope provides this) {
+                MainScreen(navController = navController)
+            }
         }
 
         composable<Screen.RandomWalk> {
@@ -356,7 +391,9 @@ fun NavHostContainer(
             popExitTransition = { pagePopExit(Motion.Page) },
         ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.MemoPreview>()
-            MemoPreviewPage(args.id)
+            CompositionLocalProvider(LocalNavAnimatedScope provides this) {
+                MemoPreviewPage(args.id)
+            }
         }
 
         composable<Screen.Share>(
@@ -390,6 +427,8 @@ fun NavHostContainer(
             ShareRecommendPage(navController = navController)
         }
 
+    }
+    }
     }
     // 全局 Toast / 删除撤销条宿主（底部浮起，统一弹簧规格）
     MotionFeedbackHost(

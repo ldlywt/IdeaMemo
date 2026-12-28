@@ -81,6 +81,9 @@ import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.breathing
+import com.ldlywt.note.ui.motion.gentleSway
+import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.toast
@@ -317,7 +320,7 @@ internal fun AiReadyBar(providerName: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(99.dp))
             .background(aiPeach2())
-            .clickable(onClick = onClick)
+            .motionClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -418,7 +421,7 @@ internal fun AiChatEntryCard(
                     listOf(Color(0xFFE2761F), AiDesign.orange, Color(0xFFC95F10)),
                 ),
             )
-            .clickable(onClick = onClick),
+            .motionClickable(haptic = true, onClick = onClick),
     ) {
         // 右上/右下装饰圆（设计 ::after / ::before）
         Box(
@@ -574,7 +577,7 @@ internal fun AiLetterEntryCard(modifier: Modifier = Modifier, onClick: () -> Uni
                 if (isDark) Color(0xFF57402A) else AiDesign.letterBorder,
                 RoundedCornerShape(26.dp),
             )
-            .clickable(onClick = onClick),
+            .motionClickable(haptic = true, onClick = onClick),
     ) {
         Box(
             modifier = Modifier
@@ -589,7 +592,8 @@ internal fun AiLetterEntryCard(modifier: Modifier = Modifier, onClick: () -> Uni
                 .fillMaxHeight()
                 .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
         ) {
-            AiMiniEnvelope()
+            // 信封图标轻晃暗示可拆
+            Box(modifier = Modifier.gentleSway()) { AiMiniEnvelope() }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_year_letter_title),
@@ -621,10 +625,12 @@ internal fun AiInsightEntryCard(
             .heightIn(min = 172.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(AiDesign.dark)
-            .clickable(onClick = onClick),
+            .motionClickable(haptic = true, onClick = onClick),
     ) {
         Box(
             modifier = Modifier
+                // 洞察深色卡光晕缓慢呼吸
+                .breathing(scaleTo = 1.18f, periodMs = 2600)
                 .align(Alignment.TopEnd)
                 .offset(x = 30.dp, y = (-30).dp)
                 .size(100.dp)
@@ -691,7 +697,7 @@ internal fun AiHubTile(
             .shadow(4.dp, RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
-            .clickable(onClick = onClick)
+            .motionClickable(onClick = onClick)
             .padding(start = 16.dp, end = 16.dp, top = 17.dp, bottom = 15.dp),
     ) {
         AiDesignIconBox(icon = icon)

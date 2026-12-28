@@ -53,6 +53,7 @@ import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.pressScale
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
+import com.ldlywt.note.ui.motion.sharedNoteBounds
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.toMinute
@@ -121,6 +122,7 @@ fun NoteCard(
                 enabled = enterIndex in 0 until Motion.StaggerMax,
             )
             .pressScale(pressInteraction)
+            .sharedNoteBounds(note.noteId)
             .padding(horizontal = density.noteCardOuterH, vertical = density.noteCardOuterV)
             .clip(RoundedCornerShape(density.noteCardCorner))
             .combinedClickable(

@@ -1078,6 +1078,7 @@ private fun ChatInputBar(
             // 加号面板录音：沿用现有录音条（取消/完成）
             RecordingBar(
                 elapsedMs = recordState.elapsedMs,
+                amplitude = recordState.amplitude,
                 modifier = Modifier.padding(top = density.sectionGap),
                 onCancel = { recordState.cancel() },
                 onFinish = { recordState.finish() },

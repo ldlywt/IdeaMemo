@@ -1,6 +1,7 @@
 package com.ldlywt.note.ui.page.search
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,10 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
@@ -132,6 +137,8 @@ fun SearchPage(
                 )
             },
             modifier = Modifier
+                // 搜索框展开占满一行 300ms（M3 SearchBar 展开动画 + 上浮淡入）
+                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Search)
                 .align(Alignment.TopCenter)
                 .focusRequester(focusRequester),
             expanded = searchBarExpanded,
@@ -165,12 +172,21 @@ fun SearchPage(
                     }
                 } else {
                     items(count = filterList.size, key = { index -> filterList[index].note.noteId }) { index ->
+                        Box(
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = tween(Motion.Search, easing = Motion.StandardEasing),
+                                placementSpec = Motion.cardSpring(),
+                                fadeOutSpec = tween(Motion.Standard, easing = Motion.ExitEasing),
+                            )
+                        ) {
                         NoteCard(
+                            enterIndex = if (index < Motion.StaggerMax) index else -1,
                             noteShowBean = filterList[index],
                             navHostController = navController,
                             from = NoteCardFrom.SEARCH,
                             highlightText = searchQuery // 传入搜索关键词以实现高亮
                         )
+                        }
                     }
                 }
                 item {
@@ -276,6 +292,7 @@ private fun SearchHistoryChips(
                 Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                     row.forEach { index ->
                         SearchHistoryChip(
+                            enterIndex = index,
                             keyword = history[index],
                             onSearch = onSearch,
                             onRemove = onRemove
@@ -289,6 +306,7 @@ private fun SearchHistoryChips(
 
 @Composable
 private fun SearchHistoryChip(
+    enterIndex: Int = -1,
     keyword: String,
     onSearch: (String) -> Unit,
     onRemove: (String) -> Unit
@@ -296,9 +314,15 @@ private fun SearchHistoryChip(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
+            .motionEnter(
+                index = enterIndex.coerceAtLeast(0),
+                kind = MotionEnterKind.Pop,
+                durationMs = Motion.Search,
+                enabled = enterIndex >= 0,
+            )
             .clip(RoundedCornerShape(50))
             .background(SaltTheme.colors.subBackground)
-            .clickable { onSearch(keyword) }
+            .motionClickable { onSearch(keyword) }
             .padding(start = tokens.sectionGap, top = tokens.spaceS - 2.dp, end = tokens.spaceS, bottom = tokens.spaceS - 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

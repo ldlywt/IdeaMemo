@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.input
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -80,6 +84,14 @@ import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.motionEnterTransition
+import com.ldlywt.note.ui.motion.motionExitTransition
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
+import com.ldlywt.note.ui.motion.sharedNoteBounds
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
@@ -134,9 +146,11 @@ fun MemoPreviewPage(memoId: Long) {
         ?: note.createTime.toTime()
 
 
+    // 卡片共享元素长成详情页（420ms）；无共享作用域时退化为页面转场
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .sharedNoteBounds(note.noteId)
             .background(SaltTheme.colors.background)
             .imePadding()
     ) {
@@ -147,24 +161,39 @@ fun MemoPreviewPage(memoId: Long) {
         ) {
             // 头图 / 日期大字头
             item {
-                if (images.isNotEmpty()) {
-                    HeaderImages(images = images, noteId = note.noteId)
-                } else {
-                    DateHeader(createTime = note.createTime)
+                Box(
+                    modifier = Modifier.motionEnter(
+                        kind = MotionEnterKind.Hero, durationMs = Motion.Page
+                    )
+                ) {
+                    if (images.isNotEmpty()) {
+                        HeaderImages(images = images, noteId = note.noteId)
+                    } else {
+                        DateHeader(createTime = note.createTime)
+                    }
                 }
             }
             // 元信息 + 标题 + 正文
             item {
                 Column(modifier = Modifier.padding(horizontal = tokens.spaceXl)) {
                     Spacer(Modifier.height(tokens.spaceL))
+                    Box(
+                        modifier = Modifier.motionEnter(
+                            kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 180L
+                        )
+                    ) {
                     MetaRow(
                         memo = currentMemo,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
                     )
+                    }
                     if (!note.noteTitle.isNullOrBlank()) {
                         Spacer(Modifier.height(tokens.spaceM))
                         Text(
                             text = note.noteTitle!!,
+                            modifier = Modifier.motionEnter(
+                                kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 240L
+                            ),
                             fontSize = 24.sp,
                             lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
@@ -181,6 +210,11 @@ fun MemoPreviewPage(memoId: Long) {
                         )
                     }
                     Spacer(Modifier.height(tokens.rowPaddingH))
+                    Box(
+                        modifier = Modifier.motionEnter(
+                            kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 300L
+                        )
+                    ) {
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
@@ -192,6 +226,7 @@ fun MemoPreviewPage(memoId: Long) {
                         autoLink = autoLinkEnabled,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
                     )
+                    }
                     val place = note.city ?: note.locationInfo
                     if (!place.isNullOrBlank()) {
                         Spacer(Modifier.height(tokens.spaceL))
@@ -253,8 +288,26 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                 }
             } else {
-                items(commentList, key = { it.note.noteId }) { comment ->
-                    FollowupItem(comment = comment, isLast = comment == commentList.last())
+                itemsIndexed(commentList, key = { _, it -> it.note.noteId }) { index, comment ->
+                    // 追记逐条浮现；新追记从时间线末端生长（animateItem 补位）
+                    Box(
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = tween(Motion.Search, easing = Motion.StandardEasing),
+                                placementSpec = Motion.cardSpring(),
+                                fadeOutSpec = tween(Motion.Standard, easing = Motion.ExitEasing),
+                            )
+                            .motionEnter(
+                                index = index,
+                                kind = MotionEnterKind.Up,
+                                durationMs = Motion.Standard,
+                                delayMs = 380L,
+                                staggerStepMs = 90,
+                                enabled = index < 4,
+                            )
+                    ) {
+                        FollowupItem(comment = comment, isLast = comment == commentList.last())
+                    }
                 }
             }
         }
@@ -262,6 +315,7 @@ fun MemoPreviewPage(memoId: Long) {
         // 沉浸式顶栏：悬浮圆钮 + 下滑渐显小标题
         Column(
             modifier = Modifier
+                .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 200L)
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .background(
@@ -337,12 +391,21 @@ fun MemoPreviewPage(memoId: Long) {
         // 底部悬浮胶囊栏 / 展开输入
         Box(
             modifier = Modifier
+                // 悬浮胶囊底栏从下方升起（共享展开后 420ms 处落位）
+                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 420L)
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
         ) {
-            if (showCommentInput) {
+            AnimatedContent(
+                targetState = showCommentInput,
+                transitionSpec = {
+                    motionEnterTransition(Motion.Search) togetherWith motionExitTransition(Motion.Search)
+                },
+                label = "commentInputExpand",
+            ) { expanded ->
+            if (expanded) {
                 CommentInputBar(
                     draft = draft,
                     focusRequester = focusRequester,
@@ -405,6 +468,7 @@ fun MemoPreviewPage(memoId: Long) {
                     }
                 }
             }
+            }
         }
     }
 }
@@ -422,7 +486,7 @@ private fun GlassButton(
         modifier = Modifier
             .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -445,7 +509,7 @@ private fun BottomIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
         modifier = Modifier
             .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(tokens.iconGlyph))

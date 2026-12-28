@@ -399,6 +399,7 @@ fun MemoInputPage(
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
+                        amplitude = recordState.amplitude,
                         onCancel = { recordState.cancel() },
                         onFinish = { recordState.finish() }
                     )

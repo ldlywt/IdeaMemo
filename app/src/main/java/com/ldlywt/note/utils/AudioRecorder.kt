@@ -27,6 +27,20 @@ class AudioRecorder(private val context: Context) {
     val elapsedMs: Long
         get() = if (recording) SystemClock.elapsedRealtime() - startTime else 0L
 
+    /**
+     * 当前录音振幅 0~1（对数压缩）：波形随音量实时跳动用。
+     * maxAmplitude 每次读取后清零，调用方按约 50ms 节奏采样。
+     */
+    val amplitude: Float
+        get() {
+            if (!recording) return 0f
+            val raw = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
+            if (raw <= 0) return 0f
+            val normalized = kotlin.math.log10(raw.toFloat() + 1f) /
+                kotlin.math.log10(32768f)
+            return normalized.coerceIn(0f, 1f)
+        }
+
     fun start(): Boolean {
         if (recording) return true
         return try {

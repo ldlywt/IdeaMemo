@@ -34,6 +34,11 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.motion.CheckPop
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.MotionProgressBar
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +97,7 @@ fun LoadingComponent(
             ) {
                 Box(
                     modifier = Modifier
+                        .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                         .widthIn(min = 280.dp, max = 320.dp)
                         .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
                         .background(SaltTheme.colors.popup)
@@ -105,21 +111,11 @@ fun LoadingComponent(
                             label = "successScale"
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(SaltTheme.colors.highlight.copy(alpha = 0.12f))
-                                    .scale(scale),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = SaltTheme.colors.highlight
-                                )
-                            }
+                            // 完成对勾弹跳
+                            CheckPop(
+                                containerColor = SaltTheme.colors.highlight,
+                                size = 56.dp,
+                            )
                             Spacer(modifier = Modifier.height(tokens.rowPaddingH))
                             SaltText(
                                 text = stringResource(R.string.loading_success),
@@ -164,15 +160,13 @@ fun LoadingComponent(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LinearProgressIndicator(
-                                    progress = { animatedValue },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(8.dp),
-                                    color = SaltTheme.colors.highlight,
+                                // 真实进度条（跟随真实进度，不演假的）
+                                MotionProgressBar(
+                                    progress = value,
+                                    modifier = Modifier.weight(1f),
                                     trackColor = SaltTheme.colors.highlight.copy(alpha = 0.12f),
-                                    strokeCap = StrokeCap.Round,
-                                    drawStopIndicator = {}
+                                    fillColor = SaltTheme.colors.highlight,
+                                    height = 8.dp,
                                 )
                                 Spacer(modifier = Modifier.width(tokens.rowPaddingH))
                                 SaltText(

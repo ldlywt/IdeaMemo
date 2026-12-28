@@ -17,6 +17,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.gentleFloat
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 
 @Composable
@@ -29,8 +33,16 @@ fun EmptyComponent(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painter = painterResource(id = R.drawable.ic_empty), contentDescription = null)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard),
+        ) {
+            // 空状态插画轻浮（克制循环）
+            Image(
+                painter = painterResource(id = R.drawable.ic_empty),
+                contentDescription = null,
+                modifier = Modifier.gentleFloat(),
+            )
             Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,

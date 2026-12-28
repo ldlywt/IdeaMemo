@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.home
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +42,10 @@ import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.breathing
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -95,14 +102,25 @@ fun Day(
     val isCurrentMonth = day.position == DayPosition.MonthDate
 
     val shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp)
-    val containerColor = when {
-        isSelected -> accent
-        isToday -> accent.copy(alpha = 0.12f)
-        else -> Color.Transparent
-    }
+    // 选中日放大一圈 + 底色 280ms 过渡；切月份只淡入不重播点亮
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> accent
+            isToday -> accent.copy(alpha = 0.12f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+        label = "calendarDayBg",
+    )
+    val selectedScale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1f,
+        animationSpec = Motion.cardSpring(),
+        label = "calendarDayScale",
+    )
 
     Box(
         modifier = Modifier
+            .graphicsLayer { scaleX = selectedScale; scaleY = selectedScale }
             // 格高由列宽 aspectRatio 决定；下限保证窄屏下热区仍 ≥44dp
             .heightIn(min = tokens.calendarCellMinHeight)
             .aspectRatio(1f)
@@ -182,6 +200,8 @@ fun Day(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .then(if (isToday) Modifier.breathing(scaleTo = 1.5f, periodMs = 1600) else Modifier)
+                    .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
                     .padding(bottom = tokens.spaceXs + 1.dp)
                     .size(level.dotSize())
                     .clip(CircleShape)

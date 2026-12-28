@@ -1,6 +1,13 @@
 package com.ldlywt.note.ui.page.tag
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +51,7 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -53,6 +61,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -76,6 +87,12 @@ import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.dialogEnterTransition
+import com.ldlywt.note.ui.motion.dialogExitTransition
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
@@ -112,6 +129,13 @@ fun TagListPage(
     var searchQuery by remember { mutableStateOf("") }
     var sortMode by remember { mutableStateOf(TagPageSort.COUNT) }
     var viewMode by remember { mutableStateOf(TagViewMode.CLOUD) }
+    var highlightedLetter by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(highlightedLetter) {
+        if (highlightedLetter != null) {
+            kotlinx.coroutines.delay(900)
+            highlightedLetter = null
+        }
+    }
 
     val isSearching = searchQuery.isNotBlank()
     val emptyTagCount = remember(tagList) { tagList.count { it.count <= 0 } }
@@ -294,9 +318,15 @@ fun TagListPage(
                 // 5. 字母分组：粘性组头 + 当前视图内容
                 letterGroups.forEach { (letter, tags) ->
                     stickyHeader(key = "header-$letter") {
-                        LetterGroupHeader(letter = letter, count = tags.size)
+                        LetterGroupHeader(
+                            letter = letter,
+                            count = tags.size,
+                            highlighted = highlightedLetter == letter,
+                        )
                     }
                     item(key = "group-$letter") {
+                        // 三视图切换 / 排序变化时 chip 流重排（新组合错峰 pop，只动可见区）
+                        key(viewMode, sortMode) {
                         TagCollection(
                             tags = tags,
                             viewMode = viewMode,
@@ -304,6 +334,7 @@ fun TagListPage(
                             onTagClick = { navController.navigate(Screen.TagDetail(it.tag)) },
                             onTagLongClick = { renamingTag = it }
                         )
+                        }
                     }
                 }
 
@@ -315,7 +346,9 @@ fun TagListPage(
                 LetterIndexRail(
                     letters = letterGroups.map { it.first },
                     onLetterClick = { letter ->
+                        highlightedLetter = letter
                         groupHeaderIndex[letter]?.let { index ->
+                            // 列表弹簧滚动定位（约 400ms）
                             scope.launch { listState.animateScrollToItem(index) }
                         }
                     },
@@ -522,11 +555,17 @@ private fun TagChipCloud(
         horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
         verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
     ) {
-        tags.forEach { tag ->
+        tags.forEachIndexed { chipIndex, tag ->
             val isEmpty = tag.count <= 0
             val rank = rankByTag[tag.tag]
             Row(
                 modifier = Modifier
+                    .motionEnter(
+                        index = chipIndex,
+                        kind = MotionEnterKind.Pop,
+                        durationMs = Motion.AlphaIndex,
+                        enabled = chipIndex < Motion.StaggerMax,
+                    )
                     .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
                     .clip(CircleShape)
                     .background(tagCardColor())
@@ -600,12 +639,18 @@ private fun TagGrid(
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-        tags.chunked(3).forEach { rowTags ->
+        tags.chunked(3).forEachIndexed { rowIndex, rowTags ->
             Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                rowTags.forEach { tag ->
+                rowTags.forEachIndexed { colIndex, tag ->
                     val isEmpty = tag.count <= 0
                     Column(
                         modifier = Modifier
+                            .motionEnter(
+                                index = rowIndex * 3 + colIndex,
+                                kind = MotionEnterKind.Pop,
+                                durationMs = Motion.AlphaIndex,
+                                enabled = rowIndex * 3 + colIndex < Motion.StaggerMax,
+                            )
                             .weight(1f)
                             .shadow(elevation = 1.dp, shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp), clip = false)
                             .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
@@ -677,12 +722,21 @@ private fun TagCompactList(
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceXs)
     ) {
         tags.forEachIndexed { index, tag ->
+            Box(
+                modifier = Modifier.motionEnter(
+                    index = index,
+                    kind = MotionEnterKind.Left,
+                    durationMs = Motion.AlphaIndex,
+                    enabled = index < Motion.StaggerMax,
+                )
+            ) {
             TagCompactRow(
                 tag = tag,
                 showDivider = index != tags.lastIndex,
                 onClick = { onTagClick(tag) },
                 onLongClick = { onTagLongClick(tag) }
             )
+            }
         }
     }
 }
@@ -772,28 +826,40 @@ private fun TagCompactRow(
 
 /** 字母组头：字母徽章 + 个数，粘性停靠，底色与页面一致防穿透。 */
 @Composable
-private fun LetterGroupHeader(letter: String, count: Int) {
+private fun LetterGroupHeader(letter: String, count: Int, highlighted: Boolean = false) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
+    // 索引定位后组标题高亮一闪（300ms 颜色过渡）
+    val headerBg by animateColorAsState(
+        targetValue = if (highlighted) palette.soft else SaltTheme.colors.background,
+        animationSpec = tween(Motion.Search, easing = Motion.StandardEasing),
+        label = "letterHeaderBg",
+    )
+    val badgeScale by animateFloatAsState(
+        targetValue = if (highlighted) 1.25f else 1f,
+        animationSpec = Motion.cardSpring(),
+        label = "letterBadgeScale",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .background(headerBg)
             .padding(vertical = tokens.spaceXs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
+                .graphicsLayer { scaleX = badgeScale; scaleY = badgeScale }
                 .size(tokens.iconGlyph + 4.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(palette.soft),
+                .background(if (highlighted) palette.primary else palette.soft),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = letter,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = palette.primary,
+                color = if (highlighted) Color.White else palette.primary,
                 maxLines = 1,
                 softWrap = false
             )
@@ -809,7 +875,7 @@ private fun LetterGroupHeader(letter: String, count: Int) {
     }
 }
 
-/** 右侧字母索引条：半透明白卡竖排字母，点击滚动到对应组。 */
+/** 右侧字母索引条：滑动/点按定位，当前字母放大成气泡（180ms），逐字母轻震。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LetterIndexRail(
@@ -818,32 +884,111 @@ private fun LetterIndexRail(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalDensityTokens.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(tagCardColor().copy(alpha = 0.85f))
-            .border(
-                width = 0.5.dp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(50)
-            )
-            .padding(vertical = tokens.spaceS - 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        letters.forEach { letter ->
-            Text(
-                text = letter,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.subText,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .width(22.dp)
-                    .combinedClickable { onLetterClick(letter) }
-                    .padding(vertical = 2.dp)
-            )
+    val palette = LocalAppPalette.current
+    val haptics = rememberMotionHaptics()
+    var activeLetter by remember { mutableStateOf<String?>(null) }
+    var railHeightPx by remember { mutableStateOf(0) }
+
+    fun letterAt(y: Float): String? {
+        if (railHeightPx <= 0 || letters.isEmpty()) return null
+        val index = (y / railHeightPx * letters.size).toInt()
+            .coerceIn(0, letters.lastIndex)
+        return letters[index]
+    }
+    fun activate(letter: String?) {
+        if (letter != null && letter != activeLetter) {
+            activeLetter = letter
+            haptics.light()
+            onLetterClick(letter)
+        }
+    }
+
+    Box(modifier = modifier) {
+        // 放大气泡：当前字母在索引条左侧弹出
+        AnimatedContent(
+            targetState = activeLetter,
+            transitionSpec = { dialogEnterTransition() togetherWith dialogExitTransition() },
+            label = "letterBubble",
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 34.dp),
+        ) { letter ->
+            if (letter != null) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .shadow(6.dp, CircleShape, clip = false)
+                        .clip(CircleShape)
+                        .background(palette.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = letter,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            } else {
+                Spacer(Modifier.size(44.dp))
+            }
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .clip(RoundedCornerShape(50))
+                .background(tagCardColor().copy(alpha = 0.85f))
+                .border(
+                    width = 0.5.dp,
+                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(50)
+                )
+                .onSizeChanged { railHeightPx = it.height }
+                .pointerInput(letters) {
+                    detectTapGestures(
+                        onPress = { offset ->
+                            activate(letterAt(offset.y))
+                            tryAwaitRelease()
+                            activeLetter = null
+                        }
+                    )
+                }
+                .pointerInput(letters) {
+                    detectVerticalDragGestures(
+                        onDragEnd = { activeLetter = null },
+                        onDragCancel = { activeLetter = null },
+                        onVerticalDrag = { change, _ ->
+                            change.consume()
+                            activate(letterAt(change.position.y))
+                        },
+                    )
+                }
+                .padding(vertical = tokens.spaceS - 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            letters.forEach { letter ->
+                val active = letter == activeLetter
+                val scale by animateFloatAsState(
+                    targetValue = if (active) 1.45f else 1f,
+                    animationSpec = tween(180, easing = Motion.StandardEasing),
+                    label = "letterScale",
+                )
+                Text(
+                    text = letter,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (active) palette.primary else SaltTheme.colors.subText,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .width(22.dp)
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .padding(vertical = 2.dp)
+                )
+            }
         }
     }
 }
@@ -872,10 +1017,20 @@ private fun TagViewSwitcher(
     ) {
         options.forEach { (mode, icon, labelRes) ->
             val selected = mode == viewMode
+            val switchBg by animateColorAsState(
+                targetValue = if (selected) palette.soft else Color.Transparent,
+                animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+                label = "tagViewSwitchBg",
+            )
             Row(
                 modifier = Modifier
+                    .motionEnter(
+                        kind = MotionEnterKind.Pop,
+                        durationMs = Motion.Chip,
+                        enabled = selected,
+                    )
                     .clip(CircleShape)
-                    .background(if (selected) palette.soft else Color.Transparent)
+                    .background(switchBg)
                     .combinedClickable { onViewChange(mode) }
                     .padding(horizontal = tokens.spaceS + 1.dp, vertical = tokens.spaceXs + 1.dp),
                 verticalAlignment = Alignment.CenterVertically

@@ -1,5 +1,8 @@
 package com.ldlywt.note.ui.page.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -42,6 +46,10 @@ import com.kizitonwose.calendar.core.firstDayOfWeekFromLocale
 import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.displayText
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.breathing
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -74,6 +82,8 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
     // GitHub only shows contributions for the past 12 months
     val startDate = remember { endDate.minusMonths(12) }
     var selection by remember { mutableStateOf<Pair<LocalDate, Level>?>(null) }
+    // 点亮编排只在首屏播（整图 ≤900ms），横滑后新格子不再重播
+    val heatStartMs = remember { System.currentTimeMillis() }
 
     Column(
         modifier = Modifier
@@ -99,6 +109,8 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
                     endDate = endDate,
                     week = week,
                     level = level,
+                    selected = selection?.first == day.date,
+                    animateLight = System.currentTimeMillis() - heatStartMs < Motion.Heat,
                 ) { clicked ->
                     selection = Pair(clicked, noteViewModel.levelMemosMap[clicked] ?: Level.Zero)
                 }
@@ -138,27 +150,65 @@ private fun Day(
     endDate: LocalDate,
     week: HeatMapWeek,
     level: Level,
+    selected: Boolean = false,
+    animateLight: Boolean = false,
     onClick: (LocalDate) -> Unit,
 ) {
     val weekDates = week.days.map { it.date }
     if (day.date in startDate..endDate) {
-        LevelBox(level.color(), isToday = day.date == endDate) { onClick(day.date) }
+        // 按周逐列点亮：列延迟 45ms + 行延迟 30ms，颜色越深弹性越明显（整图 ≤900ms）
+        val column = java.time.temporal.ChronoUnit.WEEKS.between(startDate, day.date)
+            .toInt().coerceAtLeast(0)
+        val row = day.date.dayOfWeek.value - 1
+        LevelBox(
+            color = level.color(),
+            isToday = day.date == endDate,
+            selected = selected,
+            enterDelayMs = ((column % 14) * 45 + row * 30).toLong(),
+            animateLight = animateLight,
+        ) { onClick(day.date) }
     } else if (weekDates.contains(startDate)) {
         LevelBox(Color.Transparent)
     }
 }
 
 @Composable
-private fun LevelBox(color: Color, isToday: Boolean = false, onClick: (() -> Unit)? = null) {
+private fun LevelBox(
+    color: Color,
+    isToday: Boolean = false,
+    selected: Boolean = false,
+    enterDelayMs: Long = 0L,
+    animateLight: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
     val todayBorder = LocalAppPalette.current.primary
+    // 选中日放大一圈（弹簧），今天呼吸光点
+    val selectedScale by animateFloatAsState(
+        targetValue = if (selected) 1.35f else 1f,
+        animationSpec = Motion.cardSpring(),
+        label = "heatSelectedScale",
+    )
+    val animatedColor by animateColorAsState(
+        targetValue = color,
+        animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
+        label = "heatColor",
+    )
     Box(
         modifier = Modifier
+            .motionEnter(
+                kind = MotionEnterKind.Heat,
+                durationMs = 450,
+                delayMs = enterDelayMs,
+                enabled = animateLight,
+            )
+            .then(if (isToday) Modifier.breathing(scaleTo = 1.15f, periodMs = 1600) else Modifier)
+            .graphicsLayer { scaleX = selectedScale; scaleY = selectedScale }
             .size(daySize) // Must set a size on the day.
             .padding(2.dp)
             .clip(RoundedCornerShape(3.5.dp))
-            .background(color = color)
+            .background(color = animatedColor)
             .then(
-                if (isToday) {
+                if (isToday || selected) {
                     Modifier.border(1.5.dp, todayBorder, RoundedCornerShape(3.5.dp))
                 } else {
                     Modifier

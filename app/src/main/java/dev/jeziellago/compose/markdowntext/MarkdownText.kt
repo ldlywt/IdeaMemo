@@ -207,16 +207,56 @@ fun TextView.highlightSearchText(highlightText: String) {
     if (highlightText.isEmpty()) return
     val spannable = text as? Spannable ?: return
     val content = spannable.toString()
+    // 关键词高亮逐个亮起（300ms，命中处间隔 80ms）；同一内容重组时直接全亮不重播
+    val animKey = highlightText + "|" + content.hashCode()
+    val alreadyAnimated = getTag(HIGHLIGHT_ANIM_TAG) == animKey
+    if (!alreadyAnimated) setTag(HIGHLIGHT_ANIM_TAG, animKey)
+    val animatorScale = runCatching {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+    }.getOrDefault(1f)
     var start = 0
+    var hitIndex = 0
     while (start < content.length) {
         val index = content.indexOf(highlightText, start, ignoreCase = true)
         if (index == -1) break
+        val span = AnimatedHighlightSpan()
         spannable.setSpan(
-            BackgroundColorSpan(android.graphics.Color.parseColor("#FFD700")), // 金色/黄色高亮
+            span,
             index,
             index + highlightText.length,
             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )
+        if (alreadyAnimated || animatorScale == 0f) {
+            span.alpha = 255
+        } else {
+            val delayMs = (hitIndex.coerceAtMost(7) * 80).toLong()
+            android.animation.ValueAnimator.ofInt(0, 255).apply {
+                duration = 300
+                startDelay = delayMs
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener { animator ->
+                    span.alpha = animator.animatedValue as Int
+                    invalidate()
+                }
+                start()
+            }
+        }
+        hitIndex++
         start = index + highlightText.length
+    }
+}
+
+private val HIGHLIGHT_ANIM_TAG = com.ldlywt.note.R.id.markdown_highlight_anim_key
+
+/** 背景色 alpha 可动画的高亮 span（金色 #FFD700）。 */
+private class AnimatedHighlightSpan :
+    android.text.style.CharacterStyle(), android.text.style.UpdateAppearance {
+    var alpha: Int = 0
+    override fun updateDrawState(ds: TextPaint) {
+        ds.bgColor = android.graphics.Color.argb(alpha, 0xFF, 0xD7, 0x00)
     }
 }

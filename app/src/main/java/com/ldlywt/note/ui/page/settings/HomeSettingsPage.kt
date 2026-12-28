@@ -89,6 +89,11 @@ import com.ldlywt.note.ui.page.data.DataManagerViewModel
 import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
@@ -354,7 +359,7 @@ private fun SettingsSwitchRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp)
-                .clickable { onChange(!checked) }
+                .motionClickable(haptic = true) { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -503,6 +508,11 @@ private fun AccentColorPicker(
                     val isSelected = color == selected
                     Box(
                         modifier = Modifier
+                            .motionEnter(
+                                kind = MotionEnterKind.Pop,
+                                durationMs = Motion.Chip,
+                                enabled = isSelected,
+                            )
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(if (isSelected) palette.soft else Color.Transparent)
@@ -511,7 +521,7 @@ private fun AccentColorPicker(
                                 color = if (isSelected) color.swatch else Color.Transparent,
                                 shape = CircleShape,
                             )
-                            .clickable { onSelect(color) },
+                            .motionClickable(haptic = true) { onSelect(color) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(

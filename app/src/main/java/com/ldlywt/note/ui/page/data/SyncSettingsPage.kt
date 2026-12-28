@@ -76,6 +76,11 @@ import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.MotionProgressBar
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
@@ -510,20 +515,14 @@ private fun SyncStatusCard(
         }
         if (state is SyncState.Syncing) {
             Spacer(Modifier.height(tokens.rowPaddingH))
-            if (state.progress != null) {
-                LinearProgressIndicator(
-                    progress = { state.progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                    color = palette.primary,
-                    trackColor = palette.track,
-                )
-            } else {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                    color = palette.primary,
-                    trackColor = palette.track,
-                )
-            }
+            // 真实进度条 + 阶段文案；未知总量时微光扫过，不假装完成
+            MotionProgressBar(
+                progress = state.progress,
+                modifier = Modifier.fillMaxWidth(),
+                trackColor = palette.track,
+                fillColor = palette.primary,
+                height = 6.dp,
+            )
         }
     }
 }
@@ -566,6 +565,9 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
                     SyncVersionCard(
+                        modifier = Modifier.weight(1f).motionEnter(
+                            index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Standard
+                        ),
                         icon = Icons.Outlined.Computer,
                         title = R.string.sync_conflict_remote.str,
                         lines = listOfNotNull(
@@ -578,9 +580,11 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                                 R.string.sync_conflict_remote_file.str.format(it)
                             },
                         ),
-                        modifier = Modifier.weight(1f),
                     )
                     SyncVersionCard(
+                        modifier = Modifier.weight(1f).motionEnter(
+                            index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Standard
+                        ),
                         icon = Icons.Outlined.Smartphone,
                         title = R.string.sync_conflict_local.str,
                         lines = listOf(
@@ -589,7 +593,6 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                             R.string.sync_conflict_note_count.str
                                 .format(conflict.localNoteCount),
                         ),
-                        modifier = Modifier.weight(1f),
                     )
                 }
                 SyncResolutionRow(
@@ -676,7 +679,7 @@ private fun SyncResolutionRow(
                 shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
             )
             .background(if (selected) palette.soft else Color.Transparent)
-            .clickable(onClick = onClick)
+            .motionClickable(onClick = onClick)
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {

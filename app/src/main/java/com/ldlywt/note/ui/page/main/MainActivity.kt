@@ -5,7 +5,44 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ldlywt.note.R
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.breathing
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -110,14 +147,79 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 锁屏成功形态：锁图标变形为对勾后进主界面（≤400ms 不拖慢进入）。 */
+    private val lockUnlocked = mutableStateOf(false)
+
     private suspend fun handleAuthentication() {
         val useSafe = SharedPreferencesUtils.useSafe.firstOrNull() ?: false
         if (useSafe && appBioMetricManager.canAuthenticate()) {
+            // 先铺锁屏（呼吸光环识别中），系统指纹框随后弹出
+            setContent { BiometricLockScreen(unlocked = lockUnlocked.value) }
             showBiometricPrompt {
-                setupContent()
+                lockUnlocked.value = true
+                lifecycleScope.launch {
+                    kotlinx.coroutines.delay(340)
+                    setupContent()
+                }
             }
         } else {
             setupContent()
+        }
+    }
+
+    /**
+     * 生物识别锁屏：锁图标 + 呼吸光环；成功后锁→对勾变形（320ms），
+     * 总停留 ≤400ms 即进主界面，不拖慢进入。
+     */
+    @Composable
+    private fun BiometricLockScreen(unlocked: Boolean) {
+        val dark = isSystemInDarkTheme()
+        val bg = if (dark) Color(0xFF161311) else Color(0xFFFFFBF5)
+        val fg = if (dark) Color(0xFFF5EDE3) else Color(0xFF2B2118)
+        val accent = Color(0xFFE2761F)
+        Box(
+            modifier = Modifier.fillMaxSize().background(bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(contentAlignment = Alignment.Center) {
+                    // 呼吸光环
+                    Box(
+                        modifier = Modifier
+                            .breathing(scaleTo = 1.22f, periodMs = 1600)
+                            .size(104.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = if (unlocked) 0.22f else 0.12f))
+                            .border(1.dp, accent.copy(alpha = 0.35f), CircleShape)
+                    )
+                    AnimatedContent(
+                        targetState = unlocked,
+                        transitionSpec = {
+                            (fadeIn(tween(Motion.Sheet, easing = Motion.StandardEasing)) +
+                                scaleIn(
+                                    initialScale = 0.6f,
+                                    animationSpec = tween(Motion.Sheet, easing = Motion.EaseOut),
+                                )) togetherWith
+                                (fadeOut(tween(160)) + scaleOut(targetScale = 0.7f))
+                        },
+                        label = "lockMorph",
+                    ) { done ->
+                        Icon(
+                            imageVector = if (done) Icons.Outlined.Check else Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.biometric_authentication),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = fg,
+                )
+            }
         }
     }
 

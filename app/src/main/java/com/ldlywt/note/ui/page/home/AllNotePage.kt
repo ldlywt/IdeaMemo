@@ -52,7 +52,9 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -108,6 +110,7 @@ import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.NoteListSkeleton
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.MotionFeedbackCenter
 import com.ldlywt.note.ui.motion.motionEnter
@@ -126,6 +129,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AllNotePage(
     navController: NavHostController,
@@ -150,6 +154,13 @@ fun AllNotePage(
     val galleryState = rememberSaveable(saver = LazyStaggeredGridState.Saver) { LazyStaggeredGridState() }
     val coroutineScope = rememberCoroutineScope()
     val motionHaptics = rememberMotionHaptics()
+    // 首屏骨架：笔记流未到前显示卡片骨架微光，700ms 后仍空则落空状态
+    var showInitialSkeleton by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(700)
+        showInitialSkeleton = false
+    }
+    var isPullRefreshing by remember { mutableStateOf(false) }
 
     var isGalleryMode by rememberSaveable { mutableStateOf(false) }
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -342,7 +353,34 @@ fun AllNotePage(
                                         }
                                     }
                                 }
+                            } else if (displayNotes.isEmpty() && showInitialSkeleton) {
+                                NoteListSkeleton(modifier = Modifier.fillMaxSize())
                             } else {
+                                // 下拉刷新：指示器跟手旋转、松手回弹；已配同步则真拉取
+                                PullToRefreshBox(
+                                    isRefreshing = isPullRefreshing,
+                                    onRefresh = {
+                                        motionHaptics.light()
+                                        coroutineScope.launch {
+                                            isPullRefreshing = true
+                                            if (SharedPreferencesUtils.proActivated.first() &&
+                                                syncState !is com.ldlywt.note.backup.SyncState.NotConfigured
+                                            ) {
+                                                syncViewModel.pullNow()
+                                                while (syncViewModel.syncState.value is
+                                                    com.ldlywt.note.backup.SyncState.Syncing
+                                                ) {
+                                                    kotlinx.coroutines.delay(120)
+                                                }
+                                            } else {
+                                                kotlinx.coroutines.delay(600)
+                                            }
+                                            isPullRefreshing = false
+                                            motionHaptics.light()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier.fillMaxSize()
@@ -387,6 +425,7 @@ fun AllNotePage(
                                     item {
                                         Spacer(modifier = Modifier.height(84.dp))
                                     }
+                                }
                                 }
                             }
                         }

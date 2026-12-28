@@ -2,7 +2,10 @@ package com.ldlywt.note.ui.motion
 
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,6 +35,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -157,7 +161,7 @@ fun rememberReducedMotion(): Boolean {
 }
 
 /** 入场形态，与设计稿演示类一一对应：up / pop / left / fade / hero / bubble。 */
-enum class MotionEnterKind { Up, Pop, Left, Fade, Hero, Bubble }
+enum class MotionEnterKind { Up, Pop, Left, Fade, Hero, Bubble, Heat }
 
 /**
  * 统一入场：按设计稿规格做位移 / 缩放 / 透明度。
@@ -195,7 +199,8 @@ fun Modifier.motionEnter(
         animationSpec = when {
             !enabled -> tween(0)
             reduced -> tween(Motion.Micro, easing = Motion.StandardEasing)
-            kind == MotionEnterKind.Pop || kind == MotionEnterKind.Bubble ->
+            kind == MotionEnterKind.Pop || kind == MotionEnterKind.Bubble ||
+                kind == MotionEnterKind.Heat ->
                 Motion.cardSpring()
             else -> tween(durationMs, easing = Motion.EaseOut)
         },
@@ -231,6 +236,11 @@ fun Modifier.motionEnter(
                     scaleX = s; scaleY = s
                     translationY = with(density) { 28.dp.toPx() } * remain
                     transformOrigin = TransformOrigin(1f, 1f)
+                }
+                MotionEnterKind.Heat -> {
+                    // 热力图格子点亮：scale 0.2 → 1 弹性过冲（heatPop）
+                    val s = 0.2f + 0.8f * p
+                    scaleX = s; scaleY = s
                 }
                 MotionEnterKind.Fade -> Unit
             }
@@ -576,5 +586,91 @@ fun Modifier.flipY(progress: Float): Modifier {
         rotationY = progress * 180f
         cameraDistance = 12f * density.density
         alpha = if (progress > 0.5f) 0f else 1f
+    }
+}
+
+/** 信封图标轻晃：rotationZ -3°↔3° 缓慢往返，暗示可拆。 */
+@Composable
+fun Modifier.gentleSway(degrees: Float = 3f, periodMs: Int = 2200): Modifier {
+    val reduced = LocalReducedMotion.current
+    if (reduced) return this
+    val transition = rememberInfiniteTransition(label = "gentleSway")
+    val rotation by transition.animateFloat(
+        initialValue = -degrees,
+        targetValue = degrees,
+        animationSpec = infiniteRepeatable(
+            tween(periodMs, easing = FastOutSlowInEasing), RepeatMode.Reverse
+        ),
+        label = "gentleSwayRotation",
+    )
+    return this.graphicsLayer { rotationZ = rotation }
+}
+
+/** 共享元素作用域（导航根部提供）；为空时卡片退化为普通转场。 */
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
+
+/** 当前导航目的地的作用域（Main / 详情路由提供）。 */
+val LocalNavAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+/**
+ * 卡片 → 详情共享元素：卡面 bounds 420ms 标准曲线长成详情页，返回逆向缩回。
+ * 无图卡片同样共享卡面（兜底规格）。
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedNoteBounds(noteId: Long): Modifier {
+    val sharedScope = LocalSharedTransitionScope.current ?: return this
+    val animatedScope = LocalNavAnimatedScope.current ?: return this
+    return with(sharedScope) {
+        this@sharedNoteBounds.sharedBounds(
+            rememberSharedContentState(key = "note-card-$noteId"),
+            animatedVisibilityScope = animatedScope,
+            boundsTransform = { _, _ ->
+                tween(Motion.Page, easing = Motion.StandardEasing)
+            },
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+        )
+    }
+}
+
+/** 笔记列表骨架屏：卡片形微光块错峰浮现（首屏加载）。 */
+@Composable
+fun NoteListSkeleton(
+    modifier: Modifier = Modifier,
+    baseColor: Color,
+    highlightColor: Color,
+    cardColor: Color,
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(4) { index ->
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier
+                    .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(cardColor)
+                    .padding(18.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                SkeletonBlock(
+                    modifier = Modifier.fillMaxWidth(0.55f).height(18.dp),
+                    baseColor = baseColor,
+                    highlightColor = highlightColor,
+                )
+                SkeletonBlock(
+                    modifier = Modifier.fillMaxWidth(0.9f).height(14.dp),
+                    baseColor = baseColor,
+                    highlightColor = highlightColor,
+                )
+                SkeletonBlock(
+                    modifier = Modifier.fillMaxWidth(0.4f).height(14.dp),
+                    baseColor = baseColor,
+                    highlightColor = highlightColor,
+                )
+            }
+        }
     }
 }

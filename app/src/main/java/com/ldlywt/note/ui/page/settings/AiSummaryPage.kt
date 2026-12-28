@@ -1,5 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,6 +88,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -141,6 +144,7 @@ import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.breathing
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
@@ -379,22 +383,38 @@ private fun AiSummaryContent(
                 fontSize = 31.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.padding(start = 2.dp, top = 8.dp),
+                modifier = Modifier
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard)
+                    .padding(start = 2.dp, top = 8.dp),
             )
             Text(
                 text = stringResource(R.string.ai_hub_greeting_sub),
                 fontSize = 15.sp,
                 color = SaltTheme.colors.subText,
-                modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 20.dp),
+                modifier = Modifier
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L)
+                    .padding(start = 2.dp, top = 4.dp, bottom = 20.dp),
             )
 
             // Key 状态区：未配置显示配置卡，已配置显示已连接状态条
             when {
                 keyKnownConfigured == false && !isConfigured -> {
-                    AiKeySetupCardDesign(onSetup = ::openSettings, onHow = ::openSettings)
+                    // 未配 Key：配置卡优先浮现，其余卡片降饱和（alpha 动画 300ms）
+                    Box(
+                        modifier = Modifier.motionEnter(
+                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L
+                        )
+                    ) {
+                        AiKeySetupCardDesign(onSetup = ::openSettings, onHow = ::openSettings)
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                 }
                 isConfigured || keyKnownConfigured == true -> {
+                    Box(
+                        modifier = Modifier.motionEnter(
+                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L
+                        )
+                    ) {
                     AiReadyBar(
                         providerName = stringResource(
                             if (channel == AiChannel.ZHIPU) R.string.ai_provider_zhipu
@@ -402,6 +422,7 @@ private fun AiSummaryContent(
                         ),
                         onClick = ::openSettings,
                     )
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                 }
                 else -> Spacer(modifier = Modifier.height(14.dp))
@@ -409,6 +430,16 @@ private fun AiSummaryContent(
 
             // 橙色 AI 对话主卡置顶，带最近对话预览，点进对话列表
             val recent = uiState.sessions.maxByOrNull { it.updatedAt }
+            val hubAlpha by animateFloatAsState(
+                targetValue = if (keyKnownConfigured == false && !isConfigured) 0.72f else 1f,
+                animationSpec = tween(Motion.Search, easing = Motion.StandardEasing),
+                label = "hubDesaturate",
+            )
+            Box(
+                modifier = Modifier
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 160L)
+                    .graphicsLayer { alpha = hubAlpha }
+            ) {
             AiChatEntryCard(
                 recentTitle = recent?.title,
                 recentTime = recent?.updatedAt,
@@ -417,6 +448,7 @@ private fun AiSummaryContent(
                     navController.navigate(Screen.AiChatList) { launchSingleTop = true }
                 }
             }
+            }
             Spacer(modifier = Modifier.height(14.dp))
 
             // 写给自己的信（暖纸信封）与 AI 洞察（深色）并排，比例 1.15 : 1
@@ -424,7 +456,13 @@ private fun AiSummaryContent(
                 modifier = Modifier.height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AiLetterEntryCard(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
+                AiLetterEntryCard(
+                    modifier = Modifier
+                        .weight(1.15f)
+                        .fillMaxHeight()
+                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 240L)
+                        .graphicsLayer { alpha = hubAlpha }
+                ) {
                     openAiFeature { navController.navigate(Screen.AiYearLetter) }
                 }
                 AiInsightEntryCard(
@@ -432,7 +470,11 @@ private fun AiSummaryContent(
                         if (insightState.insight != null) R.string.ai_hub_insight_daily
                         else R.string.ai_hub_insight_daily_pending,
                     ),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 300L)
+                        .graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature { navController.navigate(Screen.AiInsight) }
                 }
@@ -463,7 +505,7 @@ private fun AiSummaryContent(
                         )
                         else -> stringResource(R.string.ai_hub_reunion_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 380L).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.OLD_NOTE.name))
@@ -478,7 +520,7 @@ private fun AiSummaryContent(
                         stats?.month ?: (Calendar.getInstance().get(Calendar.MONTH) + 1),
                         stats?.monthNoteCount ?: 0,
                     ),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 425L).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(
@@ -501,7 +543,7 @@ private fun AiSummaryContent(
                     } else {
                         stringResource(R.string.ai_hub_todo_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 470L).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.TODO_DIGEST.name))
@@ -516,7 +558,7 @@ private fun AiSummaryContent(
                     } else {
                         stringResource(R.string.ai_hub_tag_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 515L).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature { navController.navigate(Screen.AiTagOrganize) }
                 }

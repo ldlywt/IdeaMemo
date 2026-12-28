@@ -33,10 +33,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,6 +62,10 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.AudioRecorder
 import com.ldlywt.note.utils.formatDuration
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.MotionEnterKind
+import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
@@ -70,6 +77,7 @@ import kotlin.math.sin
 class AudioRecorderState internal constructor(
     private val recordingState: MutableState<Boolean>,
     private val elapsedState: MutableLongState,
+    private val amplitudeState: MutableFloatState,
     val start: () -> Unit,
     val cancel: () -> Unit,
     val finish: () -> Unit,
@@ -79,6 +87,10 @@ class AudioRecorderState internal constructor(
 
     val elapsedMs: Long
         get() = elapsedState.value
+
+    /** 当前振幅 0~1，波形随音量实时跳动。 */
+    val amplitude: Float
+        get() = amplitudeState.floatValue
 }
 
 @Composable
@@ -91,6 +103,7 @@ fun rememberAudioRecorderState(
     val recorder = remember(context) { AudioRecorder(context) }
     val recordingState = remember { mutableStateOf(false) }
     val elapsedState = remember { mutableLongStateOf(0L) }
+    val amplitudeState = remember { mutableFloatStateOf(0f) }
     val currentOnRecorded by rememberUpdatedState(onRecorded)
     val currentOnError by rememberUpdatedState(onError)
     val currentOnPermissionDenied by rememberUpdatedState(onPermissionDenied)
@@ -115,8 +128,13 @@ fun rememberAudioRecorderState(
     LaunchedEffect(recordingState.value) {
         while (recordingState.value) {
             elapsedState.longValue = recorder.elapsedMs
-            delay(100L)
+            // 振幅 50ms 采样，平滑后驱动波形（只动画高度，限 24 根柱）
+            val raw = recorder.amplitude
+            amplitudeState.floatValue =
+                amplitudeState.floatValue * 0.45f + raw * 0.55f
+            delay(50L)
         }
+        amplitudeState.floatValue = 0f
     }
 
     DisposableEffect(recorder) {
@@ -131,6 +149,7 @@ fun rememberAudioRecorderState(
         AudioRecorderState(
             recordingState = recordingState,
             elapsedState = elapsedState,
+            amplitudeState = amplitudeState,
             start = {
                 val granted = ContextCompat.checkSelfPermission(
                     context,
@@ -168,6 +187,7 @@ fun rememberAudioRecorderState(
 fun RecordingBar(
     elapsedMs: Long,
     modifier: Modifier = Modifier,
+    amplitude: Float = 0f,
     onCancel: () -> Unit,
     onFinish: () -> Unit,
 ) {
@@ -186,6 +206,7 @@ fun RecordingBar(
     val cardShape = RoundedCornerShape(tokens.groupCardCorner + 4.dp)
     Box(
         modifier = modifier
+            .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard)
             .fillMaxWidth()
             .padding(start = tokens.rowPaddingH, end = tokens.rowPaddingH, bottom = tokens.sectionGap)
     ) {
@@ -237,6 +258,7 @@ fun RecordingBar(
             )
             Spacer(modifier = Modifier.width(tokens.spaceM))
             RecordingWaveform(
+                amplitude = amplitude,
                 modifier = Modifier
                     .weight(1f)
                     .height(26.dp)
@@ -247,7 +269,7 @@ fun RecordingBar(
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
-                    .clickable(onClick = onCancel),
+                    .motionClickable(onClick = onCancel),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -263,7 +285,7 @@ fun RecordingBar(
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(SaltTheme.colors.text)
-                    .clickable(onClick = onFinish),
+                    .motionClickable(haptic = true, onClick = onFinish),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -278,31 +300,25 @@ fun RecordingBar(
 }
 
 @Composable
-private fun RecordingWaveform(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "recording_wave")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave_phase"
-    )
+private fun RecordingWaveform(amplitude: Float = 0f, modifier: Modifier = Modifier) {
+    // 波形随音量实时跳动：24 根柱，振幅历史滚动；无振幅输入时呼吸点兜底
+    val history = remember { mutableStateListOf<Float>().apply { repeat(24) { add(0.12f) } } }
+    LaunchedEffect(amplitude) {
+        history.removeAt(0)
+        history.add((0.12f + amplitude * 0.88f).coerceIn(0.08f, 1f))
+    }
     val color = SaltTheme.colors.text
-
     Canvas(modifier = modifier) {
-        val barCount = 20
+        val barCount = history.size
         val gap = size.width / (barCount * 2f)
         val barWidth = gap
         val centerY = size.height / 2f
-        val maxBarHeight = size.height * 0.88f
-        repeat(barCount) { index ->
-            val wave = (sin(phase + index * 0.55f) + 1f) / 2f
-            val barHeight = (maxBarHeight * (0.18f + 0.82f * wave)).coerceAtMost(size.height)
+        val maxBarHeight = size.height * 0.92f
+        history.forEachIndexed { index, level ->
+            val barHeight = (maxBarHeight * level).coerceAtLeast(3.dp.toPx())
             val left = index * (barWidth + gap)
             drawRoundRect(
-                color = color.copy(alpha = 0.35f + 0.55f * wave),
+                color = color.copy(alpha = 0.35f + 0.6f * level),
                 topLeft = Offset(left, centerY - barHeight / 2f),
                 size = Size(barWidth, barHeight),
                 cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
