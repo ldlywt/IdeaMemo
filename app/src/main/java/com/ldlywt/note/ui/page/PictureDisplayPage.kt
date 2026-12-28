@@ -294,6 +294,13 @@ private fun ZoomableImage(
     val imageRequest = remember(imgUrl) {
         ImageRequest.Builder(context).data(imgUrl).crossfade(Motion.Viewer).build()
     }
+    fun reportZoomed(zoomed: Boolean) {
+        // 只在状态翻转时通知外层，避免手势每帧触发整页重组/翻页锁定切换
+        if (reportedZoomed != zoomed) {
+            reportedZoomed = zoomed
+            onZoomChanged(zoomed)
+        }
+    }
     // 松手回弹：手势停稳 180ms 后，若缩放/偏移超出合法范围，弹簧（ζ0.80）回到合法倍率
     var gestureTick by remember(page, imgUrl) { mutableStateOf(0L) }
     LaunchedEffect(gestureTick) {
@@ -312,13 +319,6 @@ private fun ZoomableImage(
             scale = legalScale
             offset = legalOffset
             reportZoomed(legalScale > 1f)
-        }
-    }
-    fun reportZoomed(zoomed: Boolean) {
-        // 只在状态翻转时通知外层，避免手势每帧触发整页重组/翻页锁定切换
-        if (reportedZoomed != zoomed) {
-            reportedZoomed = zoomed
-            onZoomChanged(zoomed)
         }
     }
 

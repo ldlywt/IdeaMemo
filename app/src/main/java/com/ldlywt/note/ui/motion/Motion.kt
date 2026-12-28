@@ -605,7 +605,7 @@ fun Modifier.flipYEnter(durationMs: Int = Motion.Flip, delayMs: Long = 0L): Modi
     val progress by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
         animationSpec = tween(
-            if (reduced) Motion.Micro else durationMs, easing = EaseOut
+            if (reduced) Motion.Micro else durationMs, easing = Motion.EaseOut
         ),
         label = "flipYEnter",
     )
@@ -635,6 +635,7 @@ fun Modifier.gentleSway(degrees: Float = 3f, periodMs: Int = 2200): Modifier {
 }
 
 /** 共享元素作用域（导航根部提供）；为空时卡片退化为普通转场。 */
+@OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 
 /** 当前导航目的地的作用域（Main / 详情路由提供）。 */

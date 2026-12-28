@@ -2,9 +2,7 @@ package com.ldlywt.note.ui.page.floating
 
 import android.animation.ValueAnimator
 import android.app.Notification
-import android.animation.ValueAnimator
 import android.app.NotificationChannel
-import android.animation.ValueAnimator
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service

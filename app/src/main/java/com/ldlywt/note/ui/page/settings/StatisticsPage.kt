@@ -844,14 +844,14 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                     Spacer(Modifier.height(tokens.spaceS))
                     Text(
                         text = badgeArrow + badgeText,
-                        modifier = Modifier.motionEnter(
-                            kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 500L
-                        ),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = badgeColor,
                         maxLines = 1,
                         modifier = Modifier
+                            .motionEnter(
+                                kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 500L
+                            )
                             .clip(RoundedCornerShape(50))
                             .background(badgeColor.copy(alpha = if (palette.isDark) 0.18f else 0.10f))
                             .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),

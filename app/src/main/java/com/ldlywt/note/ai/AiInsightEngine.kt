@@ -521,7 +521,7 @@ class AiInsightEngine @Inject constructor(
         val patterns = listOf("模式1", "模式2", "模式3").mapNotNull { key ->
             parseDeepPattern(sections[key])
         }
-        val visibleLength = text.replace(Regex("[#>*\s【】]"), "").length
+        val visibleLength = text.replace(Regex("""[#>*\s【】]"""), "").length
         if (title.isBlank() || core.length < 40 || blindSpot.length < 20 ||
             question.isBlank() || timeline.size < 2 || patterns.size < 3 ||
             visibleLength < 380 || visibleLength > 1600

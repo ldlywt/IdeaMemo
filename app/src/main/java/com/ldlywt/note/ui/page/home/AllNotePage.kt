@@ -52,7 +52,6 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.IconButton
@@ -141,6 +140,7 @@ fun AllNotePage(
     onExternalShareDraftConsumed: () -> Unit = {}
 ) {
     val tokens = LocalDensityTokens.current
+    val palette = com.ldlywt.note.ui.theme.LocalAppPalette.current
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
     // 云朵同步角标状态（引擎单例，启动自动拉取/冲突都会实时反映到顶栏）
@@ -354,7 +354,12 @@ fun AllNotePage(
                                     }
                                 }
                             } else if (displayNotes.isEmpty() && showInitialSkeleton) {
-                                NoteListSkeleton(modifier = Modifier.fillMaxSize())
+                                NoteListSkeleton(
+                                    modifier = Modifier.fillMaxSize(),
+                                    baseColor = palette.track.copy(alpha = 0.65f),
+                                    highlightColor = palette.soft,
+                                    cardColor = if (palette.isDark) Color(0xFF202020) else Color(0xFFF5F5F5),
+                                )
                             } else {
                                 // 下拉刷新：指示器跟手旋转、松手回弹；已配同步则真拉取
                                 PullToRefreshBox(
