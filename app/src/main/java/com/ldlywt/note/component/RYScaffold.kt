@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,10 +51,11 @@ fun RYScaffold(
     customTopBar: (@Composable () -> Unit)? = null,
     /** 控制顶部标题栏是否显示（首页随滚动方向渐隐/渐显时传入）。 */
     topBarVisible: Boolean = true,
-    /** 紧凑顶栏：56dp 高、小号标题，用于常驻顶栏且需要压缩纵向空间的首页。 */
+    /** 紧凑顶栏：高度随密度 token（标准 56dp）、小号标题，用于常驻顶栏且需要压缩纵向空间的首页。 */
     compactTopBar: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
+    val tokens = LocalDensityTokens.current
     Scaffold(
         containerColor = containerColor,
         topBar = {
@@ -67,7 +69,7 @@ fun RYScaffold(
                         customTopBar()
                     } else {
                 TopAppBar(
-                    modifier = if (compactTopBar) Modifier.height(56.dp) else Modifier,
+                    modifier = if (compactTopBar) Modifier.height(tokens.toolbarHeight) else Modifier,
                     title = {
                         if (titleContent != null) {
                             titleContent()
@@ -88,7 +90,7 @@ fun RYScaffold(
                         } else if (navController != null) {
                             IconButton(
                                 onClick = { navController.debouncedPopBackStack() },
-                                modifier = Modifier.size(40.dp),
+                                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,

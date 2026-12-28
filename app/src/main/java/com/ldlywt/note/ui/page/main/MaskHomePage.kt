@@ -305,7 +305,7 @@ private fun ChatHomeTab(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp),
+                    .padding(horizontal = density.space3Xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -324,7 +324,7 @@ private fun ChatHomeTab(
                         modifier = Modifier.size(32.dp),
                     )
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(density.rowPaddingH))
                 Text(
                     text = stringResource(R.string.chat_empty_hint),
                     color = SaltTheme.colors.subText,
@@ -365,7 +365,7 @@ private fun ChatHomeTab(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(SaltTheme.colors.subText.copy(alpha = 0.12f))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                        .padding(horizontal = density.spaceS, vertical = density.spaceXs - 1.dp),
                                 )
                             }
                         }
@@ -464,7 +464,7 @@ private fun ChatBubble(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(SaltTheme.colors.background.copy(alpha = 0.65f))
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = density.spaceS, vertical = density.spaceS - 2.dp),
                     )
                     Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
                 }
@@ -476,7 +476,7 @@ private fun ChatBubble(
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    if (note.content.isNotBlank()) Spacer(Modifier.height(4.dp))
+                    if (note.content.isNotBlank()) Spacer(Modifier.height(density.spaceXs))
                 }
                 if (note.content.isNotBlank()) {
                     // 正文 Markdown 渲染，#标签由 MarkdownText 高亮并可点击跳标签页
@@ -501,7 +501,7 @@ private fun ChatBubble(
                 }
                 if (audios.isNotEmpty()) {
                     if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(density.spaceS - 2.dp)) {
                         audios.forEach { attachment ->
                             AudioPlayerCard(
                                 attachment = attachment,
@@ -539,7 +539,7 @@ private fun AiTagGeneratingRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
+            .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -548,7 +548,7 @@ private fun AiTagGeneratingRow() {
             color = palette.primary,
             strokeWidth = 1.5.dp,
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(density.spaceS - 2.dp))
         Text(
             text = stringResource(R.string.chat_ai_tag_generating),
             color = SaltTheme.colors.subText,
@@ -569,14 +569,14 @@ private fun AiTagChipRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
+            .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
         horizontalArrangement = Arrangement.End,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                 .background(palette.soft)
-                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                .padding(start = density.sectionGap, end = density.spaceXs, top = density.spaceXs, bottom = density.spaceXs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -585,7 +585,7 @@ private fun AiTagChipRow(
                 tint = palette.primary,
                 modifier = Modifier.size(13.dp),
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(density.spaceXs))
             Text(
                 text = if (tag.startsWith("#")) tag else "#$tag",
                 color = palette.primary,
@@ -669,6 +669,7 @@ private fun ChatInputBar(
     onAiReminderClose: () -> Unit,
     onOpenAiSettings: () -> Unit,
 ) {
+    val density = LocalDensityTokens.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -858,10 +859,10 @@ private fun ChatInputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .padding(horizontal = density.sectionGap, vertical = density.spaceS)
+                    .clip(RoundedCornerShape(density.iconBoxCorner - 2.dp))
                     .background(palette.soft)
-                    .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = density.sectionGap, end = density.spaceXs, top = density.spaceS - 2.dp, bottom = density.spaceS - 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -870,7 +871,7 @@ private fun ChatInputBar(
                     tint = palette.primary,
                     modifier = Modifier.size(15.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(density.spaceS - 2.dp))
                 Text(
                     text = stringResource(R.string.chat_ai_reminder),
                     color = SaltTheme.colors.text,
@@ -887,7 +888,7 @@ private fun ChatInputBar(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onOpenAiSettings() }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = density.spaceS - 2.dp, vertical = density.spaceXs),
                 )
                 Text(
                     text = stringResource(R.string.chat_ai_reminder_never),
@@ -901,7 +902,7 @@ private fun ChatInputBar(
                                 SharedPreferencesUtils.updateChatAiTagReminderDismissed(true)
                             }
                         }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                        .padding(horizontal = density.spaceS - 2.dp, vertical = density.spaceXs),
                 )
                 Box(
                     modifier = Modifier
@@ -925,8 +926,8 @@ private fun ChatInputBar(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = density.sectionGap, vertical = density.spaceS),
+                horizontalArrangement = Arrangement.spacedBy(density.spaceS),
             ) {
                 items(tagSuggestions, key = { it.tag }) { tag ->
                     Text(
@@ -935,10 +936,10 @@ private fun ChatInputBar(
                         fontSize = 13.sp,
                         maxLines = 1,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                             .background(palette.soft)
                             .clickable { applyTagSuggestion(tag.tag) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = density.spaceM, vertical = density.spaceS - 2.dp),
                     )
                 }
             }
@@ -950,8 +951,8 @@ private fun ChatInputBar(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(start = density.spaceM, end = density.spaceM, top = density.sectionGap),
+                horizontalArrangement = Arrangement.spacedBy(density.sectionGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 items(pendingAttachments.toList(), key = { it.path }) { attachment ->
@@ -972,7 +973,7 @@ private fun ChatInputBar(
             }
             if (pendingImageCount > 0) {
                 Row(
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp),
+                    modifier = Modifier.padding(start = density.spaceM, end = density.spaceM, top = density.spaceS - 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -981,7 +982,7 @@ private fun ChatInputBar(
                         fontSize = 11.5.sp,
                     )
                     if (!canSend) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(density.spaceS))
                         Text(
                             text = stringResource(R.string.chat_image_need_text),
                             color = palette.primary,
@@ -997,7 +998,7 @@ private fun ChatInputBar(
             // 加号面板录音：沿用现有录音条（取消/完成）
             RecordingBar(
                 elapsedMs = recordState.elapsedMs,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = density.sectionGap),
                 onCancel = { recordState.cancel() },
                 onFinish = { recordState.finish() },
             )
@@ -1005,7 +1006,7 @@ private fun ChatInputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = density.spaceS, vertical = density.spaceS),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 // 左：语音 / 键盘切换（微信式）
@@ -1049,7 +1050,7 @@ private fun ChatInputBar(
                                     }
                                 )
                             }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = density.sectionGap),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -1084,7 +1085,7 @@ private fun ChatInputBar(
                             .heightIn(min = 42.dp, max = 120.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(SaltTheme.colors.background)
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .padding(horizontal = density.spaceM, vertical = density.sectionGap)
                             .focusRequester(focusRequester)
                             .onFocusChanged { if (it.isFocused) panel = ChatPanel.NONE },
                         textStyle = SaltTheme.textStyles.paragraph.copy(
@@ -1157,7 +1158,7 @@ private fun ChatInputBar(
                                 else SaltTheme.colors.subText.copy(alpha = 0.35f)
                             )
                             .clickable { send() }
-                            .padding(horizontal = 16.dp, vertical = 9.dp),
+                            .padding(horizontal = density.spaceL, vertical = density.spaceS + 1.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -1179,7 +1180,7 @@ private fun ChatInputBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(240.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = density.spaceM, vertical = density.spaceS),
             ) {
                 gridItems(CHAT_EMOJIS) { emoji ->
                     Box(
@@ -1200,8 +1201,8 @@ private fun ChatInputBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    .padding(horizontal = density.spaceL, vertical = density.spaceL),
+                horizontalArrangement = Arrangement.spacedBy(density.spaceXl),
             ) {
                 PlusPanelItem(
                     icon = Icons.Outlined.Image,
@@ -1271,11 +1272,12 @@ private fun PlusPanelItem(
     label: String,
     onClick: () -> Unit,
 ) {
+    val density = LocalDensityTokens.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
                 .size(58.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                 .background(SaltTheme.colors.background)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
@@ -1287,7 +1289,7 @@ private fun PlusPanelItem(
                 modifier = Modifier.size(28.dp),
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(density.spaceS - 2.dp))
         Text(text = label, color = SaltTheme.colors.subText, fontSize = 12.sp)
     }
 }

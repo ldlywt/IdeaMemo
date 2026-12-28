@@ -101,7 +101,7 @@ fun DrawerTagSection(
 
         FlowRow(
             modifier = Modifier.padding(
-                start = 16.dp, end = 16.dp, top = 4.dp,
+                start = density.spaceL, end = density.spaceL, top = density.spaceXs,
                 bottom = density.drawerChipGap + 2.dp
             ),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
@@ -214,7 +214,7 @@ private fun TagPillChip(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(density.spaceS - 2.dp))
             if (highlighted) {
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
@@ -222,7 +222,7 @@ private fun TagPillChip(
                     tint = DrawerBrandColor,
                     modifier = Modifier.size(12.dp),
                 )
-                Spacer(Modifier.width(3.dp))
+                Spacer(Modifier.width(density.spaceXs - 1.dp))
             }
             Text(
                 text = label,
@@ -233,7 +233,7 @@ private fun TagPillChip(
                 color = if (highlighted) DrawerBrandColor else SaltTheme.colors.text,
             )
             if (count > 0) {
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(density.spaceXs + 1.dp))
                 Text(
                     text = count.toString(),
                     maxLines = 1,

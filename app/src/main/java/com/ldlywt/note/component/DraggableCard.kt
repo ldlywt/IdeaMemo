@@ -1,5 +1,7 @@
 package com.ldlywt.note.component
 
+import com.ldlywt.note.ui.theme.LocalDensityTokens
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
@@ -31,6 +33,7 @@ fun DraggableCard(
     onSwiped: (Any, Any) -> Unit,
     content: @Composable () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     // 增加飞出距离，确保彻底划走
     val swipeXRight = (screenWidth.value * 1.5).toFloat() 
@@ -50,7 +53,7 @@ fun DraggableCard(
                     translationX = swipeX.value,
                     rotationZ = rotationFraction,
                 )
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
         ) {
             content()
         }

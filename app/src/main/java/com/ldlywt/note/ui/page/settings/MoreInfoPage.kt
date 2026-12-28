@@ -56,18 +56,20 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 
 @Composable
 fun ContactDialog(block: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     BasicDialog(onDismissRequest = { }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale,
+                    vertical = SaltTheme.dimens.outerVerticalPadding * tokens.saltDimenScale
                 )
         ) {
             Text(
@@ -76,9 +78,9 @@ fun ContactDialog(block: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
             AboutComposeScreen()
-            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+            Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
             com.moriafly.salt.ui.TextButton(
                 onClick = block,
                 modifier = Modifier.fillMaxWidth(),

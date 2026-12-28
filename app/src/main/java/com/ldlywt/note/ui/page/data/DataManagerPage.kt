@@ -111,6 +111,7 @@ import com.moriafly.salt.ui.Text as SaltText
 import com.moriafly.salt.ui.TextButton as SaltTextButton
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.Dispatchers
@@ -1494,8 +1495,8 @@ fun WebRestoreBottomSheet(
                             .fillMaxWidth()
                             .clickable { onConfirmRequest(list[it]) }
                             .padding(
-                                horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                                vertical = SaltTheme.dimens.innerVerticalPadding
+                                horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale,
+                                vertical = SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale
                             )
                     ) {
                         SaltText(text = list[it].displayName)

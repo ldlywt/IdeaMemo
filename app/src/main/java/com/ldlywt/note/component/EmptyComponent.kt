@@ -17,19 +17,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 
 @Composable
 fun EmptyComponent(
     modifier: Modifier = Modifier.fillMaxSize(),
     text: String = "NoThing ~"
 ) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painter = painterResource(id = R.drawable.ic_empty), contentDescription = null)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge.copy(color = Color.Gray.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.ItemEdit
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -34,6 +35,7 @@ fun DefaultTagDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     var input by remember { mutableStateOf(current.removePrefix("#")) }
 
     LaunchedEffect(visible, current) {
@@ -61,7 +63,7 @@ fun DefaultTagDialog(
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
                     color = SaltTheme.colors.subText
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
                 ItemEdit(
                     text = input,
                     onChange = { input = it.replace("#", "").replace("\n", "") },

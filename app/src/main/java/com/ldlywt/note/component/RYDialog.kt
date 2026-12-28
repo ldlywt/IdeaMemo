@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
@@ -36,6 +38,7 @@ fun RYDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null,
 ) {
+    val tokens = LocalDensityTokens.current
     if (!visible) return
     BasicDialog(
         onDismissRequest = onDismissRequest,
@@ -45,25 +48,25 @@ fun RYDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding,
-                    vertical = SaltTheme.dimens.outerVerticalPadding
+                    horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale,
+                    vertical = SaltTheme.dimens.outerVerticalPadding * tokens.saltDimenScale
                 )
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.contentPadding))
+                Spacer(modifier = Modifier.height(SaltTheme.dimens.contentPadding * tokens.saltDimenScale))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding))
+                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SaltTheme.dimens.contentPadding)
+                horizontalArrangement = Arrangement.spacedBy(SaltTheme.dimens.contentPadding * tokens.saltDimenScale)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }

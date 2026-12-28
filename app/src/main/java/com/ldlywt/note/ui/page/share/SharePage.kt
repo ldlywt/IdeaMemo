@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -85,6 +86,8 @@ import com.ldlywt.note.utils.lunchMain
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.StandardDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
@@ -203,6 +206,7 @@ fun SharePage(
     navController: NavHostController,
     aiContent: AiShareHolder.Content? = null,
 ) {
+    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
     val noteViewModel = LocalMemosViewModel.current
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -329,6 +333,11 @@ fun SharePage(
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         )
                         setContent {
+                            // 分享卡是导出长图：固定标准档排版，不随界面密度变化，
+                            // 保证导出图与设计稿一致（页面风格条等外壳仍随密度）
+                            CompositionLocalProvider(
+                                LocalDensityTokens provides StandardDensityTokens
+                            ) {
                             val bean = noteShowBean.value
                             val images = imageBitmaps.value
                             val style = shareStyle
@@ -353,12 +362,13 @@ fun SharePage(
                                     }
                                 }
                             }
+                            }
                         }
                     }
                 },
                 update = { captureView.value = it }
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
         }
     }
 }
@@ -366,11 +376,12 @@ fun SharePage(
 /** 页面底部的风格切换条 */
 @Composable
 private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
+    val tokens = LocalDensityTokens.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.toolbarPaddingV)
     ) {
         Text(
             text = R.string.share_style_title.str,
@@ -378,27 +389,27 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceS))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)
         ) {
             ShareStyle.entries.forEach { style ->
                 val selected = style == current
                 val palette = style.palette
                 Column(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .background(if (selected) SaltTheme.colors.highlight.copy(alpha = 0.12f) else SaltTheme.colors.subBackground)
                         .border(
                             width = if (selected) 2.dp else 1.dp,
                             color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.stroke,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(tokens.iconBoxCorner)
                         )
                         .clickable { onSelect(style) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box {
@@ -407,19 +418,19 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                                 .size(width = 46.dp, height = 20.dp)
                                 .clip(RoundedCornerShape(5.dp))
                                 .background(palette.background)
-                                .padding(3.dp),
+                                .padding(tokens.spaceXs - 1.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Spacer(
                                 modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .size(tokens.rowPaddingH)
+                                    .clip(RoundedCornerShape(tokens.spaceXs))
                                     .background(palette.card)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(tokens.spaceXs - 1.dp))
                             Spacer(
                                 modifier = Modifier
-                                    .size(8.dp)
+                                    .size(tokens.spaceS)
                                     .clip(RoundedCornerShape(50))
                                     .background(palette.accent)
                             )
@@ -431,7 +442,7 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                                     .offset(x = 4.dp, y = (-6).dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color(0xFFC9A063))
-                                    .padding(horizontal = 3.dp, vertical = 1.dp)
+                                    .padding(horizontal = tokens.spaceXs - 1.dp, vertical = 1.dp)
                             ) {
                                 Text(
                                     text = R.string.share_plus_badge.str,
@@ -443,7 +454,7 @@ private fun ShareStyleBar(current: ShareStyle, onSelect: (ShareStyle) -> Unit) {
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                     Text(
                         text = style.labelRes.str,
                         color = if (selected) SaltTheme.colors.highlight else SaltTheme.colors.text,
@@ -475,23 +486,24 @@ private fun ShareCard(note: Note, tags: List<String>, images: List<Bitmap>, auto
 /** 纸张：品牌抬头 → 日期/标签 → 标题 → 正文 → 图片 → 页脚（经典杂志排版） */
 @Composable
 private fun PaperLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val tokens = LocalDensityTokens.current
     val p = ShareStyle.PAPER.palette
     val font = FontFamily.Default
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(p.background)
-            .padding(horizontal = 16.dp, vertical = 18.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL + 2.dp)
     ) {
         BrandHeader(p, font, solid = true)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceL))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 2.dp))
                 .background(p.card)
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceL + 2.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -505,7 +517,7 @@ private fun PaperLayout(note: Note, tags: List<String>, images: List<Bitmap>, au
             ShareBody(note, p, font, autoLink, topSpace = 12.dp)
             ShareImages(images)
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceL))
         ShareFooter(p, font)
     }
 }
@@ -513,26 +525,27 @@ private fun PaperLayout(note: Note, tags: List<String>, images: List<Bitmap>, au
 /** 海报：深蓝底 + 细金框的杂志封面式排版，衬线标题、优雅日期，内敛不浮夸 */
 @Composable
 private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val tokens = LocalDensityTokens.current
     val p = ShareStyle.POSTER.palette
     val font = FontFamily.Serif
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(p.background)
-            .padding(20.dp)
+            .padding(tokens.spaceXl)
     ) {
         // 双层细金框
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .border(1.dp, p.accent.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
-                .padding(7.dp)
+                .padding(tokens.spaceS - 1.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(1.dp, p.accent.copy(alpha = 0.55f), RoundedCornerShape(3.dp))
-                    .padding(horizontal = 20.dp, vertical = 26.dp)
+                    .padding(horizontal = tokens.spaceXl, vertical = tokens.space2Xl + 2.dp)
             ) {
                 // 报头
                 Text(
@@ -544,9 +557,9 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
                 Box(modifier = Modifier.size(width = 36.dp, height = 1.dp).background(p.accent).align(Alignment.CenterHorizontally))
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceL))
                 Text(
                     text = R.string.share_image_slogan.str,
                     color = p.inkSoft,
@@ -555,7 +568,7 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceXl + 2.dp))
 
                 // 日期：优雅的衬线日期，居中
                 Text(
@@ -567,12 +580,12 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceL + 2.dp))
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
 
                 // 标题：衬线、居中
                 if (!note.noteTitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceXl))
                     Text(
                         text = note.noteTitle!!,
                         color = p.ink,
@@ -585,7 +598,7 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
                     )
                 }
                 if (tags.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(tokens.rowPaddingH))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
@@ -593,14 +606,14 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
                 }
 
                 if (note.content.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceXl))
                     ShareBody(note, p, font, autoLink, topSpace = 0.dp)
                 }
                 ShareImages(images)
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(tokens.space2Xl))
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceM))
                 Text(
                     text = "—  By IdeaMemo  —",
                     color = p.inkSoft,
@@ -617,19 +630,20 @@ private fun PosterLayout(note: Note, tags: List<String>, images: List<Bitmap>, a
 /** 简约：白底细线卡片，克制的字号与间距，日期低调置于标题下 */
 @Composable
 private fun MinimalLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val tokens = LocalDensityTokens.current
     val p = ShareStyle.MINIMAL.palette
     val font = FontFamily.Default
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(p.background)
-            .padding(16.dp)
+            .padding(tokens.spaceL)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, p.divider, RoundedCornerShape(14.dp))
-                .padding(horizontal = 22.dp, vertical = 22.dp)
+                .border(1.dp, p.divider, RoundedCornerShape(tokens.groupCardCorner - 6.dp))
+                .padding(horizontal = tokens.spaceXl + 2.dp, vertical = tokens.spaceXl + 2.dp)
         ) {
             // 低调品牌行
             Row(
@@ -640,25 +654,25 @@ private fun MinimalLayout(note: Note, tags: List<String>, images: List<Bitmap>, 
                 Text(text = "IdeaMemo", color = p.inkSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = font)
                 Box(modifier = Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(p.accent))
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL + 2.dp))
 
             ShareTitle(note, p, font, 21.sp, 29.sp)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceS))
             Text(text = date.full, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
             if (tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceM))
                 ShareTags(tags, p, font)
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             ShareBody(note, p, font, autoLink, topSpace = 0.dp)
             ShareImages(images, corner = 8.dp)
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXl + 2.dp))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(tokens.sectionGap))
             Text(
                 text = "By IdeaMemo · ${R.string.share_image_slogan.str}",
                 color = p.inkSoft,
@@ -672,20 +686,21 @@ private fun MinimalLayout(note: Note, tags: List<String>, images: List<Bitmap>, 
 /** 夜读：深色卡片 + 左侧青绿竖线的阅读式排版，克制、好读 */
 @Composable
 private fun NightLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val tokens = LocalDensityTokens.current
     val p = ShareStyle.NIGHT.palette
     val font = FontFamily.Default
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(p.background)
-            .padding(16.dp)
+            .padding(tokens.spaceL)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                 .background(p.card)
-                .padding(horizontal = 22.dp, vertical = 22.dp)
+                .padding(horizontal = tokens.spaceXl + 2.dp, vertical = tokens.spaceXl + 2.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -694,19 +709,19 @@ private fun NightLayout(note: Note, tags: List<String>, images: List<Bitmap>, au
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = "☾", color = p.accent, fontSize = 15.sp, fontFamily = font)
-                    Spacer(modifier = Modifier.width(7.dp))
+                    Spacer(modifier = Modifier.width(tokens.spaceS - 1.dp))
                     Text(text = "IdeaMemo", color = p.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFamily = font)
                 }
                 Text(text = date.dotted, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL + 2.dp))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceXl))
 
             if (!note.noteTitle.isNullOrBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(width = 3.dp, height = 26.dp).background(p.accent))
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(tokens.spaceM))
                     Text(
                         text = note.noteTitle!!,
                         color = p.ink,
@@ -719,17 +734,17 @@ private fun NightLayout(note: Note, tags: List<String>, images: List<Bitmap>, au
                 }
             }
             if (tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(tokens.rowPaddingH))
                 ShareTags(tags, p, font)
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             ShareBody(note, p, font, autoLink, topSpace = 0.dp)
             ShareImages(images)
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
             ShareFooter(p, font)
         }
     }
@@ -738,13 +753,14 @@ private fun NightLayout(note: Note, tags: List<String>, images: List<Bitmap>, au
 /** 水墨：宣纸底 + 朱红印章 + 衬线字体 + 竖线题头 + 落款 */
 @Composable
 private fun InkLayout(note: Note, tags: List<String>, images: List<Bitmap>, autoLink: Boolean, date: DateParts) {
+    val tokens = LocalDensityTokens.current
     val p = ShareStyle.INK.palette
     val font = FontFamily.Serif
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(p.background)
-            .padding(horizontal = 20.dp, vertical = 22.dp)
+            .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceXl + 2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -766,14 +782,14 @@ private fun InkLayout(note: Note, tags: List<String>, images: List<Bitmap>, auto
                 Text(text = "念", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = font)
             }
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceL + 2.dp))
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(p.divider))
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceXl))
 
         if (!note.noteTitle.isNullOrBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(width = 4.dp, height = 30.dp).background(p.accent))
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceM))
                 Text(
                     text = note.noteTitle!!,
                     color = p.ink,
@@ -784,16 +800,16 @@ private fun InkLayout(note: Note, tags: List<String>, images: List<Bitmap>, auto
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(tokens.sectionGap))
         Text(text = date.dotted, color = p.inkSoft, fontSize = 12.sp, fontFamily = font)
         if (tags.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
             ShareTags(tags, p, font)
         }
         ShareBody(note, p, font, autoLink, topSpace = 18.dp)
         ShareImages(images, corner = 6.dp)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(tokens.space2Xl))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -810,13 +826,14 @@ private fun InkLayout(note: Note, tags: List<String>, images: List<Bitmap>, auto
 
 @Composable
 private fun BrandHeader(p: SharePalette, font: FontFamily, solid: Boolean) {
+    val tokens = LocalDensityTokens.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
                 .background(if (solid) p.accent else Color.Transparent)
-                .then(if (solid) Modifier else Modifier.border(1.5.dp, p.accent, RoundedCornerShape(10.dp))),
+                .then(if (solid) Modifier else Modifier.border(1.5.dp, p.accent, RoundedCornerShape(tokens.iconBoxCorner - 2.dp))),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -827,7 +844,7 @@ private fun BrandHeader(p: SharePalette, font: FontFamily, solid: Boolean) {
                 fontFamily = font
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(tokens.sectionGap))
         Column {
             Text(text = "IdeaMemo", color = p.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = font)
             Text(text = R.string.share_image_slogan.str, color = p.inkSoft, fontSize = 11.sp, fontFamily = font)
@@ -837,8 +854,9 @@ private fun BrandHeader(p: SharePalette, font: FontFamily, solid: Boolean) {
 
 @Composable
 private fun ShareTitle(note: Note, p: SharePalette, font: FontFamily, size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit) {
+    val tokens = LocalDensityTokens.current
     if (!note.noteTitle.isNullOrBlank()) {
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(tokens.rowPaddingH))
         Text(
             text = note.noteTitle!!,
             color = p.ink,
@@ -852,8 +870,9 @@ private fun ShareTitle(note: Note, p: SharePalette, font: FontFamily, size: andr
 
 @Composable
 private fun ShareTags(tags: List<String>, p: SharePalette, font: FontFamily, onAccent: Boolean = false) {
+    val tokens = LocalDensityTokens.current
     if (tags.isEmpty()) return
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp)) {
         tags.take(4).forEach { tag ->
             Text(
                 text = TopicUtils.displayTag(tag),
@@ -861,9 +880,9 @@ private fun ShareTags(tags: List<String>, p: SharePalette, font: FontFamily, onA
                 fontSize = 11.sp,
                 fontFamily = font,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(tokens.groupCardCorner))
                     .background(if (onAccent) Color.White.copy(alpha = 0.18f) else p.tagBackground)
-                    .padding(horizontal = 9.dp, vertical = 3.dp)
+                    .padding(horizontal = tokens.spaceS + 1.dp, vertical = tokens.spaceXs - 1.dp)
             )
         }
     }
@@ -884,9 +903,10 @@ private fun ShareBody(note: Note, p: SharePalette, font: FontFamily, autoLink: B
 
 @Composable
 private fun ShareImages(images: List<Bitmap>, corner: Dp = 12.dp) {
+    val tokens = LocalDensityTokens.current
     if (images.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(14.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(modifier = Modifier.height(tokens.rowPaddingH))
+        Column(verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
             images.forEach { bmp ->
                 Image(
                     bitmap = bmp.asImageBitmap(),
@@ -903,13 +923,14 @@ private fun ShareImages(images: List<Bitmap>, corner: Dp = 12.dp) {
 
 @Composable
 private fun ShareFooter(p: SharePalette, font: FontFamily) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(p.accent))
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = "By IdeaMemo · ${R.string.share_image_slogan.str}",
             color = p.inkSoft,

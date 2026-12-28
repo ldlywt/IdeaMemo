@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ fun LoadingComponent(
     subtitle: String? = null,
     onFinished: () -> Unit = {}
 ) {
+    val tokens = LocalDensityTokens.current
     var showSuccess by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(isLoading || isSuccess) }
 
@@ -91,9 +93,9 @@ fun LoadingComponent(
                 Box(
                     modifier = Modifier
                         .widthIn(min = 280.dp, max = 320.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
                         .background(SaltTheme.colors.popup)
-                        .padding(horizontal = 26.dp, vertical = 28.dp),
+                        .padding(horizontal = tokens.space2Xl + 2.dp, vertical = tokens.space2Xl + 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (showSuccess) {
@@ -118,7 +120,7 @@ fun LoadingComponent(
                                     tint = SaltTheme.colors.highlight
                                 )
                             }
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
                             SaltText(
                                 text = stringResource(R.string.loading_success),
                                 fontSize = 16.sp,
@@ -148,7 +150,7 @@ fun LoadingComponent(
                                 )
                             }
                             if (!subtitle.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                                 SaltText(
                                     text = subtitle,
                                     fontSize = 13.sp,
@@ -157,7 +159,7 @@ fun LoadingComponent(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(modifier = Modifier.height(22.dp))
+                            Spacer(modifier = Modifier.height(tokens.spaceXl + 2.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -172,7 +174,7 @@ fun LoadingComponent(
                                     strokeCap = StrokeCap.Round,
                                     drawStopIndicator = {}
                                 )
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(tokens.rowPaddingH))
                                 SaltText(
                                     text = "${(value * 100).toInt()}%",
                                     fontSize = 14.sp,
@@ -193,7 +195,7 @@ fun LoadingComponent(
                                 trackColor = SaltTheme.colors.highlight.copy(alpha = 0.12f)
                             )
                             if (!title.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(tokens.spaceL))
                                 SaltText(
                                     text = title,
                                     fontSize = 15.sp,
@@ -202,7 +204,7 @@ fun LoadingComponent(
                                 )
                             }
                             if (!subtitle.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                                 SaltText(
                                     text = subtitle,
                                     fontSize = 13.sp,

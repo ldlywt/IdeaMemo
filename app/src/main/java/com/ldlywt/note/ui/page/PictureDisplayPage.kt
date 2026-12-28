@@ -60,6 +60,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.BlurTransformation
 import com.ldlywt.note.utils.toast
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,6 +80,7 @@ fun PictureDisplayPage(
     pathList: List<String>, curIndex: Int, timestamps: List<Long>,
     navController: NavHostController
 ) {
+    val tokens = LocalDensityTokens.current
     val pagerState = rememberPagerState(pageCount = { pathList.size }, initialPage = curIndex)
     val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
     val coroutineScope = rememberCoroutineScope()
@@ -105,8 +107,8 @@ fun PictureDisplayPage(
         IconButton(
             onClick = { navController.debouncedPopBackStack() },
             modifier = Modifier
-                .padding(start = 10.dp, top = 24.dp)
-                .size(40.dp)
+                .padding(start = tokens.sectionGap, top = tokens.space2Xl)
+                .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -117,7 +119,7 @@ fun PictureDisplayPage(
         // Page indicator in top right corner
         Box(
             modifier = Modifier
-                .padding(top = 24.dp, end = 12.dp)
+                .padding(top = tokens.space2Xl, end = tokens.spaceM)
                 .align(Alignment.TopEnd)
                 .wrapContentSize()
         ) {
@@ -125,14 +127,14 @@ fun PictureDisplayPage(
                 text = "${pagerState.currentPage + 1}/${pathList.size}",
                 color = Color(0xFFFFFFFF),
                 fontSize = 16.sp,
-                modifier = Modifier.padding(8.dp)
+                modifier = Modifier.padding(tokens.spaceS)
             )
         }
         // Bottom bar containing time display (left) and save button (right)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 24.dp, start = 12.dp, end = 12.dp)
+                .padding(bottom = tokens.space2Xl, start = tokens.spaceM, end = tokens.spaceM)
                 .align(Alignment.BottomStart)
         ) {
             val safeIndex = min(pagerState.currentPage, timestamps.size - 1)
@@ -143,7 +145,7 @@ fun PictureDisplayPage(
                 fontSize = 16.sp,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(8.dp)
+                    .padding(tokens.spaceS)
             )
 
             IconButton(

@@ -65,8 +65,8 @@ fun WorkBuddyTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 10.dp, vertical = density.topBarPaddingV),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = density.sectionGap, vertical = density.topBarPaddingV),
+        horizontalArrangement = Arrangement.spacedBy(density.spaceXs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：侧边栏菜单圆形按钮
@@ -202,16 +202,16 @@ private fun SegmentTab(
         modifier = Modifier
             .width(density.tabSegmentWidth)
             .heightIn(min = density.tabTouchHeight)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(density.groupCardCorner + 2.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(density.groupCardCorner + 2.dp))
                 .background(if (selected) palette.soft else Color.Transparent)
-                .padding(horizontal = 4.dp, vertical = density.tabSegmentPaddingV),
+                .padding(horizontal = density.spaceXs, vertical = density.tabSegmentPaddingV),
             contentAlignment = Alignment.Center
         ) {
             Text(

@@ -31,6 +31,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
@@ -64,6 +65,7 @@ fun ImageCard(note: Note, navHostController: NavHostController?) {
 
 @Composable
 private fun SingleImage(path: String, onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val aspectState = rememberImageAspectRatio(path)
     val aspect = aspectState.value
@@ -107,7 +109,7 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
             modifier = Modifier
                 .width(displayWidth)
                 .height(displayHeight)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .clickable { onClick() }
         ) {
             AsyncImage(
@@ -143,7 +145,7 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
                 LongImageBadge(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(8.dp)
+                        .padding(tokens.spaceS)
                 )
             }
         }
@@ -379,14 +381,18 @@ private fun GridCell(
 }
 
 /** 网格外角 12dp、内角 4dp，与单图圆角呼应。 */
+@Composable
 private fun gridShape(
     topStart: Boolean = false,
     topEnd: Boolean = false,
     bottomEnd: Boolean = false,
     bottomStart: Boolean = false,
-): RoundedCornerShape = RoundedCornerShape(
-    topStart = if (topStart) 12.dp else 4.dp,
-    topEnd = if (topEnd) 12.dp else 4.dp,
-    bottomEnd = if (bottomEnd) 12.dp else 4.dp,
-    bottomStart = if (bottomStart) 12.dp else 4.dp
-)
+): RoundedCornerShape {
+    val tokens = LocalDensityTokens.current
+    return RoundedCornerShape(
+        topStart = if (topStart) tokens.iconBoxCorner else 4.dp,
+        topEnd = if (topEnd) tokens.iconBoxCorner else 4.dp,
+        bottomEnd = if (bottomEnd) tokens.iconBoxCorner else 4.dp,
+        bottomStart = if (bottomStart) tokens.iconBoxCorner else 4.dp
+    )
+}

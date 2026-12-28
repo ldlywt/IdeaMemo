@@ -39,6 +39,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.formatDuration
 import com.ldlywt.note.utils.getAudioDurationMs
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import java.io.File
 import kotlin.random.Random
@@ -131,6 +132,7 @@ fun AudioPlayerCard(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val tokens = LocalDensityTokens.current
     val duration = remember(attachment.path) { getAudioDurationMs(attachment.path) }
     val isCurrent = AudioPlayback.playingPath == attachment.path
     val position = if (isCurrent) AudioPlayback.positionMs else 0L
@@ -143,10 +145,10 @@ fun AudioPlayerCard(
     val palette = LocalAppPalette.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
             .background(SaltTheme.colors.background)
             .clickable { AudioPlayback.toggle(attachment.path) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -162,10 +164,10 @@ fun AudioPlayerCard(
                     if (isCurrent) R.string.pause_audio else R.string.play_audio
                 ),
                 tint = palette.onStrong,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(tokens.iconGlyph + 2.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(tokens.sectionGap))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -185,7 +187,7 @@ fun AudioPlayerCard(
                     fontSize = 11.sp
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
             // 波形条：高度按文件路径确定性生成（同一录音每次一致），已播放部分主题色实色
             val barHeights = remember(attachment.path) {
                 val random = Random(attachment.path.hashCode())
@@ -217,7 +219,7 @@ fun AudioPlayerCard(
             }
         }
         if (trailing != null) {
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceXs))
             trailing()
         }
     }

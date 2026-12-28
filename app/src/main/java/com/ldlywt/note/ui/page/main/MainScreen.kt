@@ -180,7 +180,7 @@ fun MainScreen(navController: NavHostController) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = density.sectionGap),
+                                    .padding(start = density.spaceL, end = density.spaceL, top = density.sectionGap),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -330,7 +330,7 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    item { Spacer(Modifier.height(16.dp)) }
+                    item { Spacer(Modifier.height(density.spaceL)) }
                 }
             }
         }

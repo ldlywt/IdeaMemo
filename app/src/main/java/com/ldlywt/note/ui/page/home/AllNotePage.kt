@@ -106,6 +106,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -129,6 +130,7 @@ fun AllNotePage(
     externalShareDraft: String? = null,
     onExternalShareDraftConsumed: () -> Unit = {}
 ) {
+    val tokens = LocalDensityTokens.current
     val noteState: NoteState = LocalMemosState.current
     val memosViewModel = LocalMemosViewModel.current
     // 云朵同步角标状态（引擎单例，启动自动拉取/冲突都会实时反映到顶栏）
@@ -306,7 +308,7 @@ fun AllNotePage(
                                         columns = StaggeredGridCells.Fixed(2),
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 8.dp)
+                                            .padding(horizontal = tokens.spaceS)
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
                                             GalleryItem(noteBean) {
@@ -516,16 +518,17 @@ fun MoreMenuItem(
     selected: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(tokens.pickerDot)
                 .clip(RoundedCornerShape(8.dp))
                 .background(SaltTheme.colors.subText.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center
@@ -534,10 +537,10 @@ fun MoreMenuItem(
                 imageVector = icon,
                 contentDescription = null,
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(17.dp)
+                modifier = Modifier.size(tokens.iconGlyph - 3.dp)
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceM))
         Text(
             text = text,
             color = SaltTheme.colors.text,
@@ -589,11 +592,12 @@ private fun SortListContent(onPick: () -> Unit) {
 
 @Composable
 fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     Card(
         modifier = Modifier
-            .padding(6.dp)
+            .padding(tokens.spaceS - 2.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -607,7 +611,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 300.dp)
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                        .clip(RoundedCornerShape(topStart = tokens.groupCardCorner - 4.dp, topEnd = tokens.groupCardCorner - 4.dp))
                 )
             }
             Text(
@@ -618,7 +622,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(tokens.spaceM)
             )
         }
     }
@@ -745,6 +749,7 @@ fun ModernDateRangePicker(
     onDismissRequest: () -> Unit,
     onConfirm: (Long, Long) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var startYear by remember { mutableIntStateOf(LocalDate.now().year) }
@@ -766,14 +771,14 @@ fun ModernDateRangePicker(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 32.dp)
+                .padding(bottom = tokens.space3Xl)
         ) {
             // 顶部只保留标题与「确定」，不再放「取消」文字按钮；
             // 关闭统一由点击遮罩或下滑弹框完成。
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = tokens.spaceL),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -795,21 +800,21 @@ fun ModernDateRangePicker(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .padding(horizontal = tokens.spaceL)
+                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
                     .background(SaltTheme.colors.subBackground)
-                    .padding(4.dp)
+                    .padding(tokens.spaceXs)
             ) {
                 val tabModifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { selectingStartDate = !selectingStartDate }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = tokens.spaceS)
 
                 Box(
                     modifier = tabModifier.then(
@@ -842,7 +847,7 @@ fun ModernDateRangePicker(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(tokens.space2Xl))
 
             if (selectingStartDate) {
                 WheelDatePicker(
@@ -876,6 +881,7 @@ fun WheelDatePicker(
     onMonthChange: (Int) -> Unit,
     onDayChange: (Int) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val currentYear = LocalDate.now().year
     val years = remember { (currentYear - 20..currentYear + 5).toList() }
     val months = remember { (1..12).toList() }
@@ -888,7 +894,7 @@ fun WheelDatePicker(
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = tokens.spaceL),
         horizontalArrangement = Arrangement.Center
     ) {
         Box(modifier = Modifier.weight(1f)) {

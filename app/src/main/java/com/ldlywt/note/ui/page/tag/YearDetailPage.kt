@@ -41,6 +41,7 @@ import com.ldlywt.note.utils.toMM
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
@@ -85,14 +86,14 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale),
                     text = year
                 )
 
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding),
+                        .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale),
                     horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
                     verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
                 ) {

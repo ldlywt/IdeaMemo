@@ -50,6 +50,7 @@ import com.ldlywt.note.ui.theme.StyleTheme
 import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -98,6 +99,7 @@ fun QuickMemoScreen(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     // 横竖屏切换会重建 Activity，用 rememberSaveable 保留已输入草稿
@@ -131,15 +133,15 @@ fun QuickMemoScreen(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = tokens.spaceXl)
                 .fillMaxWidth()
                 .clickable(
                     interactionSource = cardInteraction,
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(20.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .background(SaltTheme.colors.background, RoundedCornerShape(tokens.groupCardCorner))
+                .padding(horizontal = tokens.spaceL, vertical = tokens.sectionGap)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -178,7 +180,7 @@ fun QuickMemoScreen(
                     fontSize = 16.sp,
                     color = SaltTheme.colors.text
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(tokens.iconBoxCorner),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = SaltTheme.colors.subBackground,
                     unfocusedContainerColor = SaltTheme.colors.subBackground,
@@ -191,7 +193,7 @@ fun QuickMemoScreen(
                 maxLines = 12
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(tokens.spaceS - 2.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

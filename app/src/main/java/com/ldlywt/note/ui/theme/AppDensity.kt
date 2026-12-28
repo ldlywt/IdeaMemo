@@ -150,11 +150,7 @@ data class DensityTokens(
     val space2Xl: Dp,
     val space3Xl: Dp,
 
-    // ---- 阶段2：弹窗 / 底部面板 / 菜单 ----
-    val dialogPaddingH: Dp,
-    val dialogPaddingV: Dp,
-    val sheetPaddingH: Dp,
-    val sheetPaddingV: Dp,
+    // ---- 阶段2：菜单 / 行高 / 工具栏 ----
     /** 菜单 / 选项行高下限（紧凑档 44dp 即热区下限）。 */
     val menuItemMinHeight: Dp,
     /** 通用列表行高下限（标签行 / 回收站行等，原 56dp）。 */
@@ -167,9 +163,6 @@ data class DensityTokens(
     val emptyIconGlyph: Dp,
     /** 小一号图标块（原 36dp，紧凑 30dp；热区由外层行高保证）。 */
     val iconBoxSmall: Dp,
-    /** 通用胶囊（标签 chip / 筛选 chip）内边距。 */
-    val chipPaddingH: Dp,
-    val chipPaddingV: Dp,
     /** 相册网格间距（原 6dp）。 */
     val galleryGap: Dp,
 )
@@ -244,18 +237,12 @@ val StandardDensityTokens = DensityTokens(
     spaceXl = 20.dp,
     space2Xl = 24.dp,
     space3Xl = 32.dp,
-    dialogPaddingH = 24.dp,
-    dialogPaddingV = 20.dp,
-    sheetPaddingH = 20.dp,
-    sheetPaddingV = 16.dp,
     menuItemMinHeight = 48.dp,
     listRowMinHeight = 56.dp,
     toolbarHeight = 56.dp,
     emptyIconBox = 72.dp,
     emptyIconGlyph = 32.dp,
     iconBoxSmall = 36.dp,
-    chipPaddingH = 12.dp,
-    chipPaddingV = 6.dp,
     galleryGap = 6.dp,
 )
 
@@ -329,20 +316,21 @@ val CompactDensityTokens = DensityTokens(
     spaceXl = 14.dp,
     space2Xl = 18.dp,
     space3Xl = 24.dp,
-    dialogPaddingH = 18.dp,
-    dialogPaddingV = 14.dp,
-    sheetPaddingH = 14.dp,
-    sheetPaddingV = 12.dp,
     menuItemMinHeight = 44.dp,
     listRowMinHeight = 44.dp,
     toolbarHeight = 48.dp,
     emptyIconBox = 56.dp,
     emptyIconGlyph = 26.dp,
     iconBoxSmall = 30.dp,
-    chipPaddingH = 10.dp,
-    chipPaddingV = 4.dp,
     galleryGap = 4.dp,
 )
+
+/**
+ * SaltUI 内部 dimens（弹窗/菜单内边距等，库内写死、项目侧改不了原值）的缩放比：
+ * 标准档 1.0 完全还原，紧凑档 0.75 与 spaceL 同比收紧。
+ * 用法：`SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale`。
+ */
+val DensityTokens.saltDimenScale: Float get() = spaceL / 16.dp
 
 fun densityTokensFor(density: UiDensity): DensityTokens = when (density) {
     UiDensity.STANDARD -> StandardDensityTokens

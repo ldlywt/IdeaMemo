@@ -59,6 +59,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.utils.AudioRecorder
 import com.ldlywt.note.utils.formatDuration
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -170,6 +171,7 @@ fun RecordingBar(
     onCancel: () -> Unit,
     onFinish: () -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val transition = rememberInfiniteTransition(label = "recording_dot")
     val dotAlpha by transition.animateFloat(
         initialValue = 0.3f,
@@ -181,11 +183,11 @@ fun RecordingBar(
         label = "dot_alpha"
     )
 
-    val cardShape = RoundedCornerShape(24.dp)
+    val cardShape = RoundedCornerShape(tokens.groupCardCorner + 4.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
+            .padding(start = tokens.rowPaddingH, end = tokens.rowPaddingH, bottom = tokens.sectionGap)
     ) {
         // 与输入卡片一致的柔和外扩阴影
         Box(
@@ -196,7 +198,7 @@ fun RecordingBar(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 10.dp, bottom = 14.dp)
+                    .padding(top = tokens.sectionGap, bottom = tokens.rowPaddingH)
                     .clip(cardShape)
                     .background(Color.Black.copy(alpha = 0.42f))
             )
@@ -217,7 +219,7 @@ fun RecordingBar(
                     color = SaltTheme.colors.subText.copy(alpha = 0.06f),
                     shape = cardShape
                 )
-                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = tokens.spaceL, end = tokens.spaceM, top = tokens.sectionGap, bottom = tokens.sectionGap),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -226,20 +228,20 @@ fun RecordingBar(
                     .clip(CircleShape)
                     .background(Color(0xFFE53935).copy(alpha = dotAlpha))
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(tokens.sectionGap))
             Text(
                 text = formatDuration(elapsedMs),
                 color = SaltTheme.colors.text,
                 fontSize = 15.sp,
                 fontFamily = FontFamily.Monospace
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceM))
             RecordingWaveform(
                 modifier = Modifier
                     .weight(1f)
                     .height(26.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(tokens.sectionGap))
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -252,10 +254,10 @@ fun RecordingBar(
                     imageVector = Icons.Outlined.Close,
                     contentDescription = stringResource(R.string.record_cancel),
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(tokens.iconGlyph)
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceS))
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -268,7 +270,7 @@ fun RecordingBar(
                     imageVector = Icons.Filled.Check,
                     contentDescription = stringResource(R.string.record_finish),
                     tint = SaltTheme.colors.background,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(tokens.iconGlyph)
                 )
             }
         }

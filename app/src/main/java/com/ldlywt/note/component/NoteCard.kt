@@ -193,12 +193,12 @@ fun NoteCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SaltTheme.colors.background, RoundedCornerShape(12.dp))
+                        .background(SaltTheme.colors.background, RoundedCornerShape(density.iconBoxCorner))
 //                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
 //                        }
-                        .padding(density.noteCardPaddingH - 4.dp)
+                        .padding(density.noteCardPaddingH - density.spaceXs)
                 ) {
                     Text(
                         text = noteShowBean.parentNote.content,
@@ -221,7 +221,7 @@ fun NoteCard(
             val audioAttachments = note.attachments.filter { it.type == Attachment.Type.AUDIO }
             if (audioAttachments.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(density.noteCardBlockGap))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(density.spaceS - 2.dp)) {
                     audioAttachments.forEach { attachment ->
                         AudioPlayerCard(
                             attachment = attachment,
@@ -244,10 +244,10 @@ fun NoteCard(
                 )
                 val displayTags = noteShowBean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
                 if (displayTags.isNotEmpty()) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(density.spaceS))
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(density.spaceS - 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         displayTags.take(2).forEach { tag ->
@@ -264,14 +264,14 @@ fun NoteCard(
                     Spacer(modifier = Modifier.weight(1f))
                 }
                 if (commentCount > 0) {
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(density.sectionGap))
                     Icon(
                         imageVector = Icons.Outlined.Comment,
                         contentDescription = stringResource(R.string.comment_count, commentCount),
                         tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(density.iconGlyph - 4.dp)
                     )
-                    Spacer(modifier = Modifier.width(3.dp))
+                    Spacer(modifier = Modifier.width(density.spaceXs - 1.dp))
                     Text(
                         text = commentCount.toString(),
                         maxLines = 1,
@@ -281,7 +281,7 @@ fun NoteCard(
                     )
                 }
                 if (note.isCollected) {
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(density.sectionGap))
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = stringResource(R.string.note_collect),
@@ -290,15 +290,15 @@ fun NoteCard(
                     )
                 }
                 if (selectionMode) {
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(density.sectionGap))
                     Icon(
                         imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (selected) palette.primary else SaltTheme.colors.subText,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(density.iconGlyph + 2.dp)
                     )
                 } else {
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(density.spaceS - 2.dp))
                     // 卡片内「...」按钮：点击弹出带图标的浮动菜单
                     Box(
                         modifier = Modifier
@@ -322,14 +322,14 @@ fun NoteCard(
                             imageVector = Icons.Rounded.MoreHoriz,
                             contentDescription = stringResource(R.string.more),
                             tint = SaltTheme.colors.subText,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(density.iconGlyph)
                         )
                     }
                 }
             }
             if (note.updateTime - note.createTime > 1000) {
                 Text(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = density.spaceXs),
                     text = stringResource(
                         R.string.updated_at,
                         relativeNoteTime(note.updateTime)
@@ -357,6 +357,7 @@ fun NoteCard(
 /** 底部标签胶囊：主题色浅底 + 主题色字，仅展示（跳转仍走正文内 #标签）。 */
 @Composable
 private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
+    val density = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Text(
         text = text,
@@ -368,7 +369,7 @@ private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(palette.soft)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = density.spaceS, vertical = density.spaceXs - 1.dp)
     )
 }
 

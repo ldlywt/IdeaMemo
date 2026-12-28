@@ -320,13 +320,13 @@ private fun SettingsRow(
                     fontSize = 13.sp,
                     color = SaltTheme.colors.subText
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(density.spaceXs))
             }
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(density.iconGlyph - 2.dp)
             )
         }
         if (showDivider) SettingsRowDivider()
@@ -421,13 +421,13 @@ private fun SettingsPopupRow(
                         fontSize = 13.sp,
                         color = SaltTheme.colors.subText
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(density.spaceXs))
                 }
                 Icon(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(density.iconGlyph - 2.dp)
                 )
             }
             PopupMenu(
@@ -469,8 +469,8 @@ private fun SettingsProCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = density.pagePaddingH)
-            .shadow(elevation = 6.dp, shape = RoundedCornerShape(24.dp), clip = false)
-            .clip(RoundedCornerShape(24.dp))
+            .shadow(elevation = 6.dp, shape = RoundedCornerShape(density.groupCardCorner + 4.dp), clip = false)
+            .clip(RoundedCornerShape(density.groupCardCorner + 4.dp))
             .background(
                 Brush.linearGradient(
                     colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
@@ -502,9 +502,9 @@ private fun SettingsProCard(
             Box(
                 modifier = Modifier
                     .size(density.logoBox)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                     .background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(density.groupCardCorner - 6.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -514,7 +514,7 @@ private fun SettingsProCard(
                     modifier = Modifier.size(density.logoGlyph)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(density.spaceM))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -525,13 +525,13 @@ private fun SettingsProCard(
                         color = Color.White
                     )
                     if (proActivated) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(density.spaceS))
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.16f))
                                 .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
-                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                                .padding(horizontal = density.spaceS - 1.dp, vertical = density.spaceXs - 1.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -540,7 +540,7 @@ private fun SettingsProCard(
                                 tint = Color.White,
                                 modifier = Modifier.size(12.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(density.spaceXs - 1.dp))
                             Text(
                                 text = stringResource(R.string.pro_activated),
                                 fontSize = 10.sp,
@@ -551,7 +551,7 @@ private fun SettingsProCard(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(density.spaceXs))
                 Text(
                     text = stringResource(
                         if (proActivated) R.string.settings_pro_activated_sub
@@ -562,12 +562,12 @@ private fun SettingsProCard(
                     color = Color.White.copy(alpha = 0.85f)
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(density.spaceS))
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(density.iconGlyph)
             )
         }
     }
@@ -644,7 +644,7 @@ private fun AccentColorPicker(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(density.iconGlyph - 2.dp),
                                 )
                             }
                         }
@@ -707,28 +707,28 @@ private fun StyleThemePicker(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 3.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .padding(horizontal = density.spaceXs - 1.dp)
+                            .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                             .background(if (isSelected) themeAccent.copy(alpha = 0.10f) else Color.Transparent)
                             .border(
                                 width = if (isSelected) 1.5.dp else 0.dp,
                                 color = if (isSelected) themeAccent else Color.Transparent,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(density.groupCardCorner - 6.dp),
                             )
                             .clickable { onSelect(theme) }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = density.spaceS),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         // 迷你预览：主题底色 + 强调色圆点，选中时右上角小勾
                         Box(
                             modifier = Modifier
                                 .size(width = density.stylePreviewWidth, height = density.stylePreviewHeight)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(density.iconBoxCorner - 2.dp))
                                 .background(bg)
                                 .border(
                                     width = 1.dp,
                                     color = if (isSelected) themeAccent else SaltTheme.colors.stroke,
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(density.iconBoxCorner - 2.dp),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -742,7 +742,7 @@ private fun StyleThemePicker(
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(3.dp)
+                                        .padding(density.spaceXs - 1.dp)
                                         .size(14.dp)
                                         .clip(CircleShape)
                                         .background(themeAccent),
@@ -757,7 +757,7 @@ private fun StyleThemePicker(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(density.spaceS - 2.dp))
                         Text(
                             text = stringResource(theme.labelRes),
                             fontSize = 11.sp,
@@ -1236,7 +1236,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     color = SaltTheme.colors.subText.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp),
+                        .padding(top = density.sectionGap),
                     textAlign = TextAlign.Center
                 )
             }
@@ -1266,15 +1266,16 @@ private fun fontScaleLabel(percent: Int): String = when (percent) {
 
 @Composable
 fun SettingsHeadLayout() {
+    val density = LocalDensityTokens.current
     val noteState = LocalMemosState.current
     val memos = noteState.notes
     val tags = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(SaltTheme.colors.subBackground, RoundedCornerShape(16.dp))
-            .padding(vertical = 16.dp)
+            .padding(horizontal = density.spaceL)
+            .background(SaltTheme.colors.subBackground, RoundedCornerShape(density.groupCardCorner - 4.dp))
+            .padding(vertical = density.spaceL)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1292,7 +1293,7 @@ fun SettingsHeadLayout() {
             StatItem(R.string.picture.str, mediaCount.toString(), Modifier.weight(1f))
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(density.spaceM))
 
         // 标签统计：标签总数与一级分类数
         Row(
@@ -1312,6 +1313,7 @@ fun SettingsHeadLayout() {
 
 @Composable
 private fun StatItem(label: String, value: String, modifier: Modifier = Modifier) {
+    val density = LocalDensityTokens.current
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1325,7 +1327,7 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
                 fontWeight = FontWeight.Normal
             )
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(density.spaceXs))
         Text(
             text = value,
             style = SaltTheme.textStyles.main.copy(

@@ -47,12 +47,14 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.Constant
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun WelcomePage(onAgree: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
     val palette = LocalAppPalette.current
     var selectedTag by remember { mutableIntStateOf(1) }
@@ -70,22 +72,22 @@ fun WelcomePage(onAgree: () -> Unit) {
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp)
+            .padding(horizontal = tokens.space2Xl + 4.dp)
     ) {
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(tokens.space3Xl + 8.dp))
 
         // Logo mark + app name
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(tokens.iconBox)
+                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
                     .background(Brush.linearGradient(listOf(palette.muted, palette.strong))),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Style, contentDescription = null, tint = palette.onStrong, modifier = Modifier.size(22.dp))
+                Icon(Icons.Outlined.Style, contentDescription = null, tint = palette.onStrong, modifier = Modifier.size(tokens.iconGlyph + 2.dp))
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(tokens.spaceM))
             Text(
                 text = "IdeaMemo",
                 style = SaltTheme.textStyles.main.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
@@ -93,36 +95,36 @@ fun WelcomePage(onAgree: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(tokens.space2Xl + 4.dp))
         Text(
             text = stringResource(R.string.welcome2_title),
             style = SaltTheme.textStyles.main.copy(fontSize = 34.sp, fontWeight = FontWeight.Black, lineHeight = 44.sp),
             color = SaltTheme.colors.text
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Text(
             text = stringResource(R.string.welcome2_sub),
             style = SaltTheme.textStyles.sub.copy(fontSize = 15.sp, lineHeight = 23.sp),
             color = SaltTheme.colors.subText
         )
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(tokens.space2Xl + 4.dp))
 
         // #tag demo card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner))
                 .background(SaltTheme.colors.subBackground)
-                .padding(18.dp)
+                .padding(tokens.spaceL + 2.dp)
         ) {
             Text(
                 text = stringResource(R.string.welcome2_demo_hint),
                 style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                 color = palette.primary
             )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(tokens.spaceM))
+            Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                 tags.forEachIndexed { index, (tagRes, _) ->
                     val selected = index == selectedTag
                     Box(
@@ -130,7 +132,7 @@ fun WelcomePage(onAgree: () -> Unit) {
                             .clip(CircleShape)
                             .background(if (selected) palette.strong else palette.soft)
                             .clickable { selectedTag = index }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
+                            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS - 1.dp)
                     ) {
                         Text(
                             text = stringResource(tagRes),
@@ -141,14 +143,14 @@ fun WelcomePage(onAgree: () -> Unit) {
                     }
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(tokens.rowPaddingH))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
                     .background(SaltTheme.colors.background)
-                    .border(1.dp, palette.track, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .border(1.dp, palette.track, RoundedCornerShape(tokens.groupCardCorner - 6.dp))
+                    .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM)
             ) {
                 Text(
                     text = stringResource(tags[selectedTag].second),
@@ -156,7 +158,7 @@ fun WelcomePage(onAgree: () -> Unit) {
                     color = SaltTheme.colors.text
                 )
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(tokens.sectionGap))
             Text(
                 text = stringResource(R.string.welcome2_demo_note),
                 style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, lineHeight = 17.sp),
@@ -164,16 +166,16 @@ fun WelcomePage(onAgree: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(tokens.space2Xl + 4.dp))
 
         // Trust rows
         WelcomeTrustItem(Icons.Outlined.Lock, stringResource(R.string.welcome2_trust1_title), stringResource(R.string.welcome2_trust1_desc))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(tokens.spaceXl))
         WelcomeTrustItem(Icons.Outlined.Sync, stringResource(R.string.welcome2_trust2_title), stringResource(R.string.welcome2_trust2_desc))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(tokens.spaceXl))
         WelcomeTrustItem(Icons.Outlined.AutoAwesome, stringResource(R.string.welcome2_trust3_title), stringResource(R.string.welcome2_trust3_desc))
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(tokens.space3Xl))
         Text(
             text = stringResource(R.string.welcome2_footer),
             style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
@@ -182,7 +184,7 @@ fun WelcomePage(onAgree: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(tokens.spaceL))
 
         // Legal (unchanged links/logic)
         Row(
@@ -210,14 +212,14 @@ fun WelcomePage(onAgree: () -> Unit) {
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(tokens.spaceXl))
 
         // Agree button (gradient, theme-following)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .height(tokens.toolbarHeight - 2.dp)
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                 .background(Brush.horizontalGradient(listOf(palette.muted, palette.strong)))
                 .clickable { onAgree() },
             contentAlignment = Alignment.Center
@@ -228,32 +230,33 @@ fun WelcomePage(onAgree: () -> Unit) {
                 color = palette.onStrong
             )
         }
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(tokens.space3Xl + 4.dp))
     }
 }
 
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun WelcomeTrustItem(icon: ImageVector, title: String, desc: String) {
+    val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(tokens.iconBox)
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(palette.soft),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = palette.primary, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = palette.primary, modifier = Modifier.size(tokens.iconGlyph))
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(tokens.rowPaddingH))
         Column {
             Text(
                 text = title,
                 style = SaltTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
                 color = SaltTheme.colors.text
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(tokens.spaceXs - 1.dp))
             Text(
                 text = desc,
                 style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),

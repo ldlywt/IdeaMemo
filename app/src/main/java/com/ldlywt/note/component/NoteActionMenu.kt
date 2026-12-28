@@ -62,6 +62,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withIO
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -82,6 +83,7 @@ fun NoteActionMenu(
     onNoteDeleted: (() -> Unit)? = null,
     actions: Set<NoteSheetAction> = NoteSheetAction.All,
 ) {
+    val tokens = LocalDensityTokens.current
     val viewModel = LocalMemosViewModel.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -133,14 +135,14 @@ fun NoteActionMenu(
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Card(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
             colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             modifier = Modifier
-                .padding(end = 8.dp)
+                .padding(end = tokens.spaceS)
                 .width(210.dp)
         ) {
-            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+            Column(modifier = Modifier.padding(vertical = tokens.spaceS - 2.dp)) {
                 if (NoteSheetAction.Share in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Share,
@@ -241,11 +243,11 @@ fun NoteActionMenu(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                        .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceXs)
                         .height(1.dp)
                         .background(SaltTheme.colors.stroke)
                 )
-                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
+                Column(modifier = Modifier.padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceS - 2.dp)) {
                     Text(
                         text = stringResource(R.string.note_word_count, note.content.length),
                         fontSize = 11.sp,
@@ -290,21 +292,22 @@ private fun MenuRow(
     danger: Boolean = false,
     onClick: () -> Unit
 ) {
+    val tokens = LocalDensityTokens.current
     val tint = if (danger) Color(0xFFD34242) else SaltTheme.colors.text
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 11.dp),
+            .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.rowIconGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(tokens.iconGlyph)
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceL))
         Text(
             text = text,
             fontSize = 15.sp,

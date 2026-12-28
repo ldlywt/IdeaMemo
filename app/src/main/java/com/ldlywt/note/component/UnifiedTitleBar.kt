@@ -27,29 +27,38 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 主页/侧边栏一级页统一使用的 3 横线菜单按钮：
- * 40dp 圆形浅色背景 + 22dp 菜单图标，点击打开侧边栏。
+ * 圆形浅色背景（直径随密度，热区 ≥44dp）+ 菜单图标，点击打开侧边栏。
  */
 @Composable
 fun DrawerMenuButton(onClick: () -> Unit) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .padding(start = 2.dp)
-            .size(40.dp)
+            .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
             .clip(CircleShape)
-            .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Menu,
-            contentDescription = "Menu",
-            tint = SaltTheme.colors.text,
-            modifier = Modifier.size(22.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(tokens.topCircleButton)
+                .clip(CircleShape)
+                .background(SaltTheme.colors.subBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Menu,
+                contentDescription = "Menu",
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(tokens.iconGlyph + 2.dp)
+            )
+        }
     }
 }
 
@@ -67,10 +76,11 @@ fun TitleBar(
     actions: @Composable RowScope.() -> Unit = {},
     menuOnClick: (() -> Unit)? = null,
 ) {
+    val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (menuOnClick != null) 16.dp else 10.dp, vertical = 10.dp),
+            .padding(horizontal = if (menuOnClick != null) tokens.spaceL else tokens.sectionGap, vertical = tokens.toolbarPaddingV),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (menuOnClick != null) {
@@ -78,7 +88,7 @@ fun TitleBar(
         } else if (showBackBtn) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -87,9 +97,9 @@ fun TitleBar(
                 )
             }
         } else {
-            Spacer(Modifier.size(40.dp))
+            Spacer(Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)))
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(tokens.spaceXs))
         Text(
             text = text,
             fontSize = 24.sp,

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.component.RYDialog
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.ItemEdit
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -50,6 +51,7 @@ fun TagHierarchyDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
+    val tokens = LocalDensityTokens.current
     val current = tagName.removePrefix("#").trim()
     val pathParts = current.split("/").filter { it.isNotBlank() }
     val initialParent = pathParts.firstOrNull() ?: ""
@@ -108,7 +110,7 @@ fun TagHierarchyDialog(
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
                     color = SaltTheme.colors.subText
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
 
                 Text(
                     text = stringResource(R.string.tag_hierarchy_parent),
@@ -126,7 +128,7 @@ fun TagHierarchyDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceS))
                 Text(
                     text = stringResource(R.string.tag_hierarchy_child),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
@@ -144,7 +146,7 @@ fun TagHierarchyDialog(
                     keyboardActions = KeyboardActions(onDone = { submit() })
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceM))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stringResource(R.string.tag_hierarchy_preview),
@@ -159,14 +161,14 @@ fun TagHierarchyDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
                 Text(
                     text = stringResource(R.string.tag_hierarchy_desc),
                     style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp),
                     color = SaltTheme.colors.subText
                 )
                 if (touched && errorText != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                     Text(
                         text = errorText,
                         style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
