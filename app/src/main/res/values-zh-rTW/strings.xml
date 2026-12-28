@@ -236,11 +236,11 @@
     <string name="hub_pro_badge">薪火</string>
     <string name="hub_footer">IdeaMemo · 開源免費（GPL-3.0）· 無帳號 · 資料在自己手裡</string>
     <string name="support_hub_sub">薪火計畫的三種參與方式，任選一種都能開啟全部薪火計畫權益。</string>
-    <string name="hub_pro_sub">任意金額，預設 ¥6</string>
+    <string name="hub_pro_sub">給開發者買杯咖啡，熬夜改 bug</string>
     <string name="hub_campfire_title">共創人計畫</string>
-    <string name="hub_campfire_sub">¥29.9 · 致謝牆留名</string>
+    <string name="hub_campfire_sub">成為早鳥初創人，一起探索</string>
     <string name="hub_share_title">分享支持</string>
-    <string name="hub_share_sub">免費 · 小紅書 @IdeaMemo</string>
+    <string name="hub_share_sub">開發者不會推廣，幫忙一下</string>
     <string name="hub_independent_note">三種方式隨便選一種，都能開啟全部薪火計畫權益</string>
     <string name="pro_page_title">捐贈支持</string>
     <string name="pro_intro">任意捐贈金額即可開啟薪火計畫：預設 ¥6，低於 6 也可以（最低 ¥0.01）。用微信、支付寶或 Ko-fi 支付後，點下方按鈕啟用。</string>
