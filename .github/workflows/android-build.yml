@@ -1,7 +1,7 @@
 name: Android Build (CI)
 
-# 日常 CI：push / PR 到 master 自动编译 debug APK 并上传 Artifact；
-# 也可在 Actions 页面手动运行，自行选择 debug / release。
+# 手动 CI：仅在 Actions 页面手动运行（workflow_dispatch），自行选择 debug / release。
+# push / PR 不自动触发；需要编译时由用户明确要求后手动触发。
 #
 # 说明：v* 标签发布由仓库里的 build.yml（Build IdeaMemo）负责，
 # 本工作流不再监听标签，避免两个工作流同时发布 Release。
@@ -13,10 +13,6 @@ name: Android Build (CI)
 #   KEY_PASSWORD      keyPassword
 
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
     inputs:
       build_type:
@@ -67,8 +63,11 @@ jobs:
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)"
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          set -o pipefail
+          test -d "$ANDROID_HOME/platforms/android-36"
 
       - name: Tune Gradle for CI
         shell: bash
