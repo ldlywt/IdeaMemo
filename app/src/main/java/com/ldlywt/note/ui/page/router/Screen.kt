@@ -103,6 +103,10 @@ sealed class Screen {
     @Serializable
     object AiTagOrganize : Screen()
 
+    /** 写给过去一年自己的一封信：信封动画生成页，展开信纸可滑动/分享。 */
+    @Serializable
+    object AiYearLetter : Screen()
+
     /**
      * AI 聊天页（独立全屏页）：问 AI / 快捷生成 / 历史会话都进这里。
      * sessionId 指定要打开的历史会话；initialPrompt 进页自动发送（快捷生成）；

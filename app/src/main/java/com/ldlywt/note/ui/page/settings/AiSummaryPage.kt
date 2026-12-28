@@ -153,7 +153,7 @@ import java.util.Locale
  * 点按钮跳薪火计划页。DataStore 异步读，首帧未知时只显示背景不闪 AI 内容。
  */
 @Composable
-private fun AiProGate(
+internal fun AiProGate(
     navController: NavHostController,
     isEmbedded: Boolean = false,
     content: @Composable () -> Unit,
@@ -280,7 +280,6 @@ private fun AiSummaryContent(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
     var showRandomInsightDialog by remember { mutableStateOf(false) }
-    var showYearLetterDialog by remember { mutableStateOf(false) }
     var homeInput by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(openSettingsRequest) {
         if (openSettingsRequest > 0) {
@@ -438,8 +437,7 @@ private fun AiSummaryContent(
                         if (keyKnownConfigured == false && !isConfigured) {
                             keyDialogChannel = aiChannel
                         } else {
-                            showYearLetterDialog = true
-                            insightViewModel.generateYearLetter()
+                            navController.navigate(Screen.AiYearLetter)
                         }
                     },
                 )
@@ -528,17 +526,6 @@ private fun AiSummaryContent(
         )
     }
 
-    if (showYearLetterDialog) {
-        AiYearLetterDialog(
-            state = insightState,
-            onRegenerate = insightViewModel::generateYearLetter,
-            onSave = insightViewModel::saveYearLetter,
-            onDismiss = {
-                showYearLetterDialog = false
-                insightViewModel.clearYearLetter()
-            },
-        )
-    }
 
     if (showScopeDialog) {
         AiContextScopeDialog(
@@ -770,191 +757,6 @@ private fun AiRandomInsightDialog(
                             } else {
                                 R.string.ai_random_insight_again
                             },
-                        ),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 「写给过去一年自己的一封信」弹窗：本地按月抽样过去 365 天真实笔记，
- * AI 按用户提示词写信；可复制、存为笔记、重新写一封。关闭时取消未完成请求。
- */
-@Composable
-private fun AiYearLetterDialog(
-    state: AiInsightUiState,
-    onRegenerate: () -> Unit,
-    onSave: ((Boolean) -> Unit) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val clipboard = LocalClipboardManager.current
-    val copiedText = stringResource(R.string.ai_year_letter_copied)
-    val savedText = stringResource(R.string.ai_chat_saved_note)
-    val saveFailedText = stringResource(R.string.ai_chat_save_failed)
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 680.dp)
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
-                .background(aiCardColor())
-                .verticalScroll(rememberScrollState())
-                .padding(tokens.spaceL + 2.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AiIconBox(icon = Icons.Outlined.MailOutline, accent = palette.primary)
-                Spacer(modifier = Modifier.width(tokens.rowIconGap))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.ai_year_letter_title),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_year_letter_subtitle),
-                        fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.subText,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            when {
-                state.yearLetterLoading -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = palette.primary,
-                            strokeWidth = 2.5.dp,
-                        )
-                        Spacer(modifier = Modifier.width(tokens.spaceM))
-                        Text(
-                            text = stringResource(R.string.ai_year_letter_loading),
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = SaltTheme.colors.subText,
-                        )
-                    }
-                }
-                state.yearLetterError != null -> {
-                    Text(
-                        text = state.yearLetterError.orEmpty(),
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = SaltTheme.colors.text,
-                    )
-                }
-                state.yearLetter != null -> {
-                    val letter = checkNotNull(state.yearLetter)
-                    letter.text.split(Regex("\\n\\s*\\n"))
-                        .map { it.trim() }.filter { it.isNotBlank() }
-                        .forEachIndexed { index, paragraph ->
-                            if (index > 0) Spacer(modifier = Modifier.height(tokens.spaceM))
-                            Text(
-                                text = paragraph.removePrefix("#").trim(),
-                                fontSize = 15.sp,
-                                lineHeight = 25.sp,
-                                color = SaltTheme.colors.text,
-                            )
-                        }
-                    Spacer(modifier = Modifier.height(tokens.spaceL))
-                    Text(
-                        text = stringResource(
-                            R.string.ai_year_letter_basis,
-                            letter.monthCount,
-                            letter.sampledCount,
-                            letter.totalCount,
-                        ),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = SaltTheme.colors.subText,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (state.yearLetter != null) {
-                    Text(
-                        text = stringResource(R.string.ai_year_letter_copy),
-                        fontSize = 13.sp,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .clickable {
-                                clipboard.setText(AnnotatedString(state.yearLetter.text))
-                                toast(copiedText)
-                            }
-                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
-                    )
-                    Text(
-                        text = stringResource(
-                            if (state.yearLetterSaved) R.string.ai_year_letter_saved
-                            else R.string.ai_year_letter_save,
-                        ),
-                        fontSize = 13.sp,
-                        color = if (state.yearLetterSaved) palette.primary else SaltTheme.colors.subText,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .clickable(enabled = !state.yearLetterSaved) {
-                                onSave { saved -> toast(if (saved) savedText else saveFailedText) }
-                            }
-                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(tokens.sectionGap))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(
-                            if (state.yearLetterLoading) palette.primary.copy(alpha = 0.45f)
-                            else palette.primary,
-                        )
-                        .clickable(enabled = !state.yearLetterLoading, onClick = onRegenerate)
-                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
-                    Text(
-                        text = stringResource(
-                            if (state.yearLetterError != null) R.string.ai_random_insight_retry
-                            else R.string.ai_year_letter_again,
                         ),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,

@@ -999,6 +999,10 @@
     <string name="ai_year_letter_save">存為筆記</string>
     <string name="ai_year_letter_saved">已存為筆記</string>
     <string name="ai_year_letter_again">重新寫</string>
+    <string name="ai_year_letter_share">分享這封信</string>
+    <string name="ai_year_letter_opening">信到了，正在為你拆開</string>
+    <string name="ai_year_letter_wait_hint">信封正在封口，稍等片刻</string>
+    <string name="ai_year_letter_share_failed">分享失敗，請重試</string>
     <string name="ai_v3_quick_weekly">總結本週</string>
     <string name="ai_v3_quick_weekly_desc">最近 7 天 · 全部標籤</string>
     <string name="ai_v3_quick_ask">提問梳理</string>

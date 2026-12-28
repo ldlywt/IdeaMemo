@@ -1036,6 +1036,10 @@
     <string name="ai_year_letter_save">Save as note</string>
     <string name="ai_year_letter_saved">Saved as note</string>
     <string name="ai_year_letter_again">Rewrite</string>
+    <string name="ai_year_letter_share">Share letter</string>
+    <string name="ai_year_letter_opening">Your letter is here, opening it for you</string>
+    <string name="ai_year_letter_wait_hint">The envelope is being sealed, just a moment</string>
+    <string name="ai_year_letter_share_failed">Sharing failed, please try again</string>
     <string name="ai_v3_quick_weekly">Summarize this week</string>
     <string name="ai_v3_quick_weekly_desc">Last 7 days · All tags</string>
     <string name="ai_v3_quick_ask">Ask &amp; untangle</string>
