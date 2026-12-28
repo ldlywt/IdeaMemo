@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,7 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import coil.size.Size
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.BlurTransformation
@@ -99,7 +101,7 @@ fun PictureDisplayPage(
                 DetailContent(
                     imgUrl = pathList[page],
                     requestImage = {
-                        ZoomableImage(imgUrl = pathList[page], onZoomChanged = { zoomed = it })
+                        ZoomableImage(imgUrl = pathList[page], page = page, onZoomChanged = { zoomed = it })
                     }
                 )
             }
@@ -178,19 +180,19 @@ private fun DetailContent(
     modifier: Modifier = Modifier,
     requestImage: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
+    val blurRequest = remember(imgUrl) {
+        ImageRequest.Builder(context)
+            .data(imgUrl)
+            // 背景只是模糊衬底，解码小图即可，避免全屏大图模糊层拖慢拖动帧率
+            .size(Size(360, 640))
+            .transformations(BlurTransformation(context, radius = 25f, sampling = 5f))
+            .crossfade(true)
+            .build()
+    }
     Surface {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(imgUrl)
-                .transformations(
-                    BlurTransformation(
-                        LocalContext.current,
-                        radius = 25f,
-                        sampling = 5f
-                    )
-                )
-                .crossfade(true)
-                .build(),
+            model = blurRequest,
             contentDescription = null,
             modifier = modifier.fillMaxWidth(),
             contentScale = ContentScale.Crop,
@@ -207,13 +209,27 @@ private fun DetailContent(
 @Composable
 private fun ZoomableImage(
     imgUrl: String,
+    page: Int,
     onZoomChanged: (Boolean) -> Unit,
 ) {
-    var scale by remember { mutableStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    // 按页保存缩放状态，翻到别的图不串状态
+    var scale by remember(page, imgUrl) { mutableFloatStateOf(1f) }
+    var offset by remember(page, imgUrl) { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
-    var intrinsic by remember { mutableStateOf<IntSize?>(null) }
+    var intrinsic by remember(page, imgUrl) { mutableStateOf<IntSize?>(null) }
+    var reportedZoomed by remember(page, imgUrl) { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val imageRequest = remember(imgUrl) {
+        ImageRequest.Builder(context).data(imgUrl).crossfade(true).build()
+    }
+    fun reportZoomed(zoomed: Boolean) {
+        // 只在状态翻转时通知外层，避免手势每帧触发整页重组/翻页锁定切换
+        if (reportedZoomed != zoomed) {
+            reportedZoomed = zoomed
+            onZoomChanged(zoomed)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -222,10 +238,7 @@ private fun ZoomableImage(
             .onSizeChanged { containerSize = it }
     ) {
         AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(imgUrl)
-                .crossfade(true)
-                .build(),
+            model = imageRequest,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             onSuccess = { state ->
@@ -241,56 +254,64 @@ private fun ZoomableImage(
                     scaleY = scale
                     translationX = offset.x
                     translationY = offset.y
-                    transformOrigin = TransformOrigin(0f, 0f)
+                    transformOrigin = TransformOrigin(0.5f, 0.5f)
                 }
-                .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoom, _ ->
+                .pointerInput(page, imgUrl) {
+                    // panZoomLock：双指缩放时不串入平移，单指拖动更跟手
+                    detectTransformGestures(panZoomLock = true) { centroid, pan, zoom, _ ->
                         val oldScale = scale
-                        val newScale = (oldScale * zoom).coerceIn(1f, MAX_SCALE)
-                        scale = newScale
+                        var newScale = (oldScale * zoom).coerceIn(1f, MAX_SCALE)
+                        // 缩回接近 1 倍时直接吸附还原并解锁翻页，
+                        // 否则停在 1.0x 时翻页被锁、拖动范围又极小，看起来像滑不动
+                        if (zoom < 1f && newScale < 1.08f) newScale = 1f
                         if (newScale <= 1f) {
+                            scale = 1f
                             offset = Offset.Zero
-                            onZoomChanged(false)
+                            reportZoomed(false)
                         } else {
-                            // 缩放时锚定双指中心点：让 centroid 位置保持不动
-                            val anchored = offset + centroid * (oldScale - newScale) + pan
+                            scale = newScale
+                            // 中心原点下锚定双指中心：centroid 下的图片点保持不动，再叠加平移
+                            val center = Offset(
+                                containerSize.width / 2f,
+                                containerSize.height / 2f
+                            )
+                            val ratio = newScale / oldScale
+                            val anchored = (centroid - center) * (1f - ratio) +
+                                offset * ratio + pan
                             offset = clampOffset(anchored, newScale, containerSize, intrinsic)
-                            onZoomChanged(true)
+                            reportZoomed(true)
                         }
                     }
                 }
-                .pointerInput(Unit) {
+                .pointerInput(page, imgUrl) {
                     detectTapGestures(
                         onDoubleTap = { tap ->
-                            val targetScale = if (scale > 1f) 1f else DOUBLE_TAP_SCALE
+                            val startScale = scale
+                            val startOffset = offset
+                            val targetScale = if (startScale > 1f) 1f else DOUBLE_TAP_SCALE
                             val targetOffset = if (targetScale == 1f) {
                                 Offset.Zero
                             } else {
-                                // 以双击点为锚放大
+                                // 中心原点下以双击点为锚放大
+                                val center = Offset(
+                                    containerSize.width / 2f,
+                                    containerSize.height / 2f
+                                )
+                                val ratio = targetScale / startScale
                                 clampOffset(
-                                    offset + tap * (scale - targetScale),
+                                    (tap - center) * (1f - ratio) + startOffset * ratio,
                                     targetScale, containerSize, intrinsic
                                 )
                             }
-                            onZoomChanged(targetScale > 1f)
+                            reportZoomed(targetScale > 1f)
                             coroutineScope.launch {
-                                val startX = offset.x
-                                val startY = offset.y
-                                launch {
-                                    animate(scale, targetScale, animationSpec = tween(220)) { value, _ ->
-                                        scale = value
-                                    }
+                                // 单个进度同时插值缩放与偏移，避免多个动画互相覆盖
+                                animate(0f, 1f, animationSpec = tween(220)) { fraction, _ ->
+                                    scale = startScale + (targetScale - startScale) * fraction
+                                    offset = startOffset + (targetOffset - startOffset) * fraction
                                 }
-                                launch {
-                                    animate(startX, targetOffset.x, animationSpec = tween(220)) { value, _ ->
-                                        offset = Offset(value, offset.y)
-                                    }
-                                }
-                                launch {
-                                    animate(startY, targetOffset.y, animationSpec = tween(220)) { value, _ ->
-                                        offset = Offset(offset.x, value)
-                                    }
-                                }
+                                scale = targetScale
+                                offset = targetOffset
                             }
                         }
                     )
