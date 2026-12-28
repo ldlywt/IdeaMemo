@@ -46,7 +46,7 @@ data class AiTagUiState(
     val applied: Boolean = false,
     /** 进度/结果归属于哪个操作卡 */
     val lastAction: AiTagAction? = null,
-    /** 本次是否使用 AI 通道按内容生成（体验通道批量禁用，走本地规则） */
+    /** 本次是否使用 AI 通道按内容生成（无 Key 时走本地规则） */
     val usingAi: Boolean = false,
 )
 
@@ -115,7 +115,6 @@ object AiTagBackupStore {
  *   并把每条「原标签 → 新标签 + 依据 + 正文摘录」完整列出；
  * - 生成阶段只做预览、不写库；点击「是否应用」后才由 applyPending 覆盖原笔记标签；
  * - 所选通道为智谱 / DeepSeek 且已填 Key 时优先由 AI 依据正文生成，否则使用本地内容规则引擎；
- * - Pollinations 体验通道 45 秒一次，批量整理基本不可用，故在此禁用 AI 部分并引导换通道；
  * - 写回走 TagNoteRepo.updateNoteContent，不触碰评论、提醒等关联数据。
  */
 @HiltViewModel
@@ -614,12 +613,10 @@ class AiTagViewModel @Inject constructor(
     }
 
     /**
-     * 批量标签整理能否走 AI：须已开启薪火、所选通道非体验通道且 Key 已填。
-     * 体验通道 45 秒一条，整理几十条要排队半小时以上，直接禁用并由页面引导换智谱。
+     * 批量标签整理能否走 AI：须已开启薪火且所选智谱 / DeepSeek 通道 Key 已填。
      */
     private suspend fun aiAvailable(): Boolean = runCatching {
         SharedPreferencesUtils.proActivated.first() &&
-            SharedPreferencesUtils.aiChannelNow() != AiChannel.POLLINATIONS &&
             SharedPreferencesUtils.aiChannelReadyNow()
     }.getOrDefault(false)
 

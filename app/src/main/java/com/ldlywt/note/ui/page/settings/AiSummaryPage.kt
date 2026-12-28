@@ -139,7 +139,6 @@ import com.moriafly.salt.ui.TextButton
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -235,7 +234,7 @@ private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
  * 统计横幅、快捷生成四卡、标签任务中心、自动标签开关已移走：
  * 标签整理走快捷提问进二级页，自动标签与洞察频率进右上角 AI 设置。
  * 参考范围默认「最近一个月 + 全部标签」，不叠加历史会话的标签。
- * 通道：智谱免费主通道 / 免注册体验兜底 / DeepSeek 自备 Key，整个 AI 模块在薪火计划内。
+ * 通道：智谱免费主通道 / DeepSeek 自备 Key，整个 AI 模块在薪火计划内。
  */
 @Composable
 fun AiSummaryPage(
@@ -366,18 +365,12 @@ private fun AiSummaryContent(
                     color = SaltTheme.colors.subText,
                 )
 
-                // 所选通道需 Key 但还没填时引导配置（洞察卡此时只显示本地规则文案）；
-                // 免注册体验通道可直接用，改为限速状态条 + 升级智谱入口。
+                // 所选通道需 Key 但还没填时引导配置（洞察卡此时只显示本地规则文案）。
                 if (keyKnownConfigured == false && !isConfigured) {
                     Spacer(modifier = Modifier.height(tokens.spaceL))
                     AiChannelSetupCard(
                         channel = aiChannel,
                         onSetupKey = { keyDialogChannel = it },
-                    )
-                } else if (aiChannel == AiChannel.POLLINATIONS) {
-                    Spacer(modifier = Modifier.height(tokens.spaceL))
-                    AiPollinationsLimitBar(
-                        onUpgrade = { keyDialogChannel = AiChannel.ZHIPU },
                     )
                 }
 
@@ -536,7 +529,7 @@ private fun AiSummaryContent(
     }
 }
 
-/** 所选通道需 Key 但还没填时的引导卡：主按钮填对应 Key，次按钮切免注册体验/智谱免费。 */
+/** 所选通道需 Key 但还没填时的引导卡：填对应 Key 即可使用。 */
 @Composable
 private fun AiChannelSetupCard(
     channel: AiChannel,
@@ -544,7 +537,6 @@ private fun AiChannelSetupCard(
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    val scope = rememberCoroutineScope()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -593,82 +585,7 @@ private fun AiChannelSetupCard(
                     .clickable { onSetupKey(channel) }
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
             )
-            Text(
-                text = stringResource(R.string.ai_no_key_action_experience),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.primary,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.soft)
-                    .clickable {
-                        scope.launch {
-                            SharedPreferencesUtils.updateAiChannel(AiChannel.POLLINATIONS)
-                        }
-                    }
-                    .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
-            )
         }
-    }
-}
-
-/**
- * 免注册体验通道限速条：今日剩余次数 + 45 秒倒计时（每秒刷新），
- * 限速等待时正是引导填智谱免费 Key 的时机，右侧一键升级。
- */
-@Composable
-private fun AiPollinationsLimitBar(onUpgrade: () -> Unit) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val nextAllowedAt by SharedPreferencesUtils.pollinationsNextAllowedAt.collectAsState(0L)
-    val usedToday by SharedPreferencesUtils.pollinationsUsedToday.collectAsState(0)
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(nextAllowedAt) {
-        while (true) {
-            now = System.currentTimeMillis()
-            if (nextAllowedAt <= now) break
-            delay(1000)
-        }
-    }
-    val remainingSeconds = ((nextAllowedAt - now).coerceAtLeast(0) + 999) / 1000
-    val remainingToday = (100 - usedToday).coerceAtLeast(0)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-            .background(palette.soft)
-            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = if (remainingSeconds > 0) {
-                stringResource(
-                    R.string.ai_pollinations_waiting,
-                    remainingSeconds.toInt(), remainingToday,
-                )
-            } else {
-                stringResource(R.string.ai_pollinations_ready, remainingToday)
-            },
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-            color = SaltTheme.colors.text,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(modifier = Modifier.width(tokens.sectionGap))
-        Text(
-            text = stringResource(R.string.ai_pollinations_upgrade),
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.primary,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .clip(RoundedCornerShape(99.dp))
-                .clickable(onClick = onUpgrade)
-                .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
-        )
     }
 }
 
@@ -895,8 +812,8 @@ private fun AiQuickQuestionRow(
 }
 
 /**
- * AI 设置弹层（右上角入口）：AI 通道选择（智谱免费主通道 / 免注册体验兜底 /
- * DeepSeek 自备 Key）+ 对应 Key 引导与隐私说明 + 自动生成标签开关 + 洞察频率。
+ * AI 设置弹层（右上角入口）：AI 通道选择（智谱免费主通道 / DeepSeek 自备 Key）
+ * + 对应 Key 引导与隐私说明 + 自动生成标签开关 + 洞察频率。
  * 通道显式选择后严格按所选发送；整个 AI 模块在薪火计划内（入口已门控）。
  */
 @OptIn(UnstableSaltApi::class)
@@ -910,7 +827,7 @@ private fun AiSettingsDialog(
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val scope = rememberCoroutineScope()
-    val channel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.POLLINATIONS)
+    val channel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.ZHIPU)
     val zhipuKey by SharedPreferencesUtils.zhipuApiKey.collectAsState(null)
     val deepSeekKey by SharedPreferencesUtils.deepSeekApiKey.collectAsState(null)
     Dialog(
@@ -956,7 +873,7 @@ private fun AiSettingsDialog(
                     .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                // 通道选择：三通道并列，智谱推荐为主通道，体验通道兜底
+                // 通道选择：智谱推荐为主通道，DeepSeek 为进阶选项
                 Text(
                     text = stringResource(R.string.ai_channel_title),
                     fontSize = 15.sp,
@@ -982,18 +899,6 @@ private fun AiSettingsDialog(
                 )
                 Spacer(modifier = Modifier.height(tokens.spaceS))
                 AiChannelOption(
-                    title = stringResource(R.string.ai_channel_pollinations_title),
-                    badge = stringResource(R.string.ai_channel_badge_limited),
-                    desc = stringResource(R.string.ai_channel_pollinations_desc),
-                    selected = channel == AiChannel.POLLINATIONS,
-                    onClick = {
-                        scope.launch {
-                            SharedPreferencesUtils.updateAiChannel(AiChannel.POLLINATIONS)
-                        }
-                    },
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-                AiChannelOption(
                     title = stringResource(R.string.ai_channel_deepseek_title),
                     badge = stringResource(R.string.ai_channel_badge_advanced),
                     desc = stringResource(R.string.ai_channel_deepseek_desc),
@@ -1005,7 +910,7 @@ private fun AiSettingsDialog(
                     },
                 )
                 Spacer(modifier = Modifier.height(tokens.spaceM))
-                // 所选通道的下一步：填 Key / 看限速，并明示隐私去向
+                // 所选通道的下一步：填 Key，并明示隐私去向
                 when (channel) {
                     AiChannel.ZHIPU -> {
                         AiChannelKeyRow(
@@ -1019,16 +924,6 @@ private fun AiSettingsDialog(
                         Spacer(modifier = Modifier.height(tokens.spaceS))
                         Text(
                             text = stringResource(R.string.ai_privacy_zhipu),
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                            color = SaltTheme.colors.subText,
-                        )
-                    }
-                    AiChannel.POLLINATIONS -> {
-                        AiPollinationsLimitBar(onUpgrade = { onOpenKey(AiChannel.ZHIPU) })
-                        Spacer(modifier = Modifier.height(tokens.spaceS))
-                        Text(
-                            text = stringResource(R.string.ai_privacy_pollinations),
                             fontSize = 11.sp,
                             lineHeight = 16.sp,
                             color = SaltTheme.colors.subText,
@@ -1219,9 +1114,6 @@ fun AiTagOrganizePage(navController: NavHostController) {
 private fun AiTagOrganizeContent(navController: NavHostController) {
     val tokens = LocalDensityTokens.current
     val tagViewModel: AiTagViewModel = hiltViewModel()
-    val keyViewModel: AiSettingsViewModel = hiltViewModel()
-    val aiChannel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.POLLINATIONS)
-    var showZhipuKeyDialog by remember { mutableStateOf(false) }
     val tagState by tagViewModel.uiState.collectAsState()
     val tagStats by tagViewModel.stats.collectAsState()
     val tagBackup by tagViewModel.tagBackup.collectAsState()
@@ -1289,35 +1181,6 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
                 lineHeight = 19.sp,
                 color = SaltTheme.colors.subText,
             )
-            // 体验通道 45 秒一条，批量整理禁用 AI 部分（本地规则仍可用），引导换智谱
-            if (aiChannel == AiChannel.POLLINATIONS) {
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-                        .background(palette.soft)
-                        .padding(tokens.spaceM),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_tag_pollinations_notice),
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        color = SaltTheme.colors.text,
-                    )
-                    Spacer(modifier = Modifier.height(tokens.spaceS))
-                    Text(
-                        text = stringResource(R.string.ai_pollinations_upgrade),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .clickable { showZhipuKeyDialog = true }
-                            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
-                    )
-                }
-            }
             Spacer(modifier = Modifier.height(tokens.rowPaddingH))
             TagTaskCenter(
                 tagState = tagState,
@@ -1374,14 +1237,6 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
             }
             Spacer(modifier = Modifier.height(tokens.spaceL))
         }
-    }
-
-    if (showZhipuKeyDialog) {
-        ApiKeyDialog(
-            viewModel = keyViewModel,
-            channel = AiChannel.ZHIPU,
-            onDismiss = { showZhipuKeyDialog = false },
-        )
     }
 }
 
@@ -1553,19 +1408,6 @@ private fun AiChatContent(
                     )
                 }
                 Column(modifier = Modifier.imePadding()) {
-                    // 体验通道限速倒计时常驻输入框上方，等待时可一键换智谱
-                    if (aiChannel == AiChannel.POLLINATIONS) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(SaltTheme.colors.background)
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
-                        ) {
-                            AiPollinationsLimitBar(
-                                onUpgrade = { keyDialogChannel = AiChannel.ZHIPU },
-                            )
-                        }
-                    }
                     AiContextBar(
                         uiState = uiState,
                         onClick = {
@@ -1699,7 +1541,6 @@ private fun AiChatTopBar(
             Text(
                 text = stringResource(
                     when {
-                        channel == AiChannel.POLLINATIONS -> R.string.ai_chat_status_pollinations
                         channel == AiChannel.ZHIPU && isConfigured ->
                             R.string.ai_chat_status_zhipu
                         channel == AiChannel.DEEPSEEK && isConfigured ->
@@ -2697,7 +2538,6 @@ private fun ApiKeyDialog(
     val configured = when (channel) {
         AiChannel.ZHIPU -> !zhipuKey.isNullOrBlank()
         AiChannel.DEEPSEEK -> !deepSeekKey.isNullOrBlank()
-        AiChannel.POLLINATIONS -> true
     }
     // 换通道打开时清掉上一通道的测试结果，避免误判「测试成功」自动保存
     LaunchedEffect(channel) { viewModel.clearTestResult() }

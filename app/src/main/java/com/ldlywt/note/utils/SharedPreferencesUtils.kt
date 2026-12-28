@@ -47,12 +47,8 @@ object SharedPreferencesUtils {
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
         val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
-        // AI 通道选择（AiChannel.name）；缺失 = 用户从未选过，按已有 Key 推断、无 Key 落体验兜底
+        // AI 通道选择（AiChannel.name）；缺失/旧已移除通道 = 按已有 Key 推断、无 Key 默认智谱
         val AI_CHANNEL = stringPreferencesKey("ai_channel")
-        // Pollinations 体验通道限速状态：下次可发送时间戳 + 当日（UTC）已用次数
-        val POLLINATIONS_NEXT_ALLOWED_AT = longPreferencesKey("pollinations_next_allowed_at")
-        val POLLINATIONS_DAY = stringPreferencesKey("pollinations_day")
-        val POLLINATIONS_COUNT = intPreferencesKey("pollinations_count")
         // mask 聊天首页「开启 AI 自动标签」轻提醒条的「不再提醒」标记
         val CHAT_AI_TAG_REMINDER_DISMISSED = booleanPreferencesKey("chat_ai_tag_reminder_dismissed")
         // S3 对象存储
@@ -209,15 +205,15 @@ object SharedPreferencesUtils {
 
     /**
      * 当前生效的 AI 通道：显式选择优先且严格按所选发送，不偷偷换服务商；
-     * 从未选过时有智谱 Key 用智谱、有 DeepSeek Key 用 DeepSeek，
-     * 都没有则落到 Pollinations 免注册体验兜底。
+     * 从未选过（或旧版本保存的是已移除通道）时有智谱 Key 用智谱、
+     * 有 DeepSeek Key 用 DeepSeek，都没有则默认智谱等待填免费 Key。
      */
     val aiChannel: Flow<AiChannel> =
         combine(aiChannelSelected, zhipuApiKey, deepSeekApiKey) { selected, zhipu, deepSeek ->
             selected ?: when {
                 !zhipu.isNullOrBlank() -> AiChannel.ZHIPU
                 !deepSeek.isNullOrBlank() -> AiChannel.DEEPSEEK
-                else -> AiChannel.POLLINATIONS
+                else -> AiChannel.ZHIPU
             }
         }
 
@@ -226,13 +222,12 @@ object SharedPreferencesUtils {
     }
 
     /**
-     * 当前通道是否可直接发送：免注册体验永远可发（受限速约束），
-     * 智谱 / DeepSeek 需已填对应 Key。薪火门控不在这里判断，调用方另查 [proActivated]。
+     * 当前通道是否可直接发送：智谱 / DeepSeek 均需已填对应 Key。
+     * 薪火门控不在这里判断，调用方另查 [proActivated]。
      */
     val aiChannelReady: Flow<Boolean> =
         combine(aiChannel, zhipuApiKey, deepSeekApiKey) { channel, zhipu, deepSeek ->
             when (channel) {
-                AiChannel.POLLINATIONS -> true
                 AiChannel.ZHIPU -> !zhipu.isNullOrBlank()
                 AiChannel.DEEPSEEK -> !deepSeek.isNullOrBlank()
             }
@@ -241,43 +236,6 @@ object SharedPreferencesUtils {
     suspend fun aiChannelNow(): AiChannel = aiChannel.first()
 
     suspend fun aiChannelReadyNow(): Boolean = aiChannelReady.first()
-
-    // ---- Pollinations 体验通道限速（45 秒一次 / 每天 100 次，UTC 0 点重置） ----
-
-    /** 下次允许发送体验通道请求的时间戳（毫秒），0 表示现在可发。 */
-    val pollinationsNextAllowedAt: Flow<Long> =
-        sharedPreferences.data.map { it[PreferencesKeys.POLLINATIONS_NEXT_ALLOWED_AT] ?: 0L }
-
-    /** 今日（UTC）体验通道已成功发送次数；跨 UTC 日自动归零展示。 */
-    val pollinationsUsedToday: Flow<Int> = sharedPreferences.data.map { prefs ->
-        if (prefs[PreferencesKeys.POLLINATIONS_DAY] == pollinationsTodayUtc()) {
-            prefs[PreferencesKeys.POLLINATIONS_COUNT] ?: 0
-        } else {
-            0
-        }
-    }
-
-    /** 发起一次体验通道请求时记下下次可发时间（开始时刻 + 45 秒，或服务端 Retry-After）。 */
-    suspend fun recordPollinationsNextAllowedAt(timestamp: Long) {
-        updatePreference(PreferencesKeys.POLLINATIONS_NEXT_ALLOWED_AT, timestamp)
-    }
-
-    /** 体验通道请求成功后当日计数 +1（跨 UTC 日先归零）。 */
-    suspend fun recordPollinationsSuccess() {
-        val today = pollinationsTodayUtc()
-        sharedPreferences.edit { preferences ->
-            val count = if (preferences[PreferencesKeys.POLLINATIONS_DAY] == today) {
-                preferences[PreferencesKeys.POLLINATIONS_COUNT] ?: 0
-            } else {
-                0
-            }
-            preferences[PreferencesKeys.POLLINATIONS_DAY] = today
-            preferences[PreferencesKeys.POLLINATIONS_COUNT] = count + 1
-        }
-    }
-
-    private fun pollinationsTodayUtc(): String =
-        java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
 
     suspend fun clearDavConfig() {
         sharedPreferences.edit { preferences ->

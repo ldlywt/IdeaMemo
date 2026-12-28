@@ -440,8 +440,8 @@ class TagNoteRepo(
     /**
      * 「根据内容自动生成标签」开关打开时：保存的无标签笔记异步补一个
      * 不超过 4 字、贴合内容、优先复用现有标签的标签。已开启薪火且所选
-     * AI 通道可发（智谱/DeepSeek 已填 Key，或免注册体验）时由 AI 生成，
-     * 否则（含体验通道限速中）用本地内容规则引擎。不阻塞保存主流程。
+     * AI 通道可发（智谱/DeepSeek 已填 Key）时由 AI 生成，
+     * 否则用本地内容规则引擎。不阻塞保存主流程。
      */
     private fun autoTagIfNeeded(noteId: Long) {
         autoTagScope.launch {

@@ -725,7 +725,7 @@ private fun ChatInputBar(
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
-    // AI 自动标签是否可用 = 已开启薪火 + 开关开 + 所选通道可发（体验通道免 Key）；
+    // AI 自动标签是否可用 = 已开启薪火 + 开关开 + 所选通道已填 Key；
     // null 表示 DataStore 尚未读到，先不闪提醒条。未开启薪火时点「去开启」跳薪火计划页。
     val aiAutoTag by remember {
         SharedPreferencesUtils.aiAutoTag.map<Boolean, Boolean?> { it }

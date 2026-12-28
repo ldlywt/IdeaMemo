@@ -191,13 +191,11 @@ class AiInsightEngine @Inject constructor(
     }
 
     /**
-     * 洞察文案能否走 AI：洞察是打开 AI 页时自动生成的，不占用体验通道
-     * 45 秒限速与每日次数（留给用户主动提问），故仅智谱 / DeepSeek 已填 Key 时走 AI，
+     * 洞察文案能否走 AI：仅智谱 / DeepSeek 已填 Key 时走 AI，
      * 其余情况显示本地规则文案，不编造。
      */
     suspend fun hasApiKey(): Boolean =
-        SharedPreferencesUtils.aiChannelNow() != AiChannel.POLLINATIONS &&
-            SharedPreferencesUtils.aiChannelReadyNow()
+        SharedPreferencesUtils.aiChannelReadyNow()
 
     private fun score(insight: AiInsight): Int = when (insight.type) {
         AiInsightType.FOLLOW_UP -> if (insight.important) 90 else 65
@@ -382,7 +380,7 @@ data class AiInsightUiState(
 
 /**
  * 洞察卡状态：频率/关闭/「不感兴趣」当天不再推/每日缓存都在这里收口。
- * 无 Key / 体验通道、未开启薪火走不到这里（首屏守卫）、请求失败时显示本地规则文案；
+ * 无 Key、未开启薪火走不到这里（首屏守卫）、请求失败时显示本地规则文案；
  * 素材不足或频率关闭时 insight 为 null，卡片整张不显示。
  */
 @HiltViewModel
