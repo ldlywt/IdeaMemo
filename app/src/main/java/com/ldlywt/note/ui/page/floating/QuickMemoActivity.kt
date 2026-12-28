@@ -6,17 +6,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import com.ldlywt.note.App
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.ui.theme.AppDensityTokens
 import com.ldlywt.note.ui.theme.LocalDensityTokens
-import com.ldlywt.note.ui.theme.LocalUiDensity
-import com.ldlywt.note.ui.theme.UiDensity
-import com.ldlywt.note.ui.theme.densityTokensFor
-import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
@@ -46,11 +41,9 @@ class QuickMemoActivity : AppCompatActivity() {
         window.setDimAmount(0.4f)
 
         setContent {
-            // 独立 Activity 不在主 App 的 CompositionLocal 树内，单独注入界面密度
-            val uiDensity by SettingsPreferences.uiDensity.collectAsState(UiDensity.COMPACT)
+            // 独立 Activity 不在主 App 的 CompositionLocal 树内，单独注入密度 token
             CompositionLocalProvider(
-                LocalUiDensity provides uiDensity,
-                LocalDensityTokens provides densityTokensFor(uiDensity),
+                LocalDensityTokens provides AppDensityTokens,
             ) {
             QuickMemoTheme {
                 QuickMemoScreen(

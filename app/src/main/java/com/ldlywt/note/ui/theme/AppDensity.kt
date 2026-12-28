@@ -1,40 +1,22 @@
 package com.ldlywt.note.ui.theme
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.ldlywt.note.R
 
 /**
- * 界面密度：独立于「正文字号」的间距/尺寸档位（设置 → 外观 → 界面密度）。
- *
- * - STANDARD：紧凑化改版前的原尺寸，逐项与历史写死值一致，切回即完全还原。
- * - COMPACT（默认）：图标块、行高、卡片内边距、tab 栏、气泡等逐项收一档；
- *   点按热区不缩——行高下限 44dp，tab/圆形按钮视觉变小但热区保持 44dp。
- *
- * 密度只动间距与容器尺寸，不动正文字号；字号仍由 fontScale 独立控制，
- * 两者叠加时行高由内容撑开（heightIn 只是下限），不会裁字。
- */
-enum class UiDensity(@StringRes val labelRes: Int) {
-    STANDARD(R.string.ui_density_standard),
-    COMPACT(R.string.ui_density_compact),
-}
-
-/**
- * 一套密度档位的全部尺寸 token。页面只读 [LocalDensityTokens]，禁止再写死
- * 与密度相关的 dp；新增页面/组件时优先复用已有 token，缺了再往这里加字段
- * （STANDARD 填改版前原值、COMPACT 收一档），保证两档始终成对。
+ * 全 App 尺寸 token。页面只读 [LocalDensityTokens]，禁止再写死
+ * 与密度相关的 dp；新增页面/组件时优先复用已有 token，缺了再往这里加字段。
  */
 data class DensityTokens(
     // ---- 通用行（设置 / 抽屉导航 / 列表行） ----
-    /** 行首图标块边长（设计稿 48→32，实际原值 40→32）。 */
+    /** 行首图标块边长（旧标准 40 / 旧紧凑 32，取中间 36）。 */
     val iconBox: Dp,
     /** 图标块圆角。 */
     val iconBoxCorner: Dp,
     /** 图标块内字形边长。 */
     val iconGlyph: Dp,
-    /** 行高下限：紧凑档 44dp 即点按热区下限，双行文字时由内容撑高。 */
+    /** 行高下限 56dp，双行文字时由内容撑高。 */
     val rowMinHeight: Dp,
     val rowPaddingH: Dp,
     val rowPaddingV: Dp,
@@ -42,7 +24,7 @@ data class DensityTokens(
     val rowIconGap: Dp,
     /** 组内分隔线左缩进（= rowPaddingH + iconBox + rowIconGap，与文字对齐）。 */
     val rowDividerIndent: Dp,
-    /** 点按热区下限，两档均为 44dp 不缩（视觉可小于此值，热区外框补足）。 */
+    /** 点按热区下限 44dp 不缩（视觉可小于此值，热区外框补足）。 */
     val touchTargetMin: Dp,
 
     // ---- 分组卡 / 页面 ----
@@ -62,7 +44,7 @@ data class DensityTokens(
     /** 卡片距屏边 / 卡片间纵向半间距（相邻两卡实际间隔 = 2×此值）。 */
     val noteCardOuterH: Dp,
     val noteCardOuterV: Dp,
-    /** 卡片内边距（设计稿 18→10，实际原值 16/14→12/10）。 */
+    /** 卡片内边距（旧标准 16/14、旧紧凑 12/10，取中间 14/12）。 */
     val noteCardPaddingH: Dp,
     val noteCardPaddingV: Dp,
     /** 卡内区块间距（标题-正文、正文-图片、图片-底部行等统一收一档）。 */
@@ -89,14 +71,14 @@ data class DensityTokens(
     // ---- 顶栏 tab（聊天 / 列表 / AI 三段胶囊） ----
     /** 顶栏上下内边距。 */
     val topBarPaddingV: Dp,
-    /** 胶囊容器内边距；胶囊视觉高 = 2×此值 + 分段高（紧凑档约 38dp）。 */
+    /** 胶囊容器内边距；胶囊视觉高 = 2×此值 + 分段高（约 42dp）。 */
     val tabContainerPadding: Dp,
     /** 单个分段的上下内边距（视觉高；点按热区另由 44dp 外框保证）。 */
     val tabSegmentPaddingV: Dp,
     val tabSegmentWidth: Dp,
     /** 顶栏圆形按钮视觉直径（热区保持 44dp）。 */
     val topCircleButton: Dp,
-    /** 三段胶囊视觉高（设计稿 48→38）/ 分段点按热区高（≥44dp 不缩）。 */
+    /** 三段胶囊视觉高/ 分段点按热区高（≥44dp 不缩）。 */
     val tabPillHeight: Dp,
     val tabTouchHeight: Dp,
 
@@ -119,14 +101,13 @@ data class DensityTokens(
     val drawerChipPaddingV: Dp,
     val drawerChipGap: Dp,
 
-    // ---- 工具栏 / 横幅 / 日历 / 相册（阶段2 接入） ----
+    // ---- 工具栏 / 横幅 / 日历 / 相册 ----
     /** 通用工具栏上下内边距。 */
     val toolbarPaddingV: Dp,
     /** 横幅卡内边距。 */
     val bannerPaddingH: Dp,
     val bannerPaddingV: Dp,
-    /** 日历格最小高下限（格子实际高由 aspectRatio 按列宽决定，紧凑档不低于
-     *  44dp 热区下限，故两档同为 44dp，收紧靠卡片内边距与间距）。 */
+    /** 日历格最小高下限（格子实际高由 aspectRatio 按列宽决定，不低于 44dp 热区下限）。 */
     val calendarCellMinHeight: Dp,
     /** 相册默认列数（用户手动切换后以用户选择为准）。 */
     val galleryDefaultColumns: Int,
@@ -139,9 +120,10 @@ data class DensityTokens(
     val stylePreviewWidth: Dp,
     val stylePreviewHeight: Dp,
 
-    // ---- 阶段2：通用间距阶梯（标准档 = 改版前常用写死值，逐项对齐） ----
-    /** 间距阶梯：4/8/12/16/20/24/32 → 3/6/9/12/14/18/24。页面 padding/Spacer/spacedBy
-     *  优先按原值映射到阶梯（原值不在阶梯上时用阶梯 ± 偏移，标准档仍等于原值）。 */
+    // ---- 通用间距阶梯 ----
+    /** 间距阶梯：4/7/11/14/17/21/28（旧标准 4/8/12/16/20/24/32 与
+     *  旧紧凑 3/6/9/12/14/18/24 的中间值）。页面 padding/Spacer/spacedBy
+     *  优先映射到阶梯，不在阶梯上时用阶梯 ± 偏移。 */
     val spaceXs: Dp,
     val spaceS: Dp,
     val spaceM: Dp,
@@ -150,195 +132,114 @@ data class DensityTokens(
     val space2Xl: Dp,
     val space3Xl: Dp,
 
-    // ---- 阶段2：菜单 / 行高 / 工具栏 ----
-    /** 菜单 / 选项行高下限（紧凑档 44dp 即热区下限）。 */
+    // ---- 菜单 / 行高 / 工具栏 ----
+    /** 菜单 / 选项行高下限。 */
     val menuItemMinHeight: Dp,
-    /** 通用列表行高下限（标签行 / 回收站行等，原 56dp）。 */
+    /** 通用列表行高下限（标签行 / 回收站行等）。 */
     val listRowMinHeight: Dp,
-    /** 通用工具栏 / 底部操作条高（原 56dp，紧凑 48dp 仍 ≥44 热区）。 */
+    /** 通用工具栏 / 底部操作条高（≥44 热区）。 */
     val toolbarHeight: Dp,
 
-    // ---- 阶段2：空状态 / 小图标块 / 胶囊 ----
+    // ---- 空状态 / 小图标块 / 胶囊 ----
     val emptyIconBox: Dp,
     val emptyIconGlyph: Dp,
-    /** 小一号图标块（原 36dp，紧凑 30dp；热区由外层行高保证）。 */
+    /** 小一号图标块（热区由外层行高保证）。 */
     val iconBoxSmall: Dp,
-    /** 相册网格间距（原 6dp）。 */
+    /** 相册网格间距。 */
     val galleryGap: Dp,
 )
 
-/** 标准档：与紧凑化改版前的写死值逐项一致。 */
-val StandardDensityTokens = DensityTokens(
-    iconBox = 40.dp,
-    iconBoxCorner = 12.dp,
-    iconGlyph = 20.dp,
-    rowMinHeight = 68.dp,
-    rowPaddingH = 14.dp,
-    rowPaddingV = 12.dp,
-    rowIconGap = 11.dp,
-    rowDividerIndent = 65.dp,
+/**
+ * 全 App 唯一密度（不再提供标准/紧凑切换）：按三星 2K 大屏
+ * （约 1440px 宽、逻辑宽度约 384–412dp）调的中间档——
+ * 图标块 36dp、行高下限 56dp、页边距 14dp，介于旧标准档
+ * （40/68/16，太宽）与旧紧凑档（32/44/12，太挤）之间；
+ * 点按热区下限仍为 44dp。字号仍由 fontScale 独立控制。
+ */
+val AppDensityTokens = DensityTokens(
+    iconBox = 36.dp,
+    iconBoxCorner = 11.dp,
+    iconGlyph = 19.dp,
+    rowMinHeight = 56.dp,
+    rowPaddingH = 13.dp,
+    rowPaddingV = 9.dp,
+    rowIconGap = 10.dp,
+    rowDividerIndent = 59.dp,
     touchTargetMin = 44.dp,
-    groupCardCorner = 20.dp,
-    groupCardPaddingV = 6.dp,
-    pagePaddingH = 16.dp,
-    sectionHeaderPaddingH = 20.dp,
-    sectionGap = 10.dp,
-    noteCardCorner = 20.dp,
-    noteCardOuterH = 16.dp,
-    noteCardOuterV = 6.dp,
-    noteCardPaddingH = 16.dp,
-    noteCardPaddingV = 14.dp,
-    noteCardBlockGap = 10.dp,
-    noteCardFooterGap = 12.dp,
-    noteCardSmallGap = 6.dp,
-    bubblePaddingH = 12.dp,
-    bubblePaddingV = 10.dp,
-    bubbleCorner = 16.dp,
-    bubbleAvatar = 38.dp,
-    bubbleAvatarGlyph = 21.dp,
-    bubbleAvatarGap = 8.dp,
-    chatListPaddingH = 12.dp,
-    chatListPaddingV = 12.dp,
-    chatListGap = 14.dp,
-    chatTimeGap = 10.dp,
-    topBarPaddingV = 10.dp,
-    tabContainerPadding = 4.dp,
-    tabSegmentPaddingV = 9.dp,
-    tabSegmentWidth = 46.dp,
-    topCircleButton = 40.dp,
-    tabPillHeight = 45.dp,
-    tabTouchHeight = 45.dp,
-    drawerPadding = 12.dp,
-    drawerGap = 8.dp,
-    drawerHeaderPadding = 14.dp,
-    logoBox = 44.dp,
-    logoGlyph = 24.dp,
-    drawerStatPaddingV = 7.dp,
-    drawerNavPaddingV = 6.dp,
-    drawerGroupTitleTop = 8.dp,
-    drawerGroupTitleBottom = 4.dp,
-    drawerChipPaddingH = 11.dp,
-    drawerChipPaddingV = 7.dp,
-    drawerChipGap = 8.dp,
-    toolbarPaddingV = 10.dp,
-    bannerPaddingH = 20.dp,
-    bannerPaddingV = 20.dp,
-    calendarCellMinHeight = 44.dp,
-    galleryDefaultColumns = 3,
-    pickerDot = 28.dp,
-    blockSpacer = 12.dp,
-    drawerGear = 36.dp,
-    stylePreviewWidth = 52.dp,
-    stylePreviewHeight = 34.dp,
-    spaceXs = 4.dp,
-    spaceS = 8.dp,
-    spaceM = 12.dp,
-    spaceL = 16.dp,
-    spaceXl = 20.dp,
-    space2Xl = 24.dp,
-    space3Xl = 32.dp,
-    menuItemMinHeight = 48.dp,
-    listRowMinHeight = 56.dp,
-    toolbarHeight = 56.dp,
-    emptyIconBox = 72.dp,
-    emptyIconGlyph = 32.dp,
-    iconBoxSmall = 36.dp,
-    galleryGap = 6.dp,
-)
-
-/** 紧凑档（默认）：逐项收一档，点按热区下限 44dp 不缩。 */
-val CompactDensityTokens = DensityTokens(
-    iconBox = 32.dp,
-    iconBoxCorner = 10.dp,
-    iconGlyph = 18.dp,
-    rowMinHeight = 44.dp,
-    rowPaddingH = 12.dp,
-    rowPaddingV = 6.dp,
-    rowIconGap = 9.dp,
-    rowDividerIndent = 53.dp,
-    touchTargetMin = 44.dp,
-    groupCardCorner = 16.dp,
-    groupCardPaddingV = 4.dp,
-    pagePaddingH = 12.dp,
-    sectionHeaderPaddingH = 16.dp,
-    sectionGap = 8.dp,
-    noteCardCorner = 16.dp,
-    noteCardOuterH = 12.dp,
-    noteCardOuterV = 4.dp,
-    noteCardPaddingH = 12.dp,
-    noteCardPaddingV = 10.dp,
-    noteCardBlockGap = 7.dp,
-    noteCardFooterGap = 8.dp,
-    noteCardSmallGap = 4.dp,
-    bubblePaddingH = 10.dp,
-    bubblePaddingV = 7.dp,
-    bubbleCorner = 14.dp,
-    bubbleAvatar = 32.dp,
-    bubbleAvatarGlyph = 18.dp,
-    bubbleAvatarGap = 6.dp,
-    chatListPaddingH = 10.dp,
-    chatListPaddingV = 8.dp,
-    chatListGap = 9.dp,
-    chatTimeGap = 6.dp,
-    topBarPaddingV = 6.dp,
+    groupCardCorner = 18.dp,
+    groupCardPaddingV = 5.dp,
+    pagePaddingH = 14.dp,
+    sectionHeaderPaddingH = 18.dp,
+    sectionGap = 9.dp,
+    noteCardCorner = 18.dp,
+    noteCardOuterH = 14.dp,
+    noteCardOuterV = 5.dp,
+    noteCardPaddingH = 14.dp,
+    noteCardPaddingV = 12.dp,
+    noteCardBlockGap = 8.dp,
+    noteCardFooterGap = 10.dp,
+    noteCardSmallGap = 5.dp,
+    bubblePaddingH = 11.dp,
+    bubblePaddingV = 8.dp,
+    bubbleCorner = 15.dp,
+    bubbleAvatar = 35.dp,
+    bubbleAvatarGlyph = 19.dp,
+    bubbleAvatarGap = 7.dp,
+    chatListPaddingH = 11.dp,
+    chatListPaddingV = 10.dp,
+    chatListGap = 11.dp,
+    chatTimeGap = 8.dp,
+    topBarPaddingV = 8.dp,
     tabContainerPadding = 3.dp,
-    tabSegmentPaddingV = 6.dp,
-    tabSegmentWidth = 44.dp,
-    topCircleButton = 34.dp,
-    tabPillHeight = 38.dp,
+    tabSegmentPaddingV = 7.dp,
+    tabSegmentWidth = 45.dp,
+    topCircleButton = 37.dp,
+    tabPillHeight = 42.dp,
     tabTouchHeight = 44.dp,
-    drawerPadding = 10.dp,
-    drawerGap = 6.dp,
-    drawerHeaderPadding = 10.dp,
-    logoBox = 36.dp,
-    logoGlyph = 20.dp,
-    drawerStatPaddingV = 5.dp,
-    drawerNavPaddingV = 5.dp,
-    drawerGroupTitleTop = 6.dp,
-    drawerGroupTitleBottom = 2.dp,
-    drawerChipPaddingH = 9.dp,
-    drawerChipPaddingV = 5.dp,
-    drawerChipGap = 6.dp,
-    toolbarPaddingV = 6.dp,
-    bannerPaddingH = 14.dp,
-    bannerPaddingV = 14.dp,
+    drawerPadding = 11.dp,
+    drawerGap = 7.dp,
+    drawerHeaderPadding = 12.dp,
+    logoBox = 40.dp,
+    logoGlyph = 22.dp,
+    drawerStatPaddingV = 6.dp,
+    drawerNavPaddingV = 6.dp,
+    drawerGroupTitleTop = 7.dp,
+    drawerGroupTitleBottom = 3.dp,
+    drawerChipPaddingH = 10.dp,
+    drawerChipPaddingV = 6.dp,
+    drawerChipGap = 7.dp,
+    toolbarPaddingV = 8.dp,
+    bannerPaddingH = 17.dp,
+    bannerPaddingV = 17.dp,
     calendarCellMinHeight = 44.dp,
     galleryDefaultColumns = 4,
-    pickerDot = 24.dp,
-    blockSpacer = 8.dp,
-    drawerGear = 32.dp,
-    stylePreviewWidth = 46.dp,
-    stylePreviewHeight = 30.dp,
-    spaceXs = 3.dp,
-    spaceS = 6.dp,
-    spaceM = 9.dp,
-    spaceL = 12.dp,
-    spaceXl = 14.dp,
-    space2Xl = 18.dp,
-    space3Xl = 24.dp,
-    menuItemMinHeight = 44.dp,
-    listRowMinHeight = 44.dp,
-    toolbarHeight = 48.dp,
-    emptyIconBox = 56.dp,
-    emptyIconGlyph = 26.dp,
-    iconBoxSmall = 30.dp,
-    galleryGap = 4.dp,
+    pickerDot = 26.dp,
+    blockSpacer = 10.dp,
+    drawerGear = 34.dp,
+    stylePreviewWidth = 49.dp,
+    stylePreviewHeight = 32.dp,
+    spaceXs = 4.dp,
+    spaceS = 7.dp,
+    spaceM = 11.dp,
+    spaceL = 14.dp,
+    spaceXl = 17.dp,
+    space2Xl = 21.dp,
+    space3Xl = 28.dp,
+    menuItemMinHeight = 46.dp,
+    listRowMinHeight = 50.dp,
+    toolbarHeight = 52.dp,
+    emptyIconBox = 64.dp,
+    emptyIconGlyph = 29.dp,
+    iconBoxSmall = 33.dp,
+    galleryGap = 5.dp,
 )
 
 /**
- * SaltUI 内部 dimens（弹窗/菜单内边距等，库内写死、项目侧改不了原值）的缩放比：
- * 标准档 1.0 完全还原，紧凑档 0.75 与 spaceL 同比收紧。
+ * SaltUI 内部 dimens（弹窗/菜单内边距等，库内写死、项目侧改不了原值）的缩放比，
+ * 与 spaceL 同比（14/16 = 0.875）。
  * 用法：`SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale`。
  */
 val DensityTokens.saltDimenScale: Float get() = spaceL / 16.dp
 
-fun densityTokensFor(density: UiDensity): DensityTokens = when (density) {
-    UiDensity.STANDARD -> StandardDensityTokens
-    UiDensity.COMPACT -> CompactDensityTokens
-}
-
-/** 当前密度档位（设置页选中态等需要区分档位时读）。 */
-val LocalUiDensity = staticCompositionLocalOf { UiDensity.COMPACT }
-
-/** 当前密度 token，页面布局统一读这里。 */
-val LocalDensityTokens = staticCompositionLocalOf { CompactDensityTokens }
+/** 当前密度 token，页面布局统一读这里（单一中间档，无切换）。 */
+val LocalDensityTokens = staticCompositionLocalOf { AppDensityTokens }

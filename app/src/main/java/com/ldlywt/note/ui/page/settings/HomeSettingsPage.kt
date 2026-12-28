@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.FormatLineSpacing
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -95,7 +94,6 @@ import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.UiDensity
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
@@ -144,8 +142,8 @@ fun SettingsPage(
 // ---------------------------------------------------------------------------
 // 设置页设计语言（与数据管理页一致）：白卡柔和阴影、圆角方形浅底分色图标、
 // 标题 16sp SemiBold + 副标题 13sp、组内缩进分隔线、chevron 弱化、开关走
-// 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（标准/紧凑两档，
-// 标准档 = 原 40dp 图标块 / 68dp 行高，紧凑档 = 32dp / 44dp 下限）。
+// 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（单一中间档，
+// 36dp 图标块 / 56dp 行高下限，按 2K 大屏调，无密度切换）。
 // ---------------------------------------------------------------------------
 
 /** 语义分色：湖蓝（深色模式下提亮）。 */
@@ -786,7 +784,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val themeModePopupMenuState = rememberPopupState()
     val languagePopupMenuState = rememberPopupState()
     val fontScalePopupMenuState = rememberPopupState()
-    val densityPopupMenuState = rememberPopupState()
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
@@ -795,7 +792,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
-    val uiDensity by SettingsPreferences.uiDensity.collectAsState(UiDensity.COMPACT)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
@@ -915,7 +911,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         desc = null,
                         selectedItem = fontScaleLabel(fontScale),
                         popupWidth = 160,
-                        showDivider = true,
                     ) {
                         SettingsPreferences.fontScaleOptions.forEach { option ->
                             PopupMenuItem(
@@ -932,30 +927,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 界面密度：独立于正文字号，默认紧凑，可切回标准
-                    SettingsPopupRow(
-                        state = densityPopupMenuState,
-                        icon = Icons.Outlined.FormatLineSpacing,
-                        accent = settingsBlue(),
-                        title = stringResource(R.string.ui_density),
-                        desc = stringResource(R.string.ui_density_sub),
-                        selectedItem = stringResource(uiDensity.labelRes),
-                        popupWidth = 160
-                    ) {
-                        UiDensity.entries.forEach { option ->
-                            PopupMenuItem(
-                                onClick = {
-                                    scope.launch {
-                                        SettingsPreferences.changeUiDensity(option)
-                                    }
-                                    densityPopupMenuState.dismiss()
-                                },
-                                selected = uiDensity == option,
-                                text = stringResource(option.labelRes),
-                                iconColor = SaltTheme.colors.text
-                            )
-                        }
-                    }
                 }
             }
 

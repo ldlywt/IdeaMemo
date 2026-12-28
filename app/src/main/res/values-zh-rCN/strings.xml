@@ -474,10 +474,6 @@
     <string name="font_scale_standard">标准</string>
     <string name="font_scale_large">大</string>
     <string name="font_scale_extra_large">特大</string>
-    <string name="ui_density">界面密度</string>
-    <string name="ui_density_sub">间距与组件大小，与正文字号独立</string>
-    <string name="ui_density_standard">标准</string>
-    <string name="ui_density_compact">紧凑</string>
     <string name="auto_link_switcher_text">自动识别链接</string>
     <string name="auto_link_switcher_sub">将手机号、邮箱和网址变为可点击链接</string>
     <string name="title_hint">标题（可选）</string>

@@ -15,7 +15,6 @@ import com.ldlywt.note.App
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.UiDensity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +37,6 @@ object SettingsPreferences {
         val STYLE_THEME = stringPreferencesKey("style_theme")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
         val FONT_SCALE = intPreferencesKey("font_scale")
-        val UI_DENSITY = stringPreferencesKey("ui_density")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
         val FLOATING_BALL = booleanPreferencesKey("floating_ball")
         val SHOW_COMMENT_CARD = booleanPreferencesKey("show_comment_card")
@@ -60,8 +58,6 @@ object SettingsPreferences {
     /** Text scale in percent, e.g. 100 means the system font scale. */
     val fontScale = themePreferences.getInt(PreferencesKeys.FONT_SCALE, 100)
 
-    /** 界面密度（标准 / 紧凑），独立于正文字号；默认紧凑。 */
-    val uiDensity = themePreferences.getEnum(PreferencesKeys.UI_DENSITY, UiDensity.COMPACT)
     val autoLinkEnabled = themePreferences.getBoolean(PreferencesKeys.AUTO_LINK, true)
 
     /** 是否开启悬浮球快速记录。 */
@@ -122,10 +118,6 @@ object SettingsPreferences {
 
     suspend fun changeFontScale(scalePercent: Int) {
         updatePreference(PreferencesKeys.FONT_SCALE, scalePercent)
-    }
-
-    suspend fun changeUiDensity(density: UiDensity) {
-        updatePreference(PreferencesKeys.UI_DENSITY, density.name)
     }
 
     suspend fun changeAutoLink(enabled: Boolean) {

@@ -476,10 +476,6 @@ No bundling; choosing one does not affect the others.</string>
     <string name="font_scale_standard">Standard</string>
     <string name="font_scale_large">Large</string>
     <string name="font_scale_extra_large">Extra Large</string>
-    <string name="ui_density">Interface Density</string>
-    <string name="ui_density_sub">Spacing and component size, independent of text size</string>
-    <string name="ui_density_standard">Standard</string>
-    <string name="ui_density_compact">Compact</string>
     <string name="auto_link_switcher_text">Auto-detect Links</string>
     <string name="auto_link_switcher_sub">Make phone numbers, emails and URLs clickable</string>
     <string name="title_hint">Title (optional)</string>

@@ -51,7 +51,7 @@ fun RYScaffold(
     customTopBar: (@Composable () -> Unit)? = null,
     /** 控制顶部标题栏是否显示（首页随滚动方向渐隐/渐显时传入）。 */
     topBarVisible: Boolean = true,
-    /** 紧凑顶栏：高度随密度 token（标准 56dp）、小号标题，用于常驻顶栏且需要压缩纵向空间的首页。 */
+    /** 紧凑顶栏：高度随密度 token（52dp）、小号标题，用于常驻顶栏且需要压缩纵向空间的首页。 */
     compactTopBar: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {

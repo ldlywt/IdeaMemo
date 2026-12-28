@@ -634,7 +634,7 @@ private fun weekdayName(weekday: Int): String {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 通用卡片与分段控件（紧凑密度：图标块 32 / 行高 44，均读密度 token）              */
+/* 通用卡片与分段控件（图标块 36 / 行高 56，均读密度 token）              */
 /* -------------------------------------------------------------------------- */
 
 @Composable
@@ -654,7 +654,7 @@ private fun StatCard(
     )
 }
 
-/** 圆角方形浅底图标块（紧凑档 32dp）+ 同色线性图标。 */
+/** 圆角方形浅底图标块（36dp）+ 同色线性图标。 */
 @Composable
 private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current

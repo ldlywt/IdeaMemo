@@ -84,7 +84,7 @@ fun WorkBuddyTopBar(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            // 胶囊视觉高随密度收一档（紧凑约 38dp），分段热区高保持 ≥44dp：
+            // 胶囊视觉高约 42dp，分段热区高保持 ≥44dp：
             // 背景层按视觉高居中绘制，分段行本身撑满热区高
             Box(contentAlignment = Alignment.Center) {
                 Box(

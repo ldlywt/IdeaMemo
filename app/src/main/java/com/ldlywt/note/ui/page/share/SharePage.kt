@@ -87,7 +87,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.ui.theme.LocalDensityTokens
-import com.ldlywt.note.ui.theme.StandardDensityTokens
+import com.ldlywt.note.ui.theme.AppDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.Dispatchers
@@ -333,10 +333,10 @@ fun SharePage(
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         )
                         setContent {
-                            // 分享卡是导出长图：固定标准档排版，不随界面密度变化，
-                            // 保证导出图与设计稿一致（页面风格条等外壳仍随密度）
+                            // 分享卡是导出长图：固定用全 App 唯一密度 token 排版，
+                            // 保证导出图与设计稿一致
                             CompositionLocalProvider(
-                                LocalDensityTokens provides StandardDensityTokens
+                                LocalDensityTokens provides AppDensityTokens
                             ) {
                             val bean = noteShowBean.value
                             val images = imageBitmaps.value

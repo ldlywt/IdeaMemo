@@ -737,7 +737,7 @@ fun ShareRecommendPage(navController: NavHostController) {
 private fun SupportScaffold(
     title: String,
     onBack: () -> Unit,
-    // 阅读型子页（Pro/篝火/分享）用大留白排版，不随紧凑密度收缩；
+    // 阅读型子页（Pro/篝火/分享）用大留白排版，不随全 App 密度收缩；
     // 参考 photoo 分享页：宽边距、居中标题区、段间大间隔。
     roomy: Boolean = false,
     content: @Composable () -> Unit,

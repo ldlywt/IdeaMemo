@@ -34,7 +34,7 @@ import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 首页顶栏云朵同步状态角标：与顶栏其他圆形按钮同规格（柔和阴影，
- * 视觉直径由 [size] 决定、随界面密度收一档，点按热区保持 ≥44dp）。
+ * 视觉直径由 [size] 决定，点按热区保持 ≥44dp）。
  * - 未配置：灰色云朵加斜杠；已同步：主题色云朵 + 绿点；
  * - 同步中：旋转的同步图标；冲突/失败：云朵 + 红点。
  * 点击进入双端同步设置页（冲突时在主页已先弹冲突弹窗，这里是入口兜底）。
@@ -75,7 +75,7 @@ fun SyncCloudButton(
         is SyncState.Conflict, is SyncState.Failed -> Color(0xFFE5484D)
         else -> null
     }
-    // 外框热区 ≥44dp，内圈为视觉圆（紧凑密度下更小）
+    // 外框热区 ≥44dp，内圈为视觉圆（37dp）
     Box(
         modifier = modifier
             .size(maxOf(size, 44.dp))

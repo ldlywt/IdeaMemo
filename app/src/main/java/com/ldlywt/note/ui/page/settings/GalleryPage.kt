@@ -123,8 +123,8 @@ fun GalleryPage(
     val noteState = LocalMemosState.current
     val memos = remember { mutableStateMapOf<String, List<GalleryItem>>() }
     val palette = rememberGalleryPalette()
-    // 相册密度：3 / 4 列可切，旋转与进程重建后保持；默认列数随界面密度
-    // （标准 3 列 / 紧凑 4 列），用户手动切换后以用户选择为准
+    // 相册列数：3 / 4 列可切，旋转与进程重建后保持；默认 4 列
+    // （2K 大屏一屏多看），用户手动切换后以用户选择为准
     var columns by rememberSaveable { mutableIntStateOf(tokens.galleryDefaultColumns) }
 
     LaunchedEffect(Unit) {

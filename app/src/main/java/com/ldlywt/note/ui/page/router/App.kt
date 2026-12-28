@@ -54,12 +54,8 @@ import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.ldlywt.note.ui.theme.LocalDensityTokens
-import com.ldlywt.note.ui.theme.LocalUiDensity
 import com.ldlywt.note.ui.theme.LocalStyleTheme
 import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.UiDensity
-import com.ldlywt.note.ui.theme.densityTokensFor
 import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
@@ -91,7 +87,6 @@ fun App() {
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
-    val uiDensity by SettingsPreferences.uiDensity.collectAsState(UiDensity.COMPACT)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
 
@@ -130,8 +125,6 @@ fun App() {
         LocalDensity provides scaledDensity,
         LocalAppPalette provides palette,
         LocalStyleTheme provides styleTheme,
-        LocalUiDensity provides uiDensity,
-        LocalDensityTokens provides densityTokensFor(uiDensity),
     ) {
         SaltTheme(
             colors = colors,
