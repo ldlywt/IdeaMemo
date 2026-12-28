@@ -13,7 +13,7 @@ on:
           - android
           - desktop
           - all
-  # 打 v* 标签自动打包并发布 GitHub Release
+  # 打 v* 标签自动打包并发布 GitHub Release（仅安卓 APK，不构建电脑端）
   push:
     tags:
       - "v*"
@@ -112,7 +112,8 @@ jobs:
 
   desktop-windows:
     name: Windows Desktop (zip / exe / msi)
-    if: github.ref != 'refs/heads/dev' && github.head_ref != 'dev' && (github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'desktop')
+    # 仅手动选择 desktop / all 时构建；v* 标签发版只发安卓 APK
+    if: github.ref != 'refs/heads/dev' && github.head_ref != 'dev' && github.event_name == 'workflow_dispatch' && (inputs.target == 'all' || inputs.target == 'desktop')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -159,11 +160,11 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [android, desktop-windows]
+    needs: [android]
     if: >-
       always() && !cancelled() &&
       github.ref != 'refs/heads/dev' && github.head_ref != 'dev' &&
-      needs.android.result != 'failure' && needs.desktop-windows.result != 'failure' &&
+      needs.android.result != 'failure' &&
       startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -181,5 +182,13 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
+          generate_release_notes: false
+          body: |
+            ### 中文
+            - 聊天式首页、AI 入口与洞察 / 一封信，智谱免费通道免 Key 可用
+            - 薪火计划、全局动效与界面细节优化
+
+            ### English
+            - Chat-style home, AI hub with insights & year letter, free Zhipu GLM channel (no API key needed)
+            - Ember Plan, refined motion and UI polish
           fail_on_unmatched_files: false

@@ -1,0 +1,3 @@
+4.1.0 updates:
+* Chat-style home, AI hub with insights & year letter, free Zhipu GLM channel (no API key needed)
+* Ember Plan, refined motion and UI polish
