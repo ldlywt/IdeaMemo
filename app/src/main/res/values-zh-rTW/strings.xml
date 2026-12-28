@@ -215,6 +215,7 @@
     <string name="pro_share_card_title">進階分享長圖</string>
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>
     <string name="pro_share_hint">開啟任意筆記，點擊分享即可使用這些風格</string>
+    <string name="pro_sync_hint">開啟薪火計畫後即可使用桌面端資料同步</string>
 
     <string name="pro_donate_title">薪火計畫</string>
     <string name="pro_benefits_title">薪火計畫權益</string>
@@ -224,6 +225,8 @@
     <string name="pro_benefit_qa_desc">基於你的筆記內容提問，讓 AI 結合筆記為你解答。</string>
     <string name="pro_benefit_share_title">進階分享長圖</string>
     <string name="pro_benefit_share_desc">海報、簡約、夜讀、水墨 4 種專屬長圖風格，紙張風格免費。</string>
+    <string name="pro_benefit_sync_title">桌面端資料同步</string>
+    <string name="pro_benefit_sync_desc">手機與電腦使用同一個 WebDAV 或 S3 帳號，筆記自動保持一致。</string>
 
     <!-- Support hub: Pro / Campfire / Share (independent) -->
         <string name="xinhuo_plan_title">薪火計畫</string>

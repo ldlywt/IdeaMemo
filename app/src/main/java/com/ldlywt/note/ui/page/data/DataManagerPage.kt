@@ -115,6 +115,7 @@ import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -463,8 +464,17 @@ fun DataManagerPage(
                         title = R.string.sync_title.str,
                         desc = R.string.sync_entry_desc.str,
                         onClick = {
-                            navController.navigate(Screen.SyncSettings) {
-                                launchSingleTop = true
+                            // 桌面端数据同步是薪火计划权益：未开启时改跳薪火计划页
+                            scope.launch {
+                                if (SharedPreferencesUtils.proActivated.first()) {
+                                    navController.navigate(Screen.SyncSettings) {
+                                        launchSingleTop = true
+                                    }
+                                } else {
+                                    navController.navigate(Screen.DonatePage) {
+                                        launchSingleTop = true
+                                    }
+                                }
                             }
                         }
                     )

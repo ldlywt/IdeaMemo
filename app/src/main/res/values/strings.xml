@@ -242,6 +242,7 @@
     <string name="pro_share_card_title">Premium Share Styles</string>
     <string name="pro_share_card_sub">Poster, Minimal, Night and Ink long-image styles. Paper style stays free.</string>
     <string name="pro_share_hint">Open any note and tap Share to use these styles</string>
+    <string name="pro_sync_hint">Unlock the Kindling Plan to use desktop data sync</string>
 
     <string name="pro_donate_title">Kindling Plan</string>
     <string name="pro_benefits_title">Kindling Plan Benefits</string>
@@ -251,6 +252,8 @@
     <string name="pro_benefit_qa_desc">Ask questions and get answers based on your own notes.</string>
     <string name="pro_benefit_share_title">Premium Long Image Styles</string>
     <string name="pro_benefit_share_desc">Four exclusive styles: Poster, Minimal, Night and Ink. The Paper style stays free.</string>
+    <string name="pro_benefit_sync_title">Desktop Data Sync</string>
+    <string name="pro_benefit_sync_desc">Use the same WebDAV or S3 account on phone and computer to keep notes in sync.</string>
 
     <!-- Support hub: Pro / Campfire / Share (independent) -->
         <string name="xinhuo_plan_title">Kindling Plan</string>

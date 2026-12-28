@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material3.Icon
@@ -169,6 +170,13 @@ fun DonatePage(navController: NavHostController) {
             activated = proActivated,
             onAiClick = { navController.navigate(Screen.AiSummary) },
             onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
+            onSyncClick = {
+                if (proActivated) {
+                    navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
+                } else {
+                    toast(context.getString(R.string.pro_sync_hint))
+                }
+            },
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -414,9 +422,14 @@ fun ProPage(navController: NavHostController) {
     }
 }
 
-/** Pro 权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）。 */
+/** 薪火权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）/ 桌面端数据同步。 */
 @Composable
-private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, onShareClick: () -> Unit) {
+private fun ProBenefitsCard(
+    activated: Boolean = true,
+    onAiClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onSyncClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -453,6 +466,14 @@ private fun ProBenefitsCard(activated: Boolean = true, onAiClick: () -> Unit, on
             desc = stringResource(R.string.pro_benefit_share_desc),
             accent = WarmRed,
             onClick = onShareClick,
+        )
+        BenefitDivider()
+        BenefitRow(
+            icon = Icons.Outlined.Sync,
+            title = stringResource(R.string.pro_benefit_sync_title),
+            desc = stringResource(R.string.pro_benefit_sync_desc),
+            accent = WarmRed,
+            onClick = onSyncClick,
         )
     }
 }

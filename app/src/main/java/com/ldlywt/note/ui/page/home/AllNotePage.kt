@@ -213,8 +213,17 @@ fun AllNotePage(
                     },
                     syncState = syncState,
                     onSyncClick = {
-                        navController.navigate(Screen.SyncSettings) {
-                            launchSingleTop = true
+                        // 桌面端数据同步是薪火计划权益：未开启时改跳薪火计划页
+                        coroutineScope.launch {
+                            if (SharedPreferencesUtils.proActivated.first()) {
+                                navController.navigate(Screen.SyncSettings) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                navController.navigate(Screen.DonatePage) {
+                                    launchSingleTop = true
+                                }
+                            }
                         }
                     },
                     moreMenu = { expanded, onDismissRequest ->

@@ -256,6 +256,18 @@ private fun ChatHomeTab(
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
     val density = LocalDensityTokens.current
+    val scope = rememberCoroutineScope()
+
+    // 桌面端数据同步是薪火计划权益：未开启时点同步入口改跳薪火计划页。
+    fun openSync() {
+        scope.launch {
+            if (SharedPreferencesUtils.proActivated.first()) {
+                navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
+            } else {
+                navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+            }
+        }
+    }
 
     // 新消息到达且用户正停在底部附近时滚到底部（reverseLayout 下 index 0 即底部）
     val latestNoteId = chatNotes.firstOrNull()?.note?.noteId
@@ -300,7 +312,7 @@ private fun ChatHomeTab(
             onSelectTab = onSelectTab,
             onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
             syncState = syncState,
-            onSyncClick = { navController.navigate(Screen.SyncSettings) { launchSingleTop = true } },
+            onSyncClick = { openSync() },
             moreMenu = { expanded, onDismissRequest ->
                 PopupMenu(
                     expanded = expanded,
@@ -320,7 +332,7 @@ private fun ChatHomeTab(
                         icon = Icons.Outlined.Sync,
                     ) {
                         onDismissRequest()
-                        navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
+                        openSync()
                     }
                 }
             }
