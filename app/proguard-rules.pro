@@ -31,10 +31,8 @@
 -dontwarn org.openjsse.javax.net.ssl.SSLSocket
 -dontwarn org.openjsse.net.ssl.OpenJSSE
 
-# https://developer.android.com/build/shrink-code?utm_source=android-studio&hl=zh-cn#retracing
-# 对堆栈轨迹进行轨迹还原
--keepattributes LineNumberTable,SourceFile
--renamesourcefileattribute SourceFile
+# 瘦身：不保留行号/源文件名调试信息（dex 更小；代价是崩溃堆栈无行号，如需定位崩溃可临时加回
+# -keepattributes LineNumberTable,SourceFile 并用 mapping.txt 还原）
 
 -dontwarn org.xmlpull.v1.**
 -dontwarn org.kxml2.io.**

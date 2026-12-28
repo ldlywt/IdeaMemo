@@ -65,6 +65,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // 只打包 App 实际支持的语言（默认英文 + 简/繁中文），
+        // 否则 Material/AppCompat/Biometric 等库的近百种语言翻译会全部进 resources.arsc。
+        // zh 保留库内通用中文（values-zh），zh-rHK 对应 locales_config 中的香港中文（回退繁体）。
+        resConfigs("en", "zh", "zh-rCN", "zh-rTW", "zh-rHK")
 
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
@@ -140,6 +144,13 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            // 桌面/构建期文件，Android 运行时用不到
+            excludes += "/META-INF/*.version"
+            excludes += "kotlin-tooling-metadata.json"
+            excludes += "DebugProbesKt.bin"
+            excludes += "rebel.xml"
+            excludes += "XPP3_*_VERSION"
+            excludes += "org/fusesource/**"
         }
     }
 }
@@ -153,7 +164,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.foundation.layout.android)
 
@@ -161,8 +171,6 @@ dependencies {
 
     // icons
     implementation(libs.androidx.material.icons.extended)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.palette.ktx)
     implementation(libs.material)
 
     // navigation component
@@ -178,33 +186,15 @@ dependencies {
     // hilt navigation
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // coil
-    implementation(libs.coil.compose)
-
     // room
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
 
-    // paging compose
-    implementation(libs.androidx.paging.runtime)
-    implementation(libs.androidx.paging.compose)
-    implementation(libs.androidx.paging.compose.android)
-
     // splash screen
     implementation(libs.androidx.splashscreen)
 
-    // WorkManager
-    implementation(libs.androidx.work.runtime.ktx)
-
-    // ktor
-    implementation(libs.ktor.client.core)
-    implementation(libs.ktor.client.cio)
-    implementation(libs.ktor.client.okhttp)
-    implementation(libs.ktor.client.logging)
-    implementation(libs.ktor.client.content.negotiation)
-    testImplementation(libs.ktor.client.mock)
-    implementation(libs.ktor.serialization.kotlinx.json)
+    // ktor（仅局域网分享的 server 端；client 端未使用，已移除）
 
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
@@ -212,12 +202,10 @@ dependencies {
     // serialization
     implementation(libs.kotlinx.serialization.json)
 
-    // Slf4j
+    // Slf4j（ktor-server 需要 api；simple 绑定会带入桌面 jansi native 库，已移除，运行时走 NOP logger）
     implementation(libs.slf4j.api)
-    implementation(libs.slf4j.simple)
 
     implementation(libs.okhttp)
-    implementation(libs.retrofit)
 
     implementation("org.zeroturnaround:zt-zip:1.15")
     implementation("org.simpleframework:simple-xml:2.7.1") // sardine-android 源码已 vendor 进仓库（原 JitPack 依赖，为 F-Droid 移除）
@@ -226,8 +214,6 @@ dependencies {
     implementation("io.github.moriafly:salt-ui:2.0.0")
     // Kotlin
     implementation("androidx.biometric:biometric:1.4.0-alpha02")
-    // Kotlin
-    implementation("androidx.biometric:biometric-ktx:1.4.0-alpha02")
 
     val markwon_version = "4.6.2"
 
