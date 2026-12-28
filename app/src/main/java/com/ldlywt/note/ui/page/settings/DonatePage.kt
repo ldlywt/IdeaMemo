@@ -357,19 +357,20 @@ fun ProPage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.pro_page_title),
         onBack = { navController.debouncedPopBackStack() },
+        roomy = true,
     ) {
         ProBenefitsCard(
             onAiClick = { navController.navigate(Screen.AiSummary) },
             onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = stringResource(R.string.pro_intro),
             color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            fontSize = 14.sp,
+            lineHeight = 25.sp,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
 
         // 金额输入 + 快捷档
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -404,19 +405,19 @@ fun ProPage(navController: NavHostController) {
                 Spacer(modifier = Modifier.width(tokens.spaceS))
             }
         }
-        Spacer(modifier = Modifier.height(tokens.spaceS))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(
                 if (amountValid) R.string.pro_amount_note else R.string.pro_amount_invalid
             ),
             color = if (amountValid) WarmSub else Color(0xFFD64545),
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
 
         PaymentSection(enabled = amountValid)
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
 
         // 现有激活逻辑不变：付款后点此开启 Pro。
         PrimaryActionButton(
@@ -427,12 +428,14 @@ fun ProPage(navController: NavHostController) {
             enabled = !proActivated,
             onClick = { scope.launch { SharedPreferencesUtils.updatePlusActivated(true) } },
         )
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(18.dp))
         Text(
             text = stringResource(R.string.pro_not_campfire_note),
             color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -497,14 +500,14 @@ private fun ProBenefitsCard(onAiClick: () -> Unit, onShareClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(WarmCard)
-            .padding(vertical = tokens.spaceS),
+            .padding(vertical = 10.dp),
     ) {
         Text(
             text = stringResource(R.string.pro_benefits_title),
             color = WarmText,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
         )
         BenefitRow(
             icon = Icons.Outlined.AutoAwesome,
@@ -539,6 +542,7 @@ fun CampfirePage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.campfire_title),
         onBack = { navController.debouncedPopBackStack() },
+        roomy = true,
     ) {
         // 固定金额横幅
         Row(
@@ -547,7 +551,7 @@ fun CampfirePage(navController: NavHostController) {
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
                 .background(orange.copy(alpha = 0.16f))
                 .border(1.dp, orange.copy(alpha = 0.45f), RoundedCornerShape(tokens.groupCardCorner))
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -571,14 +575,14 @@ fun CampfirePage(navController: NavHostController) {
                 )
             }
         }
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = stringResource(R.string.campfire_intro),
             color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            fontSize = 14.sp,
+            lineHeight = 25.sp,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(28.dp))
 
         // 权益：致谢墙 + 数据迁移协助
         Column(
@@ -586,7 +590,7 @@ fun CampfirePage(navController: NavHostController) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
                 .background(WarmCard)
-                .padding(vertical = tokens.spaceS),
+                .padding(vertical = 10.dp),
         ) {
             BenefitRow(
                 icon = Icons.Filled.Favorite,
@@ -604,18 +608,18 @@ fun CampfirePage(navController: NavHostController) {
                 onClick = {},
             )
         }
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Text(
             text = stringResource(R.string.campfire_pay_note),
             color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 20.sp,
+            fontSize = 14.sp,
+            lineHeight = 24.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(18.dp))
         PaymentSection(enabled = true)
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(36.dp))
 
         // 致谢墙：暂无真实名单，空状态说明，不造假。
         SectionTitle(text = stringResource(R.string.campfire_wall_title))
@@ -624,28 +628,28 @@ fun CampfirePage(navController: NavHostController) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(tokens.groupCardCorner))
                 .background(WarmCard)
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
+                .padding(horizontal = 20.dp, vertical = 22.dp),
         ) {
             Text(
                 text = stringResource(R.string.campfire_wall_empty),
                 color = WarmSub,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = 13.sp,
+                lineHeight = 22.sp,
             )
         }
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.campfire_status_note),
             color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceS))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.campfire_not_pro_note),
             color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
         )
     }
 }
@@ -654,7 +658,6 @@ fun CampfirePage(navController: NavHostController) {
 
 @Composable
 fun ShareRecommendPage(navController: NavHostController) {
-    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
@@ -662,24 +665,31 @@ fun ShareRecommendPage(navController: NavHostController) {
     SupportScaffold(
         title = stringResource(R.string.share_rec_title),
         onBack = { navController.debouncedPopBackStack() },
+        roomy = true,
     ) {
-        SectionTitle(text = stringResource(R.string.share_rec_story_title))
+        // 参考 photoo 分享页：缘起居中、大字号、高行高、段间大留白，不挤成一团。
+        Spacer(modifier = Modifier.height(20.dp))
+        SectionTitle(text = stringResource(R.string.share_rec_story_title), centered = true)
         Text(
             text = stringResource(R.string.share_rec_story),
             color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
+            fontSize = 16.sp,
+            lineHeight = 31.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(44.dp))
 
-        SectionTitle(text = stringResource(R.string.share_rec_how_title))
+        SectionTitle(text = stringResource(R.string.share_rec_how_title), centered = true)
         Text(
             text = stringResource(R.string.share_rec_how),
             color = WarmText,
-            fontSize = 13.sp,
-            lineHeight = 21.sp,
+            fontSize = 16.sp,
+            lineHeight = 31.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(44.dp))
 
         SecondaryActionButton(
             text = stringResource(R.string.share_rec_copy_button),
@@ -692,21 +702,23 @@ fun ShareRecommendPage(navController: NavHostController) {
                 toast(context.getString(R.string.share_rec_copied))
             },
         )
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(16.dp))
         SecondaryActionButton(
             text = stringResource(R.string.share_rec_share_button),
             icon = Icons.Outlined.Share,
             onClick = { shareApp(context) },
         )
-        Spacer(modifier = Modifier.height(tokens.spaceL))
+        Spacer(modifier = Modifier.height(36.dp))
 
         Text(
             text = stringResource(R.string.share_rec_pro_note),
             color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
+            fontSize = 13.sp,
+            lineHeight = 22.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(20.dp))
         // 分享开启 Pro：与付费开启共用现有激活逻辑。
         PrimaryActionButton(
             text = stringResource(
@@ -725,6 +737,9 @@ fun ShareRecommendPage(navController: NavHostController) {
 private fun SupportScaffold(
     title: String,
     onBack: () -> Unit,
+    // 阅读型子页（Pro/篝火/分享）用大留白排版，不随紧凑密度收缩；
+    // 参考 photoo 分享页：宽边距、居中标题区、段间大间隔。
+    roomy: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
@@ -738,7 +753,10 @@ private fun SupportScaffold(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
+                .padding(
+                    horizontal = if (roomy) 20.dp else tokens.spaceM,
+                    vertical = if (roomy) 14.dp else tokens.spaceM,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -768,23 +786,28 @@ private fun SupportScaffold(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = tokens.pagePaddingH, vertical = tokens.spaceM),
+                .padding(
+                    horizontal = if (roomy) 28.dp else tokens.pagePaddingH,
+                    vertical = if (roomy) 10.dp else tokens.spaceM,
+                ),
         ) {
             content()
-            Spacer(modifier = Modifier.height(tokens.space2Xl))
+            Spacer(modifier = Modifier.height(if (roomy) 56.dp else tokens.space2Xl))
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    val tokens = LocalDensityTokens.current
+private fun SectionTitle(text: String, centered: Boolean = false) {
     Text(
         text = text,
         color = WarmText,
-        fontSize = 15.sp,
+        fontSize = if (centered) 17.sp else 16.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = tokens.spaceS),
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = if (centered) 22.dp else 14.dp),
     )
 }
 
@@ -805,7 +828,7 @@ private fun PaymentSection(enabled: Boolean) {
         onClick = { showQr = !showQr },
     )
     if (showQr) {
-        Spacer(modifier = Modifier.height(tokens.spaceM))
+        Spacer(modifier = Modifier.height(16.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -824,22 +847,24 @@ private fun PaymentSection(enabled: Boolean) {
                     .aspectRatio(1304f / 1777f),
             )
         }
-        Spacer(modifier = Modifier.height(tokens.spaceS))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.pay_wechat_qr_hint),
             color = WarmSub,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            fontSize = 13.sp,
+            lineHeight = 21.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
-    Spacer(modifier = Modifier.height(tokens.spaceM))
+    Spacer(modifier = Modifier.height(16.dp))
     SecondaryActionButton(
         text = stringResource(R.string.donate_pay_button),
         icon = Icons.Filled.Favorite,
         enabled = enabled,
         onClick = { DonateUtils.openALiPay(context) },
     )
-    Spacer(modifier = Modifier.height(tokens.spaceM))
+    Spacer(modifier = Modifier.height(16.dp))
     SecondaryActionButton(
         text = stringResource(R.string.pay_kofi),
         icon = Icons.Filled.Favorite,
@@ -859,7 +884,7 @@ private fun PrimaryActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = tokens.toolbarHeight)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(50))
             .background(if (enabled) Brush.horizontalGradient(listOf(WarmGold, WarmOrange)) else SolidColor(WarmCard))
             .clickable(enabled = enabled, onClick = onClick),
@@ -893,7 +918,7 @@ private fun SecondaryActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = tokens.toolbarHeight)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(50))
             .background(WarmCard)
             .clickable(enabled = enabled, onClick = onClick),
@@ -930,7 +955,7 @@ private fun BenefitRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -952,15 +977,15 @@ private fun BenefitRow(
             Text(
                 text = title,
                 color = WarmText,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            Spacer(modifier = Modifier.height(tokens.spaceXs))
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = desc,
                 color = WarmSub,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+                fontSize = 13.sp,
+                lineHeight = 21.sp,
             )
         }
     }
@@ -972,7 +997,7 @@ private fun BenefitDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = tokens.spaceL)
+            .padding(horizontal = 18.dp)
             .height(1.dp)
             .background(WarmSub.copy(alpha = 0.12f)),
     )
