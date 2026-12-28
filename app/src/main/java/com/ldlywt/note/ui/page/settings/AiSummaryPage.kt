@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -236,9 +238,9 @@ private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
 }
 
 /**
- * AI 功能入口页：问候语 + 每日洞察卡 + 分组入口卡片（对话 / 灵感与回顾）。
- * 本页不直接对话：对话跳对话列表页，总结/提问跳对话页带预设，
- * 洞察/一封信/旧笔记重逢/本月回顾/待办梳理/标签整理各跳自己的页面。
+ * AI 功能入口页（严格按设计空间 ideamemo-airu-kou-ye-she-ji）：
+ * 问候语 + Key 状态区 + 橙色对话主卡（最近预览）+ 信/洞察并排大卡
+ * + 2x2 梳理卡（动态徽章）。本页不直接对话，各入口跳自己的页面。
  * 未填任何 Key（智谱与 DeepSeek 均无）点入口先跳 AI 配置页；
  * 通道：智谱免费主通道 / DeepSeek 自备 Key，整个 AI 模块在薪火计划内。
  */
@@ -272,13 +274,12 @@ private fun AiSummaryContent(
     openSettingsRequest: Int,
     onOpenSettingsRequestConsumed: () -> Unit,
 ) {
-    val tokens = LocalDensityTokens.current
     val viewModel: AiSummaryViewModel = hiltViewModel()
     val insightViewModel: AiInsightViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
     val insightState by insightViewModel.uiState.collectAsState()
     val isConfigured by viewModel.isConfigured.collectAsState()
-    var showRandomInsightDialog by remember { mutableStateOf(false) }
+    val channel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.ZHIPU)
     val scope = rememberCoroutineScope()
     LaunchedEffect(openSettingsRequest) {
         if (openSettingsRequest > 0) {
@@ -286,10 +287,12 @@ private fun AiSummaryContent(
             navController.navigate(Screen.AiSettings) { launchSingleTop = true }
         }
     }
+    // 进入入口页刷新四卡动态徽章（本地统计）
+    LaunchedEffect(Unit) { insightViewModel.refreshHubStats() }
     // 通道就绪状态首帧未知时不闪现未配置引导，读到真实值后再决定
     var keyKnownConfigured by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {
-        keyKnownConfigured = SharedPreferencesUtils.hasAnyAiKeyNow()
+        keyKnownConfigured = SharedPreferencesUtils.aiChannelReadyNow()
     }
     LaunchedEffect(isConfigured) {
         if (isConfigured) {
@@ -297,13 +300,12 @@ private fun AiSummaryContent(
             insightViewModel.refresh(force = true)
         }
     }
-    val weeklyPrompt = stringResource(R.string.ai_quick_weekly_prompt)
 
-    // Key 门控：智谱与 DeepSeek 均未填 Key 时，点任意 AI 功能先跳配置页；
-    // 任一已填正常跳转。薪火门控在 AiProGate 更外层，未开启先去薪火页。
+    // Key 门控：所选通道（智谱/DeepSeek）未填 Key 时，点任意 AI 功能先跳配置页；
+    // 已填正常跳转。薪火门控在 AiProGate 更外层，未开启先去薪火页。
     fun openAiFeature(action: () -> Unit) {
         scope.launch {
-            if (SharedPreferencesUtils.hasAnyAiKeyNow()) {
+            if (SharedPreferencesUtils.aiChannelReadyNow()) {
                 action()
             } else {
                 keyKnownConfigured = false
@@ -311,10 +313,13 @@ private fun AiSummaryContent(
             }
         }
     }
+    fun openSettings() {
+        navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+    }
 
     RYScaffold(
         navController = null,
-        // 参考图风格顶栏：左菜单 + 笔记/AI 分段胶囊 + 右更多（对话列表 / AI 设置）
+        // 参考图风格顶栏：左菜单 + 聊天/列表/AI 分段胶囊 + 右更多（对话列表 / AI 设置）
         customTopBar = {
             WorkBuddyTopBar(
                 selectedTab = 2,
@@ -342,21 +347,20 @@ private fun AiSummaryContent(
                             selected = isConfigured,
                         ) {
                             onDismissRequest()
-                            navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+                            openSettings()
                         }
                     }
                 }
             )
         },
     ) {
+        // 设计入口页：问候 → Key 状态 → 橙色对话主卡 → 信/洞察并排 → 2x2 梳理卡
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 34.dp),
         ) {
-            // 问候语（按本地时段）
             val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
             Text(
                 text = stringResource(
@@ -366,670 +370,162 @@ private fun AiSummaryContent(
                         else -> R.string.ai_v3_greeting_evening
                     },
                 ),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 31.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = SaltTheme.colors.text,
+                modifier = Modifier.padding(start = 2.dp, top = 8.dp),
             )
-            Spacer(modifier = Modifier.height(tokens.spaceXs))
             Text(
                 text = stringResource(R.string.ai_hub_greeting_sub),
-                fontSize = 13.sp,
+                fontSize = 15.sp,
                 color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 20.dp),
             )
 
-            // 两个通道都没填 Key 时引导配置（入口点击也会先跳配置页）。
-            if (keyKnownConfigured == false && !isConfigured) {
-                Spacer(modifier = Modifier.height(tokens.spaceL))
-                AiChannelSetupCard(
-                    onSetup = {
-                        navController.navigate(Screen.AiSettings) { launchSingleTop = true }
-                    },
-                )
+            // Key 状态区：未配置显示配置卡，已配置显示已连接状态条
+            when {
+                keyKnownConfigured == false && !isConfigured -> {
+                    AiKeySetupCardDesign(onSetup = ::openSettings, onHow = ::openSettings)
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+                isConfigured || keyKnownConfigured == true -> {
+                    AiReadyBar(
+                        providerName = stringResource(
+                            if (channel == AiChannel.ZHIPU) R.string.ai_provider_zhipu
+                            else R.string.ai_provider_deepseek,
+                        ),
+                        onClick = ::openSettings,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+                else -> Spacer(modifier = Modifier.height(14.dp))
             }
 
-            // AI 洞察卡（每日一条；关闭频率/当天不感兴趣/素材不足时整张不显示）
-            insightState.insight?.let { insight ->
-                Spacer(modifier = Modifier.height(tokens.spaceL))
-                AiInsightCard(
-                    insight = insight,
-                    onDeepChat = { question ->
-                        openAiFeature {
-                            navController.navigate(
-                                Screen.AiChat(
-                                    initialPrompt = question,
-                                    newChat = true,
-                                    rangeName = SummaryRange.ALL.name,
-                                    pinnedNoteIds = insight.references.map { it.noteId },
-                                    pinnedOnly = true,
-                                ),
-                            )
-                        }
-                    },
-                    onDismiss = { insightViewModel.dismissToday() },
-                    onOpenNote = { noteId ->
-                        navController.navigate(Screen.MemoPreview(noteId))
-                    },
-                )
+            // 橙色 AI 对话主卡置顶，带最近对话预览，点进对话列表
+            val recent = uiState.sessions.maxByOrNull { it.updatedAt }
+            AiChatEntryCard(
+                recentTitle = recent?.title,
+                recentTime = recent?.updatedAt,
+            ) {
+                openAiFeature {
+                    navController.navigate(Screen.AiChatList) { launchSingleTop = true }
+                }
             }
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // 对话：不在本页直接对话，点入口跳对话列表/对话页
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            AiHubSectionTitle(text = stringResource(R.string.ai_hub_section_chat))
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.ChatBubbleOutline,
-                label = stringResource(R.string.ai_hub_chat_title),
-                desc = stringResource(
-                    if (uiState.sessions.isEmpty()) R.string.ai_hub_chat_desc_empty
-                    else R.string.ai_hub_chat_desc,
-                    uiState.sessions.size,
-                ),
-                onClick = {
-                    openAiFeature {
-                        navController.navigate(Screen.AiChatList) { launchSingleTop = true }
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.DateRange,
-                label = stringResource(R.string.ai_v3_quick_weekly),
-                desc = stringResource(R.string.ai_v3_quick_weekly_desc),
-                onClick = {
-                    openAiFeature {
-                        navController.navigate(
-                            Screen.AiChat(
-                                initialPrompt = weeklyPrompt,
-                                newChat = true,
-                                rangeName = SummaryRange.DAYS_7.name,
-                                tag = null,
-                            ),
-                        )
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.AutoAwesome,
-                label = stringResource(R.string.ai_v3_quick_ask),
-                desc = stringResource(R.string.ai_v3_quick_ask_desc),
-                onClick = {
-                    openAiFeature {
-                        navController.navigate(
-                            Screen.AiChat(
-                                newChat = true,
-                                rangeName = uiState.range.name,
-                                tag = uiState.selectedTag,
-                                showPresets = true,
-                            ),
-                        )
-                    }
-                },
-            )
-
-            // 灵感与回顾：点入口跳各自页面/弹窗生成，不在本页对话
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            AiHubSectionTitle(text = stringResource(R.string.ai_hub_section_inspire))
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.Lightbulb,
-                label = stringResource(R.string.ai_random_insight_title),
-                desc = stringResource(R.string.ai_random_insight_desc),
-                onClick = {
-                    openAiFeature {
-                        showRandomInsightDialog = true
-                        insightViewModel.generateRandomInsight()
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.MailOutline,
-                label = stringResource(R.string.ai_year_letter_title),
-                desc = stringResource(R.string.ai_year_letter_desc),
-                onClick = {
+            // 写给自己的信（暖纸信封）与 AI 洞察（深色）并排，比例 1.15 : 1
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiLetterEntryCard(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
                     openAiFeature { navController.navigate(Screen.AiYearLetter) }
-                },
+                }
+                AiInsightEntryCard(
+                    dailyText = stringResource(
+                        if (insightState.insight != null) R.string.ai_hub_insight_daily
+                        else R.string.ai_hub_insight_daily_pending,
+                    ),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiInsight) }
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.ai_hub_section_sort),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFA39A8F),
+                modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 10.dp),
             )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.Replay,
-                label = stringResource(R.string.ai_feature_old_note_title),
-                desc = stringResource(R.string.ai_feature_old_note_desc),
-                onClick = {
+            val stats = insightState.hubStats
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiHubTile(
+                    icon = AiHubIcons.reunion,
+                    title = stringResource(R.string.ai_feature_old_note_title),
+                    desc = stringResource(R.string.ai_feature_old_note_desc),
+                    badge = when {
+                        stats == null -> stringResource(R.string.ai_hub_reunion_badge_none)
+                        stats.lastYearTodayCount > 0 ->
+                            stringResource(R.string.ai_hub_reunion_badge_today)
+                        stats.oldNoteCount > 0 -> stringResource(
+                            R.string.ai_hub_reunion_badge_old, stats.oldNoteCount,
+                        )
+                        else -> stringResource(R.string.ai_hub_reunion_badge_none)
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.OLD_NOTE.name))
                     }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.TrendingUp,
-                label = stringResource(R.string.ai_feature_monthly_title),
-                desc = stringResource(R.string.ai_feature_monthly_desc),
-                onClick = {
+                }
+                AiHubTile(
+                    icon = AiHubIcons.month,
+                    title = stringResource(R.string.ai_feature_monthly_title),
+                    desc = stringResource(R.string.ai_feature_monthly_desc),
+                    badge = stringResource(
+                        R.string.ai_hub_month_badge,
+                        stats?.month ?: (Calendar.getInstance().get(Calendar.MONTH) + 1),
+                        stats?.monthNoteCount ?: 0,
+                    ),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
                     openAiFeature {
                         navController.navigate(
                             Screen.AiFeature(AiFeatureKind.MONTHLY_REVIEW.name),
                         )
                     }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.Checklist,
-                label = stringResource(R.string.ai_feature_todo_title),
-                desc = stringResource(R.string.ai_feature_todo_desc),
-                onClick = {
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiHubTile(
+                    icon = AiHubIcons.todo,
+                    title = stringResource(R.string.ai_feature_todo_title),
+                    desc = stringResource(R.string.ai_feature_todo_desc),
+                    badge = if ((stats?.todoNoteCount ?: 0) > 0) {
+                        stringResource(R.string.ai_hub_todo_badge, stats?.todoNoteCount ?: 0)
+                    } else {
+                        stringResource(R.string.ai_hub_todo_badge_none)
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.TODO_DIGEST.name))
                     }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
-            AiQuickQuestionRow(
-                icon = Icons.Outlined.LocalOffer,
-                label = stringResource(R.string.ai_v3_quick_tag),
-                desc = stringResource(R.string.ai_v3_quick_tag_desc),
-                onClick = {
+                }
+                AiHubTile(
+                    icon = AiHubIcons.tags,
+                    title = stringResource(R.string.ai_v3_quick_tag),
+                    desc = stringResource(R.string.ai_v3_quick_tag_desc),
+                    badge = if ((stats?.totalTags ?: 0) > 0) {
+                        stringResource(R.string.ai_hub_tag_badge, stats?.totalTags ?: 0)
+                    } else {
+                        stringResource(R.string.ai_hub_tag_badge_none)
+                    },
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
                     openAiFeature { navController.navigate(Screen.AiTagOrganize) }
-                },
-            )
-            Spacer(modifier = Modifier.height(tokens.spaceS))
-        }
-    }
-
-    if (showRandomInsightDialog) {
-        AiRandomInsightDialog(
-            state = insightState,
-            onRegenerate = insightViewModel::generateRandomInsight,
-            onOpenNote = { noteId ->
-                showRandomInsightDialog = false
-                insightViewModel.clearRandomInsight()
-                navController.navigate(Screen.MemoPreview(noteId))
-            },
-            onDismiss = {
-                showRandomInsightDialog = false
-                insightViewModel.clearRandomInsight()
-            },
-        )
-    }
-}
-
-/** AI 入口页分组小标题。 */
-@Composable
-private fun AiHubSectionTitle(text: String) {
-    Text(
-        text = text,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = SaltTheme.colors.subText,
-    )
-}
-
-/**
- * 点击「AI 洞察」后的极简结果弹窗：本地跨时间段随机抽 2~4 条真实笔记，
- * AI 按 💡标题 + 一段洞察 + 🧭反思问题输出；可换一条重新抽样，
- * 引用笔记可点开核对原文。关闭时取消未完成请求。
- */
-@Composable
-private fun AiRandomInsightDialog(
-    state: AiInsightUiState,
-    onRegenerate: () -> Unit,
-    onOpenNote: (Long) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 640.dp)
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
-                .background(aiCardColor())
-                .verticalScroll(rememberScrollState())
-                .padding(tokens.spaceL + 2.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AiIconBox(icon = Icons.Outlined.Lightbulb, accent = palette.primary)
-                Spacer(modifier = Modifier.width(tokens.rowIconGap))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.ai_random_insight_title),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text,
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_random_insight_subtitle),
-                        fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
-                    )
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.subText,
-                    )
                 }
             }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            when {
-                state.randomInsightLoading -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = palette.primary,
-                            strokeWidth = 2.5.dp,
-                        )
-                        Spacer(modifier = Modifier.width(tokens.spaceM))
-                        Text(
-                            text = stringResource(R.string.ai_random_insight_loading),
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = SaltTheme.colors.subText,
-                        )
-                    }
-                }
-                state.randomInsightError != null -> {
-                    Text(
-                        text = state.randomInsightError.orEmpty(),
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = SaltTheme.colors.text,
-                    )
-                }
-                state.randomInsight != null -> {
-                    val insight = checkNotNull(state.randomInsight)
-                    val lines = insight.text.lineSequence()
-                        .map { it.trim() }
-                        .filter { it.isNotBlank() }
-                        .toList()
-                    lines.forEachIndexed { index, line ->
-                        when {
-                            line.contains("💡") -> Text(
-                                text = line.removePrefix("###").trim(),
-                                fontSize = 18.sp,
-                                lineHeight = 25.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = SaltTheme.colors.text,
-                            )
-                            line.contains("🧭") -> Text(
-                                text = line.removePrefix(">").trim(),
-                                fontSize = 14.sp,
-                                lineHeight = 21.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                                    .background(palette.soft)
-                                    .padding(tokens.spaceM),
-                            )
-                            else -> Text(
-                                text = line,
-                                fontSize = 15.sp,
-                                lineHeight = 23.sp,
-                                color = SaltTheme.colors.text,
-                            )
-                        }
-                        if (index < lines.lastIndex) {
-                            Spacer(modifier = Modifier.height(tokens.spaceM))
-                        }
-                    }
-                    if (insight.references.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(tokens.spaceL))
-                        Text(
-                            text = stringResource(R.string.ai_random_insight_references),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.subText,
-                        )
-                        Spacer(modifier = Modifier.height(tokens.spaceS))
-                        insight.references.forEach { reference ->
-                            AiReferenceNoteCard(
-                                reference = reference,
-                                onClick = { onOpenNote(reference.noteId) },
-                            )
-                            Spacer(modifier = Modifier.height(tokens.spaceS))
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.ai_random_insight_close),
-                    fontSize = 13.sp,
-                    color = SaltTheme.colors.subText,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .clickable(onClick = onDismiss)
-                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
-                )
-                Spacer(modifier = Modifier.width(tokens.sectionGap))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(
-                            if (state.randomInsightLoading) {
-                                palette.primary.copy(alpha = 0.45f)
-                            } else {
-                                palette.primary
-                            },
-                        )
-                        .clickable(enabled = !state.randomInsightLoading, onClick = onRegenerate)
-                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
-                    Text(
-                        text = stringResource(
-                            if (state.randomInsightError != null) {
-                                R.string.ai_random_insight_retry
-                            } else {
-                                R.string.ai_random_insight_again
-                            },
-                        ),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 两个通道都没填 Key 时的引导卡：按钮跳 AI 配置页（智谱免费 Key / DeepSeek 自备 Key）。 */
-@Composable
-private fun AiChannelSetupCard(onSetup: () -> Unit) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(aiCardColor())
-            .padding(tokens.spaceL),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
-            Spacer(modifier = Modifier.width(tokens.rowIconGap))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.ai_v3_no_key_title),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.ai_no_key_desc_both),
+                    text = stringResource(R.string.ai_hub_foot),
                     fontSize = 12.sp,
-                    lineHeight = 17.sp,
-                    color = SaltTheme.colors.subText,
+                    color = Color(0xFFB3AA9E),
                 )
             }
         }
-        Spacer(modifier = Modifier.height(tokens.spaceM))
-        Text(
-            text = stringResource(R.string.ai_no_key_action_setup),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .heightIn(min = tokens.touchTargetMin)
-                .clip(RoundedCornerShape(99.dp))
-                .background(palette.primary)
-                .clickable(onClick = onSetup)
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
-        )
-    }
-}
-
-/**
- * AI 洞察卡：类型标签 + 一句发现 + 证据（本地真实统计）+ 引用笔记 + 反问；
- * 「深聊」以引用笔记为上下文进对话，「不感兴趣」收起且当天不再推。
- * headline/question 为空时用本地规则三语文案（无 Key/请求失败兜底）。
- */
-@Composable
-private fun AiInsightCard(
-    insight: AiInsight,
-    onDeepChat: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onOpenNote: (Long) -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val bucketLabel = stringResource(
-        when (insight.bucket) {
-            0 -> R.string.ai_insight_bucket_morning
-            1 -> R.string.ai_insight_bucket_afternoon
-            3 -> R.string.ai_insight_bucket_night
-            else -> R.string.ai_insight_bucket_evening
-        },
-    )
-    val dateLabel = remember(insight.oldestTime) {
-        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(insight.oldestTime)
-    }
-    val headline = insight.headline.ifBlank {
-        stringResource(
-            when (insight.type) {
-                AiInsightType.HABIT -> R.string.ai_insight_local_habit
-                AiInsightType.THEME -> R.string.ai_insight_local_theme
-                AiInsightType.REUNION -> R.string.ai_insight_local_reunion
-                AiInsightType.FOLLOW_UP -> R.string.ai_insight_local_follow_up
-            },
-            when (insight.type) {
-                AiInsightType.HABIT -> bucketLabel
-                AiInsightType.THEME -> insight.tag.orEmpty()
-                AiInsightType.REUNION -> dateLabel
-                AiInsightType.FOLLOW_UP -> ""
-            },
-        )
-    }
-    val evidence = when (insight.type) {
-        AiInsightType.HABIT -> stringResource(
-            R.string.ai_insight_evidence_habit,
-            insight.noteCount, insight.itemCount, bucketLabel,
-        )
-        AiInsightType.THEME -> stringResource(
-            R.string.ai_insight_evidence_theme,
-            insight.noteCount, insight.tag.orEmpty(),
-        )
-        AiInsightType.REUNION -> stringResource(
-            R.string.ai_insight_evidence_reunion, dateLabel,
-        )
-        AiInsightType.FOLLOW_UP -> stringResource(
-            R.string.ai_insight_evidence_follow_up,
-            insight.itemCount, insight.noteCount, dateLabel,
-        )
-    }
-    val question = insight.question.ifBlank {
-        stringResource(
-            when (insight.type) {
-                AiInsightType.HABIT -> R.string.ai_insight_question_habit
-                AiInsightType.THEME -> R.string.ai_insight_question_theme
-                AiInsightType.REUNION -> R.string.ai_insight_question_reunion
-                AiInsightType.FOLLOW_UP -> R.string.ai_insight_question_follow_up
-            },
-        )
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(aiCardColor())
-            .padding(tokens.spaceL),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.Lightbulb,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(tokens.iconGlyph - 4.dp),
-            )
-            Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
-            Text(
-                text = stringResource(
-                    when (insight.type) {
-                        AiInsightType.HABIT -> R.string.ai_insight_type_habit
-                        AiInsightType.THEME -> R.string.ai_insight_type_theme
-                        AiInsightType.REUNION -> R.string.ai_insight_type_reunion
-                        AiInsightType.FOLLOW_UP -> R.string.ai_insight_type_follow_up
-                    },
-                ),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.soft)
-                    .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.ai_insight_local_badge),
-                fontSize = 11.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1,
-            )
-        }
-        Spacer(modifier = Modifier.height(tokens.spaceM))
-        Text(
-            text = headline,
-            fontSize = 16.sp,
-            lineHeight = 23.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
-        )
-        Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
-        Text(
-            text = evidence,
-            fontSize = 12.5.sp,
-            lineHeight = 18.sp,
-            color = SaltTheme.colors.subText,
-        )
-        if (insight.references.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(tokens.spaceM))
-            insight.references.take(3).forEach { reference ->
-                AiReferenceNoteCard(
-                    reference = reference,
-                    onClick = { onOpenNote(reference.noteId) },
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-            }
-        }
-        Text(
-            text = question,
-            fontSize = 13.5.sp,
-            lineHeight = 20.sp,
-            color = palette.primary,
-        )
-        Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.ai_insight_deep_chat),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.primary)
-                    .clickable { onDeepChat(question) }
-                    .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceS + 1.dp),
-            )
-            Spacer(modifier = Modifier.width(tokens.sectionGap))
-            Text(
-                text = stringResource(R.string.ai_insight_not_interested),
-                fontSize = 13.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
-                    .clickable(onClick = onDismiss)
-                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
-            )
-        }
-    }
-}
-
-/** 快捷提问行：图标 + 标题 + 一行说明，整行点击。 */
-@Composable
-internal fun AiQuickQuestionRow(
-    icon: ImageVector,
-    label: String,
-    desc: String,
-    onClick: () -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = tokens.touchTargetMin)
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(aiCardColor())
-            .clickable(onClick = onClick)
-            .padding(tokens.spaceL),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AiIconBox(icon = icon, accent = palette.primary)
-        Spacer(modifier = Modifier.width(tokens.rowIconGap))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = desc,
-                fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(
-            imageVector = Icons.Outlined.KeyboardArrowDown,
-            contentDescription = null,
-            tint = SaltTheme.colors.subText,
-            modifier = Modifier
-                .size(tokens.iconGlyph - 2.dp)
-                .rotate(-90f),
-        )
     }
 }
 
@@ -1245,16 +741,15 @@ private fun AiChannelOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-            .background(if (selected) palette.soft else SaltTheme.colors.background)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) aiPeach2() else aiCardColor())
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) palette.primary
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
+                width = 2.dp,
+                color = if (selected) AiDesign.orange else AiDesign.line,
+                shape = RoundedCornerShape(18.dp),
             )
             .clickable(onClick = onClick)
-            .padding(tokens.rowPaddingH),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -1314,10 +809,10 @@ private fun AiChannelKeyRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-            .background(SaltTheme.colors.background)
+            .clip(RoundedCornerShape(18.dp))
+            .background(aiPeach2())
             .clickable(onClick = onClick)
-            .padding(tokens.rowPaddingH),
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AiIconBox(icon = Icons.Outlined.VpnKey, accent = palette.primary)
@@ -1356,76 +851,56 @@ fun AiTagOrganizePage(navController: NavHostController) {
 @OptIn(UnstableSaltApi::class)
 @Composable
 private fun AiTagOrganizeContent(navController: NavHostController) {
-    val tokens = LocalDensityTokens.current
     val tagViewModel: AiTagViewModel = hiltViewModel()
     val tagState by tagViewModel.uiState.collectAsState()
     val tagStats by tagViewModel.stats.collectAsState()
     val tagBackup by tagViewModel.tagBackup.collectAsState()
-    val palette = LocalAppPalette.current
 
     LaunchedEffect(Unit) { tagViewModel.refreshStats() }
 
     RYScaffold(
         navController = null,
         customTopBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SaltTheme.colors.background)
-                    .statusBarsPadding()
-                    .padding(horizontal = tokens.spaceS - 2.dp, vertical = tokens.spaceS),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { navController.debouncedPopBackStack() },
-                    modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.text,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.ai_tag_organize_title),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.ai_tag_stat_total,
-                        ) + " ${tagStats.totalTags} · " +
-                            stringResource(R.string.ai_tag_stat_untagged) +
-                            " ${tagStats.untaggedNotes} · " +
-                            stringResource(R.string.ai_tag_stat_notes) +
-                            " ${tagStats.totalNotes}",
-                        fontSize = 11.sp,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            AiDesignTopBar(
+                navController = navController,
+                title = stringResource(R.string.ai_tag_organize_title),
+                subtitle = stringResource(R.string.ai_tag_page_sub, tagStats.totalTags),
+            )
         },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 36.dp),
         ) {
+            // 设计统计行：现有标签 / 无标签笔记 / 笔记总数
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AiTagStatBox(
+                    value = tagStats.totalTags.toString(),
+                    label = stringResource(R.string.ai_tag_stat_total),
+                    modifier = Modifier.weight(1f),
+                )
+                AiTagStatBox(
+                    value = tagStats.untaggedNotes.toString(),
+                    label = stringResource(R.string.ai_tag_stat_untagged),
+                    modifier = Modifier.weight(1f),
+                )
+                AiTagStatBox(
+                    value = tagStats.totalNotes.toString(),
+                    label = stringResource(R.string.ai_tag_stat_notes),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_tag_organize_desc),
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
+                fontSize = 13.5.sp,
+                lineHeight = 21.sp,
                 color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
+            Spacer(modifier = Modifier.height(12.dp))
             TagTaskCenter(
                 tagState = tagState,
                 tagStats = tagStats,
@@ -1436,51 +911,63 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
             )
             // 改前备份恢复（应用标签变更前自动快照，仅保留最近一次）
             tagBackup?.let { backup ->
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-                        .clip(RoundedCornerShape(tokens.groupCardCorner))
-                        .background(aiCardColor())
-                        .padding(tokens.spaceL),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AiIconBox(icon = Icons.Outlined.History, accent = palette.primary)
-                    Spacer(modifier = Modifier.width(tokens.rowIconGap))
-                    Text(
-                        text = stringResource(
-                            R.string.ai_tag_backup_note,
-                            remember(backup.createdAt) {
-                                SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
-                                    .format(backup.createdAt)
-                            },
-                        ),
-                        fontSize = 13.sp,
-                        color = SaltTheme.colors.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(modifier = Modifier.width(tokens.sectionGap))
-                    Text(
+                Spacer(modifier = Modifier.height(12.dp))
+                AiDesignCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AiDesignIconBox(icon = Icons.Outlined.History)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.ai_tag_backup_note,
+                                remember(backup.createdAt) {
+                                    SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
+                                        .format(backup.createdAt)
+                                },
+                            ),
+                            fontSize = 13.5.sp,
+                            lineHeight = 20.sp,
+                            color = SaltTheme.colors.text,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    AiDesignGhostButton(
                         text = stringResource(R.string.ai_tag_restore_backup),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(palette.soft)
-                            .clickable(
-                                enabled = !tagState.isRunning && !tagState.isApplying,
-                                onClick = tagViewModel::restoreTagBackup,
-                            )
-                            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS),
+                        enabled = !tagState.isRunning && !tagState.isApplying,
+                        onClick = tagViewModel::restoreTagBackup,
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
         }
+    }
+}
+
+/** 标签页统计盒（设计 .stat 同款）：白卡圆角20，橙数字 + 小标签。 */
+@Composable
+private fun AiTagStatBox(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .shadow(3.dp, RoundedCornerShape(20.dp), clip = false)
+            .clip(RoundedCornerShape(20.dp))
+            .background(aiCardColor())
+            .padding(horizontal = 8.dp, vertical = 15.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = AiDesign.orange,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = SaltTheme.colors.subText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -1978,47 +1465,12 @@ private fun TagTaskCenter(
     onRunSimplify: () -> Unit,
     onApplyPending: () -> Unit,
 ) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     val enabled = !tagState.isRunning && !tagState.isApplying
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(aiCardColor())
-            .padding(tokens.spaceL),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.ai_task_center_title),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-                modifier = Modifier.weight(1f),
-            )
-            if (tagState.isRunning) {
-                Text(
-                    text = stringResource(R.string.ai_task_running_badge),
-                    maxLines = 1,
-                    softWrap = false,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(palette.soft)
-                        .padding(horizontal = tokens.spaceS + 1.dp, vertical = tokens.spaceXs),
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(tokens.spaceM))
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // 无标签笔记为 0 时该任务没有执行意义，直接隐藏
         if (tagStats.untaggedNotes > 0) {
             TaskRow(
                 icon = Icons.Outlined.AutoAwesome,
-                accent = palette.primary,
                 title = stringResource(R.string.ai_task_generate, tagStats.untaggedNotes),
                 running = tagState.isRunning && tagState.lastAction == AiTagAction.GENERATE_MISSING,
                 done = tagState.done,
@@ -2026,11 +1478,9 @@ private fun TagTaskCenter(
                 enabled = enabled,
                 onClick = onRunGenerate,
             )
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
         }
         TaskRow(
             icon = Icons.Outlined.TrendingUp,
-            accent = aiTealAccent(),
             title = stringResource(R.string.ai_task_optimize),
             running = tagState.isRunning && tagState.lastAction == AiTagAction.REGENERATE_ALL,
             done = tagState.done,
@@ -2038,10 +1488,8 @@ private fun TagTaskCenter(
             enabled = enabled,
             onClick = onRunOptimize,
         )
-        Spacer(modifier = Modifier.height(tokens.sectionGap))
         TaskRow(
             icon = Icons.Outlined.LocalOffer,
-            accent = aiPurpleAccent(),
             title = stringResource(R.string.ai_task_simplify),
             running = tagState.isRunning && tagState.lastAction == AiTagAction.SIMPLIFY_TAGS,
             done = tagState.done,
@@ -2049,24 +1497,24 @@ private fun TagTaskCenter(
             enabled = enabled,
             onClick = onRunSimplify,
         )
-
         if (tagState.lastAction != null) {
-            Spacer(modifier = Modifier.height(tokens.spaceM))
-            TagActionFeedback(
-                state = tagState,
-                showChangeList = true,
-                onApply = onApplyPending,
-                reasonLabel = AiTagViewModel::reasonLabel,
-            )
+            AiDesignCard {
+                TagActionFeedback(
+                    state = tagState,
+                    showChangeList = true,
+                    onApply = onApplyPending,
+                    reasonLabel = AiTagViewModel::reasonLabel,
+                )
+            }
         }
     }
 }
 
 
+/** 标签任务卡（设计 .d-card）：图标盒 + 标题/状态 + 蜜桃「开始」胶囊，运行中带进度条。 */
 @Composable
 private fun TaskRow(
     icon: ImageVector,
-    accent: Color,
     title: String,
     running: Boolean,
     done: Int,
@@ -2074,29 +1522,26 @@ private fun TaskRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-            .background(SaltTheme.colors.background)
+            .shadow(4.dp, RoundedCornerShape(24.dp), clip = false)
+            .clip(RoundedCornerShape(24.dp))
+            .background(aiCardColor())
             .clickable(enabled = enabled && !running, onClick = onClick)
-            .padding(tokens.spaceM),
+            .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AiIconBox(icon = icon, accent = accent)
-            Spacer(modifier = Modifier.width(tokens.rowIconGap))
+            AiDesignIconBox(icon = icon)
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = when {
                         running && total > 0 -> stringResource(R.string.ai_task_running_badge) +
@@ -2104,41 +1549,43 @@ private fun TaskRow(
                         running -> stringResource(R.string.ai_task_running_badge)
                         else -> stringResource(R.string.ai_task_pending)
                     },
-                    fontSize = 11.5.sp,
-                    color = if (running) palette.primary else SaltTheme.colors.subText,
+                    fontSize = 12.5.sp,
+                    color = if (running) AiDesign.orange else SaltTheme.colors.subText,
                     maxLines = 1,
                 )
             }
-            Spacer(modifier = Modifier.width(tokens.spaceS))
+            Spacer(modifier = Modifier.width(10.dp))
             if (running) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = palette.primary,
-                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(22.dp),
+                    color = AiDesign.orange,
+                    strokeWidth = 2.5.dp,
                 )
             } else {
                 Text(
                     text = stringResource(R.string.ai_task_start),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary.copy(alpha = if (enabled) 1f else 0.4f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (enabled) AiDesign.orangeDeep else AiDesign.orangeDeep.copy(alpha = 0.4f),
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier
                         .clip(RoundedCornerShape(99.dp))
-                        .background(palette.soft.copy(alpha = if (enabled) 1f else 0.5f))
+                        .background(aiPeach())
                         .clickable(enabled = enabled, onClick = onClick)
-                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS - 1.dp),
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
                 )
             }
         }
         if (running && total > 0) {
-            Spacer(modifier = Modifier.height(tokens.sectionGap))
+            Spacer(modifier = Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { done.toFloat() / total.coerceAtLeast(1) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(99.dp)),
-                color = palette.primary,
-                trackColor = palette.track,
+                color = AiDesign.orange,
+                trackColor = aiPeach2(),
             )
         }
     }
@@ -2550,7 +1997,7 @@ private fun AiTagScopeChips(
 }
 
 @Composable
-private fun AiScopeChip(
+internal fun AiScopeChip(
     label: String,
     selected: Boolean,
     enabled: Boolean = true,
@@ -2584,20 +2031,13 @@ private fun AiScopeChip(
 }
 
 @Composable
-private fun AutoTagSettingCard() {
+internal fun AutoTagSettingCard() {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val enabled by SharedPreferencesUtils.aiAutoTag.collectAsState(false)
     val scope = rememberCoroutineScope()
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
-            .background(aiCardColor())
-            .padding(tokens.spaceL),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AiIconBox(icon = Icons.Outlined.AutoAwesome, accent = palette.primary)
             Spacer(modifier = Modifier.width(tokens.rowIconGap))
@@ -2621,7 +2061,7 @@ private fun AutoTagSettingCard() {
                     scope.launch { SharedPreferencesUtils.updateAiAutoTag(checked) }
                 },
                 colors = SwitchDefaults.colors(
-                    checkedTrackColor = palette.primary,
+                    checkedTrackColor = AiDesign.orange,
                     checkedThumbColor = Color.White,
                     uncheckedTrackColor = SaltTheme.colors.subText.copy(alpha = 0.25f),
                     uncheckedThumbColor = Color.White,
@@ -3229,40 +2669,39 @@ private fun ChatBubble(
 
 @Composable
 internal fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     val formatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(tokens.iconBoxCorner))
-            .background(SaltTheme.colors.background)
+            .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
+            .clip(RoundedCornerShape(22.dp))
+            .background(aiCardColor())
             .clickable(onClick = onClick)
-            .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
+            .padding(horizontal = 16.dp, vertical = 15.dp),
     ) {
         Text(
             text = reference.title.ifBlank { stringResource(R.string.ai_chat_untitled_note) },
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = formatter.format(reference.createTime),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
                 maxLines = 1,
                 softWrap = false,
             )
             if (reference.tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(tokens.spaceS))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = reference.tags.joinToString(" "),
-                    fontSize = 11.sp,
-                    color = palette.primary,
+                    fontSize = 12.sp,
+                    color = AiDesign.orange,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -3734,9 +3173,6 @@ internal fun AiHistorySessionRow(
     onSelect: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
@@ -3754,9 +3190,9 @@ internal fun AiHistorySessionRow(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(Color(0xFFD34242).copy(alpha = 0.14f))
-                    .padding(end = tokens.spaceL),
+                    .padding(end = 18.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 Icon(
@@ -3768,42 +3204,64 @@ internal fun AiHistorySessionRow(
             }
         },
     ) {
+        // 设计 .chat-row：蜜桃圆头像（标题首字）+ 标题/预览 + 右上时间
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-                .background(if (active) palette.soft else aiCardColor())
+                .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
+                .clip(RoundedCornerShape(22.dp))
+                .background(if (active) aiPeach2() else aiCardColor())
                 .clickable(onClick = onSelect)
-                .padding(horizontal = tokens.spaceM, vertical = tokens.rowIconGap),
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(aiPeach()),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = session.title.trim().firstOrNull()?.toString() ?: "AI",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = AiDesign.orange,
+                    maxLines = 1,
+                )
+            }
+            Spacer(modifier = Modifier.width(13.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = session.title,
-                    fontSize = 13.5.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                    color = if (active) palette.primary else SaltTheme.colors.text,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
+                Spacer(modifier = Modifier.height(2.dp))
+                val last = session.messages.lastOrNull()
                 Text(
-                    text = "${formatter.format(session.updatedAt)}  ·  " +
-                        stringResource(R.string.ai_chat_session_messages, session.messages.size),
-                    fontSize = 11.sp,
+                    text = when {
+                        last == null -> stringResource(
+                            R.string.ai_chat_session_messages, session.messages.size,
+                        )
+                        last.isUser -> last.content.replace("\n", " ")
+                        else -> "AI：" + last.content.replace("\n", " ")
+                    },
+                    fontSize = 13.sp,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.ai_chat_delete_session),
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(tokens.iconGlyph - 4.dp),
-                )
-            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = aiRelativeTime(session.updatedAt),
+                fontSize = 12.sp,
+                color = Color(0xFFB3AA9E),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.align(Alignment.Top),
+            )
         }
     }
 }

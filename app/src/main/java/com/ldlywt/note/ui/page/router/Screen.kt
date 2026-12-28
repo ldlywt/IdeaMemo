@@ -115,6 +115,10 @@ sealed class Screen {
     @Serializable
     object AiSettings : Screen()
 
+    /** AI 洞察页：深色大卡展示每日洞察，「换一条」随机翻旧笔记生成。 */
+    @Serializable
+    object AiInsight : Screen()
+
     /** AI 灵感功能结果页：feature 为 AiFeatureKind.name（旧笔记重逢/本月回顾/待办梳理）。 */
     @Serializable
     data class AiFeature(val feature: String) : Screen()

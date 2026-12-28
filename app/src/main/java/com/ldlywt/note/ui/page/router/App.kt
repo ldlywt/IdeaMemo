@@ -35,6 +35,7 @@ import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
+import com.ldlywt.note.ui.page.settings.AiInsightPage
 import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.AiTagOrganizePage
@@ -256,6 +257,10 @@ fun NavHostContainer(
 
         composable<Screen.AiSettings> {
             AiSettingsPage(navController = navController)
+        }
+
+        composable<Screen.AiInsight> {
+            AiInsightPage(navController = navController)
         }
 
         composable<Screen.AiFeature> { navBackStackEntry ->

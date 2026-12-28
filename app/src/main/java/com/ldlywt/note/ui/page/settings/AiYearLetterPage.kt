@@ -99,7 +99,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class LetterPhase { LOADING, OPENING, OPEN, ERROR }
+private enum class LetterPhase { IDLE, LOADING, OPENING, OPEN, ERROR }
 
 /**
  * 「写给过去一年自己的一封信」独立页：生成时信封浮动等待，生成完封口翻开、
@@ -121,7 +121,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val viewModel: AiInsightViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsState()
-    var phase by remember { mutableStateOf(LetterPhase.LOADING) }
+    var phase by remember { mutableStateOf(LetterPhase.IDLE) }
     var sharing by remember { mutableStateOf(false) }
     val openProgress = remember { Animatable(0f) }
     val title = stringResource(R.string.ai_year_letter_title)
@@ -133,8 +133,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
     val saveFailedText = stringResource(R.string.ai_chat_save_failed)
     val shareFailedText = stringResource(R.string.ai_year_letter_share_failed)
 
-    // 进页即生成；离开页面取消未完成请求并清掉本次结果
-    LaunchedEffect(Unit) { viewModel.generateYearLetter() }
+    // 设计交互：进页先展示信封，点「生成这封信」才生成；离开取消未完成请求
+
     DisposableEffect(Unit) {
         onDispose { viewModel.clearYearLetter() }
     }
@@ -145,7 +145,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
                 phase = LetterPhase.LOADING
                 openProgress.snapTo(0f)
             }
-            state.yearLetter != null && phase == LetterPhase.LOADING -> {
+            state.yearLetter != null &&
+                (phase == LetterPhase.LOADING || phase == LetterPhase.IDLE) -> {
                 phase = LetterPhase.OPENING
                 openProgress.animateTo(1f, tween(durationMillis = 1500, easing = FastOutSlowInEasing))
                 phase = LetterPhase.OPEN
@@ -204,57 +205,33 @@ private fun AiYearLetterContent(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(palette.soft, SaltTheme.colors.background),
-                ),
-            )
-            .statusBarsPadding(),
+            .background(SaltTheme.colors.background),
     ) {
-        // 顶栏置顶，不随信纸滑动
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { navController.debouncedPopBackStack() }) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = SaltTheme.colors.text,
-                )
-            }
-            Text(
-                text = title,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (phase == LetterPhase.OPEN) {
-                IconButton(onClick = ::shareLetter, enabled = !sharing) {
-                    Icon(
-                        imageVector = Icons.Outlined.Share,
-                        contentDescription = stringResource(R.string.share),
-                        tint = palette.primary,
-                    )
-                }
-            }
-        }
+        // 顶栏置顶（设计 .d-head：46dp 白圆返回 + 标题/副标题），不随信纸滑动
+        AiDesignTopBar(
+            navController = navController,
+            title = title,
+            subtitle = stringResource(R.string.ai_year_letter_desc),
+        )
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (phase) {
+                LetterPhase.IDLE -> EnvelopeScene(
+                    opening = false,
+                    openProgress = 0f,
+                    accent = AiDesign.orange,
+                    soft = aiPeach2(),
+                    title = stringResource(R.string.ai_letter_idle_desc),
+                    subtitle = "",
+                    still = true,
+                )
                 LetterPhase.LOADING, LetterPhase.OPENING -> EnvelopeScene(
                     opening = phase == LetterPhase.OPENING,
                     openProgress = openProgress.value,
-                    accent = palette.primary,
-                    soft = palette.soft,
-                    title = stringResource(
-                        if (phase == LetterPhase.OPENING) R.string.ai_year_letter_opening
-                        else R.string.ai_year_letter_loading,
-                    ),
-                    subtitle = stringResource(R.string.ai_year_letter_subtitle),
+                    accent = AiDesign.orange,
+                    soft = aiPeach2(),
+                    title = stringResource(R.string.ai_year_letter_loading),
+                    subtitle = "",
                 )
                 LetterPhase.ERROR -> EnvelopeScene(
                     opening = false,
@@ -276,53 +253,52 @@ private fun AiYearLetterContent(navController: NavHostController) {
             }
         }
 
-        // 底部操作区固定
-        Row(
+        // 底部操作区（设计：橙色主按钮 + 蜜桃次按钮纵向排布）
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
         ) {
             when (phase) {
+                LetterPhase.IDLE -> AiDesignPrimaryButton(
+                    text = stringResource(R.string.ai_letter_generate),
+                    onClick = viewModel::generateYearLetter,
+                )
                 LetterPhase.OPEN -> {
-                    LetterAction(
-                        icon = Icons.Outlined.Share,
-                        label = stringResource(R.string.ai_year_letter_share),
-                        primary = true,
+                    AiDesignPrimaryButton(
+                        text = stringResource(R.string.ai_year_letter_share),
                         enabled = !sharing,
                         onClick = ::shareLetter,
                     )
-                    Spacer(modifier = Modifier.width(tokens.sectionGap))
-                    LetterAction(
-                        icon = if (state.yearLetterSaved) Icons.Outlined.Check else Icons.Outlined.BookmarkAdd,
-                        label = stringResource(
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AiDesignGhostButton(
+                        text = stringResource(
                             if (state.yearLetterSaved) R.string.ai_year_letter_saved
                             else R.string.ai_year_letter_save,
                         ),
-                        primary = false,
                         enabled = !state.yearLetterSaved,
-                        onClick = {
-                            viewModel.saveYearLetter { saved ->
-                                toast(if (saved) savedText else saveFailedText)
-                            }
-                        },
-                    )
-                    Spacer(modifier = Modifier.width(tokens.sectionGap))
-                    LetterAction(
-                        icon = Icons.Outlined.Refresh,
-                        label = stringResource(R.string.ai_year_letter_again),
-                        primary = false,
-                        enabled = true,
-                        onClick = viewModel::generateYearLetter,
+                    ) {
+                        viewModel.saveYearLetter { saved ->
+                            toast(if (saved) savedText else saveFailedText)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.ai_year_letter_again),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AiDesign.orange,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .clip(RoundedCornerShape(99.dp))
+                            .clickable(onClick = viewModel::generateYearLetter)
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
-                LetterPhase.ERROR -> LetterAction(
-                    icon = Icons.Outlined.Refresh,
-                    label = stringResource(R.string.ai_random_insight_retry),
-                    primary = true,
-                    enabled = true,
+                LetterPhase.ERROR -> AiDesignPrimaryButton(
+                    text = stringResource(R.string.ai_random_insight_retry),
                     onClick = viewModel::generateYearLetter,
                 )
                 else -> Text(
@@ -330,50 +306,10 @@ private fun AiYearLetterContent(navController: NavHostController) {
                     fontSize = 12.sp,
                     color = SaltTheme.colors.subText,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LetterAction(
-    icon: ImageVector,
-    label: String,
-    primary: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = LocalAppPalette.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(99.dp))
-            .background(
-                when {
-                    primary && enabled -> palette.primary
-                    primary -> palette.primary.copy(alpha = 0.45f)
-                    else -> SaltTheme.colors.background
-                },
-            )
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (primary) Color.White else palette.primary,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (primary) Color.White else SaltTheme.colors.text,
-            maxLines = 1,
-            softWrap = false,
-        )
     }
 }
 
@@ -431,7 +367,7 @@ private fun EnvelopeScene(
     ) {
         Box(
             modifier = Modifier
-                .size(width = 300.dp, height = 300.dp)
+                .size(width = 260.dp, height = 240.dp)
                 .offset(y = if (still || opening) 0.dp else bob.dp)
                 .rotate(if (still || opening) 0f else sway),
             contentAlignment = Alignment.Center,
@@ -439,7 +375,7 @@ private fun EnvelopeScene(
             // 光晕
             Box(
                 modifier = Modifier
-                    .size(240.dp)
+                    .size(210.dp)
                     .clip(CircleShape)
                     .background(Brush.radialGradient(listOf(soft, Color.Transparent))),
             )
@@ -471,8 +407,8 @@ private fun EnvelopeScene(
             // 信封本体
             Box(
                 modifier = Modifier
-                    .width(272.dp)
-                    .height(184.dp)
+                    .width(190.dp)
+                    .height(132.dp)
                     .offset(y = (26 + 34 * paperProgress).dp)
                     .alpha(envelopeAlpha),
             ) {
@@ -515,7 +451,7 @@ private fun EnvelopeScene(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(104.dp)
+                        .height(74.dp)
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(0.5f, 0f)
                             rotationX = -172f * flapProgress
@@ -546,8 +482,8 @@ private fun EnvelopeScene(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .offset(y = 82.dp)
-                        .size(46.dp)
+                        .offset(y = 58.dp)
+                        .size(40.dp)
                         .graphicsLayer {
                             val s = if (still) 1f else sealPulse
                             scaleX = s
@@ -559,11 +495,11 @@ private fun EnvelopeScene(
                         .background(Brush.radialGradient(listOf(lerp(accent, Color.White, 0.25f), accent))),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Lightbulb,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp),
+                    Text(
+                        text = "信",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
                     )
                 }
             }
@@ -571,7 +507,7 @@ private fun EnvelopeScene(
         Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = title + if (!opening && !still) "·".repeat(dots) else "",
-            fontSize = 16.sp,
+            fontSize = 14.5.sp,
             lineHeight = 24.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
@@ -587,7 +523,7 @@ private fun EnvelopeScene(
     }
 }
 
-/** 展开后的信纸：整页上下滑动，顶部 IdeaMemo 标志，底部品牌落款。 */
+/** 展开后的信纸（设计 .letter-paper）：暖纸渐变、圆角 8/8/26/26、称呼 + 正文 + 落款。 */
 @Composable
 private fun LetterPaper(
     letter: YearLetter,
@@ -595,103 +531,84 @@ private fun LetterPaper(
     slogan: String,
     basis: String,
 ) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val paper = lerp(Color(0xFFFFFBF2), SaltTheme.colors.background, 0.12f)
-    val ink = lerp(Color(0xFF3A2E22), SaltTheme.colors.text, 0.35f)
+    val isDark = LocalAppPalette.current.isDark
+    val ink = if (isDark) Color(0xFFE8DCC8) else Color(0xFF4D4438)
+    val dateText = remember {
+        java.text.SimpleDateFormat("yyyy 年 M 月 d 日", java.util.Locale.getDefault())
+            .format(System.currentTimeMillis())
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
+            .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(6.dp, RoundedCornerShape(14.dp))
-                .clip(RoundedCornerShape(14.dp))
-                .background(paper)
-                .padding(horizontal = 24.dp, vertical = 26.dp),
+                .shadow(
+                    14.dp,
+                    RoundedCornerShape(
+                        topStart = 8.dp, topEnd = 8.dp,
+                        bottomStart = 26.dp, bottomEnd = 26.dp,
+                    ),
+                    clip = false,
+                )
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 8.dp, topEnd = 8.dp,
+                        bottomStart = 26.dp, bottomEnd = 26.dp,
+                    ),
+                )
+                .background(
+                    if (isDark) {
+                        Brush.verticalGradient(listOf(Color(0xFF33291C), Color(0xFF2A2115)))
+                    } else {
+                        Brush.verticalGradient(listOf(Color(0xFFFFFDF8), Color(0xFFFDF6EA)))
+                    },
+                )
+                .padding(horizontal = 22.dp, vertical = 26.dp),
         ) {
-            // IdeaMemo 标志
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Lightbulb,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(text = "IdeaMemo", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = ink)
-                    Text(text = slogan, fontSize = 11.sp, color = ink.copy(alpha = 0.6f))
-                }
-            }
-            Spacer(modifier = Modifier.height(22.dp))
             Text(
-                text = title,
-                fontSize = 21.sp,
-                lineHeight = 29.sp,
+                text = stringResource(R.string.ai_letter_dear),
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Serif,
                 color = ink,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Box(
-                modifier = Modifier
-                    .width(44.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.primary),
-            )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             cleanLetterText(letter.text)
-                .split(Regex("\\n\\s*\\n"))
+                .split(Regex("\n\s*\n"))
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
                 .forEachIndexed { index, paragraph ->
-                    if (index > 0) Spacer(modifier = Modifier.height(16.dp))
+                    if (index > 0) Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = paragraph,
-                        fontSize = 16.sp,
-                        lineHeight = 29.sp,
-                        fontFamily = FontFamily.Serif,
+                        fontSize = 15.sp,
+                        lineHeight = 30.sp,
                         color = ink,
                     )
                 }
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = stringResource(R.string.ai_letter_sign) + "\n" + dateText,
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
+                color = AiDesign.letterSub,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (basis.isNotBlank()) {
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = basis,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
-                color = ink.copy(alpha = 0.55f),
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            Spacer(modifier = Modifier.height(18.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier.size(6.dp).clip(CircleShape).background(palette.primary),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "By IdeaMemo · $slogan",
-                    fontSize = 11.sp,
-                    color = ink.copy(alpha = 0.55f),
-                )
-            }
         }
-        Spacer(modifier = Modifier.height(tokens.spaceL))
     }
 }
 

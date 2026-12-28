@@ -92,6 +92,24 @@ enum class AiFeatureKind { OLD_NOTE, MONTHLY_REVIEW, TODO_DIGEST }
 data class AiFeatureResult(
     val text: String,
     val references: List<NoteReference>,
+    /** 生成时本地真实统计（本月回顾统计行/待办篇数用），不经 AI。 */
+    val stats: AiHubStats? = null,
+)
+
+/**
+ * AI 入口页卡片动态信息：全部本地真实统计（不经 AI、不编造）。
+ * 旧笔记重逢/本月回顾/待办梳理/标签整理四张卡的徽章与结果页统计行共用。
+ */
+data class AiHubStats(
+    val month: Int = 1,
+    val monthNoteCount: Int = 0,
+    val monthActiveDays: Int = 0,
+    val monthTopTag: String? = null,
+    val todoNoteCount: Int = 0,
+    val todoItemCount: Int = 0,
+    val oldNoteCount: Int = 0,
+    val lastYearTodayCount: Int = 0,
+    val totalTags: Int = 0,
 )
 
 data class AiInsightPrefs(
@@ -165,6 +183,56 @@ class AiInsightEngine @Inject constructor(
 
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         .format(System.currentTimeMillis())
+
+    /** 入口页四卡徽章的本地统计；只读本地笔记，不发任何请求。 */
+    suspend fun hubStats(): AiHubStats = withContext(Dispatchers.IO) {
+        hubStatsOf(loadBeans())
+    }
+
+    private fun hubStatsOf(beans: List<NoteShowBean>): AiHubStats {
+        val now = Calendar.getInstance()
+        val monthStart = (now.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val monthBeans = beans.filter { it.note.createTime >= monthStart }
+        val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val monthTopTag = monthBeans.flatMap { bean ->
+            bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                .map { if (it.startsWith("#")) it else "#$it" }.distinct()
+        }.groupingBy { it }.eachCount().entries.maxByOrNull { it.value }?.key
+        val todoCutoff = System.currentTimeMillis() - 90 * DAY_MS
+        val withTodos = beans.filter { it.note.createTime >= todoCutoff }
+            .map { bean -> countOpenTodos(bean.note.content) }
+            .filter { it > 0 }
+        val oldCutoff = System.currentTimeMillis() - 90 * DAY_MS
+        return AiHubStats(
+            month = now.get(Calendar.MONTH) + 1,
+            monthNoteCount = monthBeans.size,
+            monthActiveDays = monthBeans
+                .map { dayFormat.format(it.note.createTime) }.distinct().size,
+            monthTopTag = monthTopTag,
+            todoNoteCount = withTodos.size,
+            todoItemCount = withTodos.sum(),
+            oldNoteCount = beans.count {
+                it.note.createTime < oldCutoff &&
+                    insightMeaningLength(it.note.content) >= 18
+            },
+            lastYearTodayCount = beans.count { bean ->
+                val cal = Calendar.getInstance().apply {
+                    timeInMillis = bean.note.createTime
+                }
+                cal.get(Calendar.YEAR) < now.get(Calendar.YEAR) &&
+                    cal.get(Calendar.MONTH) == now.get(Calendar.MONTH) &&
+                    cal.get(Calendar.DAY_OF_MONTH) == now.get(Calendar.DAY_OF_MONTH)
+            },
+            totalTags = beans.flatMap { bean ->
+                bean.tagList.map { it.tag.removePrefix("#").trim() }
+                    .filter { it.isNotBlank() }
+            }.distinct().size,
+        )
+    }
 
     /** 本地选出今天的候选洞察（文案为空）；无足够真实素材时返回 null，不编造。 */
     suspend fun pickCandidate(frequency: AiInsightFrequency): AiInsight? =
@@ -324,7 +392,7 @@ class AiInsightEngine @Inject constructor(
      * 再把抽样原文交给所选 AI 通道（智谱 / DeepSeek）按克制提示词生成。
      */
     suspend fun generateFeature(kind: AiFeatureKind): AiFeatureResult {
-        val (systemPrompt, userText, sampled, maxTokens) = withContext(Dispatchers.IO) {
+        val (systemPrompt, userText, sampled, maxTokens, stats) = withContext(Dispatchers.IO) {
             val beans = loadBeans()
             when (kind) {
                 AiFeatureKind.OLD_NOTE -> {
@@ -347,6 +415,7 @@ class AiInsightEngine @Inject constructor(
                         userText = "这是我以前写的一条笔记：\n\n" + notesTextOf(picked),
                         sampled = picked,
                         maxTokens = 420,
+                    stats = hubStatsOf(beans),
                     )
                 }
                 AiFeatureKind.MONTHLY_REVIEW -> {
@@ -394,6 +463,7 @@ class AiInsightEngine @Inject constructor(
                             notesTextOf(sampled),
                         sampled = sampled,
                         maxTokens = 900,
+                    stats = hubStatsOf(beans),
                     )
                 }
                 AiFeatureKind.TODO_DIGEST -> {
@@ -416,6 +486,7 @@ class AiInsightEngine @Inject constructor(
                         userText = "以下是我近 90 天含未完成待办的笔记：\n\n" + notesTextOf(withTodos),
                         sampled = withTodos,
                         maxTokens = 800,
+                    stats = hubStatsOf(beans),
                     )
                 }
             }
@@ -425,7 +496,7 @@ class AiInsightEngine @Inject constructor(
             .removePrefix("```markdown").removePrefix("```")
             .removeSuffix("```").trim()
         if (text.length < 20) error("生成得太短，请再试一次")
-        return AiFeatureResult(text = text, references = sampled.map { it.toReference() })
+        return AiFeatureResult(text = text, references = sampled.map { it.toReference() }, stats = stats)
     }
 
     private data class FeatureInput(
@@ -433,6 +504,7 @@ class AiInsightEngine @Inject constructor(
         val userText: String,
         val sampled: List<NoteShowBean>,
         val maxTokens: Int,
+        val stats: AiHubStats,
     )
 
     /** 把抽样笔记拼成发送文本：日期 + 标题 + 标签（带 #）+ 正文截断。 */
@@ -738,6 +810,8 @@ data class AiInsightUiState(
     val yearLetterLoading: Boolean = false,
     val yearLetterError: String? = null,
     val yearLetterSaved: Boolean = false,
+    /** 入口页卡片动态徽章统计；null 表示尚未读完本地笔记。 */
+    val hubStats: AiHubStats? = null,
 )
 
 /**
@@ -761,11 +835,21 @@ class AiInsightViewModel @Inject constructor(
     private var handledKey: String? = null
 
     init {
+        refreshHubStats()
         viewModelScope.launch {
             AiInsightStore.prefs.collect { stored ->
                 prefs = stored
                 _uiState.value = _uiState.value.copy(frequency = stored.frequency)
                 refresh()
+            }
+        }
+    }
+
+    /** 入口页每次进入刷新四卡徽章（本地统计，无网络）。 */
+    fun refreshHubStats() {
+        viewModelScope.launch {
+            runCatching { engine.hubStats() }.onSuccess { stats ->
+                _uiState.value = _uiState.value.copy(hubStats = stats)
             }
         }
     }
