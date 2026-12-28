@@ -29,6 +29,7 @@ import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.random.Random
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,6 +67,12 @@ data class AiInsight(
     val fromAi: Boolean = false,
     /** 引用笔记（真实候选，最多 3 篇）；「深聊」以它们为上下文。 */
     val references: List<NoteReference> = emptyList(),
+)
+
+/** 点击「AI 洞察」后即时生成的一条随机洞察及其真实抽样引用。 */
+data class RandomAiInsight(
+    val text: String,
+    val references: List<NoteReference>,
 )
 
 /** 洞察本地持久化：频率、「不感兴趣」日期、当日 AI 洞察缓存、失败尝试日期。 */
@@ -188,6 +195,104 @@ class AiInsightEngine @Inject constructor(
         val usedNumbers = Regex("\\d+").findAll("$headline $question").map { it.value }.toSet()
         if (!usedNumbers.all { it in allowedNumbers }) error("AI 洞察文案含未经证实的数字")
         return candidate.copy(headline = headline, question = question, fromAi = true)
+    }
+
+    /**
+     * 即时随机洞察：本地先筛掉纯待办/纯链接，再跨时间段、月份与主题随机抽 2~4 条，
+     * 只把抽样原文发给所选 AI 通道。每次点击重新抽样；素材不足时明确报错，不编造。
+     */
+    suspend fun generateRandomInsight(): RandomAiInsight {
+        val sampled = withContext(Dispatchers.IO) { sampleInsightNotes() }
+        if (sampled.size < 2) {
+            error("可用于洞察的笔记还不够，至少需要 2 条有思考或感受的记录")
+        }
+        val notesText = sampled.joinToString("\n\n---\n\n") { bean ->
+            val tags = bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+                .map { if (it.startsWith("#")) it else "#$it" }
+                .distinct().joinToString(" ")
+            buildString {
+                append("【").append(formatDate(bean.note.createTime)).append("】")
+                bean.note.noteTitle?.takeIf { it.isNotBlank() }?.let { append(it).append("\n") }
+                if (tags.isNotBlank()) append(tags).append("\n")
+                append(bean.note.content.trim().take(MAX_RANDOM_NOTE_CHARS))
+            }
+        }
+        var normalized = normalizeRandomInsight(repository.generateRandomInsightText(notesText))
+        if (normalized == null) {
+            // 模型偶尔不守格式时只重试一次，避免把冗长总结直接展示给用户。
+            normalized = normalizeRandomInsight(repository.generateRandomInsightText(notesText))
+        }
+        return RandomAiInsight(
+            text = normalized ?: error("AI 洞察格式不完整，请再试一次"),
+            references = sampled.map { it.toReference() },
+        )
+    }
+
+    private fun sampleInsightNotes(): List<NoteShowBean> {
+        val beans = loadBeans()
+        val meaningful = beans.filter { insightMeaningLength(it.note.content) >= 18 }
+            .ifEmpty { beans.filter { insightMeaningLength(it.note.content) >= 8 } }
+        if (meaningful.size < 2) return meaningful
+        val target = Random.nextInt(2, 5).coerceAtMost(meaningful.size)
+        val shuffled = meaningful.shuffled()
+        val selected = mutableListOf(shuffled.first())
+        val remaining = shuffled.drop(1).toMutableList()
+        while (selected.size < target && remaining.isNotEmpty()) {
+            val next = remaining.maxByOrNull { candidate ->
+                var score = Random.nextDouble(0.0, 2.0)
+                if (selected.none { ageBucket(it.note.createTime) == ageBucket(candidate.note.createTime) }) score += 3.0
+                if (selected.none { monthKey(it.note.createTime) == monthKey(candidate.note.createTime) }) score += 2.0
+                val candidateTags = candidate.tagList.map { it.tag.removePrefix("#") }.toSet()
+                if (candidateTags.isNotEmpty() && selected.none { bean ->
+                        bean.tagList.any { it.tag.removePrefix("#") in candidateTags }
+                    }) score += 2.0
+                score
+            } ?: break
+            selected += next
+            remaining -= next
+        }
+        return selected.sortedBy { it.note.createTime }
+    }
+
+    /** 去掉链接、图片、标签与待办行后剩余的实质文字长度，用于避开纯清单/纯链接。 */
+    private fun insightMeaningLength(content: String): Int {
+        val cleaned = content.lineSequence()
+            .map { it.trim() }
+            .filterNot { line ->
+                line.contains("- [ ]") || line.contains("- [x]", ignoreCase = true) ||
+                    line.contains("* [ ]") || line.contains("☐") || line.contains("☑")
+            }
+            .joinToString(" ")
+            .replace(Regex("!\\[[^]]*]\\([^)]*\\)"), " ")
+            .replace(Regex("https?://\\S+"), " ")
+            .replace(Regex("#[^\\s#]+"), " ")
+            .replace(Regex("[\\s>*_`~|\\[\\]()-]+"), "")
+        return cleaned.length
+    }
+
+    private fun ageBucket(time: Long): Int {
+        val ageDays = (System.currentTimeMillis() - time) / DAY_MS
+        return when {
+            ageDays <= 30 -> 0
+            ageDays <= 180 -> 1
+            ageDays <= 365 -> 2
+            else -> 3
+        }
+    }
+
+    private fun monthKey(time: Long): String =
+        SimpleDateFormat("yyyy-MM", Locale.US).format(time)
+
+    private fun normalizeRandomInsight(raw: String): String? {
+        val text = raw.trim()
+            .removePrefix("```markdown").removePrefix("```")
+            .removeSuffix("```").trim()
+        if (!text.contains("💡") || !text.contains("🧭")) return null
+        val lines = text.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList()
+        if (lines.size > 8) return null
+        val visibleLength = text.replace(Regex("[#>*\\s]"), "").length
+        if (visibleLength > 220) return null
+        return lines.joinToString("\n\n")
     }
 
     /**
@@ -370,12 +475,16 @@ class AiInsightEngine @Inject constructor(
     private companion object {
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val MIN_NOTES = 3
+        const val MAX_RANDOM_NOTE_CHARS = 700
     }
 }
 
 data class AiInsightUiState(
     val insight: AiInsight? = null,
     val frequency: AiInsightFrequency = AiInsightFrequency.DAILY,
+    val randomInsight: RandomAiInsight? = null,
+    val randomInsightLoading: Boolean = false,
+    val randomInsightError: String? = null,
 )
 
 /**
@@ -393,6 +502,7 @@ class AiInsightViewModel @Inject constructor(
 
     private var prefs: AiInsightPrefs? = null
     private var refreshJob: Job? = null
+    private var randomInsightJob: Job? = null
     /** 已处理过的 (日期, 频率, 关闭日期, 缓存日期) 组合，避免 prefs 流重复触发请求。 */
     private var handledKey: String? = null
 
@@ -414,6 +524,45 @@ class AiInsightViewModel @Inject constructor(
     fun dismissToday() {
         _uiState.value = _uiState.value.copy(insight = null)
         viewModelScope.launch { AiInsightStore.dismissToday(engine.today()) }
+    }
+
+    /** 点击「AI 洞察」/「换一条」时重新随机抽样生成；重复点击不并发请求。 */
+    fun generateRandomInsight() {
+        if (randomInsightJob?.isActive == true) return
+        _uiState.value = _uiState.value.copy(
+            randomInsight = null,
+            randomInsightLoading = true,
+            randomInsightError = null,
+        )
+        randomInsightJob = viewModelScope.launch {
+            try {
+                val result = engine.generateRandomInsight()
+                _uiState.value = _uiState.value.copy(
+                    randomInsight = result,
+                    randomInsightLoading = false,
+                    randomInsightError = null,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _uiState.value = _uiState.value.copy(
+                    randomInsightLoading = false,
+                    randomInsightError = t.message?.takeIf { it.isNotBlank() }
+                        ?: "AI 洞察生成失败，请稍后重试",
+                )
+            }
+        }
+    }
+
+    /** 关闭随机洞察弹窗时取消未完成请求并清掉本次结果。 */
+    fun clearRandomInsight() {
+        randomInsightJob?.cancel()
+        randomInsightJob = null
+        _uiState.value = _uiState.value.copy(
+            randomInsight = null,
+            randomInsightLoading = false,
+            randomInsightError = null,
+        )
     }
 
     /** 首屏进入/Key 配置变化时调用；同一天同状态不重复请求。 */

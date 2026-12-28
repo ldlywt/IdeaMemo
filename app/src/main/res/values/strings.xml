@@ -1018,6 +1018,14 @@
     <string name="ai_insight_freq_daily">One a day</string>
     <string name="ai_insight_freq_important">Only when important</string>
     <string name="ai_insight_freq_off">Off</string>
+    <string name="ai_random_insight_title">AI Insights</string>
+    <string name="ai_random_insight_desc">Randomly revisit a few notes for one sharp insight</string>
+    <string name="ai_random_insight_subtitle">A few notes from different times, one insight</string>
+    <string name="ai_random_insight_loading">Flipping through your notes for a hidden pattern…</string>
+    <string name="ai_random_insight_references">Notes sampled this time</string>
+    <string name="ai_random_insight_again">Another one</string>
+    <string name="ai_random_insight_retry">Try again</string>
+    <string name="ai_random_insight_close">Close</string>
     <string name="ai_v3_quick_weekly">Summarize this week</string>
     <string name="ai_v3_quick_weekly_desc">Last 7 days · All tags</string>
     <string name="ai_v3_quick_ask">Ask &amp; untangle</string>

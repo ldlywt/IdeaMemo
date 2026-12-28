@@ -1016,6 +1016,14 @@
     <string name="ai_insight_freq_daily">每天一条</string>
     <string name="ai_insight_freq_important">仅重要时</string>
     <string name="ai_insight_freq_off">关闭</string>
+    <string name="ai_random_insight_title">AI 洞察</string>
+    <string name="ai_random_insight_desc">随机翻几条笔记，给你一条犀利洞察</string>
+    <string name="ai_random_insight_subtitle">跨时间抽几条笔记，只留一个发现</string>
+    <string name="ai_random_insight_loading">正在笔记里随机漫游，找隐藏的模式…</string>
+    <string name="ai_random_insight_references">本次抽到的笔记</string>
+    <string name="ai_random_insight_again">换一条</string>
+    <string name="ai_random_insight_retry">重试</string>
+    <string name="ai_random_insight_close">关闭</string>
     <string name="ai_v3_quick_weekly">总结本周</string>
     <string name="ai_v3_quick_weekly_desc">最近 7 天 · 全部标签</string>
     <string name="ai_v3_quick_ask">提问梳理</string>

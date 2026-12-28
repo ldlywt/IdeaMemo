@@ -108,6 +108,7 @@ import com.ldlywt.note.ai.AiConnectionTest
 import com.ldlywt.note.ai.AiInsight
 import com.ldlywt.note.ai.AiInsightFrequency
 import com.ldlywt.note.ai.AiInsightType
+import com.ldlywt.note.ai.AiInsightUiState
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryUiState
@@ -277,6 +278,7 @@ private fun AiSummaryContent(
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
+    var showRandomInsightDialog by remember { mutableStateOf(false) }
     var homeInput by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(openSettingsRequest) {
         if (openSettingsRequest > 0) {
@@ -409,8 +411,23 @@ private fun AiSummaryContent(
                     onClearPinned = { viewModel.clearPinnedNotes() },
                 )
 
-                // 三个快捷提问（各自带范围；标签整理唯一入口在这里）
+                // 快捷入口：AI 洞察点击后随机抽 2~4 条不同时间笔记即时生成；
+                // 其余三个快捷提问各自带范围，标签整理唯一入口在这里。
                 Spacer(modifier = Modifier.height(tokens.rowPaddingH))
+                AiQuickQuestionRow(
+                    icon = Icons.Outlined.Lightbulb,
+                    label = stringResource(R.string.ai_random_insight_title),
+                    desc = stringResource(R.string.ai_random_insight_desc),
+                    onClick = {
+                        if (keyKnownConfigured == false && !isConfigured) {
+                            keyDialogChannel = aiChannel
+                        } else {
+                            showRandomInsightDialog = true
+                            insightViewModel.generateRandomInsight()
+                        }
+                    },
+                )
+                Spacer(modifier = Modifier.height(tokens.sectionGap))
                 AiQuickQuestionRow(
                     icon = Icons.Outlined.DateRange,
                     label = stringResource(R.string.ai_v3_quick_weekly),
@@ -479,6 +496,22 @@ private fun AiSummaryContent(
         }
     }
 
+    if (showRandomInsightDialog) {
+        AiRandomInsightDialog(
+            state = insightState,
+            onRegenerate = insightViewModel::generateRandomInsight,
+            onOpenNote = { noteId ->
+                showRandomInsightDialog = false
+                insightViewModel.clearRandomInsight()
+                navController.navigate(Screen.MemoPreview(noteId))
+            },
+            onDismiss = {
+                showRandomInsightDialog = false
+                insightViewModel.clearRandomInsight()
+            },
+        )
+    }
+
     if (showScopeDialog) {
         AiContextScopeDialog(
             uiState = uiState,
@@ -526,6 +559,199 @@ private fun AiSummaryContent(
             channel = channel,
             onDismiss = { keyDialogChannel = null },
         )
+    }
+}
+
+/**
+ * 点击「AI 洞察」后的极简结果弹窗：本地跨时间段随机抽 2~4 条真实笔记，
+ * AI 按 💡标题 + 一段洞察 + 🧭反思问题输出；可换一条重新抽样，
+ * 引用笔记可点开核对原文。关闭时取消未完成请求。
+ */
+@Composable
+private fun AiRandomInsightDialog(
+    state: AiInsightUiState,
+    onRegenerate: () -> Unit,
+    onOpenNote: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 640.dp)
+                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
+                .background(aiCardColor())
+                .verticalScroll(rememberScrollState())
+                .padding(tokens.spaceL + 2.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AiIconBox(icon = Icons.Outlined.Lightbulb, accent = palette.primary)
+                Spacer(modifier = Modifier.width(tokens.rowIconGap))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ai_random_insight_title),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SaltTheme.colors.text,
+                    )
+                    Text(
+                        text = stringResource(R.string.ai_random_insight_subtitle),
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText,
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.back),
+                        tint = SaltTheme.colors.subText,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(tokens.spaceL))
+            when {
+                state.randomInsightLoading -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = palette.primary,
+                            strokeWidth = 2.5.dp,
+                        )
+                        Spacer(modifier = Modifier.width(tokens.spaceM))
+                        Text(
+                            text = stringResource(R.string.ai_random_insight_loading),
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                }
+                state.randomInsightError != null -> {
+                    Text(
+                        text = state.randomInsightError.orEmpty(),
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = SaltTheme.colors.text,
+                    )
+                }
+                state.randomInsight != null -> {
+                    val insight = checkNotNull(state.randomInsight)
+                    val lines = insight.text.lineSequence()
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                        .toList()
+                    lines.forEachIndexed { index, line ->
+                        when {
+                            line.contains("💡") -> Text(
+                                text = line.removePrefix("###").trim(),
+                                fontSize = 18.sp,
+                                lineHeight = 25.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SaltTheme.colors.text,
+                            )
+                            line.contains("🧭") -> Text(
+                                text = line.removePrefix(">").trim(),
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
+                                    .background(palette.soft)
+                                    .padding(tokens.spaceM),
+                            )
+                            else -> Text(
+                                text = line,
+                                fontSize = 15.sp,
+                                lineHeight = 23.sp,
+                                color = SaltTheme.colors.text,
+                            )
+                        }
+                        if (index < lines.lastIndex) {
+                            Spacer(modifier = Modifier.height(tokens.spaceM))
+                        }
+                    }
+                    if (insight.references.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(tokens.spaceL))
+                        Text(
+                            text = stringResource(R.string.ai_random_insight_references),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SaltTheme.colors.subText,
+                        )
+                        Spacer(modifier = Modifier.height(tokens.spaceS))
+                        insight.references.forEach { reference ->
+                            AiReferenceNoteCard(
+                                reference = reference,
+                                onClick = { onOpenNote(reference.noteId) },
+                            )
+                            Spacer(modifier = Modifier.height(tokens.spaceS))
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(tokens.spaceL))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.ai_random_insight_close),
+                    fontSize = 13.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
+                )
+                Spacer(modifier = Modifier.width(tokens.sectionGap))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(
+                            if (state.randomInsightLoading) {
+                                palette.primary.copy(alpha = 0.45f)
+                            } else {
+                                palette.primary
+                            },
+                        )
+                        .clickable(enabled = !state.randomInsightLoading, onClick = onRegenerate)
+                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 1.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Refresh,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
+                    Text(
+                        text = stringResource(
+                            if (state.randomInsightError != null) {
+                                R.string.ai_random_insight_retry
+                            } else {
+                                R.string.ai_random_insight_again
+                            },
+                        ),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     }
 }
 

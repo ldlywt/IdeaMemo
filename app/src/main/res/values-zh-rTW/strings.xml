@@ -981,6 +981,14 @@
     <string name="ai_insight_freq_daily">每天一條</string>
     <string name="ai_insight_freq_important">僅重要時</string>
     <string name="ai_insight_freq_off">關閉</string>
+    <string name="ai_random_insight_title">AI 洞察</string>
+    <string name="ai_random_insight_desc">隨機翻幾則筆記，給你一條犀利洞察</string>
+    <string name="ai_random_insight_subtitle">跨時間抽幾則筆記，只留一個發現</string>
+    <string name="ai_random_insight_loading">正在筆記裡隨機漫遊，找隱藏的模式…</string>
+    <string name="ai_random_insight_references">本次抽到的筆記</string>
+    <string name="ai_random_insight_again">換一條</string>
+    <string name="ai_random_insight_retry">重試</string>
+    <string name="ai_random_insight_close">關閉</string>
     <string name="ai_v3_quick_weekly">總結本週</string>
     <string name="ai_v3_quick_weekly_desc">最近 7 天 · 全部標籤</string>
     <string name="ai_v3_quick_ask">提問梳理</string>
