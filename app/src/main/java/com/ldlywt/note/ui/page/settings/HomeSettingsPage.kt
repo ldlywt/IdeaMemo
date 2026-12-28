@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Comment
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
@@ -64,7 +63,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -451,126 +449,6 @@ private fun SettingsPopupRow(
     }
 }
 
-/**
- * 顶部 Pro 卡：主题色渐变 + 半透明圆装饰，圆角 24。
- * 已开通显示已激活徽章与权益文案（无到期字段，不编造）；未开通显示开通引导。
- * 整卡点击进 Pro 页，与抽屉入口逻辑一致。
- */
-@Composable
-private fun SettingsProCard(
-    proActivated: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = LocalAppPalette.current
-    val density = LocalDensityTokens.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = density.pagePaddingH)
-            .shadow(elevation = 6.dp, shape = RoundedCornerShape(density.groupCardCorner + 4.dp), clip = false)
-            .clip(RoundedCornerShape(density.groupCardCorner + 4.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
-                )
-            )
-            .clickable { onClick() }
-    ) {
-        // 半透明圆装饰（裁剪在卡内）
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 60.dp, y = (-80).dp)
-                .size(200.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 30.dp, y = 90.dp)
-                .size(180.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
-        )
-        Row(
-            modifier = Modifier.padding(horizontal = density.bannerPaddingH, vertical = density.bannerPaddingV),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(density.logoBox)
-                    .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(density.groupCardCorner - 6.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(density.logoGlyph)
-                )
-            }
-            Spacer(modifier = Modifier.width(density.spaceM))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.pro_title),
-                        fontSize = 17.sp,
-                        maxLines = 1,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    if (proActivated) {
-                        Spacer(modifier = Modifier.width(density.spaceS))
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f))
-                                .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
-                                .padding(horizontal = density.spaceS - 1.dp, vertical = density.spaceXs - 1.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(density.spaceXs - 1.dp))
-                            Text(
-                                text = stringResource(R.string.pro_activated),
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(density.spaceXs))
-                Text(
-                    text = stringResource(
-                        if (proActivated) R.string.settings_pro_activated_sub
-                        else R.string.settings_pro_sub
-                    ),
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
-            Spacer(modifier = Modifier.width(density.spaceS))
-            Icon(
-                imageVector = Icons.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(density.iconGlyph)
-            )
-        }
-    }
-}
-
 /** 6 种全 App 主题色选择：点击即切换全局配色，色板圆点选中描边。 */
 @Composable
 private fun AccentColorPicker(
@@ -787,7 +665,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
-    val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
     val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
@@ -841,13 +718,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(LocalDensityTokens.current.sectionGap),
         content = {
-
-            item {
-                SettingsProCard(
-                    proActivated = proActivated,
-                    onClick = { navController.navigate(Screen.DonatePage) }
-                )
-            }
 
             item { SectionHeader(text = stringResource(R.string.settings_section_appearance)) }
             item {
