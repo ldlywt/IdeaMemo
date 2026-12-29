@@ -156,12 +156,12 @@ internal fun AiDesignTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 11.dp, end = 11.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(34.dp)
                 .shadow(8.dp, CircleShape, clip = false)
                 .clip(CircleShape)
                 .background(SaltTheme.colors.subBackground)
@@ -179,7 +179,7 @@ internal fun AiDesignTopBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -214,7 +214,7 @@ internal fun AiDesignPrimaryButton(
             .clip(RoundedCornerShape(999.dp))
             .background(if (enabled) AiDesign.orange else AiDesign.orange.copy(alpha = 0.45f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 11.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,7 +229,7 @@ internal fun AiDesignPrimaryButton(
             }
             Text(
                 text = text,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = LocalAppPalette.current.onStrong,
                 maxLines = 1,
@@ -253,12 +253,12 @@ internal fun AiDesignGhostButton(
             .clip(RoundedCornerShape(999.dp))
             .background(SaltTheme.colors.background)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 11.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -277,7 +277,7 @@ internal fun AiDesignCard(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
             .background(aiCardColor())
-            .padding(20.dp),
+            .padding(14.dp),
     ) { content() }
 }
 
@@ -311,7 +311,7 @@ internal fun AiReadyBar(providerName: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .motionClickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(AiDesign.green))
@@ -342,7 +342,7 @@ internal fun AiKeySetupCardDesign(onSetup: () -> Unit, onHow: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(aiCardColor())
-            .padding(20.dp),
+            .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             AiDesignIconBox(icon = Icons.Outlined.VpnKey)
@@ -350,7 +350,7 @@ internal fun AiKeySetupCardDesign(onSetup: () -> Unit, onHow: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.ai_v3_no_key_title),
-                    fontSize = 16.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )
@@ -405,7 +405,7 @@ internal fun AiAnnualReportEntryCard(
         Canvas(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 16.dp)
+                .padding(end = 13.dp, bottom = 11.dp)
                 .size(width = 104.dp, height = 44.dp),
         ) {
             val cols = 12
@@ -421,7 +421,7 @@ internal fun AiAnnualReportEntryCard(
                 )
             }
         }
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
@@ -432,7 +432,7 @@ internal fun AiAnnualReportEntryCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.ai_annual_title, year),
-                    fontSize = 18.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFFF6EA),
                     modifier = Modifier.weight(1f),
@@ -483,11 +483,11 @@ internal fun AiChatEntryCard(
             .background(aiCardColor())
             .motionClickable(haptic = true, onClick = onClick),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp),
+                        .size(20.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -501,7 +501,7 @@ internal fun AiChatEntryCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.ai_hub_chat_title),
-                        fontSize = 17.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text,
                     )
@@ -513,7 +513,7 @@ internal fun AiChatEntryCard(
                     )
                 }
                 Box(
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(20.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -530,7 +530,7 @@ internal fun AiChatEntryCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(SaltTheme.colors.background)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 11.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -615,14 +615,14 @@ internal fun AiLetterEntryCard(modifier: Modifier = Modifier, onClick: () -> Uni
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(18.dp),
+                .padding(13.dp),
         ) {
             // 信封图标轻晃暗示可拆
             Box(modifier = Modifier.gentleSway()) { AiMiniEnvelope() }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_year_letter_title),
-                fontSize = 15.5.sp,
+                fontSize = 14.sp,
                 lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
@@ -656,7 +656,7 @@ internal fun AiInsightEntryCard(
             modifier = Modifier
                 .fillMaxHeight()
                 .heightIn(min = 172.dp)
-                .padding(18.dp),
+                .padding(13.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
@@ -667,7 +667,7 @@ internal fun AiInsightEntryCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_random_insight_title),
-                fontSize = 15.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
             )
@@ -708,13 +708,13 @@ internal fun AiHubTile(
             .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .motionClickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(13.dp),
     ) {
         AiDesignIconBox(icon = icon)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
-            fontSize = 15.5.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -762,7 +762,7 @@ fun AiChatListPage(navController: NavHostController) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                    .padding(start = 11.dp, end = 11.dp, top = 8.dp, bottom = 11.dp),
             ) {
                 AiDesignPrimaryButton(
                     text = stringResource(R.string.ai_chat_new),
@@ -823,7 +823,7 @@ fun AiChatListPage(navController: NavHostController) {
                             .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { viewModel.clearAllSessions() }
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
                     )
                 }
             }
@@ -871,7 +871,7 @@ fun AiSettingsPage(navController: NavHostController) {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 36.dp),
+                    .padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 36.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AiProviderButton(
@@ -922,7 +922,7 @@ fun AiSettingsPage(navController: NavHostController) {
                     ),
                 )
                 Row(
-                    modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 14.dp, bottom = 20.dp),
+                    modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 14.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Icon(
@@ -1045,7 +1045,7 @@ private fun AiProviderButton(
     ) {
         Text(
             text = name,
-            fontSize = 15.5.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = when {
                 selected -> SaltTheme.colors.text
@@ -1132,7 +1132,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 36.dp),
+                    .padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 36.dp),
             ) {
                 when {
                     state.loading -> AiDesignCard {
@@ -1154,7 +1154,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                         AiDesignCard {
                             Text(
                                 text = state.error.orEmpty(),
-                                fontSize = 14.5.sp,
+                                fontSize = 13.5.sp,
                                 lineHeight = 24.sp,
                                 color = SaltTheme.colors.text,
                             )
@@ -1194,7 +1194,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
                                             text = "「" + ref.excerpt.take(160) + "」",
-                                            fontSize = 15.5.sp,
+                                            fontSize = 14.sp,
                                             lineHeight = 25.sp,
                                             color = SaltTheme.colors.text,
                                         )
@@ -1214,7 +1214,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                             // 生成长文不吞触摸，外层页面可上下滑动
                                             disableLinkMovementMethod = true,
                                             style = SaltTheme.textStyles.paragraph.copy(
-                                                fontSize = 14.5.sp,
+                                                fontSize = 13.5.sp,
                                                 lineHeight = 25.sp,
                                                 color = SaltTheme.colors.subText,
                                             ),
@@ -1273,7 +1273,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 AiDesignCard {
                                     Text(
                                         text = stringResource(R.string.ai_feature_month_card),
-                                        fontSize = 16.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = SaltTheme.colors.text,
                                     )
@@ -1311,7 +1311,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         // 生成长文不吞触摸，外层页面可上下滑动
                                         disableLinkMovementMethod = true,
                                         style = SaltTheme.textStyles.paragraph.copy(
-                                            fontSize = 14.5.sp,
+                                            fontSize = 13.5.sp,
                                             lineHeight = 25.sp,
                                             color = SaltTheme.colors.text,
                                         ),
@@ -1355,7 +1355,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                     .heightIn(min = 44.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable { viewModel.regenerate() }
-                                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                                    .padding(horizontal = 13.dp, vertical = 12.dp),
                             )
                         } else {
                             Spacer(modifier = Modifier.height(6.dp))
@@ -1437,7 +1437,7 @@ private fun AiStatBox(value: String, label: String, modifier: Modifier = Modifie
     ) {
         Text(
             text = value,
-            fontSize = 22.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = AiDesign.orange,
             maxLines = 1,

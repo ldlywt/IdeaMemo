@@ -74,7 +74,7 @@ fun ContactDialog(block: () -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.contact),
-                fontSize = 18.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
@@ -148,7 +148,7 @@ fun MoreInfoPage(
                 )?.let {
                     Image(
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(67.dp)
                             .clip(RoundedCornerShape(tokens.iconBoxCorner)),
                         bitmap = (it).toBitmap().asImageBitmap(),
                         contentDescription = null
@@ -158,7 +158,7 @@ fun MoreInfoPage(
                 Text(
                     text = stringResource(
                         id = R.string.app_name
-                    ), fontSize = 19.sp, color = SaltTheme.colors.text
+                    ), fontSize = 15.sp, color = SaltTheme.colors.text
                 )
                 Spacer(modifier = Modifier.height(tokens.spaceS))
                 Text(

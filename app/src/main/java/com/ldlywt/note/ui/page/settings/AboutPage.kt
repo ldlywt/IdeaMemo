@@ -36,7 +36,7 @@ fun AboutComposeScreen() {
             color = SaltTheme.colors.text,
             text = stringResource(id = R.string.about_icon),
             modifier = Modifier.padding(top = tokens.space2Xl),
-            fontSize = 18.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
@@ -58,7 +58,7 @@ fun AboutComposeScreen() {
             color = SaltTheme.colors.text,
             text = "UI",
             modifier = Modifier.padding(top = tokens.space2Xl),
-            fontSize = 18.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
         Text(

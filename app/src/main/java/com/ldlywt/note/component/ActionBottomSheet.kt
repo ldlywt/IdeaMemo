@@ -84,7 +84,7 @@ fun ActionBottomSheet(
             containerColor = SaltTheme.colors.popup,
             onDismissRequest = onDismissRequest,
             sheetState = bottomSheetState,
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {

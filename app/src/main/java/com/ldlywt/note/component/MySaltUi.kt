@@ -43,7 +43,6 @@ import com.ldlywt.note.R
 import com.ldlywt.note.utils.Tools
 import com.ldlywt.note.utils.str
 import com.ldlywt.note.ui.theme.LocalDensityTokens
-import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.ItemOutSpacer
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
@@ -65,7 +64,7 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
     text: String,
     sub: String? = null,
     selectedItem: String = "",
-    popupWidth: Int = 160,
+    popupWidth: Int = 128,
     rightSubWeight: Float = 0.5f,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -96,23 +95,20 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                 .onGloballyPositioned { layoutCoordinates ->
                     boxWidth.floatValue = layoutCoordinates.size.width.toFloat()
                 }
-                .padding(
-                    horizontal = SaltTheme.dimens.innerHorizontalPadding * tokens.saltDimenScale,
-                    vertical = SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale
-                ),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         )
         {
             iconPainter?.let {
                 Image(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(17.dp)
                         .padding(iconPaddingValues),
                     painter = iconPainter,
                     contentDescription = null,
                     colorFilter = iconColor?.let { ColorFilter.tint(iconColor) }
                 )
-                Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding * tokens.saltDimenScale))
+                Spacer(modifier = Modifier.width(8.dp))
             }
             Column(
                 modifier = Modifier
@@ -131,13 +127,13 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(SaltTheme.dimens.contentPadding * tokens.saltDimenScale))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 modifier = Modifier
                     .weight(if (selectedItem.isEmpty()) 0.001f else rightSubWeight),
                 text = selectedItem,
                 color = SaltTheme.colors.subText,
-                fontSize = 14.sp,
+                fontSize = 12.5.sp,
                 textAlign = TextAlign.End
             )
             Icon(
@@ -175,16 +171,15 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
  */
 @Composable
 fun SaltDragHandle() {
-    val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = tokens.spaceM),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(width = 32.dp, height = 4.dp)
+                .size(width = 24.dp, height = 3.dp)
                 .background(SaltTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
         )
     }
@@ -198,7 +193,6 @@ fun ConfirmDialog(
     confirmText: String = R.string.sure.str,
     content: @Composable () -> Unit
 ) {
-    val tokens = LocalDensityTokens.current
     BasicDialog(
         onDismissRequest = onDismissRequest,
         properties = properties
@@ -206,14 +200,14 @@ fun ConfirmDialog(
         title?.let {
             Text(
                 text = title,
-                modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale),
-                fontSize = 18.sp,
+                modifier = Modifier.padding(horizontal = 14.dp),
+                fontSize = 15.sp,
                 color = SaltTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         }
         ItemOutSpacer()
-        Box(modifier = Modifier.padding(horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale)) {
+        Box(modifier = Modifier.padding(horizontal = 14.dp)) {
             content()
         }
         ItemOutSpacer()
@@ -222,7 +216,8 @@ fun ConfirmDialog(
                 onDismissRequest()
             },
             modifier = Modifier
-                .padding(horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale),
+                .padding(horizontal = 14.dp)
+                .heightIn(min = 40.dp),
             text = confirmText
         )
         ItemOutSpacer()

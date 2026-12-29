@@ -10,13 +10,13 @@ import androidx.compose.ui.unit.dp
  */
 data class DensityTokens(
     // ---- 通用行（设置 / 抽屉导航 / 列表行） ----
-    /** 行首图标块边长（旧标准 40 / 旧紧凑 32，取中间 36）。 */
+    /** 行首图标块边长 20dp（A 档约 70%：28→20）。 */
     val iconBox: Dp,
     /** 图标块圆角。 */
     val iconBoxCorner: Dp,
     /** 图标块内字形边长。 */
     val iconGlyph: Dp,
-    /** 行高下限 56dp，双行文字时由内容撑高。 */
+    /** 行高下限 45dp（64→45），双行文字时由内容撑高。 */
     val rowMinHeight: Dp,
     val rowPaddingH: Dp,
     val rowPaddingV: Dp,
@@ -24,7 +24,7 @@ data class DensityTokens(
     val rowIconGap: Dp,
     /** 组内分隔线左缩进（= rowPaddingH + iconBox + rowIconGap，与文字对齐）。 */
     val rowDividerIndent: Dp,
-    /** 点按热区下限 44dp 不缩（视觉可小于此值，热区外框补足）。 */
+    /** 点按热区下限 44dp 不缩（C 档：视觉可小于此值，热区外框补足至 ≥40dp）。 */
     val touchTargetMin: Dp,
 
     // ---- 分组卡 / 页面 ----
@@ -44,7 +44,7 @@ data class DensityTokens(
     /** 卡片距屏边 / 卡片间纵向半间距（相邻两卡实际间隔 = 2×此值）。 */
     val noteCardOuterH: Dp,
     val noteCardOuterV: Dp,
-    /** 卡片内边距（旧标准 16/14、旧紧凑 12/10，取中间 14/12）。 */
+    /** 卡片内边距 11/8dp（16/12→11/8，约 70%）。 */
     val noteCardPaddingH: Dp,
     val noteCardPaddingV: Dp,
     /** 卡内区块间距（标题-正文、正文-图片、图片-底部行等统一收一档）。 */
@@ -71,14 +71,14 @@ data class DensityTokens(
     // ---- 顶栏 tab（聊天 / 列表 / AI 三段胶囊） ----
     /** 顶栏上下内边距。 */
     val topBarPaddingV: Dp,
-    /** 胶囊容器内边距；胶囊视觉高 = 2×此值 + 分段高（约 42dp）。 */
+    /** 胶囊容器内边距；胶囊视觉高 = 2×此值 + 分段高（约 32dp）。 */
     val tabContainerPadding: Dp,
-    /** 单个分段的上下内边距（视觉高；点按热区另由 44dp 外框保证）。 */
+    /** 单个分段的上下内边距（视觉高；点按热区另由 ≥40dp 外框保证）。 */
     val tabSegmentPaddingV: Dp,
     val tabSegmentWidth: Dp,
-    /** 顶栏圆形按钮视觉直径（热区保持 44dp）。 */
+    /** 顶栏圆形按钮视觉直径 34dp（48→34；热区外框 ≥40dp）。 */
     val topCircleButton: Dp,
-    /** 三段胶囊视觉高/ 分段点按热区高（≥44dp 不缩）。 */
+    /** 三段胶囊视觉高 32dp（44→32）/ 分段点按热区高 44dp 不缩。 */
     val tabPillHeight: Dp,
     val tabTouchHeight: Dp,
 
@@ -107,11 +107,11 @@ data class DensityTokens(
     /** 横幅卡内边距。 */
     val bannerPaddingH: Dp,
     val bannerPaddingV: Dp,
-    /** 日历格最小高下限（格子实际高由 aspectRatio 按列宽决定，不低于 44dp 热区下限）。 */
+    /** 日历格最小高下限 44dp 不缩（格子实际高由 aspectRatio 按列宽决定，不低于热区下限）。 */
     val calendarCellMinHeight: Dp,
     /** 相册默认列数（用户手动切换后以用户选择为准）。 */
     val galleryDefaultColumns: Int,
-    /** 设置页强调色色点视觉直径（44dp 热区不缩）/ 风格主题迷你预览尺寸。 */
+    /** 设置页强调色色点视觉直径 18dp（26→18，热区不缩）/ 风格主题迷你预览尺寸。 */
     val pickerDot: Dp,
     /** 区块间大间距（选择器标题与选项、抽屉头部与统计行）。 */
     val blockSpacer: Dp,
@@ -132,11 +132,11 @@ data class DensityTokens(
     val space3Xl: Dp,
 
     // ---- 菜单 / 行高 / 工具栏 ----
-    /** 菜单 / 选项行高下限。 */
+    /** 菜单 / 选项行高下限 40dp（C 档热区下限，不按 70% 直降）。 */
     val menuItemMinHeight: Dp,
-    /** 通用列表行高下限（标签行 / 回收站行等）。 */
+    /** 通用列表行高下限 40dp（56→40，标签行 / 回收站行等）。 */
     val listRowMinHeight: Dp,
-    /** 通用工具栏 / 底部操作条高（≥44 热区）。 */
+    /** 通用工具栏 / 底部操作条高 40dp（56→40，≥40 热区）。 */
     val toolbarHeight: Dp,
 
     // ---- 空状态 / 小图标块 / 胶囊 ----
@@ -149,51 +149,53 @@ data class DensityTokens(
 )
 
 /**
- * 全 App 唯一密度（不再提供标准/紧凑切换）：按三星 2K 大屏
- * （约 1440px 宽、逻辑宽度约 384–412dp）调的中间档——
- * 图标块 36dp、行高下限 56dp、页边距 16dp，介于旧标准档
- * （40/68/16，太宽）与旧紧凑档（32/44/12，太挤）之间；
- * 点按热区下限仍为 44dp。字号仍由 fontScale 独立控制。
+ * 全 App 唯一密度（不再提供标准/紧凑切换）：A 档约 70%——容器/图标/
+ * 内边距/间距/行高按约 70% 收（图标块 20dp、行高下限 45dp、页边距 11dp），
+ * 文字不按 70% 直降（主文字 13–14sp、次要 ≥10.5sp，在各组件内定）；
+ * 点按热区下限仍为 44dp（C 档 ≥40dp，视觉可小、热区外框补足）。
+ * 例外不改：spaceXs..space3Xl 间距阶梯与 drawer*/logo* 令牌——
+ * 底栏/输入坞/侧边栏/设置已单独缩到 70%（ac13df0），改阶梯/抽屉令牌会二次缩小。
+ * 字号仍由 fontScale 独立控制。
  */
 val AppDensityTokens = DensityTokens(
-    iconBox = 28.dp,
-    iconBoxCorner = 12.dp,
-    iconGlyph = 24.dp,
-    rowMinHeight = 64.dp,
-    rowPaddingH = 20.dp,
-    rowPaddingV = 16.dp,
-    rowIconGap = 16.dp,
-    rowDividerIndent = 64.dp,
+    iconBox = 20.dp,
+    iconBoxCorner = 8.dp,
+    iconGlyph = 17.dp,
+    rowMinHeight = 45.dp,
+    rowPaddingH = 14.dp,
+    rowPaddingV = 11.dp,
+    rowIconGap = 11.dp,
+    rowDividerIndent = 45.dp, // = rowPaddingH 14 + iconBox 20 + rowIconGap 11
     touchTargetMin = 44.dp,
-    groupCardCorner = 16.dp,
-    groupCardPaddingV = 8.dp,
-    pagePaddingH = 16.dp,
-    sectionHeaderPaddingH = 16.dp,
-    sectionGap = 16.dp,
-    noteCardCorner = 16.dp,
-    noteCardOuterH = 12.dp,
-    noteCardOuterV = 4.dp,
-    noteCardPaddingH = 16.dp,
-    noteCardPaddingV = 12.dp,
-    noteCardBlockGap = 8.dp,
-    noteCardFooterGap = 8.dp,
-    noteCardSmallGap = 4.dp,
-    bubblePaddingH = 14.dp,
-    bubblePaddingV = 10.dp,
-    bubbleCorner = 16.dp,
-    bubbleAvatar = 36.dp,
-    bubbleAvatarGlyph = 19.dp,
-    bubbleAvatarGap = 8.dp,
-    chatListPaddingH = 16.dp,
-    chatListPaddingV = 12.dp,
-    chatListGap = 8.dp,
-    chatTimeGap = 8.dp,
-    topBarPaddingV = 8.dp,
-    tabContainerPadding = 4.dp,
-    tabSegmentPaddingV = 8.dp,
-    tabSegmentWidth = 66.dp,
-    topCircleButton = 48.dp,
-    tabPillHeight = 44.dp,
+    groupCardCorner = 12.dp,
+    groupCardPaddingV = 6.dp,
+    pagePaddingH = 11.dp,
+    sectionHeaderPaddingH = 11.dp,
+    sectionGap = 11.dp,
+    noteCardCorner = 12.dp,
+    noteCardOuterH = 8.dp,
+    noteCardOuterV = 3.dp,
+    noteCardPaddingH = 11.dp,
+    noteCardPaddingV = 8.dp,
+    noteCardBlockGap = 6.dp,
+    noteCardFooterGap = 6.dp,
+    noteCardSmallGap = 3.dp,
+    bubblePaddingH = 10.dp,
+    bubblePaddingV = 7.dp,
+    bubbleCorner = 12.dp,
+    bubbleAvatar = 25.dp,
+    bubbleAvatarGlyph = 13.dp,
+    bubbleAvatarGap = 6.dp,
+    chatListPaddingH = 11.dp,
+    chatListPaddingV = 8.dp,
+    chatListGap = 6.dp,
+    chatTimeGap = 6.dp,
+    topBarPaddingV = 6.dp,
+    tabContainerPadding = 3.dp,
+    tabSegmentPaddingV = 6.dp,
+    tabSegmentWidth = 46.dp,
+    topCircleButton = 34.dp,
+    tabPillHeight = 32.dp,
     tabTouchHeight = 44.dp,
     drawerPadding = 16.dp,
     drawerGap = 12.dp,
@@ -207,16 +209,16 @@ val AppDensityTokens = DensityTokens(
     drawerChipPaddingH = 12.dp,
     drawerChipPaddingV = 8.dp,
     drawerChipGap = 8.dp,
-    toolbarPaddingV = 8.dp,
-    bannerPaddingH = 16.dp,
-    bannerPaddingV = 16.dp,
+    toolbarPaddingV = 6.dp,
+    bannerPaddingH = 11.dp,
+    bannerPaddingV = 11.dp,
     calendarCellMinHeight = 44.dp,
     galleryDefaultColumns = 4,
-    pickerDot = 26.dp,
-    blockSpacer = 12.dp,
+    pickerDot = 18.dp,
+    blockSpacer = 8.dp,
     drawerGear = 36.dp,
-    stylePreviewWidth = 49.dp,
-    stylePreviewHeight = 32.dp,
+    stylePreviewWidth = 34.dp,
+    stylePreviewHeight = 22.dp,
     spaceXs = 4.dp,
     spaceS = 8.dp,
     spaceM = 12.dp,
@@ -224,13 +226,13 @@ val AppDensityTokens = DensityTokens(
     spaceXl = 24.dp,
     space2Xl = 32.dp,
     space3Xl = 48.dp,
-    menuItemMinHeight = 44.dp,
-    listRowMinHeight = 56.dp,
-    toolbarHeight = 56.dp,
-    emptyIconBox = 64.dp,
-    emptyIconGlyph = 29.dp,
-    iconBoxSmall = 28.dp,
-    galleryGap = 6.dp,
+    menuItemMinHeight = 40.dp,
+    listRowMinHeight = 40.dp,
+    toolbarHeight = 40.dp,
+    emptyIconBox = 45.dp,
+    emptyIconGlyph = 20.dp,
+    iconBoxSmall = 20.dp,
+    galleryGap = 4.dp,
 )
 
 /**

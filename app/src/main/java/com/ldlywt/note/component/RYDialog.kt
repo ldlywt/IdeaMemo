@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,23 +51,23 @@ fun RYDialog(
                 // 弹窗统一弹簧升起 320ms（scale 0.72→1 过冲 + 淡入），遮罩由 Dialog 淡入
                 .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }
@@ -92,8 +93,8 @@ fun ConfirmDialog(
         title = {
             Text(
                 text = title,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text
             )
@@ -101,22 +102,22 @@ fun ConfirmDialog(
         text = {
             Text(
                 text = content,
-                fontSize = 14.sp,
-                lineHeight = 22.sp,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
                 color = SaltTheme.colors.subText
             )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirmRequest,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
                 text = confirmText ?: stringResource(R.string.ok)
             )
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
                 text = dismissText ?: stringResource(R.string.cancel),
                 textColor = SaltTheme.colors.subText,
                 backgroundColor = SaltTheme.colors.subBackground
