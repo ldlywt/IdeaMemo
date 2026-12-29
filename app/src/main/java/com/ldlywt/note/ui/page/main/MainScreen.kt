@@ -34,14 +34,14 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -59,6 +59,9 @@ import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.SyncConflictDialog
+import com.ldlywt.note.ui.page.data.SyncViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.flow.first
 import com.ldlywt.note.ui.page.home.CalenderPage
 import com.ldlywt.note.ui.page.router.COLLECTED_KEY
 import com.ldlywt.note.ui.page.router.NO_TAG_KEY
@@ -153,8 +156,8 @@ fun MainScreen(navController: NavHostController) {
                 // 连续记录天数：按笔记创建日期现算（今天没记则从昨天起数，不中断 streak）
                 val notes = LocalMemosState.current.notes
                 val streakDays = remember(notes) { computeStreakDays(notes.map { it.note.createTime }) }
-                val lastBackupTime by SharedPreferencesUtils.lastBackupTime.collectAsState(0L)
-                val lastBackupService by SharedPreferencesUtils.lastBackupService.collectAsState("")
+                val syncViewModel: SyncViewModel = hiltViewModel()
+                val syncState by syncViewModel.syncState.collectAsState()
                 val density = LocalDensityTokens.current
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -188,9 +191,28 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    // 2. 热力图卡片
+                    // 2. 同步卡（设计稿：抽屉顶部，状态一眼可见；薪火门控）
                     item {
-                        DrawerCard(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerSyncCard(
+                            modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
+                            syncState = syncState,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    if (SharedPreferencesUtils.proActivated.first()) {
+                                        navController.navigate(Screen.SyncSettings)
+                                    } else {
+                                        navController.navigate(Screen.DonatePage)
+                                    }
+                                }
+                            },
+                        )
+                    }
+
+                    // 3. 热力图卡片
+                    item {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -214,9 +236,9 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 3. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
+                    // 4. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
                     item {
-                        DrawerCard(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
@@ -246,9 +268,9 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 4. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
+                    // 5. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
                     item {
-                        DrawerCard(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerCard(modifier = Modifier.motionEnter(index = 4, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
@@ -309,10 +331,10 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 5. 标签胶囊卡片
+                    // 6. 标签胶囊卡片
                     item {
                         DrawerTagSection(
-                            modifier = Modifier.motionEnter(index = 4, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
+                            modifier = Modifier.motionEnter(index = 5, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
                             drawerOpen = drawerOpening,
                             onTagClick = { tag ->
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -328,22 +350,6 @@ fun MainScreen(navController: NavHostController) {
                                     navController.navigate(Screen.TagDetail(NO_TAG_KEY))
                                 }
                             }
-                        )
-                    }
-
-                    // 6. 底部备份状态卡：点击跳数据管理页
-                    item {
-                        DrawerBackupCard(
-                            modifier = Modifier.motionEnter(index = 5, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
-                            lastBackupTime = lastBackupTime,
-                            lastBackupService = lastBackupService,
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                scope.launch {
-                                    drawerState.close()
-                                    navController.navigate(Screen.DataManager)
-                                }
-                            },
                         )
                     }
 

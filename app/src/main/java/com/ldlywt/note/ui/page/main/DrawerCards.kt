@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -40,13 +39,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** 侧边栏强调色：跟随用户选择的全 App 主题主色，禁止写死。 */
 internal val DrawerBrandColor: Color
@@ -443,69 +439,64 @@ internal fun DrawerGroupTitle(
 }
 
 /**
- * 底部备份状态卡：读 lastBackupTime/lastBackupService（数据管理概览卡同源），
- * 文案复用数据管理页字符串；点击跳数据管理页。
+ * 抽屉顶部同步卡（设计稿）：主题色浅底圆角卡，同步状态一眼可见，
+ * 按钮进双端同步设置（薪火门控由调用方处理，未开启跳薪火计划页）。
+ * 同步状态从顶栏移入此处与 ⋮ 菜单数据组，顶栏不再常驻云图标。
  */
 @Composable
-internal fun DrawerBackupCard(
+internal fun DrawerSyncCard(
     modifier: Modifier = Modifier,
-    lastBackupTime: Long,
-    lastBackupService: String,
+    syncState: SyncState,
     onClick: () -> Unit,
 ) {
-    val density = LocalDensityTokens.current
-    DrawerCard(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = density.touchTargetMin)
-                .clickable(onClick = onClick)
-                .padding(horizontal = density.rowPaddingH, vertical = density.drawerNavPaddingV + 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DrawerIconBox(icon = Icons.Outlined.CloudUpload, accent = DrawerBrandColor)
-            Spacer(Modifier.width(density.rowIconGap))
-            Text(
-                text = drawerLastBackupText(lastBackupTime, lastBackupService),
-                maxLines = 1,
-                softWrap = false,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = SaltTheme.colors.text,
-                modifier = Modifier.weight(1f),
-            )
+    val palette = LocalAppPalette.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.soft)
+            .clickable(onClick = onClick)
+            .padding(15.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = Icons.Outlined.KeyboardArrowRight,
+                imageVector = Icons.Outlined.CloudUpload,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(density.iconGlyph - 2.dp),
+                tint = palette.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.sync_title),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.primary,
             )
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = if (syncState is SyncState.NotConfigured) {
+                stringResource(R.string.drawer_sync_desc)
+            } else {
+                syncStatusSubtitle(syncState)
+            },
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            color = SaltTheme.colors.text,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(
+                if (syncState is SyncState.NotConfigured) R.string.chat_ai_reminder_enable
+                else R.string.drawer_sync_action_view
+            ),
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = palette.onStrong,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.primary)
+                .padding(horizontal = 18.dp, vertical = 7.dp),
+        )
     }
-}
-
-/** 上次备份文案：无记录「尚未备份」，有记录 今天/昨天/日期 + 时间 · 服务名（与数据管理页一致）。 */
-@Composable
-private fun drawerLastBackupText(timeMillis: Long, service: String): String {
-    if (timeMillis <= 0L) return stringResource(R.string.data_overview_never_backup)
-    val dateTime = Instant.ofEpochMilli(timeMillis).atZone(ZoneId.systemDefault())
-    val today = LocalDate.now()
-    val dayText = when (dateTime.toLocalDate()) {
-        today -> stringResource(R.string.calendar_today)
-        today.minusDays(1) -> stringResource(R.string.data_overview_yesterday)
-        else -> dateTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-    }
-    val timeText = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-    val serviceText = when (service) {
-        "webdav_jianguoyun" -> stringResource(R.string.data_overview_service_jianguoyun)
-        "webdav" -> "WebDAV"
-        "s3" -> "S3"
-        else -> ""
-    }
-    val detail = if (serviceText.isEmpty()) {
-        "$dayText $timeText"
-    } else {
-        "$dayText $timeText · $serviceText"
-    }
-    return stringResource(R.string.data_overview_last_backup, detail)
 }

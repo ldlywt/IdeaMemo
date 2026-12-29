@@ -30,13 +30,13 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.NoteCard
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
@@ -81,6 +83,22 @@ fun SearchPage(
     val searchHistory by searchViewModel.searchHistory.collectAsState()
     val focusRequester = remember { FocusRequester() }
     val filterList by searchViewModel.dataFlow.collectAsState(initial = emptyList())
+    // 筛选片（设计稿）：全部 / 标签 / 图片 / 语音，在搜索结果上本地过滤
+    var searchFilter by rememberSaveable { mutableStateOf(0) }
+    val visibleList = remember(filterList, searchFilter, searchQuery) {
+        when (searchFilter) {
+            1 -> filterList.filter { bean ->
+                bean.tagList.any { it.tag.contains(searchQuery.trim().removePrefix("#"), true) }
+            }
+            2 -> filterList.filter { bean ->
+                bean.note.attachments.any { it.type == Attachment.Type.IMAGE }
+            }
+            3 -> filterList.filter { bean ->
+                bean.note.attachments.any { it.type == Attachment.Type.AUDIO }
+            }
+            else -> filterList
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(SaltTheme.colors.background)) {
         SearchBar(
@@ -101,7 +119,7 @@ fun SearchPage(
                     onExpandedChange = { },
                     placeholder = {
                         Text(
-                            text = stringResource(id = R.string.search_hint),
+                            text = stringResource(id = R.string.search_notes_hint),
                             color = SaltTheme.colors.subText
                         )
                     },
@@ -155,7 +173,10 @@ fun SearchPage(
                     .padding()
             ) {
                 item {
-                    Spacer(modifier = Modifier.height(tokens.spaceL))
+                    SearchFilterChips(
+                        selected = searchFilter,
+                        onSelect = { searchFilter = it },
+                    )
                 }
                 if (searchQuery.isBlank()) {
                     item {
@@ -171,7 +192,7 @@ fun SearchPage(
                         )
                     }
                 } else {
-                    items(count = filterList.size, key = { index -> filterList[index].note.noteId }) { index ->
+                    items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
                         Box(
                             modifier = Modifier.animateItem(
                                 fadeInSpec = tween(Motion.Search, easing = Motion.StandardEasing),
@@ -181,7 +202,7 @@ fun SearchPage(
                         ) {
                         NoteCard(
                             enterIndex = if (index < Motion.StaggerMax) index else -1,
-                            noteShowBean = filterList[index],
+                            noteShowBean = visibleList[index],
                             navHostController = navController,
                             from = NoteCardFrom.SEARCH,
                             highlightText = searchQuery // 传入搜索关键词以实现高亮
@@ -342,5 +363,41 @@ private fun SearchHistoryChip(
                 .size(14.dp)
                 .clickable { onRemove(keyword) }
         )
+    }
+}
+
+/** 搜索筛选片（设计稿）：全部 / 标签 / 图片 / 语音，选中主题色浅底。 */
+@Composable
+private fun SearchFilterChips(selected: Int, onSelect: (Int) -> Unit) {
+    val palette = LocalAppPalette.current
+    val labels = listOf(
+        R.string.search_filter_all,
+        R.string.search_filter_tag,
+        R.string.search_filter_image,
+        R.string.search_filter_voice,
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        labels.forEachIndexed { index, labelRes ->
+            val isSelected = selected == index
+            Text(
+                text = stringResource(id = labelRes),
+                fontSize = 13.5.sp,
+                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold
+                else androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = if (isSelected) palette.primary else SaltTheme.colors.subText,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        if (isSelected) palette.soft else SaltTheme.colors.subBackground
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
     }
 }

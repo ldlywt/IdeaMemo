@@ -261,6 +261,8 @@ fun AiSummaryPage(
     onOpenDrawer: () -> Unit = { navController.debouncedPopBackStack() },
     onSelectTab: (Int) -> Unit = { navController.debouncedPopBackStack() },
     isEmbedded: Boolean = false,
+    // 首页三 tab 内嵌时顶栏/输入坞由首页层统一提供，本页只渲染中间内容
+    showTopBar: Boolean = true,
     openSettingsRequest: Int = 0,
     onOpenSettingsRequestConsumed: () -> Unit = {},
 ) {
@@ -269,6 +271,7 @@ fun AiSummaryPage(
             navController = navController,
             onOpenDrawer = onOpenDrawer,
             onSelectTab = onSelectTab,
+            showTopBar = showTopBar,
             openSettingsRequest = openSettingsRequest,
             onOpenSettingsRequestConsumed = onOpenSettingsRequestConsumed,
         )
@@ -281,6 +284,7 @@ private fun AiSummaryContent(
     navController: NavHostController,
     onOpenDrawer: () -> Unit,
     onSelectTab: (Int) -> Unit,
+    showTopBar: Boolean = true,
     // 聊天首页提醒条「去开启」：>0 时跳 AI 配置页，跳转后回调清零
     openSettingsRequest: Int,
     onOpenSettingsRequestConsumed: () -> Unit,
@@ -330,9 +334,11 @@ private fun AiSummaryContent(
 
     RYScaffold(
         navController = null,
-        // 参考图风格顶栏：左菜单 + 聊天/列表/AI 分段胶囊 + 右更多（对话列表 / AI 设置）
-        customTopBar = {
+        // 统一顶栏：左菜单 + 聊天/列表/AI 分段 + 搜索 + ⋮（对话列表 / AI 设置）；
+        // 首页内嵌时由首页层提供同一条顶栏，本页不重复渲染
+        customTopBar = if (!showTopBar) null else ({
             WorkBuddyTopBar(
+                onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
                 selectedTab = 2,
                 onOpenDrawer = onOpenDrawer,
                 onSelectTab = onSelectTab,
@@ -363,14 +369,14 @@ private fun AiSummaryContent(
                     }
                 }
             )
-        },
+        }),
     ) {
         // 设计入口页：问候 → Key 状态 → 橙色对话主卡 → 信/洞察并排 → 2x2 梳理卡
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 34.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (showTopBar) 34.dp else 118.dp),
         ) {
             val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
             Text(

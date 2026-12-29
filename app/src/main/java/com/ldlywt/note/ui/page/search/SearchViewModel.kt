@@ -44,6 +44,12 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
 
     fun onQuery(query: String) {
         _query.value = query
+        // 输入即搜（设计稿搜索状态）：实时出结果，历史只在提交时记录
+        dataFlow.value = if (query.isBlank() || !::notes.isInitialized) {
+            emptyList()
+        } else {
+            getSearchResults(query, notes)
+        }
     }
 
     val dataFlow: MutableStateFlow<List<NoteShowBean>> = MutableStateFlow(value = emptyList())
