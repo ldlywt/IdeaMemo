@@ -149,7 +149,8 @@ fun MainScreen(navController: NavHostController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = density.drawerPadding, vertical = density.drawerPadding
+                        start = density.drawerPadding, end = density.drawerPadding,
+                        top = density.drawerPadding + 8.dp, bottom = density.drawerPadding
                     ),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerGap),
                 ) {
@@ -203,12 +204,12 @@ fun MainScreen(navController: NavHostController) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = density.spaceL, end = density.spaceL, top = density.spaceS),
+                                    .padding(start = density.spaceL, end = density.spaceL, top = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = stringResource(R.string.drawer_heat_title),
-                                    fontSize = 16.5.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SaltTheme.colors.text,
                                     modifier = Modifier.weight(1f),
