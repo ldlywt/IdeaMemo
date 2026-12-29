@@ -205,6 +205,7 @@
     <string name="ai_dock_attachment_hint">附件保留在輸入塢，切到聊天/列表傳送</string>
     <string name="search_notes_hint">搜尋筆記、標籤…</string>
     <string name="search_filter_all">全部</string>
+    <string name="search_result_count">找到 %1$d 篇</string>
     <string name="search_filter_tag">標籤</string>
     <string name="search_filter_image">圖片</string>
     <string name="search_filter_voice">語音</string>

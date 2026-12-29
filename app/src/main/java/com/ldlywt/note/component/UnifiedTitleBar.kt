@@ -1,6 +1,7 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Menu
@@ -31,8 +32,7 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 主页/侧边栏一级页统一使用的 3 横线菜单按钮：
- * 圆形浅色背景（直径随密度，热区 ≥44dp）+ 菜单图标，点击打开侧边栏。
+ * 主页/侧边栏一级页统一使用的菜单按钮：44dp 热区、8dp 圆角、无底色。
  */
 @Composable
 fun DrawerMenuButton(onClick: () -> Unit) {
@@ -40,31 +40,22 @@ fun DrawerMenuButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .padding(start = 2.dp)
-            .size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))
-            .clip(CircleShape)
+            .size(44.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(tokens.topCircleButton)
-                .clip(CircleShape)
-                .background(SaltTheme.colors.subBackground),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Menu,
-                contentDescription = "Menu",
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(tokens.iconGlyph + 2.dp)
-            )
-        }
+        Icon(
+            imageVector = Icons.Rounded.Menu,
+            contentDescription = "Menu",
+            tint = SaltTheme.colors.text,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
 /**
- * 全 App 统一的二级页顶部栏：与统计页一致——
- * 左侧 40dp 圆角返回箭头，右侧 24sp 加粗标题。
+ * 全 App 统一的二级页顶部栏（重新设计）：返回 + 17sp 标题 + 至多一个动作。
  * 传入 menuOnClick 时左侧改为全部笔记页的 3 横线菜单按钮（用于侧边栏一级页）。
  * 签名兼容原 Salt UI TitleBar，便于各页面统一替换。
  */
@@ -80,7 +71,7 @@ fun TitleBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (menuOnClick != null) tokens.spaceL else tokens.sectionGap, vertical = tokens.toolbarPaddingV),
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (menuOnClick != null) {
@@ -88,7 +79,7 @@ fun TitleBar(
         } else if (showBackBtn) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -97,12 +88,12 @@ fun TitleBar(
                 )
             }
         } else {
-            Spacer(Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)))
+            Spacer(Modifier.size(44.dp))
         }
         Spacer(Modifier.width(tokens.spaceXs))
         Text(
             text = text,
-            fontSize = 24.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
             maxLines = 1,

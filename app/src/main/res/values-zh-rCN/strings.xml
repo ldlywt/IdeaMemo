@@ -230,6 +230,7 @@
     <string name="ai_dock_attachment_hint">附件保留在输入坞，切到聊天/列表发送</string>
     <string name="search_notes_hint">搜索笔记、标签…</string>
     <string name="search_filter_all">全部</string>
+    <string name="search_result_count">找到 %1$d 篇</string>
     <string name="search_filter_tag">标签</string>
     <string name="search_filter_image">图片</string>
     <string name="search_filter_voice">语音</string>

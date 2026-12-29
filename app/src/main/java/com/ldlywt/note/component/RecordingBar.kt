@@ -203,7 +203,7 @@ fun RecordingBar(
         label = "dot_alpha"
     )
 
-    val cardShape = RoundedCornerShape(tokens.groupCardCorner + 4.dp)
+    val cardShape = RoundedCornerShape(16.dp)
     Box(
         modifier = modifier
             .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard)

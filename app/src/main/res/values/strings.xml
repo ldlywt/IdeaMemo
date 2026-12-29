@@ -232,6 +232,7 @@
     <string name="ai_dock_attachment_hint">Attachment kept in the dock — send it from Chat or List</string>
     <string name="search_notes_hint">Search notes, tags…</string>
     <string name="search_filter_all">All</string>
+    <string name="search_result_count">%1$d notes found</string>
     <string name="search_filter_tag">Tags</string>
     <string name="search_filter_image">Images</string>
     <string name="search_filter_voice">Voice</string>
