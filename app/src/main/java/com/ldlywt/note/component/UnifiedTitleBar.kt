@@ -40,9 +40,9 @@ import com.moriafly.salt.ui.SaltTheme
 fun MuseCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(40.dp)
             .shadow(
-                elevation = 8.dp,
+                elevation = 4.dp,
                 shape = CircleShape,
                 ambientColor = Color.Black.copy(alpha = 0.08f),
                 spotColor = Color.Black.copy(alpha = 0.05f),
@@ -62,7 +62,7 @@ fun DrawerMenuButton(onClick: () -> Unit) {
             imageVector = Icons.Rounded.Menu,
             contentDescription = "Menu",
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -84,7 +84,7 @@ fun TitleBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(52.dp)
             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
     ) {
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
@@ -96,16 +96,16 @@ fun TitleBar(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             } else {
-                Spacer(Modifier.size(48.dp))
+                Spacer(Modifier.size(40.dp))
             }
         }
         Text(
             text = text,
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -113,7 +113,7 @@ fun TitleBar(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 64.dp),
+                .padding(horizontal = 52.dp),
         )
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
