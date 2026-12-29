@@ -374,11 +374,13 @@ fun RelatedNotesSection(
     val candidates = remember(bean.note.noteId, allNotes, dismissedVersion, pinsVersion) {
         val pins = AiSkillStore.relatedPins()[bean.note.noteId].orEmpty()
         val pinnedBeans = pins.mapNotNull { id -> allNotes.firstOrNull { it.note.noteId == id } }
+        // 多取候选再去重：库里可能有同内容多条（重复导入），
+        // 去重后不足 3 条就只显示实际条数，不拿重复笔记凑数。
         val similar = LocalRetrieval.similarTo(
             target = bean,
             notes = allNotes,
             ocrTexts = AiSkillStore.ocrTexts(),
-            limit = 3,
+            limit = 12,
             excludePairs = AiSkillStore.relatedDismissed(),
         ).filter { it.score >= 12.0 || it.sharedTags.isNotEmpty() }
         val similarIds = similar.map { it.bean.note.noteId }.toSet()
@@ -392,7 +394,18 @@ fun RelatedNotesSection(
                     },
             )
         }
-        (pinnedScored + similar).take(3)
+        // 去重：同一 noteId、或标题+正文归一化后完全相同，只保留第一条
+        // （已关联优先，其次分数高者）；最多 3 条，有几条显示几条。
+        val seenIds = mutableSetOf<Long>()
+        val seenTexts = mutableSetOf<String>()
+        (pinnedScored + similar).filter { scored ->
+            val note = scored.bean.note
+            if (!seenIds.add(note.noteId)) return@filter false
+            val textKey = listOf(note.noteTitle.orEmpty(), note.content)
+                .joinToString("\n").trim().lowercase()
+                .replace(Regex("\\s+"), " ")
+            textKey.isEmpty() || seenTexts.add(textKey)
+        }.take(3)
     }
     var labels by remember(bean.note.noteId) {
         mutableStateOf<Map<Long, AiSkillService.RelatedLabel>>(emptyMap())
