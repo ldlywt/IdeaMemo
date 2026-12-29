@@ -128,7 +128,7 @@ fun TriageSuggestionRow(
         if (doneText != null) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(palette.soft)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -349,7 +349,7 @@ fun AiImageCardPage(navController: NavHostController, noteId: Long) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(SaltTheme.colors.subBackground),
             )
             if (images.size > 1) {
@@ -363,7 +363,7 @@ fun AiImageCardPage(navController: NavHostController, noteId: Long) {
                             fontWeight = FontWeight.Bold,
                             color = if (index == imageIndex) palette.onStrong else palette.primary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(if (index == imageIndex) palette.primary else palette.soft)
                                 .clickable {
                                     imageIndex = index
