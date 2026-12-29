@@ -52,6 +52,8 @@ import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
 import com.ldlywt.note.ui.page.settings.AiImageCardPage
 import com.ldlywt.note.ui.page.settings.AiDailyEchoPage
+import com.ldlywt.note.ui.page.settings.AiMemoryProfilePage
+import com.ldlywt.note.ui.page.settings.AiThemeThreadsPage
 import com.ldlywt.note.ui.page.settings.AiSemanticSearchPage
 import com.ldlywt.note.ui.page.settings.AiSkillEditPage
 import com.ldlywt.note.ui.page.settings.AiSkillRunPage
@@ -328,6 +330,14 @@ fun NavHostContainer(
 
         composable<Screen.AiInsight> {
             AiInsightPage(navController = navController)
+        }
+
+        composable<Screen.AiThemeThreads> {
+            AiThemeThreadsPage(navController = navController)
+        }
+
+        composable<Screen.AiMemoryProfile> {
+            AiMemoryProfilePage(navController = navController)
         }
 
         composable<Screen.AiDailyEcho> {

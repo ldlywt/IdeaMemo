@@ -572,6 +572,80 @@ private fun AiSummaryContent(
                     openAiFeature { navController.navigate(Screen.AiTagOrganize) }
                 }
             }
+
+            // AI 增强（记录闭环）：语义找一找/每日回声/Skill 工坊/主题脉络/记忆档案
+            Text(
+                text = stringResource(R.string.ai_skill_hub_section_enhance),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFA39A8F),
+                modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 10.dp),
+            )
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiHubTile(
+                    icon = Icons.Outlined.Search,
+                    title = stringResource(R.string.ai_skill_semantic_title),
+                    desc = stringResource(R.string.ai_skill_hub_semantic_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiSemanticSearch) }
+                }
+                AiHubTile(
+                    icon = Icons.Outlined.Replay,
+                    title = stringResource(R.string.ai_skill_echo_title),
+                    desc = stringResource(R.string.ai_skill_hub_echo_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiDailyEcho) }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiHubTile(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = stringResource(R.string.ai_skill_studio_title),
+                    desc = stringResource(R.string.ai_skill_hub_studio_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiSkillStudio) }
+                }
+                AiHubTile(
+                    icon = Icons.Outlined.TrendingUp,
+                    title = stringResource(R.string.ai_skill_thread_title),
+                    desc = stringResource(R.string.ai_skill_hub_thread_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiThemeThreads) }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AiHubTile(
+                    icon = Icons.Outlined.Lightbulb,
+                    title = stringResource(R.string.ai_skill_memory_title),
+                    desc = stringResource(R.string.ai_skill_hub_memory_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    // 记忆档案手动管理不依赖 Key，薪火门控在页面层
+                    navController.navigate(Screen.AiMemoryProfile) { launchSingleTop = true }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+            }
+
             Box(
                 modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
                 contentAlignment = Alignment.Center,

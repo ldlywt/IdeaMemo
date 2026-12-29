@@ -963,6 +963,10 @@ fun AiSettingsPage(navController: NavHostController) {
                     color = Color(0xFFA39A8F),
                     modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                 )
+                AiDesignGhostButton(text = stringResource(R.string.ai_skill_memory_title)) {
+                    navController.navigate(Screen.AiMemoryProfile) { launchSingleTop = true }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
                 AiDesignCard {
                     AutoTagSettingCard()
                     Spacer(modifier = Modifier.height(20.dp))

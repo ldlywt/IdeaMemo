@@ -695,4 +695,136 @@ object AiSkillService {
         )
     }
 
+    // ---------- 09 主题脉络 · 成文 ----------
+
+    data class ThemeThread(
+        val key: String,
+        val name: String,
+        val cards: List<NoteShowBean>,
+    )
+
+    /**
+     * 本地聚类：同标签 ≥3 张成一条线；用户合并/改名/移出调整存本机并生效。
+     * 聚类纯本地，不把全库发上云；叙事生成只发所选脉络的抽样片段。
+     */
+    fun themeThreads(notes: List<NoteShowBean>): List<ThemeThread> {
+        val merges = AiSkillStore.threadMerges()
+        val renames = AiSkillStore.threadRenames()
+        val excluded = AiSkillStore.threadExcluded()
+        val byTag = mutableMapOf<String, MutableList<NoteShowBean>>()
+        notes.filter { !it.note.isDeleted && it.note.content.isNotBlank() }.forEach { bean ->
+            bean.tagList.map { normalizeTagBase(it.tag) }.filter { it.isNotBlank() }
+                .distinct().forEach { tag ->
+                    byTag.getOrPut(tag) { mutableListOf() }.add(bean)
+                }
+        }
+        // 合并：from 线的卡并入 to 线
+        merges.forEach { (from, to) ->
+            val fromCards = byTag.remove(from).orEmpty()
+            if (fromCards.isNotEmpty()) {
+                val target = byTag.getOrPut(to) { mutableListOf() }
+                fromCards.forEach { card ->
+                    if (target.none { it.note.noteId == card.note.noteId }) target.add(card)
+                }
+            }
+        }
+        return byTag.entries
+            .map { (tag, cards) ->
+                val kept = cards.filter { it.note.noteId !in excluded[tag].orEmpty() }
+                    .distinctBy { it.note.noteId }
+                    .sortedBy { it.note.createTime }
+                ThemeThread(
+                    key = tag,
+                    name = renames[tag] ?: displaySkillTag(tag),
+                    cards = kept,
+                )
+            }
+            .filter { it.cards.size >= 3 }
+            .sortedByDescending { it.cards.size }
+    }
+
+    data class ThreadNarrative(
+        val turningPoints: List<Pair<Long, String>>,
+        val openQuestions: List<String>,
+    )
+
+    /** 脉络叙事：转折点必须有原卡引用，无引用不展示；矛盾并列不调和。 */
+    suspend fun threadNarrative(thread: ThemeThread): ThreadNarrative {
+        val sampled = sampleCards(thread.cards, 24)
+        val allowed = sampled.map { it.note.noteId }.toSet()
+        val instruction = """
+            分析这条主题脉络，只输出 JSON：
+            {"turning_points":[{"card_id":123,"note":"转折说明"}],"open_questions":["未决问题"]}
+            转折点必须引用真实 card_id；矛盾并列呈现不调和；禁止把推测写成事实。
+        """.trimIndent()
+        val reply = runText(
+            AiSkillId.THEME_THREADS, instruction,
+            "主题：${thread.name}\n\n卡片（按时间）：\n" +
+                notesContext(sampled, maxCharsPerNote = 400),
+        ) { extractJson(it) != null }
+        val obj = extractJson(reply) ?: error("脉络生成格式不合格，请重试")
+        val turning = (obj["turning_points"] as? JsonArray)?.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val id = entry["card_id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+            if (id !in allowed) null else id to entry.str("note")
+        } ?: emptyList()
+        return ThreadNarrative(turning, obj.strList("open_questions").take(5))
+    }
+
+    /** 编成文章草稿：保留 [id] 引用标记，草稿进编辑页继续改，不自动发布。 */
+    suspend fun composeThreadArticle(
+        thread: ThemeThread,
+        tone: String,
+        longForm: Boolean,
+    ): String {
+        val sampled = sampleCards(thread.cards, 30)
+        val instruction = "把这条主题脉络编成一篇文章草稿，语气：$tone，" +
+            (if (longForm) "约 1200 字。" else "约 600 字。") +
+            "每个关键观点后保留引用标记 [卡片id]，只能引用提供的 id；" +
+            "禁止把推测写成事实；矛盾之处如实呈现。"
+        return runText(
+            AiSkillId.THEME_THREADS, instruction,
+            "主题：${thread.name}\n\n卡片（按时间）：\n" +
+                notesContext(sampled, maxCharsPerNote = 500),
+        )
+    }
+
+    private fun sampleCards(cards: List<NoteShowBean>, limit: Int): List<NoteShowBean> {
+        if (cards.size <= limit) return cards
+        val step = cards.size.toDouble() / limit
+        return (0 until limit).map { cards[(it * step).toInt()] }
+            .distinctBy { it.note.noteId }
+    }
+
+    // ---------- 10 记忆档案 ----------
+
+    data class MemoryCandidate(val kind: String, val text: String, val sourceRef: String)
+
+    /**
+     * 候选记忆提炼：只看用户选定范围（近期笔记），只提议不直写；
+     * 只提炼稳定偏好与事实，情绪与一次性事件不入档；标注来源日期。
+     */
+    suspend fun memoryCandidates(recentNotes: List<NoteShowBean>): List<MemoryCandidate> {
+        val instruction = """
+            从笔记中提炼关于用户的稳定偏好与事实，只输出 JSON：
+            {"candidates":[{"kind":"preference|person|project|taboo","text":"一条记忆","source_ref":"来源日期或卡片id"}]}
+            只提炼稳定偏好、人物关系、进行中项目、明确忌讳；情绪与一次性事件不要；
+            没有足够依据就给空数组，禁止编造。
+        """.trimIndent()
+        val reply = runText(
+            AiSkillId.MEMORY_PROFILE, instruction,
+            "近期笔记：\n" + notesContext(recentNotes.take(30), maxCharsPerNote = 300),
+        ) { extractJson(it) != null }
+        val obj = extractJson(reply) ?: error("提炼格式不合格，请重试")
+        return (obj["candidates"] as? JsonArray)?.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val kind = entry.str("kind").takeIf {
+                it in listOf("preference", "person", "project", "taboo")
+            } ?: return@mapNotNull null
+            val text = entry.str("text")
+            if (text.isBlank()) null
+            else MemoryCandidate(kind, text.take(120), entry.str("source_ref"))
+        }?.take(10) ?: emptyList()
+    }
+
 }

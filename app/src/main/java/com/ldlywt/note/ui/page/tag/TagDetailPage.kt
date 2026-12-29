@@ -1,12 +1,21 @@
 package com.ldlywt.note.ui.page.tag
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.settings.rememberAiSkillNavigator
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -52,6 +61,8 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
     }
     val tagList by dataSource.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    val openAiSkill = rememberAiSkillNavigator(navController)
+    val palette = LocalAppPalette.current
     var showRenameDialog by remember { mutableStateOf(false) }
     val titleText = when {
         isCollected -> stringResource(R.string.nav_favorite)
@@ -85,6 +96,23 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
         )
 
         LazyColumn {
+            if (!isNoTag && !isCollected) {
+                item {
+                    // 09 主题脉络入口：从标签看这条线怎么长成现在这样
+                    Text(
+                        text = stringResource(R.string.ai_skill_thread_title),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.primary,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(palette.soft)
+                            .clickable { openAiSkill(Screen.AiThemeThreads) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
             items(count = tagList.size, key = { it }) { index ->
                 NoteCard(noteShowBean = tagList[index], navController, from = NoteCardFrom.TAG_DETAIL)
             }

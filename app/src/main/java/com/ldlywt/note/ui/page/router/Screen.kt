@@ -119,6 +119,14 @@ sealed class Screen {
     @Serializable
     object AiInsight : Screen()
 
+    /** 09 主题脉络 · 成文页。 */
+    @Serializable
+    object AiThemeThreads : Screen()
+
+    /** 10 记忆档案页：默认关，只存本机。 */
+    @Serializable
+    object AiMemoryProfile : Screen()
+
     /** 07 每日回声页：本地排期 3 卡 + 一卡一问。 */
     @Serializable
     object AiDailyEcho : Screen()
