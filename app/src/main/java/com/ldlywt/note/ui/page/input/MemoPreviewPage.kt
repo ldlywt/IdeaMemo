@@ -150,7 +150,7 @@ fun MemoPreviewPage(memoId: Long) {
             .imePadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-        // 单行顶栏（约 44dp）：返回 + 标题 + 收藏/分享/编辑/更多；内容正常上下滑动，无文字隐藏/显示动效
+        // 单行顶栏（约 52dp）：返回 + 标题 + 收藏/分享/编辑/更多；内容正常上下滑动，无文字隐藏/显示动效
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,7 +158,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .statusBarsPadding()
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(53.dp).padding(horizontal = 7.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TopIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) {
@@ -207,7 +207,7 @@ fun MemoPreviewPage(memoId: Long) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(bottom = 18.dp)
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // 头图（有图才出现）：全宽横滑，点图大图多图左右滑（issue #88）
             if (images.isNotEmpty()) {
@@ -226,15 +226,15 @@ fun MemoPreviewPage(memoId: Long) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
-                        .padding(top = if (images.isNotEmpty()) 13.dp else 11.dp, bottom = 7.dp)
+                        .padding(horizontal = 20.dp)
+                        .padding(top = if (images.isNotEmpty()) 16.dp else 12.dp, bottom = 8.dp)
                 ) {
                     MetaRow(
                         memo = currentMemo,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
                     )
                     if (!note.noteTitle.isNullOrBlank()) {
-                        Spacer(Modifier.height(9.dp))
+                        Spacer(Modifier.height(16.dp))
                         Text(
                             text = note.noteTitle!!,
                             fontSize = DocumentTypography.titleSize,
@@ -244,7 +244,7 @@ fun MemoPreviewPage(memoId: Long) {
                             color = SaltTheme.colors.text
                         )
                     }
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -269,7 +269,7 @@ fun MemoPreviewPage(memoId: Long) {
                     }
                     val place = note.city ?: note.locationInfo
                     if (!place.isNullOrBlank()) {
-                        Spacer(Modifier.height(13.dp))
+                        Spacer(Modifier.height(tokens.spaceL))
                         Text(
                             text = "📍 $place",
                             fontSize = 12.sp,
@@ -284,7 +284,7 @@ fun MemoPreviewPage(memoId: Long) {
             if (audios.isNotEmpty()) {
                 item {
                     Column(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = tokens.spaceM),
                         verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
                     ) {
                         audios.forEach { AudioPlayerCard(attachment = it, modifier = Modifier.fillMaxWidth()) }
@@ -296,11 +296,11 @@ fun MemoPreviewPage(memoId: Long) {
                 item {
                     Row(
                         modifier = Modifier
-                            .padding(horizontal = 18.dp, vertical = 7.dp)
-                            .clip(RoundedCornerShape(15.dp))
+                            .padding(horizontal = 20.dp, vertical = tokens.spaceS)
+                            .clip(RoundedCornerShape(16.dp))
                             .background(SaltTheme.colors.subBackground)
                             .clickable { openAiSkill(Screen.AiImageCard(note.noteId)) }
-                            .padding(horizontal = 13.dp, vertical = 9.dp),
+                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -323,7 +323,7 @@ fun MemoPreviewPage(memoId: Long) {
             // 追记时间线
             item {
                 Row(
-                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 9.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = tokens.spaceXl, bottom = tokens.spaceM),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -353,7 +353,7 @@ fun MemoPreviewPage(memoId: Long) {
                         text = stringResource(R.string.detail_no_followup),
                         fontSize = 13.sp,
                         color = SaltTheme.colors.subText,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = tokens.spaceXs)
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = tokens.spaceXs)
                     )
                 }
             } else {
@@ -384,7 +384,7 @@ fun MemoPreviewPage(memoId: Long) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 11.dp, vertical = 7.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 AnimatedContent(
                     targetState = showCommentInput,
@@ -416,7 +416,7 @@ fun MemoPreviewPage(memoId: Long) {
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(SaltTheme.colors.subBackground)
                                     .clickable { showCommentInput = true }
-                                    .padding(horizontal = 15.dp),
+                                    .padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -434,7 +434,7 @@ fun MemoPreviewPage(memoId: Long) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(Modifier.width(9.dp))
+                            Spacer(Modifier.width(10.dp))
                             Row(
                                 modifier = Modifier
                                     .height(44.dp)
@@ -443,7 +443,7 @@ fun MemoPreviewPage(memoId: Long) {
                                     .motionClickable {
                                         navController.navigate(Screen.InputDetail(memoId))
                                     }
-                                    .padding(horizontal = 15.dp),
+                                    .padding(horizontal = 18.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -493,12 +493,12 @@ private fun TopIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -535,7 +535,7 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long, onImageClick: (
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(56.dp)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color.Transparent, SaltTheme.colors.background)
@@ -544,14 +544,14 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long, onImageClick: (
         )
         if (images.size > 1) {
             Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 13.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = tokens.rowPaddingH),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
             ) {
                 images.indices.forEach { i ->
                     Box(
                         modifier = Modifier
-                            .size(if (i == pagerState.currentPage) 7.dp else 4.dp)
+                            .size(if (i == pagerState.currentPage) 7.dp else 5.dp)
                             .clip(CircleShape)
                             .background(
                                 if (i == pagerState.currentPage) Color.White
@@ -570,10 +570,10 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long, onImageClick: (
                 softWrap = false,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 13.dp, bottom = 13.dp)
+                    .padding(end = tokens.spaceL, bottom = tokens.rowPaddingH)
                     .clip(RoundedCornerShape(6.dp))
                     .background(Color.Black.copy(alpha = 0.5f))
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
             )
         }
     }
@@ -607,8 +607,8 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         if (displayTags.isNotEmpty()) {
-            Spacer(Modifier.height(9.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(displayTags, key = { it.tag.trim().removePrefix("#") }) { tag ->
                     Text(
                         text = "#${tag.tag.removePrefix("#")}",
@@ -621,7 +621,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
                             .clip(RoundedCornerShape(8.dp))
                             .background(SaltTheme.colors.subBackground)
                             .clickable { onTagClick(tag.tag) }
-                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -634,11 +634,11 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
 private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    Row(modifier = Modifier.padding(horizontal = 18.dp)) {
+    Row(modifier = Modifier.padding(horizontal = 20.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .padding(top = 13.dp)
+                    .padding(top = tokens.spaceL)
                     .size(9.dp)
                     .clip(CircleShape)
                     .background(SaltTheme.colors.subText)
@@ -647,20 +647,20 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
-                        .height(48.dp)
+                        .height(56.dp)
                         .background(SaltTheme.colors.stroke)
                 )
             }
         }
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(tokens.spaceM))
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(24.dp),
             color = SaltTheme.colors.subBackground,
             modifier = Modifier
                 .weight(1f)
-                .padding(bottom = 9.dp)
+                .padding(bottom = tokens.spaceM)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = tokens.spaceL)) {
                 Text(
                     text = comment.note.content,
                     fontSize = DocumentTypography.bodySize,
@@ -695,11 +695,11 @@ private fun CommentInputBar(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(start = 15.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
+            modifier = Modifier.padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.weight(1f).padding(horizontal = tokens.spaceS, vertical = 9.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = tokens.spaceS, vertical = tokens.spaceM),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (draft.text.isEmpty()) {

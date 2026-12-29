@@ -128,7 +128,7 @@ fun SearchPage(
                     placeholder = {
                         Text(
                             text = stringResource(id = R.string.search_notes_hint),
-                            fontSize = 15.5.sp,
+                            fontSize = 16.sp,
                             color = SaltTheme.colors.subText
                         )
                     },
@@ -167,7 +167,7 @@ fun SearchPage(
                 // 搜索框展开占满一行 300ms（M3 SearchBar 展开动画 + 上浮淡入）
                 .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Search)
                 .align(Alignment.TopCenter)
-                .padding(horizontal = 12.dp, vertical = 7.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .focusRequester(focusRequester),
             expanded = searchBarExpanded,
             onExpandedChange = { if (!it) navController.debouncedPopBackStack() },
@@ -189,7 +189,7 @@ fun SearchPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
-                            .clip(RoundedCornerShape(19.dp))
+                            .clip(RoundedCornerShape(24.dp))
                             .background(SaltTheme.colors.subBackground)
                             .clickable {
                                 scope.launch {
@@ -238,10 +238,10 @@ fun SearchPage(
                     item {
                         Text(
                             text = stringResource(id = R.string.search_result_count, visibleList.size),
-                            fontSize = 14.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             color = SaltTheme.colors.subText,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                         )
                     }
                     items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
@@ -262,7 +262,7 @@ fun SearchPage(
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(46.dp))
+                    Spacer(modifier = Modifier.height(60.dp))
                 }
             }
         }
@@ -293,9 +293,9 @@ private fun SearchHistorySection(
             Text(
                 text = stringResource(id = R.string.search_history),
                 color = SaltTheme.colors.subText,
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontFamily = com.ldlywt.note.component.DesignMono,
-                letterSpacing = 1.5.sp,
+                letterSpacing = 1.6.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
@@ -303,7 +303,7 @@ private fun SearchHistorySection(
                 color = SaltTheme.colors.subText,
                 fontSize = 12.sp,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { onClear() }
                     .padding(tokens.spaceXs)
             )
@@ -335,8 +335,8 @@ private fun SearchHistoryChips(
         val maxWidthPx = with(density) { maxWidth.toPx() }
         val rows = remember(history, maxWidthPx, chipTextStyle, tokens) {
             // 与 SearchHistoryChip 的实际内边距/间距保持一致（随密度档位变化）
-            val chipHorizontalPadding = with(density) { (9.dp + 7.dp + 2.dp).roundToPx() }
-            val chipIconSpace = with(density) { (11.dp + 3.dp).roundToPx() }
+            val chipHorizontalPadding = with(density) { (12.dp + 8.dp + 2.dp).roundToPx() }
+            val chipIconSpace = with(density) { (14.dp + 4.dp).roundToPx() }
             val spacing = with(density) { tokens.spaceS.roundToPx() }
             val indices = mutableListOf<MutableList<Int>>()
             var currentRow: MutableList<Int>? = null
@@ -386,26 +386,26 @@ private fun SearchHistoryChip(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(SaltTheme.colors.subBackground)
             .motionClickable { onSearch(keyword) }
-            .padding(start = 12.dp, top = 6.dp, end = 9.dp, bottom = 6.dp),
+            .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = keyword,
             color = SaltTheme.colors.text,
-            fontSize = 15.5.sp,
+            fontSize = 15.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.width(7.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.Rounded.Close,
             contentDescription = null,
             tint = SaltTheme.colors.subText,
             modifier = Modifier
-                .size(11.dp)
+                .size(14.dp)
                 .clickable { onRemove(keyword) }
         )
     }
@@ -424,24 +424,24 @@ private fun SearchFilterChips(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         labels.forEachIndexed { index, labelRes ->
             val isSelected = selected == index
             Text(
                 text = stringResource(id = labelRes),
-                fontSize = 14.5.sp,
+                fontSize = 14.sp,
                 fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.SemiBold
                 else androidx.compose.ui.text.font.FontWeight.Normal,
                 color = if (isSelected) palette.onStrong else SaltTheme.colors.text,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         if (isSelected) palette.strong else SaltTheme.colors.subBackground
                     )
                     .clickable { onSelect(index) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }

@@ -71,8 +71,8 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
             Text(
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center,
-                fontSize = 11.5.sp,
-                lineHeight = 15.5.sp,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
                 color = SaltTheme.colors.subText,
                 text = dayOfWeek.displayText(),
                 fontWeight = FontWeight.SemiBold,
@@ -117,8 +117,8 @@ fun Day(
     Box(
         modifier = Modifier
             .graphicsLayer { scaleX = selectedScale; scaleY = selectedScale }
-            // 格高由列宽 aspectRatio 决定；下限保证窄屏下热区仍 ≥40dp
-            .heightIn(min = maxOf(tokens.calendarCellMinHeight, 44.dp))
+            // 格高由列宽 aspectRatio 决定；下限保证窄屏下热区仍 ≥44dp
+            .heightIn(min = tokens.calendarCellMinHeight)
             .aspectRatio(1f)
             .testTag("MonthDay")
             .padding(horizontal = 2.5.dp, vertical = 2.dp)
@@ -175,7 +175,7 @@ fun Day(
             text = day.date.dayOfMonth.toString(),
             color = textColor,
             fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-            fontSize = 14.5.sp,
+            fontSize = 14.sp,
             style = if (firstImagePath != null) {
                 MaterialTheme.typography.bodyMedium.copy(
                     shadow = Shadow(
@@ -197,7 +197,7 @@ fun Day(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .then(if (isToday) Modifier.breathing(scaleTo = 1.5f, periodMs = 1600) else Modifier)
-                    .padding(bottom = 6.dp)
+                    .padding(bottom = tokens.spaceS)
                     .size(level.dotSize())
                     .clip(CircleShape)
                     .background(dotColor.copy(alpha = level.dotAlpha())),
@@ -209,9 +209,9 @@ fun Day(
 private fun Level.dotSize() = when (this) {
     Level.Zero -> 4.dp
     Level.One -> 4.dp
-    Level.Two -> 4.dp
+    Level.Two -> 4.5.dp
     Level.Three -> 5.dp
-    Level.Four -> 6.dp
+    Level.Four -> 5.5.dp
 }
 
 private fun Level.dotAlpha(): Float = when (this) {

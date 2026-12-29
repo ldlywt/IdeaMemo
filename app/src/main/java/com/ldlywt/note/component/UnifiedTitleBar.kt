@@ -33,32 +33,25 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 悬浮白色圆形按钮（Muse 原版 circle-btn）：视觉 34dp、白底、柔和投影；
- * 外框 40dp 为点按热区（C 档 ≥40dp，视觉小、热区补足）。
+ * 悬浮白色圆形按钮（Muse 原版 circle-btn）：48dp、白底、柔和投影。
  * 菜单 / 返回 / 更多等顶栏动作统一用它，浮在浅灰底之上。
  */
 @Composable
 fun MuseCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.05f),
+            )
+            .clip(CircleShape)
+            .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(37.dp)
-                .shadow(
-                    elevation = 7.dp,
-                    shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.08f),
-                    spotColor = Color.Black.copy(alpha = 0.05f),
-                )
-                .clip(CircleShape)
-                .background(SaltTheme.colors.subBackground),
-            contentAlignment = Alignment.Center,
-        ) { content() }
-    }
+    ) { content() }
 }
 
 /** 主页/侧边栏一级页菜单按钮：悬浮白色圆形。 */
@@ -69,13 +62,13 @@ fun DrawerMenuButton(onClick: () -> Unit) {
             imageVector = Icons.Rounded.Menu,
             contentDescription = "Menu",
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
 /**
- * 全 App 统一的二级页顶部栏（Muse 原版）：高 48dp，左悬浮白圆返回 + 居中 15sp 标题 + 右动作。
+ * 全 App 统一的二级页顶部栏（Muse 原版）：左悬浮白圆返回 + 居中 17sp 标题 + 右动作。
  * 传入 menuOnClick 时左侧改为菜单按钮（侧边栏一级页）。
  * 签名兼容原 Salt UI TitleBar，便于各页面统一替换。
  */
@@ -91,8 +84,8 @@ fun TitleBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(53.dp)
-            .padding(horizontal = tokens.pagePaddingH, vertical = 4.dp), // 48-2x4=40，正好容纳圆钮热区外框
+            .height(68.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
     ) {
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
             if (menuOnClick != null) {
@@ -103,16 +96,16 @@ fun TitleBar(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             } else {
-                Spacer(Modifier.size(44.dp))
+                Spacer(Modifier.size(48.dp))
             }
         }
         Text(
             text = text,
-            fontSize = 16.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -120,7 +113,7 @@ fun TitleBar(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 53.dp),
+                .padding(horizontal = 64.dp),
         )
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),

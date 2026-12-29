@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.motion.gentleFloat
+import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 @Composable
@@ -26,6 +26,7 @@ fun EmptyComponent(
     modifier: Modifier = Modifier.fillMaxSize(),
     text: String = "NoThing ~"
 ) {
+    val tokens = LocalDensityTokens.current
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -37,9 +38,9 @@ fun EmptyComponent(
             Image(
                 painter = painterResource(id = R.drawable.ic_empty),
                 contentDescription = null,
-                modifier = Modifier.size(108.dp).gentleFloat(), // 插画 140→98dp（约70%）
+                modifier = Modifier.gentleFloat(),
             )
-            Spacer(modifier = Modifier.height(9.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Normal, fontSize = 14.sp)

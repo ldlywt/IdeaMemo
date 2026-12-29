@@ -61,7 +61,7 @@ fun CardCalender(
             containerColor = if (palette.isDark) SaltTheme.colors.subBackground else Color.White
         ),
         modifier = modifier
-            .padding(horizontal = 13.dp, vertical = tokens.spaceXs + 1.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs + 1.dp)
             .fillMaxWidth()
             .combinedClickable(
                 onClick = {
@@ -74,17 +74,17 @@ fun CardCalender(
     ) {
 
         Column(
-            modifier = Modifier.padding(15.dp)
+            modifier = Modifier.padding(tokens.rowPaddingH)
         ) {
             Text(
                 text = note.createTime.toMinute(),
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 14.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+                style = SaltTheme.textStyles.paragraph.copy(fontWeight = FontWeight.SemiBold),
             )
-            Spacer(modifier = Modifier.height(9.dp))
+            Spacer(modifier = Modifier.height(tokens.sectionGap))
             if (!note.noteTitle.isNullOrEmpty()) {
                 Text(
                     text = note.noteTitle ?: "",
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = palette.primary,
                 )
                 Spacer(modifier = Modifier.height(tokens.spaceXs))
@@ -92,7 +92,7 @@ fun CardCalender(
             
             MarkdownText(
                 markdown = note.content, 
-                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                style = SaltTheme.textStyles.paragraph.copy(fontSize = 15.sp, lineHeight = 24.sp),
                 maxLines = 5, 
                 onTagClick = {
                     navHostController.navigate(Screen.TagDetail(it))
@@ -150,7 +150,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
     if (images.size == 1) {
         Box(
             modifier = Modifier
-                .size(66.dp)
+                .size(80.dp)
                 .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .clickable {
                     navHostController?.navigate(Screen.PictureDisplay(arrayListOf(images[0].path), 0, listOf(note.createTime)))
@@ -165,7 +165,7 @@ fun CalenderImageCard(note: Note, navHostController: NavHostController?) {
         }
     } else {
         LazyRow(
-            modifier = Modifier.height(48.dp),
+            modifier = Modifier.height(tokens.listRowMinHeight + 4.dp),
             horizontalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp)
         ) {
             itemsIndexed(items = images, key = { _, attachment -> attachment.path }) { index, attachment ->

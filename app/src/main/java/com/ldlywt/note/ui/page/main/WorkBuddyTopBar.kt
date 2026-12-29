@@ -69,8 +69,8 @@ fun WorkBuddyTopBar(
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .height(53.dp)
-            .padding(horizontal = 12.dp, vertical = 4.dp), // 48-2x4=40，正好容纳圆钮热区外框
+            .height(68.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：悬浮白色圆形汉堡键（统一线条图标，柔和投影）
@@ -78,7 +78,7 @@ fun WorkBuddyTopBar(
             LineIcon(
                 kind = LineIconKind.Menu,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
 
@@ -96,7 +96,7 @@ fun WorkBuddyTopBar(
         ) { text ->
             Text(
                 text = text,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -112,10 +112,10 @@ fun WorkBuddyTopBar(
                 LineIcon(
                     kind = LineIconKind.Search,
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(8.dp))
         }
         if (showMore) {
             Box {
@@ -123,14 +123,14 @@ fun WorkBuddyTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         MoreDotsIcon(
                             color = SaltTheme.colors.text,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         if (showMoreDot) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 6.dp, y = (-5).dp)
-                                    .size(7.dp)
+                                    .offset(x = 7.dp, y = (-7).dp)
+                                    .size(8.dp)
                                     .clip(CircleShape)
                                     .background(palette.primary)
                                     .border(2.dp, SaltTheme.colors.subBackground, CircleShape)
@@ -143,14 +143,14 @@ fun WorkBuddyTopBar(
         }
         // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
         if (!showActions && !showMore) {
-            Spacer(Modifier.width(44.dp))
+            Spacer(Modifier.width(48.dp))
         } else if (showMore && !showActions) {
-            Spacer(Modifier.width(51.dp))
+            Spacer(Modifier.width(56.dp))
         }
     }
 }
 
-/** 顶栏悬浮白色圆形按钮：视觉 34dp、白底、柔和投影（Muse 原版 circle-btn）；外框 40dp 为点按热区（C 档 ≥40dp）。 */
+/** 顶栏悬浮白色圆形按钮：48dp、白底、柔和投影（Muse 原版 circle-btn）。 */
 @Composable
 private fun TopCircleButton(
     onClick: () -> Unit,
@@ -158,25 +158,19 @@ private fun TopCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.05f),
+            )
+            .clip(CircleShape)
+            .background(SaltTheme.colors.subBackground)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(37.dp)
-                .shadow(
-                    elevation = 7.dp,
-                    shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.08f),
-                    spotColor = Color.Black.copy(alpha = 0.05f),
-                )
-                .clip(CircleShape)
-                .background(SaltTheme.colors.subBackground),
-            contentAlignment = Alignment.Center
-        ) {
-            content()
-        }
+        content()
     }
 }
 

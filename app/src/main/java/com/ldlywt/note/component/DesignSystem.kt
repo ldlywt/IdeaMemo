@@ -9,20 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -68,7 +63,7 @@ fun themeNumberFont(): FontFamily = FontFamily.SansSerif
 fun Modifier.themeBackground(): Modifier = background(LocalThemeTokens.current.base.background)
 
 /**
- * 统一图标位：20dp 位 + 17dp 图标，无底衬无描边框（极简一套），
+ * 统一图标位：28dp 位 + 24dp 图标，无底衬无描边框（极简一套），
  * 与 LineIcon 同一规则，保证 Material 图标与自绘线条图标长得一致。
  * [tint] 默认正文色；未选中/次要场景由调用方传辅助灰。
  */
@@ -79,20 +74,20 @@ fun DesignIconTile(
     tint: Color = SaltTheme.colors.text,
 ) {
     Box(
-        modifier = modifier.size(22.dp),
+        modifier = modifier.size(28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 
-/** 分区小标签：12sp 半粗、辅助灰（Muse 原版 section-label）。组间间距由调用方给 24。 */
+/** 分区小标签：13.5sp 半粗、辅助灰（Muse 原版 section-label）。组间间距由调用方给 24。 */
 @Composable
 fun DesignSectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        modifier = modifier.padding(horizontal = 4.dp),
-        fontSize = 13.sp,
+        modifier = modifier.padding(horizontal = 6.dp),
+        fontSize = 13.5.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
         maxLines = 1,
@@ -113,18 +108,18 @@ fun DesignPrimaryButton(
     val palette = LocalAppPalette.current
     var box = modifier
         .fillMaxWidth()
-        .heightIn(min = 44.dp)
+        .heightIn(min = 56.dp)
         .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
         .background(if (enabled) palette.strong else palette.track)
     if (enabled) box = box.motionClickable(haptic = true) { onClick() }
     Box(
         modifier = box
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = DesignSpace.L, vertical = DesignSpace.M),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 15.5.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (enabled) palette.onStrong else SaltTheme.colors.subText,
             maxLines = 1,
@@ -143,16 +138,16 @@ fun DesignGhostButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .background(LocalThemeTokens.current.inputBackground)
             .motionClickable(haptic = true) { onClick() }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = DesignSpace.L, vertical = DesignSpace.M),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 15.5.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -174,7 +169,7 @@ fun DesignTagChip(
         .clip(RoundedCornerShape(LocalThemeTokens.current.tagCorner))
         .background(if (selected) palette.strong else SaltTheme.colors.background)
     if (onClick != null) box = box.motionClickable(haptic = true) { onClick() }
-    Box(modifier = box.padding(horizontal = 8.dp, vertical = 6.dp)) {
+    Box(modifier = box.padding(horizontal = 10.dp, vertical = 5.dp)) {
         Text(
             text = text,
             fontSize = 12.sp,
@@ -187,7 +182,7 @@ fun DesignTagChip(
 
 /**
  * 分组行（设置 / 薪火 / 标签 / 抽屉共用骨架）：
- * 白卡圆角随主题令牌、无描边（落在浅灰底上靠底色分层），内边距 14/11、行高下限 45，
+ * 白卡 24dp 圆角、无描边（落在浅灰底上靠底色分层），内边距 20/16、行高下限 64，
  * 黑色线条图标 + 标题/副题 + 尾部。行间距由调用方给（组内 12、组间 24）。
  */
 @Composable
@@ -205,22 +200,22 @@ fun DesignRow(
     val palette = LocalAppPalette.current
     var row = modifier
         .fillMaxWidth()
-        .heightIn(min = 50.dp)
+        .heightIn(min = 64.dp)
         .clip(RoundedCornerShape(LocalThemeTokens.current.cardCorner))
         .background(if (highlighted) palette.soft else SaltTheme.colors.subBackground)
     if (onClick != null) row = row.motionClickable(haptic = true) { onClick() }
     Row(
-        modifier = row.padding(horizontal = 15.dp, vertical = 12.dp),
+        modifier = row.padding(horizontal = 20.dp, vertical = DesignSpace.L),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             DesignIconTile(icon = icon, tint = SaltTheme.colors.text)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(DesignSpace.L))
         }
         androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 15.5.sp,
+                fontSize = 16.5.sp,
                 fontWeight = if (highlighted) FontWeight.SemiBold else FontWeight.Normal,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -230,8 +225,8 @@ fun DesignRow(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    fontSize = 12.5.sp,
-                    lineHeight = 16.5.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -239,13 +234,13 @@ fun DesignRow(
             }
         }
         if (trailing != null) {
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(DesignSpace.S))
             trailing()
         } else if (!endText.isNullOrBlank()) {
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(DesignSpace.S))
             Text(
                 text = endText,
-                fontSize = 14.sp,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.Normal,
                 color = endColor,
                 maxLines = 1,
@@ -254,60 +249,29 @@ fun DesignRow(
     }
 }
 
-/** 页面标题块：无衬线 18sp 粗 + 11.5sp 次题，左对齐。 */
+/** 页面标题块：无衬线 25sp 粗 + 13sp 次题，左对齐。 */
 @Composable
 fun DesignPageTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Column(modifier = modifier) {
         Text(
             text = title,
-            fontSize = 20.sp,
-            lineHeight = 25.5.sp,
+            fontSize = 25.sp,
+            lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.02).sp,
             color = SaltTheme.colors.text,
         )
         if (!subtitle.isNullOrBlank()) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(DesignSpace.Xs))
             Text(
                 text = subtitle,
-                fontSize = 12.5.sp,
-                lineHeight = 16.5.sp,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
                 color = SaltTheme.colors.subText,
             )
         }
     }
 }
 
-/** 页面左右边距统一 11（16→11，约 70%）。 */
-val DesignPagePadding = PaddingValues(horizontal = 12.dp)
-
-/**
- * 统一紧凑开关：Material Switch 本体布局高 48dp（最小交互区），
- * 直接放进列表行会把开关行撑得比箭头/弹窗行高一截（设置页截图问题）。
- * 这里固定布局 44×26dp、视觉缩放 0.77（轨道约 40×25dp），
- * 所有开关行与普通行同高；整行可点由调用方行容器负责。
- */
-@Composable
-fun CompactSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    colors: SwitchColors = SwitchDefaults.colors(
-        checkedTrackColor = LocalAppPalette.current.strong,
-        checkedThumbColor = LocalAppPalette.current.onStrong,
-    ),
-) {
-    Box(
-        modifier = modifier.size(width = 44.dp, height = 26.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = colors,
-            modifier = Modifier
-                .requiredSize(width = 52.dp, height = 48.dp)
-                .scale(0.77f),
-        )
-    }
-}
+/** 卡片内边距统一 16；页面左右边距统一 16。 */
+val DesignPagePadding = PaddingValues(horizontal = DesignSpace.L)

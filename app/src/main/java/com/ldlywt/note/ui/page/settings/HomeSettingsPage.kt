@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,7 +76,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastSumBy
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.ldlywt.note.component.CompactSwitch
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
 import com.ldlywt.note.component.LineIcon
@@ -140,9 +141,9 @@ fun SettingsPage(
 
 // ---------------------------------------------------------------------------
 // 设置页设计语言（底部导航设计稿）：白卡、统一线条图标无彩底、
-// 每项只保留一个标题（行高 40，右侧当前值 / chevron / 开关）、组内分隔线、开关走
+// 每项只保留一个标题（行高 56，右侧当前值 / chevron / 开关）、组内分隔线、开关走
 // 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（单一中间档，
-// 20dp 图标块 / 40dp 行高下限，按 2K 大屏调，无密度切换）。
+// 36dp 图标块 / 56dp 行高下限，按 2K 大屏调，无密度切换）。
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -155,20 +156,20 @@ private fun SettingsRowIcon(
     painter: Painter? = null,
 ) {
     Box(
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
         when {
             icon != null -> LineIcon(
                 kind = icon,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(26.dp)
             )
             painter != null -> Icon(
                 painter = painter,
                 contentDescription = null,
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -181,7 +182,7 @@ private fun SettingsRowDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 49.dp, end = 15.dp)
+            .padding(start = density.rowDividerIndent, end = density.rowPaddingH)
             .height(1.dp)
             .background(SaltTheme.colors.stroke)
     )
@@ -192,10 +193,10 @@ private fun SettingsRowDivider() {
 private fun SectionHeader(text: String) {
     Text(
         text = text,
-        fontSize = 12.5.sp,
+        fontSize = 13.5.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
+        modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp)
     )
 }
 
@@ -206,10 +207,10 @@ private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = density.pagePaddingH)
             .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(settingsCardColor())
-            .padding(vertical = 4.dp),
+            .padding(vertical = density.groupCardPaddingV),
         content = content
     )
 }
@@ -222,7 +223,7 @@ private fun SettingsRowTexts(title: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        fontSize = 15.sp,
+        fontSize = 16.5.sp,
         fontWeight = FontWeight.Normal,
         color = SaltTheme.colors.text,
         modifier = modifier,
@@ -244,20 +245,20 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .heightIn(min = 56.dp)
                 .clickable { onClick() }
-                .padding(horizontal = 15.dp, vertical = 9.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsRowIcon(icon = icon, painter = painter)
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(density.rowIconGap))
             SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
             if (!trailingText.isNullOrBlank()) {
                 Text(
                     text = trailingText,
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
                     color = SaltTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(density.spaceXs))
@@ -266,7 +267,7 @@ private fun SettingsRow(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = Color(0xFFC4C4C9),
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         if (showDivider) SettingsRowDivider()
@@ -290,25 +291,25 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .heightIn(min = 56.dp)
                 .motionClickable(haptic = true) { onChange(!checked) }
-                .padding(horizontal = 15.dp, vertical = 9.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SettingsRowIcon(icon = icon, painter = painter)
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(density.rowIconGap))
             SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
             if (!trailingText.isNullOrBlank()) {
                 Text(
                     text = trailingText,
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = SaltTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(density.spaceS))
             }
-            CompactSwitch(
+            Switch(
                 checked = checked,
                 onCheckedChange = { onChange(it) },
                 colors = SwitchDefaults.colors(
@@ -345,7 +346,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .heightIn(min = 56.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -354,18 +355,18 @@ private fun SettingsPopupRow(
                             }
                         )
                     }
-                    .padding(horizontal = 15.dp, vertical = 9.dp),
+                    .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SettingsRowIcon(icon = icon, painter = painter)
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
                 if (selectedItem.isNotBlank()) {
                     Text(
                         text = selectedItem,
                         maxLines = 1,
                         softWrap = false,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         color = SaltTheme.colors.subText
                     )
                     Spacer(modifier = Modifier.width(density.spaceXs))
@@ -374,7 +375,7 @@ private fun SettingsPopupRow(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             PopupMenu(
@@ -415,7 +416,7 @@ private fun AppearanceLabelRow(title: String, value: String) {
     ) {
         Text(
             text = title,
-            fontSize = 12.5.sp,
+            fontSize = 13.5.sp,
             fontWeight = FontWeight.Medium,
             color = SaltTheme.colors.subText,
             maxLines = 1,
@@ -423,7 +424,7 @@ private fun AppearanceLabelRow(title: String, value: String) {
         )
         Text(
             text = value,
-            fontSize = 12.5.sp,
+            fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = LocalAppPalette.current.primary,
             maxLines = 1,
@@ -433,8 +434,8 @@ private fun AppearanceLabelRow(title: String, value: String) {
 }
 
 /**
- * 深浅模式分段控件：跟随系统 / 浅色 / 深色一条，高 38dp
- * （外框圆角 13、内边距 3，选中滑块圆角 10 带轻阴影，滑动切换）。
+ * 深浅模式分段控件：跟随系统 / 浅色 / 深色一条，高 52dp
+ * （外框圆角 18、内边距 4，选中滑块圆角 14 带轻阴影，滑动切换）。
  */
 @Composable
 private fun ColorModeSegmented(
@@ -456,19 +457,19 @@ private fun ColorModeSegmented(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp, vertical = 9.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
             AppearanceLabelRow(
                 title = stringResource(R.string.app_color_mode_title),
                 value = valueText,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(density.spaceS))
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(tokens.inputBackground)
-                    .padding(3.dp),
+                    .padding(4.dp),
             ) {
                 val segmentWidth = maxWidth / AppColorMode.entries.size
                 val thumbOffset by animateDpAsState(
@@ -480,9 +481,9 @@ private fun ColorModeSegmented(
                     modifier = Modifier
                         .offset(x = thumbOffset)
                         .width(segmentWidth)
-                        .height(35.dp)
-                        .shadow(2.dp, RoundedCornerShape(11.dp))
-                        .clip(RoundedCornerShape(11.dp))
+                        .height(44.dp)
+                        .shadow(2.dp, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(tokens.base.popup),
                 )
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -494,8 +495,8 @@ private fun ColorModeSegmented(
                         Row(
                             modifier = Modifier
                                 .width(segmentWidth)
-                                .height(35.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .semantics {
                                     contentDescription = modeLabel
                                     role = Role.RadioButton
@@ -512,12 +513,12 @@ private fun ColorModeSegmented(
                                     AppColorMode.DARK -> LineIconKind.Moon
                                 },
                                 color = contentColor,
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(17.dp),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = modeLabel,
-                                fontSize = 13.sp,
+                                fontSize = 14.5.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold
                                 else FontWeight.Normal,
                                 color = contentColor,
@@ -534,7 +535,7 @@ private fun ColorModeSegmented(
 }
 
 /**
- * 主题色小圆点行：5 个 23dp 圆点一行，圆点下带色名；
+ * 主题色小圆点行：5 个 32dp 圆点一行，圆点下带色名；
  * 选中同色描边环（卡面色间隔 + 主题色环）+ 白色对勾，色名加粗变正文色。
  * 默认暖橙在右上角当前值里标「· 默认」。
  */
@@ -554,13 +555,13 @@ private fun ThemeColorDots(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp, vertical = 9.dp),
+                .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
             AppearanceLabelRow(
                 title = stringResource(R.string.app_theme_title),
                 value = valueText,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(density.spaceS))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -587,8 +588,8 @@ private fun ThemeColorDot(
     val label = stringResource(theme.labelRes)
     Column(
         modifier = Modifier
-            .width(42.dp)
-            .clip(RoundedCornerShape(13.dp))
+            .width(52.dp)
+            .clip(RoundedCornerShape(16.dp))
             .semantics {
                 contentDescription = label
                 role = Role.RadioButton
@@ -598,10 +599,10 @@ private fun ThemeColorDot(
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // 描边环：外圈 29dp 主题色环，中间留卡面色间隔，内 23dp 实心圆点
+        // 描边环：外圈 41dp 主题色环，中间留卡面色间隔，内 32dp 实心圆点
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(41.dp)
                 .clip(CircleShape)
                 .border(
                     width = 2.dp,
@@ -612,7 +613,7 @@ private fun ThemeColorDot(
         ) {
             Box(
                 modifier = Modifier
-                    .size(25.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(theme.swatch),
                 contentAlignment = Alignment.Center,
@@ -622,15 +623,15 @@ private fun ThemeColorDot(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(12.dp),
+                        modifier = Modifier.size(15.dp),
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText,
             maxLines = 1,

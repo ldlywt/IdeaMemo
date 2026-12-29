@@ -135,7 +135,7 @@ internal fun AiSkillTagChip(tag: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(12.dp))
             .background(SaltTheme.colors.background)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
     )
 }
 
@@ -256,7 +256,7 @@ internal fun AiSuggestionCard(content: @Composable () -> Unit) {
 @Composable
 internal fun AiSkillCloseButton(onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(999.dp)).background(SaltTheme.colors.background).clickable(onClick = onClick),
+        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(999.dp)).background(SaltTheme.colors.background).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

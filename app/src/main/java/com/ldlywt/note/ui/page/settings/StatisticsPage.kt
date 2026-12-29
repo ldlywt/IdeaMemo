@@ -243,7 +243,7 @@ fun StatisticsPage(navController: NavHostController) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 13.dp, vertical = 4.dp),
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -259,7 +259,7 @@ fun StatisticsPage(navController: NavHostController) {
             Spacer(Modifier.width(tokens.spaceXs))
             Text(
                 text = stringResource(id = R.string.statistics),
-                fontSize = 15.5.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
                 maxLines = 1,
@@ -274,8 +274,8 @@ fun StatisticsPage(navController: NavHostController) {
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(tokens.spaceM),
+            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         ) {
             item { ProfileCard(stats = stats, periodMode = periodMode, palette = palette) }
             item { NarrativeCards(stats = stats, palette = palette) }
@@ -291,7 +291,7 @@ fun StatisticsPage(navController: NavHostController) {
             item { CompositionCard(stats = stats, periodMode = periodMode, palette = palette) }
             item { TimeSlotCard(stats = stats, periodMode = periodMode, palette = palette) }
             item { RecordsCard(stats = stats, palette = palette) }
-            item { Spacer(Modifier.height(9.dp)) }
+            item { Spacer(Modifier.height(tokens.spaceM)) }
         }
     }
 }
@@ -631,7 +631,7 @@ private fun StatCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(palette.surface)
-            .padding(horizontal = 15.dp, vertical = 15.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         content = content,
     )
 }
@@ -648,13 +648,13 @@ private fun MetaPill(text: String, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     Text(
         text = text,
-        fontSize = 11.5.sp,
+        fontSize = 12.sp,
         color = palette.subText,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -666,7 +666,7 @@ private fun CardTitleRow(title: String, pillText: String?, palette: StatsPalette
     ) {
         Text(
             text = title,
-            fontSize = 15.5.sp,
+            fontSize = 16.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.text,
             maxLines = 1,
@@ -696,7 +696,7 @@ private fun PeriodTabs(
         modifier = Modifier
             .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .background(palette.soft)
-            .padding(3.dp),
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         modes.forEach { (mode, labelRes) ->
@@ -708,19 +708,19 @@ private fun PeriodTabs(
             )
             Box(
                 modifier = Modifier
-                    .heightIn(min = 35.dp)
+                    .heightIn(min = 34.dp)
                     .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
                     // 选中：主题色 strong 实心；未选中透出容器浅底
                     .background(tabBg)
                     .motionClickable { onSelect(mode) }
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(labelRes),
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (active) LocalAppPalette.current.onStrong else palette.subText,
                 )
@@ -774,7 +774,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
             pillText = stringResource(periodLabelRes(periodMode)),
             palette = palette,
         )
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         // 疏朗版式：大数字独占一行在上（数字 + 口径标签 + 增幅徽章），
         // 四项数据下移成全宽 2×2，标签写全、数字不断字不截断。
         Row(
@@ -784,7 +784,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
             AnimatedCountText(
                 value = stats.noteCount,
                 color = palette.text,
-                fontSize = 35.sp,
+                fontSize = 44.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = themeNumberFont(),
                 format = { formatNumber(it) },
@@ -796,34 +796,34 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 color = palette.subText,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
             if (badgeText != null) {
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = badgeArrow + badgeText,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontFamily = themeNumberFont(),
                     fontWeight = FontWeight.Bold,
                     color = badgeColor,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
-                        .padding(bottom = 4.dp)
+                        .padding(bottom = 6.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.soft)
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
         }
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
                 .background(palette.divider),
         )
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         Row(modifier = Modifier.fillMaxWidth()) {
             ProfileMetric(
                 icon = Icons.Outlined.DateRange,
@@ -833,7 +833,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 palette = palette,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.spaceL))
             ProfileMetric(
                 icon = Icons.Outlined.LocalOffer,
                 accent = semantic[3],
@@ -843,7 +843,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         Row(modifier = Modifier.fillMaxWidth()) {
             ProfileMetric(
                 icon = Icons.Outlined.TextFields,
@@ -854,7 +854,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 palette = palette,
                 modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.spaceL))
             ProfileMetric(
                 icon = Icons.Outlined.Whatshot,
                 accent = palette.brand,
@@ -864,7 +864,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(tokens.spaceL))
         Text(
             text = if (stats.noteCount == 0) {
                 stringResource(R.string.insight_empty_period)
@@ -877,13 +877,13 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 )
             },
             fontSize = 13.sp,
-            lineHeight = 20.sp,
+            lineHeight = 19.sp,
             color = palette.subText,
         )
         Spacer(Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.stats_updated_at, stats.updatedAt),
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontFamily = themeNumberFont(),
             color = palette.subText.copy(alpha = 0.75f),
         )
@@ -906,7 +906,7 @@ private fun ProfileMetric(
         Column {
             Text(
                 text = value,
-                fontSize = 16.sp,
+                fontSize = 20.sp,
                 fontFamily = themeNumberFont(),
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
@@ -916,7 +916,7 @@ private fun ProfileMetric(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 color = palette.subText,
                 maxLines = 1,
                 softWrap = false,
@@ -1023,15 +1023,15 @@ private fun NarrativeCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp),
+                .heightIn(min = tokens.rowMinHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StatIconChip(icon = icon, accent = accent, palette = palette)
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.rowIconGap))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = accent,
                     maxLines = 1,
@@ -1047,7 +1047,7 @@ private fun NarrativeCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = evidence,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = palette.subText,
                     )
                 }
@@ -1098,23 +1098,23 @@ private fun TrendSectionCard(stats: PeriodStats, periodMode: PeriodMode, palette
             pillText = summaryText,
             palette = palette,
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Text(
             text = stringResource(barTitleRes),
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.subText,
         )
         Spacer(Modifier.height(tokens.spaceS))
         BarChart(stats = stats, periodMode = periodMode, palette = palette)
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
                 .background(palette.divider),
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1128,7 +1128,7 @@ private fun TrendSectionCard(stats: PeriodStats, periodMode: PeriodMode, palette
             Spacer(Modifier.width(tokens.spaceS))
             Text(
                 text = stringResource(trendTitleRes),
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.subText,
             )
@@ -1136,7 +1136,7 @@ private fun TrendSectionCard(stats: PeriodStats, periodMode: PeriodMode, palette
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = stats.trendRangeLabel,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     color = palette.subText,
                 )
             }
@@ -1152,22 +1152,22 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
     val maxCount = (stats.bars.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
     // 柱子收窄居中：本周 22dp / 历年 20dp / 本年 12 根 14dp
     val barWidth = when {
-        stats.bars.size > 8 -> 12.dp
-        stats.bars.size == 7 -> 18.dp
-        else -> 15.dp
+        stats.bars.size > 8 -> 14.dp
+        stats.bars.size == 7 -> 22.dp
+        else -> 20.dp
     }
-    val columnSpacing = if (stats.bars.size > 7) 4.dp else 8.dp
+    val columnSpacing = if (stats.bars.size > 7) 4.dp else 10.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(84.dp),
+            .height(104.dp),
         horizontalArrangement = Arrangement.spacedBy(columnSpacing),
         verticalAlignment = Alignment.Bottom,
     ) {
         stats.bars.forEachIndexed { barIndex, bar ->
             val targetBarHeight = when {
                 bar.isFuture || bar.count == 0 -> 6.dp
-                else -> (62.dp * (bar.count.toFloat() / maxCount)).coerceAtLeast(10.dp)
+                else -> (80.dp * (bar.count.toFloat() / maxCount)).coerceAtLeast(12.dp)
             }
             // 柱状图从底部生长 800ms，逐柱错峰 70ms
             val barHeight by animateDpAsState(
@@ -1194,8 +1194,8 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                 // 柱顶数值；未来日期不显示（还没发生，不占位造数）
                 Text(
                     text = if (bar.isFuture) "" else bar.count.toString(),
-                    modifier = Modifier.height(14.dp),
-                    fontSize = if (stats.bars.size > 8) 11.5.sp else 11.5.sp,
+                    modifier = Modifier.height(16.dp),
+                    fontSize = if (stats.bars.size > 8) 9.sp else 11.sp,
                     fontWeight = if (bar.isCurrent) FontWeight.Bold else FontWeight.Medium,
                     color = if (bar.isCurrent) palette.brand else palette.subText,
                     maxLines = 1,
@@ -1207,8 +1207,8 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                         .height(barHeight)
                         .clip(
                             RoundedCornerShape(
-                                topStart = 4.dp,
-                                topEnd = 4.dp,
+                                topStart = 6.dp,
+                                topEnd = 6.dp,
                                 bottomStart = 3.dp,
                                 bottomEnd = 3.dp,
                             )
@@ -1218,7 +1218,7 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
             }
         }
     }
-    Spacer(Modifier.height(11.dp))
+    Spacer(Modifier.height(tokens.sectionGap))
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(columnSpacing),
@@ -1227,7 +1227,7 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
             Text(
                 text = bar.label,
                 modifier = Modifier.weight(1f),
-                fontSize = if (stats.bars.size > 7) 11.5.sp else 11.5.sp,
+                fontSize = if (stats.bars.size > 7) 9.sp else 11.sp,
                 fontWeight = if (bar.isCurrent) FontWeight.Bold else FontWeight.Normal,
                 color = when {
                     bar.isCurrent -> palette.brand
@@ -1257,14 +1257,14 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                     if (bar.isCurrent) {
                         Text(
                             text = stringResource(R.string.calendar_today),
-                            fontSize = 11.5.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.brand,
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(palette.soft)
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
                 }
@@ -1283,14 +1283,14 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(88.dp),
+            .height(112.dp),
     ) {
-        val pad = 7.dp.toPx()
-        val bottom = 7.dp.toPx()
+        val pad = 8.dp.toPx()
+        val bottom = 8.dp.toPx()
         val chartHeight = size.height - bottom
         val usableWidth = size.width - pad * 2
         val step = if (trend.size > 1) usableWidth / (trend.size - 1) else 0f
-        val topInset = 8.dp.toPx()
+        val topInset = 10.dp.toPx()
         val points = trend.mapIndexed { index, point ->
             Offset(
                 x = pad + step * index,
@@ -1330,16 +1330,16 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
             drawPath(
                 path = linePath,
                 color = palette.brand,
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
             visiblePoints.forEachIndexed { index, point ->
                 if (index == points.lastIndex) {
                     // 末点放大：光晕 + 白圈 + 实心点
-                    drawCircle(color = palette.surface, radius = 4.dp.toPx(), center = point)
-                    drawCircle(color = palette.brand, radius = 3.dp.toPx(), center = point)
+                    drawCircle(color = palette.surface, radius = 5.5.dp.toPx(), center = point)
+                    drawCircle(color = palette.brand, radius = 4.dp.toPx(), center = point)
                 } else {
-                    drawCircle(color = palette.surface, radius = 3.dp.toPx(), center = point)
-                    drawCircle(color = palette.brand, radius = 2.dp.toPx(), center = point)
+                    drawCircle(color = palette.surface, radius = 4.dp.toPx(), center = point)
+                    drawCircle(color = palette.brand, radius = 2.2.dp.toPx(), center = point)
                 }
             }
         }
@@ -1351,7 +1351,7 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
             Text(
                 text = point.label,
                 modifier = Modifier.weight(1f),
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 fontWeight = if (isLast) FontWeight.Bold else FontWeight.Normal,
                 color = if (isLast) palette.brand else palette.subText,
                 textAlign = TextAlign.Center,
@@ -1367,7 +1367,7 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
             Text(
                 text = point.count.toString(),
                 modifier = Modifier.weight(1f),
-                fontSize = 11.5.sp,
+                fontSize = 10.sp,
                 color = if (isLast) palette.brand else palette.subText.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1396,10 +1396,10 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
             ),
             palette = palette,
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val gap = 2.dp
-            val cell = ((maxWidth - gap * 25) / 26).coerceIn(7.dp, 12.dp)
+            val cell = ((maxWidth - gap * 25) / 26).coerceAtLeast(6.dp)
             Column {
                 // 月份标：该周周一所在月与上一周不同时标出（文字可溢出格宽显示）
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -1452,7 +1452,7 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                 }
             }
         }
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1465,14 +1465,14 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                         it.count,
                     )
                 } ?: "",
-                fontSize = 11.5.sp,
+                fontSize = 11.sp,
                 color = palette.subText,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = stringResource(R.string.drawer_heat_less),
-                fontSize = 11.5.sp,
+                fontSize = 10.sp,
                 color = palette.subText,
                 maxLines = 1,
             )
@@ -1486,15 +1486,15 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
             ).forEach { color ->
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .size(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
                         .background(color),
                 )
                 Spacer(Modifier.width(2.dp))
             }
             Text(
                 text = stringResource(R.string.drawer_heat_more),
-                fontSize = 11.5.sp,
+                fontSize = 10.sp,
                 color = palette.subText,
                 maxLines = 1,
             )
@@ -1533,11 +1533,11 @@ private fun TagCloudCard(
             pillText = stringResource(R.string.insight_tag_cloud_pill, stats.tagCount),
             palette = palette,
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         if (stats.topTags.isEmpty()) {
             Text(
                 text = stringResource(R.string.insight_no_tags),
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 color = palette.subText,
             )
         } else {
@@ -1555,7 +1555,7 @@ private fun TagCloudCard(
                         index < 3 -> palette.text
                         else -> palette.subText
                     }
-                    val fontSize = (11f + 5.5f * ratio).sp
+                    val fontSize = (12f + 8f * ratio).sp
                     Row(
                         modifier = Modifier
                             .heightIn(min = 36.dp)
@@ -1574,7 +1574,7 @@ private fun TagCloudCard(
                         Spacer(Modifier.width(tokens.spaceXs))
                         Text(
                             text = tag.count.toString(),
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontFamily = themeNumberFont(),
                             color = palette.subText,
                             maxLines = 1,
@@ -1607,17 +1607,17 @@ private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette:
             pillText = stringResource(periodLabelRes(periodMode)),
             palette = palette,
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(tokens.spaceM))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier.size(92.dp),
+                modifier = Modifier.size(116.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val stroke = 13.dp.toPx()
+                    val stroke = 16.dp.toPx()
                     val inset = stroke / 2
                     val arcSize = Size(size.width - stroke, size.height - stroke)
                     val topLeft = Offset(inset, inset)
@@ -1653,32 +1653,32 @@ private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette:
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = formatNumber(stats.noteCount),
-                        fontSize = 17.5.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.text,
                         maxLines = 1,
                     )
                     Text(
                         text = stringResource(R.string.insight_unit_notes_label),
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         color = palette.subText,
                         maxLines = 1,
                     )
                 }
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(tokens.spaceL))
             Column(modifier = Modifier.weight(1f)) {
                 labels.forEachIndexed { index, labelRes ->
                     val count = stats.composition.getOrElse(index) { 0 }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 36.dp),
+                            .heightIn(min = tokens.rowMinHeight),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(9.dp)
+                                .size(10.dp)
                                 .clip(CircleShape)
                                 .background(colors[index]),
                         )
@@ -1700,10 +1700,10 @@ private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette:
                         Spacer(Modifier.width(tokens.spaceS))
                         Text(
                             text = shareOf(count, stats.noteCount),
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             color = palette.subText,
                             maxLines = 1,
-                            modifier = Modifier.width(42.dp),
+                            modifier = Modifier.width(44.dp),
                             textAlign = TextAlign.End,
                         )
                     }
@@ -1713,7 +1713,7 @@ private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette:
         Spacer(Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.insight_composition_note),
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             color = palette.subText.copy(alpha = 0.8f),
         )
     }
@@ -1745,10 +1745,10 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp),
+                    .heightIn(min = tokens.rowMinHeight),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.width(57.dp)) {
+                Column(modifier = Modifier.width(64.dp)) {
                     Text(
                         text = stringResource(slotNameRes(index)),
                         fontSize = 13.sp,
@@ -1758,7 +1758,7 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                     )
                     Text(
                         text = slotRangeText(index),
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontFamily = themeNumberFont(),
                         color = palette.subText,
                         maxLines = 1,
@@ -1767,7 +1767,7 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(8.dp)
+                        .height(10.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .background(palette.track),
                 ) {
@@ -1775,13 +1775,13 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(count.toFloat() / maxCount)
-                                .height(8.dp)
+                                .height(10.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (isPeak) palette.brand else palette.muted),
                         )
                     }
                 }
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(tokens.sectionGap))
                 Text(
                     text = count.toString(),
                     fontSize = 13.sp,
@@ -1789,15 +1789,15 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                     fontWeight = FontWeight.Bold,
                     color = if (isPeak) palette.brand else palette.text,
                     maxLines = 1,
-                    modifier = Modifier.width(29.dp),
+                    modifier = Modifier.width(32.dp),
                     textAlign = TextAlign.End,
                 )
                 Text(
                     text = shareOf(count, stats.noteCount),
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = palette.subText,
                     maxLines = 1,
-                    modifier = Modifier.width(42.dp),
+                    modifier = Modifier.width(44.dp),
                     textAlign = TextAlign.End,
                 )
             }
@@ -1901,15 +1901,15 @@ private fun RecordRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = tokens.rowMinHeight)
             .padding(vertical = tokens.spaceXs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatIconChip(icon = icon, accent = accent, palette = palette)
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(tokens.rowIconGap))
         Text(
             text = label,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             color = palette.text,
             maxLines = 1,
             modifier = Modifier.weight(1f),
@@ -1917,7 +1917,7 @@ private fun RecordRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = value,
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
                 maxLines = 1,
@@ -1925,7 +1925,7 @@ private fun RecordRow(
             if (subText != null) {
                 Text(
                     text = subText,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     color = palette.subText,
                     maxLines = 1,
                 )
