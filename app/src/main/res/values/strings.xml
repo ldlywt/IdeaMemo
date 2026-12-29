@@ -507,6 +507,7 @@
     <string name="floating_ball">Floating ball</string>
     <string name="floating_ball_sub">Quick capture</string>
     <string name="show_comment_card">Comment cards</string>
+    <string name="settings_show_chat_tab">Chat tab on home</string>
     <string name="show_comment_card_sub">Shown on home</string>
     <string name="floating_ball_channel_name">Floating quick memo</string>
     <string name="floating_ball_notification_title">Floating quick memo is on</string>
@@ -842,7 +843,7 @@
     <string name="ai_chat_tag_all">All tags</string>
     <string name="ai_chat_add_context">Add context</string>
     <string name="ai_chat_add_context_title">Add reference context</string>
-    <string name="ai_chat_add_context_sub">Pick a tag scope or pin recent notes for the next message</string>
+    <string name="ai_chat_add_context_sub">Pin recent notes for the next message</string>
     <string name="ai_chat_recent_notes">Recent notes</string>
     <string name="ai_chat_pinned_selected">%1$d pinned</string>
     <string name="ai_chat_done">Done</string>

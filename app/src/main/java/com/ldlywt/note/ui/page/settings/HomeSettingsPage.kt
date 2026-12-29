@@ -662,6 +662,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
     val showCommentCard by SettingsPreferences.showCommentCard.collectAsState(true)
+    val showChatTab by SettingsPreferences.showChatTab.collectAsState(true)
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     var showDefaultTagDialog by remember { mutableStateOf(false) }
@@ -849,6 +850,19 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = stringResource(R.string.show_comment_card),
+                        icon = LineIconKind.Chat,
+                        showDivider = true,
+                    )
+
+                    // 关闭后首页底栏只剩列表/AI/同步，首页默认进列表
+                    SettingsSwitchRow(
+                        checked = showChatTab,
+                        onChange = { checked ->
+                            scope.launch {
+                                SettingsPreferences.changeShowChatTab(checked)
+                            }
+                        },
+                        title = stringResource(R.string.settings_show_chat_tab),
                         icon = LineIconKind.Chat,
                     )
                 }

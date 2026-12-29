@@ -1123,6 +1123,8 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                         Spacer(modifier = Modifier.width(13.dp))
                                         MarkdownText(
                                             markdown = result.text,
+                                            // 生成长文不吞触摸，外层页面可上下滑动
+                                            disableLinkMovementMethod = true,
                                             style = SaltTheme.textStyles.paragraph.copy(
                                                 fontSize = 14.5.sp,
                                                 lineHeight = 25.sp,
@@ -1190,6 +1192,8 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     MarkdownText(
                                         markdown = result.text,
+                                        // 生成长文不吞触摸，外层页面可上下滑动
+                                        disableLinkMovementMethod = true,
                                         style = SaltTheme.textStyles.paragraph.copy(
                                             fontSize = 14.sp,
                                             lineHeight = 24.sp,
@@ -1216,6 +1220,8 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 AiDesignCard {
                                     MarkdownText(
                                         markdown = result.text,
+                                        // 生成长文不吞触摸，外层页面可上下滑动
+                                        disableLinkMovementMethod = true,
                                         style = SaltTheme.textStyles.paragraph.copy(
                                             fontSize = 14.5.sp,
                                             lineHeight = 25.sp,

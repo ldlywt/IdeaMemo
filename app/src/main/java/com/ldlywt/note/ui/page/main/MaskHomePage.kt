@@ -115,7 +115,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 首页整体重构（底部导航设计稿）：聊天 / 列表 / AI / 数据同步四个图标在底栏，
+ * 首页整体重构（底部导航设计稿）：聊天 / 列表 / AI / 数据同步四个图标在底栏
+ * （设置关掉聊天页后底栏只剩列表/AI/同步，首页默认列表），
  * 无文字、灰胶囊滑动选中；顶栏只留左汉堡 + 居中标题，搜索与 ⋮ 只在列表页
  * 右上角（列表内容区不加搜索胶囊）。输入坞在底栏上方，聊天/列表共用，
  * AI / 数据同步不显示；数据同步为内嵌同步设置页。
@@ -144,6 +145,9 @@ fun MaskHomePage(
     val scope = rememberCoroutineScope()
     val syncViewModel: SyncViewModel = hiltViewModel()
     val syncState by syncViewModel.syncState.collectAsState()
+    // 聊天页显隐（设置开关，默认开）；关掉后首页默认 tab 是列表
+    val showChatTab by SettingsPreferences.showChatTab.collectAsState(true)
+    val homeTab = if (showChatTab) 0 else 1
 
     // 列表视图状态提升到首页层：⋮ 菜单在任意 tab 都能切视图/排序/时间区间/批量删除
     var galleryMode by rememberSaveable { mutableStateOf(false) }
@@ -172,10 +176,13 @@ fun MaskHomePage(
     // 改跳薪火计划页。DataStore 异步读取，用 first() 取真实值，
     // 避免 collectAsState 初始 false 误判已开启用户。
     fun selectTab(tab: Int, onAiAllowed: () -> Unit = {}) {
-        if (tab != 2 && tab != 3) {
-            onSelectedTabChange(tab)
+        // 聊天页已隐藏时，任何落到聊天 tab 的入口都改落列表
+        val target = if (tab == 0 && !showChatTab) 1 else tab
+        if (target != 2 && target != 3) {
+            onSelectedTabChange(target)
             return
         }
+        val tab = target
         scope.launch {
             if (SharedPreferencesUtils.proActivated.first()) {
                 onAiAllowed()
@@ -189,18 +196,25 @@ fun MaskHomePage(
     // ⋮ 菜单 / 抽屉的同步入口统一落到底栏数据同步页（薪火门控同上）
     fun openSync() = selectTab(3)
 
-    // 状态恢复后若停在 AI / 数据同步但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回聊天
+    // 状态恢复后若停在 AI / 数据同步但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回首页 tab
     LaunchedEffect(selectedTab) {
         if ((selectedTab == 2 || selectedTab == 3) && !SharedPreferencesUtils.proActivated.first()) {
-            onSelectedTabChange(0)
+            onSelectedTabChange(homeTab)
             navController.navigate(Screen.DonatePage) { launchSingleTop = true }
         }
     }
 
-    // 系统分享文本进来：切到聊天 tab，文本填入统一输入坞并聚焦
+    // 聊天页被关掉（或恢复状态停在聊天）时落到列表，不停在已隐藏的页上
+    LaunchedEffect(showChatTab, selectedTab) {
+        if (!showChatTab && selectedTab == 0) {
+            onSelectedTabChange(1)
+        }
+    }
+
+    // 系统分享文本进来：切到首页 tab（聊天隐藏时为列表，输入坞共用），文本填入并聚焦
     LaunchedEffect(externalShareDraft) {
         if (!externalShareDraft.isNullOrBlank()) {
-            onSelectedTabChange(0)
+            onSelectedTabChange(homeTab)
             dockFocusSignal++
         }
     }
@@ -210,8 +224,8 @@ fun MaskHomePage(
             onExternalShowInputDialogChange(false)
         }
     }
-    // 非聊天 tab 按返回先回聊天（列表多选态的 BackHandler 注册更晚，优先退出多选）
-    BackHandler(enabled = selectedTab != 0) { onSelectedTabChange(0) }
+    // 非首页 tab 按返回先回首页 tab（聊天隐藏时回列表；列表多选态的 BackHandler 注册更晚，优先退出多选）
+    BackHandler(enabled = selectedTab != homeTab) { onSelectedTabChange(homeTab) }
 
     Box(
         modifier = Modifier
@@ -356,6 +370,7 @@ fun MaskHomePage(
                 HomeBottomNav(
                     selectedTab = selectedTab,
                     onSelectTab = { selectTab(it) },
+                    showChatTab = showChatTab,
                     syncing = syncState is SyncState.Syncing,
                     showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict,
                 )

@@ -11,6 +11,10 @@ class CustomTextView(context: Context) : AppCompatTextView(context) {
     // 移除自定义的 isTextSelectable 属性，直接使用基类的属性
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isTextSelectable && movementMethod == null) {
+            // 无链接移动/不可选（如 AI 长回答）：不消费触摸，交给外层列表滚动
+            return false
+        }
         if (isTextSelectable) {
             // 在可选择模式下，首先调用 super.onTouchEvent 处理系统自带的选中逻辑（包括长按弹出工具栏）
             val superResult = super.onTouchEvent(event)

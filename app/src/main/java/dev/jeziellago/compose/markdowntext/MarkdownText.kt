@@ -91,7 +91,13 @@ fun MarkdownText(
 
                 setTextIsSelectable(isTextSelectable)
 
-                if (!isTextSelectable) {
+                if (disableLinkMovementMethod) {
+                    // 不吞触摸：长文本在 LazyColumn/verticalScroll 里靠外层滚动
+                    movementMethod = null
+                    isClickable = false
+                    isFocusable = false
+                    isLongClickable = false
+                } else if (!isTextSelectable) {
                     movementMethod = LinkMovementMethod.getInstance()
                 }
 
@@ -127,6 +133,9 @@ fun MarkdownText(
             markdownRender.setMarkdown(textView, markdown)
             if (disableLinkMovementMethod) {
                 textView.movementMethod = null
+                textView.isClickable = false
+                textView.isFocusable = false
+                textView.isLongClickable = false
             } else if (isTextSelectable) {
                 // When selectable, we don't want LinkMovementMethod as it conflicts with selection
                 if (textView.movementMethod is LinkMovementMethod) {
@@ -141,14 +150,18 @@ fun MarkdownText(
                 }
             }
             textView.maxLines = maxLines
-            textView.highlightTagsWithClick(onTagClick, isTextSelectable)
+            textView.highlightTagsWithClick(onTagClick, isTextSelectable, disableLinkMovementMethod)
             textView.highlightSearchText(highlightText)
         }
     )
 }
 
 // TextView 扩展方法，传递回调函数处理点击事件
-fun TextView.highlightTagsWithClick(onTagClick: ((String) -> Unit)?, isTextSelectable: Boolean) {
+fun TextView.highlightTagsWithClick(
+    onTagClick: ((String) -> Unit)?,
+    isTextSelectable: Boolean,
+    disableLinkMovementMethod: Boolean = false,
+) {
     val originalText = this.text.toString()
     
     // 使用新的正则逻辑获取需要高亮的标签
@@ -196,8 +209,8 @@ fun TextView.highlightTagsWithClick(onTagClick: ((String) -> Unit)?, isTextSelec
     // 将设置好的 SpannableString 应用到 TextView
     this.text = spannableString
 
-    // 使 TextView 支持点击
-    if (!isTextSelectable) {
+    // 使 TextView 支持点击（禁用链接移动时只高亮不接管触摸，保证外层可滚动）
+    if (!isTextSelectable && !disableLinkMovementMethod) {
         this.movementMethod = LinkMovementMethod.getInstance()
         this.highlightColor = android.graphics.Color.TRANSPARENT
     }

@@ -43,13 +43,11 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.LocalOffer
@@ -128,8 +126,6 @@ import com.ldlywt.note.ai.AiTagViewModel
 import com.ldlywt.note.ai.ChatMessage
 import com.ldlywt.note.ai.ChatSession
 import com.ldlywt.note.ai.NoteReference
-import com.ldlywt.note.ai.TagScopeOption
-import com.ldlywt.note.ai.SummaryRange
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
@@ -1105,13 +1101,13 @@ private fun AiTagStatBox(value: String, label: String, modifier: Modifier = Modi
 /**
  * AI 聊天页（独立全屏页）：首屏输入/快捷提问/洞察深聊/历史会话都进这里。
  * 顶栏：返回 + 渐变头像 +「AI 助手」+ 通道状态小字 + 历史抽屉 / 新对话 / 更多菜单
- * （参考范围 / AI 设置含通道选择；标签整理不在这里，唯一入口是首屏快捷提问）；
- * 输入框上方常驻上下文条（时间范围 + 标签范围 + 手选笔记，真实影响发送）；
- * 空状态给预设问题 chips（月度回顾/待办梳理等，各自带范围）；对话气泡带参考笔记卡与操作行。
+ * （AI 设置含通道选择；标签整理不在这里，唯一入口是首屏快捷提问）。
+ * 没有参考范围选择 UI：默认参考全部笔记，提问里提到最近7天/一个月/半年/#标签等
+ * 由意图解析自动收窄；空状态给预设问题 chips；对话气泡带参考笔记卡与操作行。
  * 状态与发送逻辑全部复用 [AiSummaryViewModel]，会话经 AiChatHistoryStore 持久化。
  *
  * 入口动作等 historyLoaded 后再执行一次，避免与 ViewModel 恢复最近会话的异步竞态。
- * 快捷提问/深聊带范围参数开新对话（不叠加历史标签）；无参数进入则继续最近会话。
+ * 快捷提问/深聊开新对话；无参数进入则继续最近会话。
  */
 @Composable
 fun AiChatPage(
@@ -1119,8 +1115,6 @@ fun AiChatPage(
     sessionId: Long? = null,
     initialPrompt: String? = null,
     newChat: Boolean = false,
-    rangeName: String? = null,
-    tag: String? = null,
     pinnedNoteIds: List<Long> = emptyList(),
     pinnedOnly: Boolean = false,
     showPresets: Boolean = false,
@@ -1131,8 +1125,6 @@ fun AiChatPage(
             sessionId = sessionId,
             initialPrompt = initialPrompt,
             newChat = newChat,
-            rangeName = rangeName,
-            tag = tag,
             pinnedNoteIds = pinnedNoteIds,
             pinnedOnly = pinnedOnly,
             showPresets = showPresets,
@@ -1147,8 +1139,6 @@ private fun AiChatContent(
     sessionId: Long?,
     initialPrompt: String?,
     newChat: Boolean,
-    rangeName: String?,
-    tag: String?,
     pinnedNoteIds: List<Long>,
     pinnedOnly: Boolean,
     showPresets: Boolean,
@@ -1162,7 +1152,6 @@ private fun AiChatContent(
     val aiChannel by viewModel.aiChannel.collectAsState()
     var keyDialogChannel by remember { mutableStateOf<AiChannel?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var showScopeDialog by remember { mutableStateOf(false) }
     var showAddContextDialog by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -1175,18 +1164,12 @@ private fun AiChatContent(
     LaunchedEffect(uiState.historyLoaded) {
         if (!uiState.historyLoaded || entryActionApplied) return@LaunchedEffect
         entryActionApplied = true
-        val entryRange = rangeName?.let {
-            runCatching { SummaryRange.valueOf(it) }.getOrNull()
-        }
         when {
             sessionId != null -> viewModel.selectSession(sessionId)
-            newChat || showPresets || entryRange != null || pinnedNoteIds.isNotEmpty() ||
+            newChat || showPresets || pinnedNoteIds.isNotEmpty() ||
                 !initialPrompt.isNullOrBlank() -> {
-                // 快捷提问/深聊/首屏输入：开新对话并应用自带范围，
-                // 标签为 null 即全部标签，绝不继承历史会话的标签范围
+                // 快捷提问/深聊/首屏输入：开新对话，范围由提问意图解析
                 viewModel.startFreshChat(
-                    range = entryRange ?: SummaryRange.MONTH_1,
-                    tag = tag,
                     pinnedIds = pinnedNoteIds,
                     pinnedOnly = pinnedOnly,
                 )
@@ -1195,7 +1178,7 @@ private fun AiChatContent(
                 }
             }
             else -> {
-                // 无参数进入：继续最近一段会话（恢复其范围）；没有历史则默认范围新对话
+                // 无参数进入：继续最近一段会话；没有历史则新对话（默认全部笔记）
                 uiState.sessions.firstOrNull()?.let { viewModel.selectSession(it.id) }
             }
         }
@@ -1235,10 +1218,6 @@ private fun AiChatContent(
                     onBack = { navController.debouncedPopBackStack() },
                     onOpenHistory = { scope.launch { drawerState.open() } },
                     onNewChat = { viewModel.newChat() },
-                    onOpenScope = {
-                        viewModel.refreshContextOptions()
-                        showScopeDialog = true
-                    },
                     onOpenSettings = { showSettingsDialog = true },
                 )
             },
@@ -1250,9 +1229,6 @@ private fun AiChatContent(
                     ChatView(
                         uiState = uiState,
                         onSendPrompt = { viewModel.send(it) },
-                        onSendPreset = { prompt, range ->
-                            viewModel.sendWithScope(prompt, range, null)
-                        },
                         onShare = { title, markdown ->
                             AiShareHolder.set(title, markdown)
                             navController.navigate(Screen.ShareAi)
@@ -1270,14 +1246,13 @@ private fun AiChatContent(
                     )
                 }
                 Column(modifier = Modifier.imePadding()) {
-                    AiContextBar(
-                        uiState = uiState,
-                        onClick = {
-                            viewModel.refreshContextOptions()
-                            showScopeDialog = true
-                        },
-                        onClearPinned = { viewModel.clearPinnedNotes() },
-                    )
+                    // 无参考范围条：仅手选了笔记时给一条可清除的小提示
+                    if (uiState.pinnedNoteIds.isNotEmpty()) {
+                        AiPinnedBar(
+                            uiState = uiState,
+                            onClearPinned = { viewModel.clearPinnedNotes() },
+                        )
+                    }
                     AiBottomInput(
                         focusRequester = inputFocusRequester,
                         text = uiState.userInput,
@@ -1295,18 +1270,9 @@ private fun AiChatContent(
         }
     }
 
-    if (showScopeDialog) {
-        AiContextScopeDialog(
-            uiState = uiState,
-            onConfirmScope = viewModel::setScope,
-            onDismiss = { showScopeDialog = false },
-        )
-    }
-
     if (showAddContextDialog) {
         AiAddContextDialog(
             uiState = uiState,
-            onSelectTag = viewModel::setTagScope,
             onTogglePinned = viewModel::togglePinnedNote,
             onDismiss = { showAddContextDialog = false },
         )
@@ -1335,7 +1301,7 @@ private fun AiChatContent(
 
 /**
  * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（当前通道如实显示）
- * + 历史抽屉 / 新对话 / 更多菜单（参考范围、AI 设置含通道选择）。
+ * + 历史抽屉 / 新对话 / 更多菜单（AI 设置含通道选择）。
  * 自动标签开关与洞察频率已移入 AI 设置；标签整理不在菜单里重复出现。
  */
 @OptIn(UnstableSaltApi::class)
@@ -1346,7 +1312,6 @@ private fun AiChatTopBar(
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     onNewChat: () -> Unit,
-    onOpenScope: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
@@ -1429,13 +1394,6 @@ private fun AiChatTopBar(
                     onNewChat()
                 }
                 MoreMenuItem(
-                    text = stringResource(R.string.ai_chat_context_title),
-                    icon = Icons.Outlined.DateRange,
-                ) {
-                    moreExpanded = false
-                    onOpenScope()
-                }
-                MoreMenuItem(
                     text = stringResource(R.string.ai_settings_title),
                     icon = Icons.Outlined.Settings,
                 ) {
@@ -1448,14 +1406,12 @@ private fun AiChatTopBar(
 }
 
 /**
- * 参考范围行：「正在参考：{时间范围}笔记 · N篇 · {标签/全部标签}」+ 手选数，
- * N 为当前上下文实际会纳入发送的笔记数（与发送同一口径）。点击打开范围弹层。
- * 深聊模式只显示洞察引用篇数。
+ * 手选笔记提示条：仅在「＋选上下文」手选了笔记（或洞察深聊）时出现，
+ * 可一键清除。参考范围本身没有 UI——默认全部笔记，提问意图自动收窄。
  */
 @Composable
-private fun AiContextBar(
+private fun AiPinnedBar(
     uiState: AiSummaryUiState,
-    onClick: () -> Unit,
     onClearPinned: () -> Unit,
     horizontalPadding: Int = 14,
 ) {
@@ -1464,16 +1420,7 @@ private fun AiContextBar(
     val label = if (uiState.pinnedOnly) {
         stringResource(R.string.ai_scope_pinned_only, uiState.pinnedNoteIds.size)
     } else {
-        val pinnedText = if (uiState.pinnedNoteIds.isNotEmpty()) {
-            stringResource(R.string.ai_chat_context_pinned, uiState.pinnedNoteIds.size)
-        } else {
-            ""
-        }
-        stringResource(
-            R.string.ai_chat_context_ref,
-            stringResource(uiState.range.labelRes),
-            uiState.rangeNoteCount,
-        ) + " · " + (uiState.selectedTag ?: stringResource(R.string.ai_chat_tag_all)) + pinnedText
+        stringResource(R.string.ai_chat_pinned_selected, uiState.pinnedNoteIds.size)
     }
     Row(
         modifier = Modifier
@@ -1484,20 +1431,11 @@ private fun AiContextBar(
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
                 .clip(RoundedCornerShape(6.dp))
                 .background(palette.soft)
-                .clickable(onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.DateRange,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(modifier = Modifier.width(tokens.spaceS))
             Text(
                 text = label,
                 fontSize = 12.sp,
@@ -1505,25 +1443,16 @@ private fun AiContextBar(
                 color = palette.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            if (uiState.pinnedNoteIds.isNotEmpty()) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.cancel),
-                    tint = palette.primary,
-                    modifier = Modifier
-                        .size(tokens.iconGlyph - 4.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onClearPinned),
-                )
-                Spacer(modifier = Modifier.width(2.dp))
-            }
+            Spacer(modifier = Modifier.width(tokens.spaceS))
             Icon(
-                imageVector = Icons.Outlined.KeyboardArrowDown,
-                contentDescription = null,
+                imageVector = Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.cancel),
                 tint = palette.primary,
-                modifier = Modifier.size(tokens.iconGlyph - 4.dp),
+                modifier = Modifier
+                    .size(tokens.iconGlyph - 4.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClearPinned),
             )
         }
     }
@@ -1704,7 +1633,6 @@ private fun TaskRow(
 private fun ChatView(
     uiState: AiSummaryUiState,
     onSendPrompt: (String) -> Unit,
-    onSendPreset: (String, SummaryRange) -> Unit,
     onShare: (String, String) -> Unit,
     onOpenNote: (Long) -> Unit,
     onSaveNote: (ChatMessage) -> Unit,
@@ -1733,7 +1661,7 @@ private fun ChatView(
     ) {
         if (uiState.messages.isEmpty() && !uiState.isGenerating) {
             item {
-                AiChatEmptyState(onSendPreset = onSendPreset)
+                AiChatEmptyState(onSendPreset = onSendPrompt)
             }
         }
         items(uiState.messages, key = { it.id }) { message ->
@@ -1757,37 +1685,25 @@ private fun ChatView(
 }
 
 /**
- * 聊天空状态：欢迎语 + 预设问题（提问梳理的预设在这里：月度回顾/每周小结/
- * 待办梳理/近期关注，每个自带时间范围+全部标签，点击按其范围发送）。
+ * 聊天空状态：欢迎语 + 预设问题（月度回顾/每周小结/待办梳理/近期关注；
+ * 预设文案本身带时间说法，发送后由意图解析收窄范围，不另带范围参数）。
  * 标签整理不在这里出现，唯一入口是首屏快捷提问。
  */
 @Composable
 private fun AiChatEmptyState(
-    onSendPreset: (String, SummaryRange) -> Unit,
+    onSendPreset: (String) -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val presets = listOf(
-        Triple(
-            stringResource(R.string.ai_quick_monthly),
+        stringResource(R.string.ai_quick_monthly) to
             stringResource(R.string.ai_quick_monthly_prompt),
-            SummaryRange.MONTH_1,
-        ),
-        Triple(
-            stringResource(R.string.ai_quick_weekly),
+        stringResource(R.string.ai_quick_weekly) to
             stringResource(R.string.ai_quick_weekly_prompt),
-            SummaryRange.DAYS_7,
-        ),
-        Triple(
-            stringResource(R.string.ai_quick_todo),
+        stringResource(R.string.ai_quick_todo) to
             stringResource(R.string.ai_chat_prompt_todo),
-            SummaryRange.MONTHS_3,
-        ),
-        Triple(
+        stringResource(R.string.ai_chat_prompt_focus) to
             stringResource(R.string.ai_chat_prompt_focus),
-            stringResource(R.string.ai_chat_prompt_focus),
-            SummaryRange.MONTH_1,
-        ),
     )
     Column(
         modifier = Modifier
@@ -1836,7 +1752,7 @@ private fun AiChatEmptyState(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(tokens.sectionGap))
-        presets.forEachIndexed { index, (label, prompt, range) ->
+        presets.forEachIndexed { index, (label, prompt) ->
             Row(
                 modifier = Modifier
                     .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
@@ -1844,7 +1760,7 @@ private fun AiChatEmptyState(
                     .shadow(elevation = 1.dp, shape = RoundedCornerShape(999.dp), clip = false)
                     .clip(RoundedCornerShape(12.dp))
                     .background(aiCardColor())
-                    .motionClickable { onSendPreset(prompt, range) }
+                    .motionClickable { onSendPreset(prompt) }
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1863,241 +1779,8 @@ private fun AiChatEmptyState(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = stringResource(range.labelRes) + " · " +
-                        stringResource(R.string.ai_chat_tag_all),
-                    fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
-                    maxLines = 1,
-                    softWrap = false,
-                )
             }
             Spacer(modifier = Modifier.height(tokens.sectionGap))
-        }
-    }
-}
-
-/**
- * 参考范围弹层：时间范围 + 标签范围先在弹层内选（草稿），实时预览篇数；
- * 选出 0 篇时拦截确认并给一键放宽（去掉标签 / 放宽到全部时间），
- * 确认后才真正应用到发送上下文。首屏与对话页共用同一规则。
- */
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun AiContextScopeDialog(
-    uiState: AiSummaryUiState,
-    onConfirmScope: (SummaryRange, String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    var draftRange by remember { mutableStateOf(uiState.range) }
-    var draftTag by remember { mutableStateOf(uiState.selectedTag) }
-    val previewCount = uiState.scopeCounts[draftRange]?.get(draftTag)
-        ?: uiState.rangeCounts[draftRange]
-        ?: 0
-    val hasPinned = uiState.pinnedNoteIds.isNotEmpty() && !uiState.pinnedOnly
-    val isEmptyScope = previewCount == 0 && !hasPinned
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(aiCardColor())
-                .padding(tokens.spaceL),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionHeader(
-                    icon = Icons.Outlined.DateRange,
-                    title = stringResource(R.string.ai_chat_context_title),
-                    subtitle = stringResource(R.string.ai_chat_context_sub),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.subText,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_range_title),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-                SummaryRange.entries.forEach { range ->
-                    val selected = range == draftRange
-                    val count = uiState.scopeCounts[range]?.get(draftTag)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) palette.soft else Color.Transparent)
-                            .clickable { draftRange = range }
-                            .padding(horizontal = tokens.spaceM, vertical = tokens.rowIconGap),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(range.labelRes),
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) palette.primary else SaltTheme.colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        count?.let {
-                            Text(
-                                text = stringResource(R.string.ai_range_note_count, it),
-                                maxLines = 1,
-                                softWrap = false,
-                                fontSize = 11.sp,
-                                color = SaltTheme.colors.subText,
-                            )
-                            Spacer(modifier = Modifier.width(tokens.spaceS))
-                        }
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.primary),
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(tokens.spaceL))
-                Text(
-                    text = stringResource(R.string.ai_chat_tag_scope),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-                AiTagScopeChips(
-                    tags = uiState.availableTags,
-                    selectedTag = draftTag,
-                    countsInRange = uiState.scopeCounts[draftRange].orEmpty(),
-                    onSelectTag = { draftTag = it },
-                )
-            }
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            // 实时预览 + 0 篇拦截：一键放宽，不让 0 篇范围被确认进发送上下文
-            if (isEmptyScope) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SaltTheme.colors.subBackground)
-                        .padding(tokens.rowPaddingH),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_scope_empty_title),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text,
-                    )
-                    Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
-                    Text(
-                        text = stringResource(R.string.ai_scope_empty_desc),
-                        fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
-                    )
-                    Spacer(modifier = Modifier.height(tokens.sectionGap))
-                    Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                        if (draftTag != null) {
-                            AiScopeChip(
-                                label = stringResource(R.string.ai_scope_relax_tag),
-                                selected = false,
-                                onClick = { draftTag = null },
-                            )
-                        }
-                        if (draftRange != SummaryRange.ALL) {
-                            AiScopeChip(
-                                label = stringResource(R.string.ai_scope_relax_time),
-                                selected = false,
-                                onClick = { draftRange = SummaryRange.ALL },
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-            } else {
-                Text(
-                    text = stringResource(R.string.ai_scope_preview, previewCount) +
-                        if (hasPinned) {
-                            stringResource(
-                                R.string.ai_chat_context_pinned,
-                                uiState.pinnedNoteIds.size,
-                            )
-                        } else {
-                            ""
-                        },
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-            }
-            TextButton(
-                onClick = {
-                    onConfirmScope(draftRange, draftTag)
-                    onDismiss()
-                },
-                enabled = !isEmptyScope,
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.ai_scope_confirm),
-                textColor = Color.White,
-                backgroundColor = palette.primary,
-            )
-        }
-    }
-}
-
-/**
- * 标签范围 chips：全部标签 + 各标签（计数为当前所选时间范围内的真实篇数）；
- * 该范围内 0 篇的标签禁用，避免选出 0 篇范围。
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AiTagScopeChips(
-    tags: List<TagScopeOption>,
-    selectedTag: String?,
-    countsInRange: Map<String?, Int>,
-    onSelectTag: (String?) -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
-        verticalArrangement = Arrangement.spacedBy(tokens.spaceS),
-    ) {
-        AiScopeChip(
-            label = stringResource(R.string.ai_chat_tag_all) +
-                (countsInRange[null]?.let { " · $it" } ?: ""),
-            selected = selectedTag == null,
-            onClick = { onSelectTag(null) },
-        )
-        tags.take(30).forEach { option ->
-            val count = countsInRange[option.tag] ?: 0
-            AiScopeChip(
-                label = "${option.tag} · $count",
-                selected = option.tag == selectedTag,
-                enabled = count > 0 || option.tag == selectedTag,
-                onClick = { onSelectTag(option.tag) },
-            )
         }
     }
 }
@@ -2660,6 +2343,8 @@ private fun ChatBubble(
                                 color = if (message.isError) Color(0xFFD34242) else SaltTheme.colors.text,
                             ),
                             modifier = Modifier.fillMaxWidth(),
+                            // 长回答里 TextView 不吞触摸，外层 LazyColumn 才能上下滑动
+                            disableLinkMovementMethod = true,
                         )
                         // 参考笔记：只展示本次发送实际纳入上下文并记录下来的笔记，
                         // 历史旧消息无引用数据时整段不显示。
@@ -2928,7 +2613,6 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
 @Composable
 private fun AiAddContextDialog(
     uiState: AiSummaryUiState,
-    onSelectTag: (String?) -> Unit,
     onTogglePinned: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -2962,27 +2646,6 @@ private fun AiAddContextDialog(
                 }
             }
             Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            Text(
-                text = stringResource(R.string.ai_chat_tag_scope),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-            )
-            Spacer(modifier = Modifier.height(tokens.spaceS))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 132.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                AiTagScopeChips(
-                    tags = uiState.availableTags,
-                    selectedTag = uiState.selectedTag,
-                    countsInRange = uiState.scopeCounts[uiState.range].orEmpty(),
-                    onSelectTag = onSelectTag,
-                )
-            }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.ai_chat_recent_notes),

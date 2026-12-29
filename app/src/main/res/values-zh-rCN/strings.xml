@@ -505,6 +505,7 @@
     <string name="floating_ball">悬浮球速记</string>
     <string name="floating_ball_sub">跨应用记录</string>
     <string name="show_comment_card">首页评论卡片</string>
+    <string name="settings_show_chat_tab">首页聊天页</string>
     <string name="show_comment_card_sub">独立显示</string>
     <string name="floating_ball_channel_name">悬浮球快速记录</string>
     <string name="floating_ball_notification_title">悬浮球快速记录已开启</string>
@@ -840,7 +841,7 @@
     <string name="ai_chat_tag_all">全部标签</string>
     <string name="ai_chat_add_context">选上下文</string>
     <string name="ai_chat_add_context_title">添加参考上下文</string>
-    <string name="ai_chat_add_context_sub">选标签范围，或手选最近笔记纳入下一条发送</string>
+    <string name="ai_chat_add_context_sub">手选最近笔记纳入下一条发送</string>
     <string name="ai_chat_recent_notes">最近笔记</string>
     <string name="ai_chat_pinned_selected">已手选%1$d篇</string>
     <string name="ai_chat_done">完成</string>

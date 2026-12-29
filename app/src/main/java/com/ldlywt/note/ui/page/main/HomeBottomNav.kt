@@ -48,6 +48,7 @@ import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 底部导航（设计稿）：聊天 / 列表 / AI / 数据同步四个图标横贯底栏、没有文字。
+ * 设置里关掉聊天页后只剩列表 / AI / 数据同步三个图标（tab 编号不变：1/2/3）。
  * 主题色浅底胶囊在图标之间滑动（420ms、轻微过冲），选中图标变主题色，
  * 极简图标形状/线宽不变（AI 星芒常驻实心）；图标自身弹跳（scale .78 → 1.16 → 1），AI 星光旋转缩放，
  * 同步箭头转 180°，同步进行中持续旋转。
@@ -56,18 +57,21 @@ import com.moriafly.salt.ui.SaltTheme
 fun HomeBottomNav(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit,
+    showChatTab: Boolean = true,
     syncing: Boolean = false,
     showSyncDot: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalAppPalette.current
     val themeTokens = LocalThemeTokens.current
-    val items = listOf(
-        LineIconKind.Chat to R.string.home_tab_chat,
-        LineIconKind.List to R.string.home_tab_list,
-        LineIconKind.Ai to R.string.home_tab_ai,
-        LineIconKind.Sync to R.string.home_tab_sync,
-    )
+    // tab 编号固定（0聊天/1列表/2AI/3同步），隐藏聊天时只少渲染一项
+    val items = buildList {
+        if (showChatTab) add(Triple(0, LineIconKind.Chat, R.string.home_tab_chat))
+        add(Triple(1, LineIconKind.List, R.string.home_tab_list))
+        add(Triple(2, LineIconKind.Ai, R.string.home_tab_ai))
+        add(Triple(3, LineIconKind.Sync, R.string.home_tab_sync))
+    }
+    val selectedIndex = items.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -77,21 +81,21 @@ fun HomeBottomNav(
     ) {
         val itemWidth = maxWidth / items.size
         val pillWidth = 60.dp
-        fun pillOffset(tab: Int): Dp =
-            itemWidth * tab.coerceIn(0, items.lastIndex) + (itemWidth - pillWidth) / 2
+        fun pillOffset(index: Int): Dp =
+            itemWidth * index.coerceIn(0, items.lastIndex) + (itemWidth - pillWidth) / 2
 
-        val pillAnimatable = remember(itemWidth) {
+        val pillAnimatable = remember(itemWidth, showChatTab) {
             Animatable(
-                pillOffset(BottomNavMemory.lastTab ?: selectedTab),
+                pillOffset(BottomNavMemory.lastIndex ?: selectedIndex),
                 Dp.VectorConverter,
             )
         }
-        LaunchedEffect(selectedTab, itemWidth) {
+        LaunchedEffect(selectedIndex, itemWidth, showChatTab) {
             pillAnimatable.animateTo(
-                pillOffset(selectedTab),
+                pillOffset(selectedIndex),
                 tween(420, easing = CubicBezierEasing(0.34f, 1.3f, 0.4f, 1f)),
             )
-            BottomNavMemory.lastTab = selectedTab
+            BottomNavMemory.lastIndex = selectedIndex
         }
         // 主题色选中胶囊：跟随选中图标滑动
         Box(
@@ -104,15 +108,15 @@ fun HomeBottomNav(
                 .background(themeTokens.selectedPill),
         )
         Row(modifier = Modifier.fillMaxWidth()) {
-            items.forEachIndexed { index, (kind, labelRes) ->
+            items.forEach { (tab, kind, labelRes) ->
                 BottomNavItem(
                     kind = kind,
                     label = stringResource(labelRes),
-                    selected = selectedTab == index,
+                    selected = selectedTab == tab,
                     syncing = syncing && kind == LineIconKind.Sync,
                     showDot = showSyncDot && kind == LineIconKind.Sync,
                     modifier = Modifier.width(itemWidth),
-                    onClick = { onSelectTab(index) },
+                    onClick = { onSelectTab(tab) },
                 )
             }
         }
@@ -219,5 +223,5 @@ private fun BottomNavItem(
 
 /** 跨页重组时保留胶囊上一位置，保证滑动连续。 */
 private object BottomNavMemory {
-    var lastTab: Int? = null
+    var lastIndex: Int? = null
 }

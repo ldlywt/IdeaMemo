@@ -370,8 +370,6 @@ fun NavHostContainer(
                 sessionId = args.sessionId,
                 initialPrompt = args.initialPrompt,
                 newChat = args.newChat,
-                rangeName = args.rangeName,
-                tag = args.tag,
                 pinnedNoteIds = args.pinnedNoteIds,
                 pinnedOnly = args.pinnedOnly,
                 showPresets = args.showPresets,

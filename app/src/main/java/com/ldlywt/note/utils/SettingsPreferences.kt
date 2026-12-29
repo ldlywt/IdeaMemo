@@ -40,6 +40,7 @@ object SettingsPreferences {
         val AUTO_LINK = booleanPreferencesKey("auto_link")
         val FLOATING_BALL = booleanPreferencesKey("floating_ball")
         val SHOW_COMMENT_CARD = booleanPreferencesKey("show_comment_card")
+        val SHOW_CHAT_TAB = booleanPreferencesKey("show_chat_tab")
     }
 
     /** Available text scale percentages applied to the whole app. */
@@ -119,6 +120,9 @@ object SettingsPreferences {
     /** 是否在首页把评论作为独立卡片单独展示（默认开启，与历史行为一致）。 */
     val showCommentCard = themePreferences.getBoolean(PreferencesKeys.SHOW_COMMENT_CARD, true)
 
+    /** 是否在首页底栏显示聊天页（默认开启；关闭后底栏只剩列表/AI/同步，首页默认列表）。 */
+    val showChatTab = themePreferences.getBoolean(PreferencesKeys.SHOW_CHAT_TAB, true)
+
     fun isSystemDarkNow(context: Context): Boolean {
         val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return uiMode == Configuration.UI_MODE_NIGHT_YES
@@ -169,6 +173,10 @@ object SettingsPreferences {
 
     suspend fun changeShowCommentCard(enabled: Boolean) {
         updatePreference(PreferencesKeys.SHOW_COMMENT_CARD, enabled)
+    }
+
+    suspend fun changeShowChatTab(enabled: Boolean) {
+        updatePreference(PreferencesKeys.SHOW_CHAT_TAB, enabled)
     }
 }
 
