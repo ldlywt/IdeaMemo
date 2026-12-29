@@ -107,8 +107,8 @@ import java.util.Locale
 
 /**
  * 首页整体重构（设计稿 A 单行顶栏 + 统一输入坞）：
- * 顶栏与输入坞提升到三 tab 之上共用一条，切换时纹丝不动，只有中间内容换——
- * 聊天 = 气泡流，列表 = 卡片/瀑布，AI = 功能入口页。
+ * 顶栏提升到三 tab 之上共用一条，输入坞聊天/列表共用、AI tab 不显示，
+ * 只有中间内容换——聊天 = 气泡流，列表 = 卡片/瀑布，AI = 功能入口页。
  * 同步状态收进 ⋮ 分组菜单（视图 / 整理 / 数据）与抽屉同步卡，顶栏只留
  * 菜单 / 三 tab 分段 / 搜索 / ⋮；未同步时 ⋮ 带小点。
  * 薪火门控：未开启点 AI tab / 同步入口都跳薪火计划页。
@@ -295,8 +295,9 @@ fun MaskHomePage(
             }
         }
 
-        // 统一输入坞：悬浮在内容之上，三 tab 同一条；批量选择时收起让位选择工具栏
-        if (!selectionActive || selectedTab != 1) {
+        // 统一输入坞：悬浮在内容之上，聊天/列表共用一条，AI tab 不显示（功能入口页）；
+        // 批量选择时收起让位选择工具栏。草稿与附件状态在首页层保留，切回聊天/列表不丢
+        if (selectedTab != 2 && (!selectionActive || selectedTab != 1)) {
             HomeInputDock(
                 selectedTab = selectedTab,
                 textState = dockTextState,

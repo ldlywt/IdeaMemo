@@ -376,7 +376,8 @@ private fun AiSummaryContent(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (showTopBar) 34.dp else 118.dp),
+                // AI 页无底部输入坞，只留常规底部间距
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 34.dp),
         ) {
             val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
             Text(
