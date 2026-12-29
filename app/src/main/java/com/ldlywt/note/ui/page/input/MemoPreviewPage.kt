@@ -162,7 +162,7 @@ fun MemoPreviewPage(memoId: Long) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 110.dp)
+            contentPadding = PaddingValues(bottom = 84.dp)
         ) {
             // 头图 / 日期大字头
             item {
@@ -186,10 +186,10 @@ fun MemoPreviewPage(memoId: Long) {
             item {
                 Column(
                     modifier = Modifier
-                        .padding(horizontal = tokens.spaceL)
-                        .clip(RoundedCornerShape(28.dp))
+                        .padding(horizontal = 10.dp)
+                        .clip(RoundedCornerShape(22.dp))
                         .background(SaltTheme.colors.subBackground)
-                        .padding(horizontal = 22.dp, vertical = 24.dp)
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
                 ) {
                     Box(
                         modifier = Modifier.motionEnter(
@@ -208,8 +208,8 @@ fun MemoPreviewPage(memoId: Long) {
                             modifier = Modifier.motionEnter(
                                 kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 240L
                             ),
-                            fontSize = 22.sp,
-                            lineHeight = 30.sp,
+                            fontSize = 24.sp,
+                            lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
                             color = SaltTheme.colors.text
                         )
@@ -223,7 +223,7 @@ fun MemoPreviewPage(memoId: Long) {
                             maxLines = 1
                         )
                     }
-                    Spacer(Modifier.height(tokens.spaceL))
+                    Spacer(Modifier.height(tokens.spaceM))
                     Box(
                         modifier = Modifier.motionEnter(
                             kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 300L
@@ -232,8 +232,8 @@ fun MemoPreviewPage(memoId: Long) {
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 28.sp,
+                            fontSize = 17.5.sp,
+                            lineHeight = 31.sp,
                             color = SaltTheme.colors.text
                         ),
                         isTextSelectable = true,
@@ -447,7 +447,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             AnimatedContent(
                 targetState = showCommentInput,
@@ -534,8 +534,8 @@ private fun GlassButton(
     // 外框热区 ≥44dp，内圈视觉直径随密度收一档（同顶栏圆形按钮）
     Box(
         modifier = Modifier
-            .size(48.dp)
-            .shadow(8.dp, CircleShape)
+            .size(44.dp)
+            .shadow(6.dp, CircleShape)
             .clip(CircleShape)
             .background(SaltTheme.colors.subBackground)
             .motionClickable(onClick = onClick),
@@ -648,13 +648,13 @@ private fun DateHeader(createTime: Long) {
             .fillMaxWidth()
 .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .padding(start = tokens.spaceL, end = tokens.spaceL, top = 64.dp, bottom = tokens.spaceXs)
+            .padding(start = 14.dp, end = 14.dp, top = 54.dp, bottom = 2.dp)
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = date.dayOfMonth.toString(),
-                fontSize = 32.sp,
-                lineHeight = 38.sp,
+                fontSize = 28.sp,
+                lineHeight = 33.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
