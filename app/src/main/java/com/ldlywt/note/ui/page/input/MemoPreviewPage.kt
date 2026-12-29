@@ -1,7 +1,6 @@
 package com.ldlywt.note.ui.page.input
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +46,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,12 +84,9 @@ import com.ldlywt.note.ui.page.settings.RelatedNotesSection
 import com.ldlywt.note.ui.page.settings.rememberAiSkillNavigator
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.motionEnterTransition
 import com.ldlywt.note.ui.motion.motionExitTransition
-import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.motion.sharedNoteBounds
 import com.ldlywt.note.ui.theme.DocumentTypography
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -106,14 +101,12 @@ import dev.jeziellago.compose.markdowntext.MarkdownText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import kotlin.math.max
 
 /**
  * 笔记详情页（A 全屏文档版）：
- * - 单行顶栏（返回 + 日期小字/下滑标题 + 收藏/分享/编辑/更多极简图标），无大圆钮、无巨型日期头。
+ * - 单行顶栏（返回 + 标题 + 收藏/分享/编辑/更多极简图标，滑动时不切换），无大圆钮、无巨型日期头。
  * - 元信息只出现一次：一行（时间 · 字数 · 阅读时长 · 更新）+ 一行标签 chip。
  * - 正文取消卡片双层边距，全屏文档式铺满（左右 20dp，17sp/30sp），点正文进编辑。
  * - 底栏只留追记入口 + 主题色编辑按钮；追记时间线在正文下方。
@@ -136,9 +129,6 @@ fun MemoPreviewPage(memoId: Long) {
     var menuAnchorX by remember { mutableIntStateOf(0) }
     var menuAnchorY by remember { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
-    val scrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 160 }
-    }
 
     DisposableEffect(Unit) { onDispose { AudioPlayback.stop() } }
 
@@ -146,11 +136,6 @@ fun MemoPreviewPage(memoId: Long) {
     val note = currentMemo.note
     val images = note.attachments.filter { it.type == Attachment.Type.IMAGE }
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
-    val topBarDate = remember(note.createTime) {
-        DateTimeFormatter.ofPattern("yyyy/MM/dd EEEE", Locale.getDefault())
-            .withZone(ZoneId.systemDefault())
-            .format(Instant.ofEpochMilli(note.createTime))
-    }
     val title = note.noteTitle?.takeIf { it.isNotBlank() }
         ?: note.content.lineSequence().firstOrNull { it.isNotBlank() }?.take(30)
         ?: note.createTime.toTime()
@@ -165,7 +150,7 @@ fun MemoPreviewPage(memoId: Long) {
             .imePadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-        // 单行顶栏（约 52dp）：返回 + 日期小字/下滑标题 + 收藏/分享/编辑/更多
+        // 单行顶栏（约 52dp）：返回 + 标题 + 收藏/分享/编辑/更多；内容正常上下滑动，无文字隐藏/显示动效
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,27 +164,15 @@ fun MemoPreviewPage(memoId: Long) {
                 TopIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) {
                     navController.debouncedPopBackStack()
                 }
-                if (scrolled) {
-                    Text(
-                        text = title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
-                    )
-                } else {
-                    Text(
-                        text = topBarDate,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
-                    )
-                }
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
+                )
                 TopIconButton(
                     icon = if (note.isCollected) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                     desc = stringResource(if (note.isCollected) R.string.note_uncollect else R.string.note_collect),
@@ -239,11 +212,7 @@ fun MemoPreviewPage(memoId: Long) {
             // 头图（有图才出现）：全宽横滑，点图大图多图左右滑（issue #88）
             if (images.isNotEmpty()) {
                 item {
-                    Box(
-                        modifier = Modifier.motionEnter(
-                            kind = MotionEnterKind.Hero, durationMs = Motion.Page
-                        )
-                    ) {
+                    Box {
                         HeaderImages(images = images, noteId = note.noteId, onImageClick = { index ->
                             navController.navigate(
                                 Screen.PictureDisplay(images.map { it.path }, index, listOf(note.createTime))
@@ -260,23 +229,14 @@ fun MemoPreviewPage(memoId: Long) {
                         .padding(horizontal = 20.dp)
                         .padding(top = if (images.isNotEmpty()) 16.dp else 12.dp, bottom = 8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.motionEnter(
-                            kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 180L
-                        )
-                    ) {
                     MetaRow(
                         memo = currentMemo,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
                     )
-                    }
                     if (!note.noteTitle.isNullOrBlank()) {
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = note.noteTitle!!,
-                            modifier = Modifier.motionEnter(
-                                kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 240L
-                            ),
                             fontSize = DocumentTypography.titleSize,
                             lineHeight = DocumentTypography.titleLineHeight,
                             letterSpacing = DocumentTypography.headingLetterSpacing,
@@ -288,9 +248,6 @@ fun MemoPreviewPage(memoId: Long) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .motionEnter(
-                                kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 300L
-                            )
                             // 点正文进编辑（原地编辑近似；标签/链接点击由 MarkdownText 内部先消费）
                             .motionClickable(pressedScale = 1f) {
                                 navController.navigate(Screen.InputDetail(memoId))
@@ -401,23 +358,7 @@ fun MemoPreviewPage(memoId: Long) {
                 }
             } else {
                 itemsIndexed(commentList, key = { _, it -> it.note.noteId }) { index, comment ->
-                    // 追记逐条浮现；新追记从时间线末端生长（animateItem 补位）
-                    Box(
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = tween(Motion.Search, easing = Motion.StandardEasing),
-                                placementSpec = Motion.cardSpring(),
-                                fadeOutSpec = tween(Motion.Standard, easing = Motion.ExitEasing),
-                            )
-                            .motionEnter(
-                                index = index,
-                                kind = MotionEnterKind.Up,
-                                durationMs = Motion.Standard,
-                                delayMs = 380L,
-                                staggerStepMs = 90,
-                                enabled = index < 4,
-                            )
-                    ) {
+                    Box {
                         FollowupItem(comment = comment, isLast = comment == commentList.last())
                     }
                 }
@@ -442,7 +383,6 @@ fun MemoPreviewPage(memoId: Long) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(SaltTheme.colors.stroke))
             Box(
                 modifier = Modifier
-                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 420L)
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
