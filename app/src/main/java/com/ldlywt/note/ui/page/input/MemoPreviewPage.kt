@@ -93,6 +93,7 @@ import com.ldlywt.note.ui.motion.motionEnterTransition
 import com.ldlywt.note.ui.motion.motionExitTransition
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.motion.sharedNoteBounds
+import com.ldlywt.note.ui.theme.DocumentTypography
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
@@ -270,15 +271,16 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                     }
                     if (!note.noteTitle.isNullOrBlank()) {
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
                         Text(
                             text = note.noteTitle!!,
                             modifier = Modifier.motionEnter(
                                 kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 240L
                             ),
-                            fontSize = 22.sp,
-                            lineHeight = 30.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = DocumentTypography.titleSize,
+                            lineHeight = DocumentTypography.titleLineHeight,
+                            letterSpacing = DocumentTypography.headingLetterSpacing,
+                            fontWeight = DocumentTypography.headingWeight,
                             color = SaltTheme.colors.text
                         )
                     }
@@ -297,10 +299,12 @@ fun MemoPreviewPage(memoId: Long) {
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 17.sp,
-                            lineHeight = 30.sp,
+                            fontSize = DocumentTypography.bodySize,
+                            lineHeight = DocumentTypography.bodyLineHeight,
+                            letterSpacing = DocumentTypography.bodyLetterSpacing,
                             color = SaltTheme.colors.text
                         ),
+                        documentTypography = true,
                         isTextSelectable = true,
                         autoLink = autoLinkEnabled,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
@@ -656,7 +660,8 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
     Column {
         Text(
             text = meta,
-            fontSize = 12.5.sp,
+            fontSize = DocumentTypography.captionSize,
+            lineHeight = DocumentTypography.captionLineHeight,
             color = SaltTheme.colors.subText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -718,8 +723,8 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = tokens.spaceL)) {
                 Text(
                     text = comment.note.content,
-                    fontSize = 15.sp,
-                    lineHeight = 23.sp,
+                    fontSize = DocumentTypography.bodySize,
+                    lineHeight = DocumentTypography.bodyLineHeight,
                     color = SaltTheme.colors.text
                 )
                 Spacer(Modifier.height(tokens.spaceS))
@@ -760,7 +765,7 @@ private fun CommentInputBar(
                 if (draft.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.detail_followup_hint),
-                        fontSize = 16.sp,
+                        fontSize = DocumentTypography.bodySize,
                         color = SaltTheme.colors.subText,
                         maxLines = 1
                     )
@@ -771,7 +776,7 @@ private fun CommentInputBar(
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(
-                        fontSize = 14.sp,
+                        fontSize = DocumentTypography.bodySize,
                         color = SaltTheme.colors.text
                     )
                 )

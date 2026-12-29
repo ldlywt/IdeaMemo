@@ -358,7 +358,7 @@ fun AiSemanticSearchPage(navController: NavHostController) {
 }
 
 /**
- * 05 相关笔记：详情底部 ≤5 条，关系标注 + 理由，引用可点；
+ * 05 相关笔记：详情底部最多 3 条，关系标注 + 理由，引用可点；
  * 建立关联（双向固定）/ 不相关（降权隐藏）；无相关整块隐藏。
  */
 @Composable
@@ -378,7 +378,7 @@ fun RelatedNotesSection(
             target = bean,
             notes = allNotes,
             ocrTexts = AiSkillStore.ocrTexts(),
-            limit = 5,
+            limit = 3,
             excludePairs = AiSkillStore.relatedDismissed(),
         ).filter { it.score >= 12.0 || it.sharedTags.isNotEmpty() }
         val similarIds = similar.map { it.bean.note.noteId }.toSet()
@@ -392,7 +392,7 @@ fun RelatedNotesSection(
                     },
             )
         }
-        (pinnedScored + similar).take(5)
+        (pinnedScored + similar).take(3)
     }
     var labels by remember(bean.note.noteId) {
         mutableStateOf<Map<Long, AiSkillService.RelatedLabel>>(emptyMap())

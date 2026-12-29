@@ -97,6 +97,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
@@ -133,6 +134,7 @@ import com.ldlywt.note.ui.motion.dialogExitTransition
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
+import com.ldlywt.note.ui.theme.DocumentTypography
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
@@ -569,7 +571,8 @@ fun MemoInputPage(
             ) {
                 Text(
                     text = metaDate,
-                    fontSize = 13.sp,
+                    fontSize = DocumentTypography.captionSize,
+                    lineHeight = DocumentTypography.captionLineHeight,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
@@ -598,9 +601,10 @@ fun MemoInputPage(
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 22.sp,
-                    lineHeight = 30.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = DocumentTypography.titleSize,
+                    lineHeight = DocumentTypography.titleLineHeight,
+                    letterSpacing = DocumentTypography.headingLetterSpacing,
+                    fontWeight = DocumentTypography.headingWeight,
                     color = SaltTheme.colors.text
                 ),
                 cursorBrush = SolidColor(palette.primary),
@@ -609,8 +613,10 @@ fun MemoInputPage(
                     if (title.isEmpty()) {
                         Text(
                             text = stringResource(R.string.title_hint),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = DocumentTypography.titleSize,
+                            lineHeight = DocumentTypography.titleLineHeight,
+                            letterSpacing = DocumentTypography.headingLetterSpacing,
+                            fontWeight = DocumentTypography.headingWeight,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -629,8 +635,9 @@ fun MemoInputPage(
                     .padding(vertical = 6.dp)
                     .focusRequester(focusRequester),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 17.sp,
-                    lineHeight = 30.sp,
+                    fontSize = DocumentTypography.bodySize,
+                    lineHeight = DocumentTypography.bodyLineHeight,
+                    letterSpacing = DocumentTypography.bodyLetterSpacing,
                     color = SaltTheme.colors.text
                 ),
                 cursorBrush = SolidColor(palette.primary),
@@ -639,8 +646,8 @@ fun MemoInputPage(
                     if (text.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.edit_body_hint),
-                            fontSize = 17.sp,
-                            lineHeight = 30.sp,
+                            fontSize = DocumentTypography.bodySize,
+                            lineHeight = DocumentTypography.bodyLineHeight,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f)
                         )
                     }
@@ -987,6 +994,7 @@ private class MarkdownVisualTransformation(
         val hidden = BooleanArray(s.length)
         val replacements = HashMap<Int, Char>()
         val styles = mutableListOf<Triple<Int, Int, SpanStyle>>()
+        val paragraphStyles = mutableListOf<Triple<Int, Int, ParagraphStyle>>()
 
         fun hide(from: Int, to: Int) {
             for (i in from until to.coerceAtMost(s.length)) hidden[i] = true
@@ -1006,12 +1014,17 @@ private class MarkdownVisualTransformation(
                 heading != null -> {
                     hide(lineStart, lineStart + heading.value.length)
                     val level = heading.groupValues[1].length
-                    val size = when (level) {
-                        1 -> 24.sp; 2 -> 21.sp; 3 -> 19.sp; else -> 18.sp
-                    }
                     styles += Triple(
                         lineStart + heading.value.length, lineEnd,
-                        SpanStyle(fontSize = size, fontWeight = FontWeight.Bold)
+                        SpanStyle(
+                            fontSize = DocumentTypography.headingSize(level),
+                            fontWeight = DocumentTypography.headingWeight,
+                            letterSpacing = DocumentTypography.headingLetterSpacing,
+                        )
+                    )
+                    paragraphStyles += Triple(
+                        lineStart, lineEnd,
+                        ParagraphStyle(lineHeight = DocumentTypography.headingLineHeight(level)),
                     )
                 }
                 rule != null -> styles += Triple(
@@ -1148,6 +1161,12 @@ private class MarkdownVisualTransformation(
         val annotated = buildAnnotatedString {
             append(out.toString())
             styles.forEach { (from, to, style) ->
+                val tFrom = origToTrans[from.coerceIn(0, s.length)]
+                val tTo = origToTrans[to.coerceIn(0, s.length)]
+                if (tFrom < tTo) addStyle(style, tFrom, tTo)
+            }
+            // 标题行高（飞书约 1.4 倍）：段落样式覆盖变换后的整行
+            paragraphStyles.forEach { (from, to, style) ->
                 val tFrom = origToTrans[from.coerceIn(0, s.length)]
                 val tTo = origToTrans[to.coerceIn(0, s.length)]
                 if (tFrom < tTo) addStyle(style, tFrom, tTo)

@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.font.resolveAsTypeface
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.isEm
+import androidx.compose.ui.unit.isSp
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.widget.TextViewCompat
@@ -78,6 +80,17 @@ fun TextView.applyLineHeight(textStyle: TextStyle) {
                 context.resources.displayMetrics
             ).toInt()
         )
+    }
+}
+
+fun TextView.applyLetterSpacing(textStyle: TextStyle) {
+    // Compose letterSpacing 以 em 表示时与 TextView.letterSpacing（em）同义；
+    // sp 表示时换算为 em。未指定则保持 0（飞书正文字间距为 0）。
+    letterSpacing = when {
+        textStyle.letterSpacing.isEm -> textStyle.letterSpacing.value
+        textStyle.letterSpacing.isSp && textStyle.fontSize.isSp && textStyle.fontSize.value != 0f ->
+            textStyle.letterSpacing.value / textStyle.fontSize.value
+        else -> 0f
     }
 }
 

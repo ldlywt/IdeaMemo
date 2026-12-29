@@ -55,6 +55,7 @@ fun MarkdownText(
     onTextLayout: ((numLines: Int) -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
     highlightText: String = "",
+    documentTypography: Boolean = false,
 ) {
     val defaultColor: Color = LocalContentColor.current
     // AI 生成长文（disableLinkMovementMethod）走纯 Compose 渲染：
@@ -73,13 +74,14 @@ fun MarkdownText(
     }
     val context: Context = LocalContext.current
     val markdownRender: Markwon =
-        remember(linkifyMask) {
+        remember(linkifyMask, documentTypography) {
             MarkdownRender.create(
                 context,
                 imageLoader,
                 linkifyMask,
                 enableSoftBreakAddsNewLine,
-                onLinkClicked
+                onLinkClicked,
+                documentTypography
             )
         }
 
@@ -135,6 +137,7 @@ fun MarkdownText(
                 applyTextColor(style.color.takeOrElse { defaultColor }.toArgb())
                 applyFontSize(style)
                 applyLineHeight(style)
+                applyLetterSpacing(style)
                 applyTextDecoration(style)
 
                 with(style) {

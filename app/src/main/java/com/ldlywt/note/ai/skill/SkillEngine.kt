@@ -89,7 +89,7 @@ object SkillRegistry {
             trigger = "详情页底部自动加载（本地召回优先）",
             scope = "当前卡 + 本地召回候选片段",
             tools = listOf("find_similar_cards", "list_tags"),
-            outputSchema = "{related[{card_id,relation,reason,score}]} ≤5",
+            outputSchema = "{related[{card_id,relation,reason,score}]} ≤3",
             confirmPolicy = "只读展示；建立关联/不相关为用户动作，可撤销/降权",
             cost = SkillCost.FREE_TEXT,
             fallback = "本地相似度 + 同标签关系标注；无相关整块隐藏",
