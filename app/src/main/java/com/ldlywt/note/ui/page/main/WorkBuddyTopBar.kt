@@ -49,8 +49,9 @@ import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 首页统一顶栏（设计稿 A 单行顶栏）：一条平面、无白色圆圈浮岛。
- * 左菜单 / 中「聊天·列表·AI」分段控件（204dp）/ 右搜索 / ⋮，三 tab 像素级一致，
- * 切换时只有中间内容变。同步状态不再常驻顶栏，移入 ⋮ 分组菜单与抽屉同步卡；
+ * 左菜单 / 中「聊天·列表·AI」分段控件（204dp）；只有列表 tab 右侧保留搜索 / ⋮，
+ * 聊天与 AI tab 不显示（右侧留等宽占位，分段位置不跳动）。
+ * 同步状态不再常驻顶栏，移入 ⋮ 分组菜单与抽屉同步卡；
  * 未同步（未配置/失败/冲突）时 ⋮ 右上角带主题色小点提醒。
  * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入。
  */
@@ -60,6 +61,7 @@ fun WorkBuddyTopBar(
     onOpenDrawer: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onSearch: (() -> Unit)? = null,
+    showActions: Boolean = true,
     showMoreDot: Boolean = false,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
@@ -157,8 +159,11 @@ fun WorkBuddyTopBar(
             }
         }
 
-        // 右：搜索（无底色圆圈）
-        if (onSearch != null) {
+        // 右：搜索 + ⋮ 仅列表 tab 显示；聊天/AI 留等宽占位，分段不跳位
+        if (!showActions) {
+            Box(modifier = Modifier.width(80.dp))
+        }
+        if (showActions && onSearch != null) {
             TopPlainButton(onClick = onSearch) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
@@ -170,7 +175,7 @@ fun WorkBuddyTopBar(
         }
 
         // 右：更多 ⋮ + 页面弹框；未同步时右上角主题色小点
-        Box {
+        if (showActions) Box {
             TopPlainButton(onClick = { moreExpanded = true }) {
                 Box(contentAlignment = Alignment.Center) {
                     MoreDotsIcon(

@@ -217,11 +217,12 @@ fun MaskHomePage(
             .imePadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 统一顶栏：三 tab 同一条，去浮岛，只留菜单 / 分段 / 搜索 / ⋮
+            // 统一顶栏：三 tab 同一条，去浮岛；搜索 / ⋮ 只有列表 tab 保留
             WorkBuddyTopBar(
                 selectedTab = selectedTab,
                 onOpenDrawer = onOpenDrawer,
                 onSelectTab = { selectTab(it) },
+                showActions = selectedTab == 1,
                 onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
                 showMoreDot = syncState !is SyncState.Idle,
                 moreMenu = { expanded, onDismissRequest ->
