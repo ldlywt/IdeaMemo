@@ -216,9 +216,11 @@ fun TextView.highlightTagsWithClick(
     }
 }
 
-fun TextView.highlightSearchText(highlightText: String) {
+fun TextView.highlightSearchText(rawHighlightText: String) {
+    val highlightText = rawHighlightText.trim()
     if (highlightText.isEmpty()) return
-    val spannable = text as? Spannable ?: return
+    // Markwon 产出偶为只读 Spanned：包一层 SpannableString 保证高亮 span 能挂上
+    val spannable = (text as? Spannable) ?: SpannableString(text).also { text = it }
     val content = spannable.toString()
     // 关键词高亮逐个亮起（300ms，命中处间隔 80ms）；同一内容重组时直接全亮不重播
     val animKey = highlightText + "|" + content.hashCode()
@@ -265,11 +267,15 @@ fun TextView.highlightSearchText(highlightText: String) {
 
 private val HIGHLIGHT_ANIM_TAG = com.ldlywt.note.R.id.markdown_highlight_anim_key
 
-/** 背景色 alpha 可动画的高亮 span（金色 #FFD700）。 */
+/** 背景色 alpha 可动画的高亮 span（橙底+深色加粗，issue #76 反馈金色不明显）。 */
 private class AnimatedHighlightSpan :
     android.text.style.CharacterStyle(), android.text.style.UpdateAppearance {
     var alpha: Int = 0
     override fun updateDrawState(ds: TextPaint) {
-        ds.bgColor = android.graphics.Color.argb(alpha, 0xFF, 0xD7, 0x00)
+        ds.bgColor = android.graphics.Color.argb(alpha, 0xFF, 0xB3, 0x40)
+        if (alpha > 0) {
+            ds.color = android.graphics.Color.rgb(0x3D, 0x1E, 0x00)
+            ds.isFakeBoldText = true
+        }
     }
 }

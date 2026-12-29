@@ -172,7 +172,11 @@ fun MemoPreviewPage(memoId: Long) {
                     )
                 ) {
                     if (images.isNotEmpty()) {
-                        HeaderImages(images = images, noteId = note.noteId)
+                        HeaderImages(images = images, noteId = note.noteId, onImageClick = { index ->
+                            navController.navigate(
+                                Screen.PictureDisplay(images.map { it.path }, index, listOf(note.createTime))
+                            )
+                        })
                     } else {
                         DateHeader(createTime = note.createTime)
                     }
@@ -557,7 +561,7 @@ private fun BottomIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
 
 /** 有图：全宽头图横滑 + 页码胶囊 + 圆点，底部渐变过渡到背景。 */
 @Composable
-private fun HeaderImages(images: List<Attachment>, noteId: Long) {
+private fun HeaderImages(images: List<Attachment>, noteId: Long, onImageClick: (Int) -> Unit) {
     val tokens = LocalDensityTokens.current
     var containerAspect by remember(noteId) { mutableFloatStateOf(1.25f) }
     var ratioResolved by remember(noteId) { mutableStateOf(false) }
@@ -571,7 +575,7 @@ private fun HeaderImages(images: List<Attachment>, noteId: Long) {
             AsyncImage(
                 model = images[page].path,
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().clickable { onImageClick(page) },
                 contentScale = ContentScale.Crop,
                 onSuccess = { state ->
                     if (page == 0 && !ratioResolved) {

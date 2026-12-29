@@ -258,7 +258,7 @@ fun SearchPage(
                             noteShowBean = visibleList[index],
                             navHostController = navController,
                             from = NoteCardFrom.SEARCH,
-                            highlightText = searchQuery // 传入搜索关键词以实现高亮
+                            highlightText = searchQuery.trim() // 传入搜索关键词以实现高亮
                         )
                         }
                     }

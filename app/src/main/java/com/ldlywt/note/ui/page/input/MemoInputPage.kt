@@ -126,6 +126,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
@@ -743,6 +744,15 @@ fun MemoInputPage(
                                     .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Standard)
                                     .aspectRatio(4f / 3f)
                                     .clip(RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        navController.navigate(
+                                            Screen.PictureDisplay(
+                                                images.map { it.path },
+                                                index,
+                                                listOf(memo?.note?.createTime ?: System.currentTimeMillis())
+                                            )
+                                        )
+                                    }
                             ) {
                                 AsyncImage(
                                     model = resource.path,

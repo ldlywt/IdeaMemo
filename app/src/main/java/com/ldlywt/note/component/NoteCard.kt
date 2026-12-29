@@ -169,6 +169,8 @@ fun NoteCard(
             }
             Box(modifier = Modifier.fillMaxWidth()) {
                 MarkdownText(
+                    modifier = if (from == NoteCardFrom.SEARCH && highlightText.isNotBlank())
+                        Modifier.padding(end = 14.dp) else Modifier,
                     markdown = note.content,
                     maxLines = if (isExpanded) collapsedMaxLines else Int.MAX_VALUE,
                     style = SaltTheme.textStyles.paragraph.copy(
@@ -191,8 +193,7 @@ fun NoteCard(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .fillMaxHeight()
-                            .width(6.dp)
-                            .padding(end = 2.dp)
+                            .width(10.dp)
                     )
                 }
             }
