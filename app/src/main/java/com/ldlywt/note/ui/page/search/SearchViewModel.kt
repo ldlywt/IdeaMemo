@@ -25,10 +25,18 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
 
     lateinit var notes: List<NoteShowBean>
 
+    val dataFlow: MutableStateFlow<List<NoteShowBean>> = MutableStateFlow(value = emptyList())
+
     init {
 
         viewModelScope.launch(Dispatchers.IO) {
             notes = tagNoteRepo.queryAllNoteShowBeanList()
+            // 笔记加载完成前用户已输入/点了搜索历史时，结果先为空；
+            // 加载完按当前关键词补算一次，不用用户重新输入
+            val pendingQuery = _query.value
+            if (pendingQuery.isNotBlank()) {
+                dataFlow.value = getSearchResults(pendingQuery, notes)
+            }
         }
         viewModelScope.launch {
             SharedPreferencesUtils.searchHistory.collect { history ->
@@ -52,8 +60,6 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
         }
     }
 
-    val dataFlow: MutableStateFlow<List<NoteShowBean>> = MutableStateFlow(value = emptyList())
-
     private fun getSearchResults(
         searchKey: String,
         notes: List<NoteShowBean>,
@@ -63,7 +69,13 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
     }
 
     fun onSearch(str: String) {
-        dataFlow.value = getSearchResults(str, notes)
+        // 笔记还没加载完就点搜索历史/提交搜索时 notes 尚未初始化，
+        // 直接访问会闪退；先给空结果，加载完成后 init 里会按当前关键词补算
+        dataFlow.value = if (::notes.isInitialized) {
+            getSearchResults(str, notes)
+        } else {
+            emptyList()
+        }
         if (str.isNotBlank()) {
             recordSearchHistory(str)
         }

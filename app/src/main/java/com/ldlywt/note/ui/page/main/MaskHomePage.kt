@@ -51,13 +51,16 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -139,7 +142,21 @@ fun MaskHomePage(
     var selectionActive by rememberSaveable { mutableStateOf(false) }
     // 引用回复：列表点评论后挂到输入坞上方附件，发送时挂到原笔记下
     var parentNote by remember { mutableStateOf<NoteShowBean?>(null) }
-    var dockFocusSignal by rememberSaveable { mutableStateOf(0) }
+    // 聚焦信号不做 saveable：冷启动恢复出旧信号会误弹键盘；处理完由输入坞回调清零
+    var dockFocusSignal by remember { mutableStateOf(0) }
+    // 输入坞草稿与待发送附件提升到首页层持有：批量选择时输入坞收起（离开组合）、
+    // 从 AI tab 跳对话页再回来，草稿与附件都保留；saveable 保证导航返回/进程恢复不丢
+    val dockTextState = rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    val dockPendingAttachments = rememberSaveable(
+        saver = listSaver<SnapshotStateList<Attachment>, Attachment>(
+            save = { it.toList() },
+            restore = { saved ->
+                mutableStateListOf<Attachment>().apply { addAll(saved) }
+            },
+        )
+    ) { mutableStateListOf<Attachment>() }
 
     // 首页 AI 是薪火计划权益：未开启时点 AI tab 不进 AI 页，改跳薪火计划页。
     // DataStore 异步读取，用 first() 取真实值，避免 collectAsState 初始 false 误判已开启用户。
@@ -282,9 +299,12 @@ fun MaskHomePage(
         if (!selectionActive || selectedTab != 1) {
             HomeInputDock(
                 selectedTab = selectedTab,
+                textState = dockTextState,
+                pendingAttachments = dockPendingAttachments,
                 shareDraft = externalShareDraft,
                 onShareDraftConsumed = onExternalShareDraftConsumed,
                 focusRequestSignal = dockFocusSignal,
+                onFocusRequestConsumed = { dockFocusSignal = 0 },
                 parentNote = parentNote,
                 onClearParentNote = { parentNote = null },
                 onAutoTagPending = { noteId ->

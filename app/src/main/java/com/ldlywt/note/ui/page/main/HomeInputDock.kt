@@ -43,15 +43,16 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,9 +125,14 @@ private const val DOCK_MAX_IMAGES = 9
 @Composable
 fun HomeInputDock(
     selectedTab: Int,
+    // 草稿与待发送附件由 MaskHomePage 持有（rememberSaveable）：批量选择时输入坞
+    // 暂时收起、或从 AI tab 跳对话页再回来，坞重新挂载时草稿/附件都不丢。
+    textState: MutableState<TextFieldValue>,
+    pendingAttachments: SnapshotStateList<Attachment>,
     shareDraft: String?,
     onShareDraftConsumed: () -> Unit,
     focusRequestSignal: Int,
+    onFocusRequestConsumed: () -> Unit,
     parentNote: NoteShowBean?,
     onClearParentNote: () -> Unit,
     onAutoTagPending: (Long) -> Unit,
@@ -142,10 +148,7 @@ fun HomeInputDock(
     val palette = LocalAppPalette.current
     val motionHaptics = rememberMotionHaptics()
 
-    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(""))
-    }
-    val pendingAttachments = remember { mutableStateListOf<Attachment>() }
+    var text by textState
     var panelOpen by rememberSaveable { mutableStateOf(false) }
     var tagQuery by remember { mutableStateOf<String?>(null) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -321,11 +324,14 @@ fun HomeInputDock(
         }
     }
 
-    // 外部请求聚焦（分享进来 / 点评论回复）：聚焦并弹键盘
+    // 外部请求聚焦（分享进来 / 点评论回复）：聚焦并弹键盘，处理完立即清零信号。
+    // 信号不清零的话，输入坞每次重新挂载（返回首页 / 退出批量选择 / 冷启动恢复）
+    // 都会重跑这个 effect，误弹键盘。
     LaunchedEffect(focusRequestSignal) {
         if (focusRequestSignal > 0) {
             requestInputFocus()
             keyboardController?.show()
+            onFocusRequestConsumed()
         }
     }
 
