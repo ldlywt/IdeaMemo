@@ -123,7 +123,7 @@ fun MotionFeedbackHost(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(10.dp, RoundedCornerShape(16.dp))
+                        .shadow(2.dp, RoundedCornerShape(16.dp), clip = false)
                         .clip(RoundedCornerShape(16.dp))
                         .background(SaltTheme.colors.text)
                         .padding(horizontal = 18.dp, vertical = 14.dp),
@@ -170,10 +170,10 @@ fun MotionFeedbackHost(
                 Box(
                     modifier = Modifier
                         .widthIn(max = 340.dp)
-                        .shadow(8.dp, RoundedCornerShape(99.dp))
-                        .clip(RoundedCornerShape(99.dp))
+                        .shadow(2.dp, RoundedCornerShape(12.dp), clip = false)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Color.Black.copy(alpha = 0.82f))
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

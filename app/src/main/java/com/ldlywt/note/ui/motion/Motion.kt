@@ -389,7 +389,7 @@ fun MotionProgressBar(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(trackColor)
     ) {
         if (progress != null) {
@@ -397,7 +397,7 @@ fun MotionProgressBar(
                 modifier = Modifier
                     .fillMaxWidth(animated)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(99.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(fillColor)
             )
         } else {

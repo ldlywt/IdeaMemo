@@ -22,6 +22,7 @@ import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.gentleFloat
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.moriafly.salt.ui.SaltTheme
 
 @Composable
 fun EmptyComponent(
@@ -46,7 +47,7 @@ fun EmptyComponent(
             Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge.copy(color = Color.Gray.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             )
         }
     }

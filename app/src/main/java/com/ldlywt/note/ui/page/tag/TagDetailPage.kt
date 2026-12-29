@@ -106,10 +106,10 @@ fun TagDetailPage(tag: String, navController: NavHostController) {
                         color = palette.primary,
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .clip(RoundedCornerShape(99.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(palette.soft)
                             .clickable { openAiSkill(Screen.AiThemeThreads) }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }

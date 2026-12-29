@@ -142,7 +142,7 @@ fun NoteActionMenu(
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Card(
-            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
             modifier = Modifier
@@ -151,7 +151,7 @@ fun NoteActionMenu(
                 .padding(end = tokens.spaceS)
                 .width(210.dp)
         ) {
-            Column(modifier = Modifier.padding(vertical = tokens.spaceS - 2.dp)) {
+            Column(modifier = Modifier.padding(vertical = tokens.spaceS)) {
                 if (NoteSheetAction.Share in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Share,
@@ -263,7 +263,7 @@ fun NoteActionMenu(
                         .height(1.dp)
                         .background(SaltTheme.colors.stroke)
                 )
-                Column(modifier = Modifier.padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceS - 2.dp)) {
+                Column(modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)) {
                     Text(
                         text = stringResource(R.string.note_word_count, note.content.length),
                         fontSize = 11.sp,
@@ -316,7 +316,7 @@ private fun MenuRow(
         modifier = Modifier
             .fillMaxWidth()
             .motionClickable(onClick = onClick)
-            .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.rowIconGap),
+            .padding(horizontal = tokens.spaceL, vertical = tokens.rowIconGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
