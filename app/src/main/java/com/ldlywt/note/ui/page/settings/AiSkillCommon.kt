@@ -108,11 +108,11 @@ internal fun AiSkillChips(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (on) palette.onStrong else palette.primary,
+                color = if (on) palette.onStrong else SaltTheme.colors.text,
                 maxLines = 1,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (on) palette.strong else palette.soft)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (on) palette.strong else SaltTheme.colors.subBackground)
                     .clickable { onToggle(index) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
@@ -127,13 +127,13 @@ internal fun AiSkillTagChip(tag: String, onClick: () -> Unit) {
     if (label.isBlank()) return
     Text(
         text = label,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = palette.primary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Normal,
+        color = SaltTheme.colors.subText,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(palette.soft)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SaltTheme.colors.background)
             .clickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 3.dp),
     )
@@ -151,15 +151,14 @@ internal fun AiCitationCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
-            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(palette.strong),
+            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(999.dp)).background(palette.strong),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -197,7 +196,7 @@ internal fun AiCitationCard(
                     text = note,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
-                    color = palette.primary,
+                    color = SaltTheme.colors.subText,
                     modifier = Modifier.padding(top = 3.dp),
                 )
             }
@@ -241,15 +240,14 @@ internal fun AiSkillError(message: String, onRetry: () -> Unit) {
 internal fun AiSkillSectionTitle(text: String) {
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontFamily = com.ldlywt.note.component.DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
         modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
     )
 }
 
-/** AI 建议卡外壳：白卡 16dp 圆角（无头像点）。 */
+/** AI 建议卡外壳：白卡 28dp 圆角。 */
 @Composable
 internal fun AiSuggestionCard(content: @Composable () -> Unit) {
     AiDesignCard { content() }
@@ -258,7 +256,7 @@ internal fun AiSuggestionCard(content: @Composable () -> Unit) {
 @Composable
 internal fun AiSkillCloseButton(onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
+        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(999.dp)).background(SaltTheme.colors.background).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

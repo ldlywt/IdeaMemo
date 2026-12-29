@@ -238,7 +238,7 @@ private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
             fontWeight = FontWeight.Bold,
             color = palette.onStrong,
             modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(999.dp))
                 .background(palette.strong)
                 .clickable(onClick = onOpenXinhuo)
                 .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceM),
@@ -387,10 +387,9 @@ private fun AiSummaryContent(
                         else -> R.string.ai_v3_greeting_evening
                     },
                 ),
-                fontSize = 25.sp,
-                lineHeight = 32.sp,
-                fontFamily = com.ldlywt.note.component.DesignSerif,
-                fontWeight = FontWeight.Black,
+                fontSize = 21.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 modifier = Modifier
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard)
@@ -398,8 +397,8 @@ private fun AiSummaryContent(
             )
             Text(
                 text = stringResource(R.string.ai_hub_greeting_sub),
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L)
@@ -492,9 +491,8 @@ private fun AiSummaryContent(
 
             Text(
                 text = stringResource(R.string.ai_hub_section_sort),
-                fontSize = 11.sp,
-                fontFamily = com.ldlywt.note.component.DesignMono,
-                letterSpacing = 1.6.sp,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier.padding(start = 2.dp, top = 24.dp, bottom = 12.dp),
             )
@@ -578,9 +576,8 @@ private fun AiSummaryContent(
             // AI 增强（记录闭环）：语义找一找/每日回声/Skill 工坊/主题脉络/记忆档案
             Text(
                 text = stringResource(R.string.ai_skill_hub_section_enhance),
-                fontSize = 11.sp,
-                fontFamily = com.ldlywt.note.component.DesignMono,
-                letterSpacing = 1.6.sp,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier.padding(start = 2.dp, top = 24.dp, bottom = 12.dp),
             )
@@ -684,7 +681,7 @@ private fun AiSettingsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(aiCardColor())
                 .padding(tokens.spaceL),
         ) {
@@ -875,13 +872,8 @@ private fun AiChannelOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) aiPeach2() else aiCardColor())
-            .border(
-                width = 2.dp,
-                color = if (selected) AiDesign.orange else AiDesign.line,
-                shape = RoundedCornerShape(12.dp),
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) palette.soft else SaltTheme.colors.background)
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1087,8 +1079,7 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
 private fun AiTagStatBox(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .shadow(1.dp, RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .padding(horizontal = 8.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1557,15 +1548,13 @@ internal fun AiIconBox(icon: ImageVector, accent: Color) {
     val tokens = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(tokens.iconBox)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+            .size(tokens.iconBox),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
+            tint = SaltTheme.colors.text,
             modifier = Modifier.size(tokens.iconGlyph),
         )
     }
@@ -1641,8 +1630,7 @@ private fun TaskRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(1.dp, RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .clickable(enabled = enabled && !running, onClick = onClick)
             .padding(18.dp),
@@ -1853,10 +1841,9 @@ private fun AiChatEmptyState(
                 modifier = Modifier
                     .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
                     .fillMaxWidth()
-                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(12.dp), clip = false)
+                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(999.dp), clip = false)
                     .clip(RoundedCornerShape(12.dp))
                     .background(aiCardColor())
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                     .motionClickable { onSendPreset(prompt, range) }
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1918,7 +1905,7 @@ private fun AiContextScopeDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(aiCardColor())
                 .padding(tokens.spaceL),
         ) {
@@ -2014,14 +2001,14 @@ private fun AiContextScopeDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFD96A1B).copy(alpha = 0.10f))
+                        .background(SaltTheme.colors.subBackground)
                         .padding(tokens.rowPaddingH),
                 ) {
                     Text(
                         text = stringResource(R.string.ai_scope_empty_title),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFD96A1B),
+                        color = SaltTheme.colors.text,
                     )
                     Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
                     Text(
@@ -2136,14 +2123,8 @@ internal fun AiScopeChip(
         maxLines = 1,
         softWrap = false,
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) palette.primary else SaltTheme.colors.background)
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.primary
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(12.dp),
-            )
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) palette.strong else SaltTheme.colors.subBackground)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
     )
@@ -2214,16 +2195,15 @@ private fun AiBottomInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(2.dp, RoundedCornerShape(16.dp), clip = false)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(aiCardColor())
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(999.dp))
                     .clickable(onClick = onAddContext),
                 contentAlignment = Alignment.Center,
             ) {
@@ -2243,14 +2223,14 @@ private fun AiBottomInput(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.ai_chat_input_hint),
-                        fontSize = 15.sp,
+                        fontSize = 16.5.sp,
                         color = SaltTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(999.dp),
                 minLines = 1,
                 maxLines = 4,
                 colors = TextFieldDefaults.colors(
@@ -2265,15 +2245,15 @@ private fun AiBottomInput(
             if (isGenerating) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable(onClick = onStop),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
                             .background(palette.strong),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -2289,22 +2269,22 @@ private fun AiBottomInput(
                 val canSend = text.isNotBlank()
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable(enabled = canSend) { onSend(text) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (canSend) palette.strong else palette.track),
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (canSend) palette.strong else SaltTheme.colors.subText.copy(alpha = 0.35f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Send,
                             contentDescription = stringResource(R.string.ai_chat_send),
-                            tint = if (canSend) palette.onStrong else SaltTheme.colors.subText,
+                            tint = if (canSend) palette.onStrong else Color.White,
                             modifier = Modifier.size(tokens.iconGlyph),
                         )
                     }
@@ -2362,7 +2342,7 @@ internal fun ApiKeyDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(aiCardColor())
                 .padding(tokens.spaceL),
         ) {
@@ -2609,15 +2589,15 @@ private fun ChatBubble(
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(0.86f)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp, 16.dp, 6.dp, 16.dp))
-                        .background(palette.strong)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .clip(RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp))
+                        .background(com.ldlywt.note.ui.theme.MuseBubble.me(palette.isDark))
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Text(
                         text = message.content,
-                        fontSize = 14.sp,
-                        lineHeight = 23.sp,
-                        color = palette.onStrong,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        color = com.ldlywt.note.ui.theme.MuseBubble.meText(palette.isDark),
                     )
                 }
                 message.rangeLabel?.let {
@@ -2663,25 +2643,19 @@ private fun ChatBubble(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(
-                            elevation = 1.dp,
-                            shape = RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp),
-                            clip = false,
-                        )
-                        .clip(RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp))
+                        .clip(RoundedCornerShape(24.dp, 24.dp, 24.dp, 8.dp))
                         .background(
                             if (message.isError) Color(0xFFD34242).copy(alpha = 0.10f)
-                            else aiCardColor(),
+                            else com.ldlywt.note.ui.theme.MuseBubble.reply(palette.isDark),
                         )
-                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Column {
                         MarkdownText(
                             markdown = message.content.take(revealedChars),
                             style = SaltTheme.textStyles.paragraph.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 23.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
                                 color = if (message.isError) Color(0xFFD34242) else SaltTheme.colors.text,
                             ),
                             modifier = Modifier.fillMaxWidth(),
@@ -2810,8 +2784,7 @@ internal fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(1.dp, RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .clickable(onClick = onClick)
             .padding(16.dp),
@@ -2862,11 +2835,6 @@ private fun AiChatActionPill(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (highlighted) palette.soft else aiCardColor())
-            .border(
-                width = 1.dp,
-                color = if (highlighted) palette.primary else SaltTheme.colors.stroke,
-                shape = RoundedCornerShape(12.dp),
-            )
             .clickable(onClick = onClick)
             .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
@@ -2973,7 +2941,7 @@ private fun AiAddContextDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(aiCardColor())
                 .padding(tokens.spaceL),
         ) {
@@ -3202,7 +3170,7 @@ private fun AiChatHistoryDrawer(
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.fillMaxWidth(),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
@@ -3331,7 +3299,6 @@ internal fun AiHistorySessionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(1.dp, RoundedCornerShape(16.dp), clip = false)
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (active) aiPeach2() else aiCardColor())
                 .clickable(onClick = onSelect)
@@ -3380,7 +3347,7 @@ internal fun AiHistorySessionRow(
             Text(
                 text = aiRelativeTime(session.updatedAt),
                 fontSize = 12.sp,
-                color = Color(0xFFB3AA9E),
+                color = SaltTheme.colors.subText,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.align(Alignment.Top),

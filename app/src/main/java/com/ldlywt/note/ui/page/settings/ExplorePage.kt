@@ -311,7 +311,6 @@ private fun WalkNoteCard(
             .height(420.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .clickable { navHostController.navigate(Screen.MemoPreview(note.noteId)) }
             .padding(tokens.spaceL),
     ) {
@@ -486,7 +485,6 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(tokens.spaceL),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -652,7 +650,6 @@ private fun WalkHeatmapCard(stats: WalkStats) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(vertical = tokens.rowPaddingH),
     ) {
         Row(
@@ -692,7 +689,6 @@ private fun WalkMindCloudCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(tokens.spaceL),
     ) {
         Text(
@@ -723,14 +719,8 @@ private fun WalkMindCloudCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(
-                                if (isPrimary) LocalAppPalette.current.primary
+                                if (isPrimary) LocalAppPalette.current.strong
                                 else SaltTheme.colors.subBackground,
-                            )
-                            .border(
-                                1.dp,
-                                if (isPrimary) Color.Transparent
-                                else LocalAppPalette.current.primary.copy(alpha = 0.14f + ratio * 0.18f),
-                                RoundedCornerShape(tokens.groupCardCorner - 4.dp),
                             )
                             .clickable { onTagClick(tag) }
                             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS + 1.dp),
