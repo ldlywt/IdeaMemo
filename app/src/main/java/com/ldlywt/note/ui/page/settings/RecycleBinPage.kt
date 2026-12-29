@@ -1,6 +1,7 @@
 package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,29 +94,29 @@ fun RecycleBinPage(navController: NavHostController) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier
-                            .size(tokens.emptyIconBox)
-                            .clip(RoundedCornerShape(50))
-                            .background(palette.soft),
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.DeleteOutline,
                             contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier.size(tokens.emptyIconGlyph)
+                            tint = SaltTheme.colors.subText,
+                            modifier = Modifier.size(28.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(tokens.spaceL))
                     Text(
                         text = stringResource(R.string.recycle_bin_empty),
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text
                     )
-                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceS))
                     Text(
                         text = stringResource(R.string.recycle_bin_empty_hint),
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = SaltTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = tokens.space3Xl + 8.dp)
                     )
@@ -192,7 +193,7 @@ private fun RecycleBinHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS - 2.dp)
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
             .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
             .background(cardColor())
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
@@ -201,7 +202,7 @@ private fun RecycleBinHeader(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(RoundedCornerShape(6.dp))
                 .background(palette.soft),
             contentAlignment = Alignment.Center
         ) {
@@ -217,7 +218,7 @@ private fun RecycleBinHeader(
             Text(
                 text = stringResource(R.string.recycle_bin_header),
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -244,7 +245,7 @@ private fun HeaderPillAction(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(6.dp))
             .background(SaltTheme.colors.background)
             .clickable(showRipple = false, onClick = onClick)
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
@@ -292,7 +293,7 @@ private fun RecycleBinItem(
                     Text(
                         text = note.noteTitle!!,
                         fontSize = 14.5.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -362,10 +363,10 @@ private fun ItemPillAction(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(6.dp))
             .background(container)
             .clickable(showRipple = false, onClick = onClick)
-            .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS - 2.dp),
+            .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
