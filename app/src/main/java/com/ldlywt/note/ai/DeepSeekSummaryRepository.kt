@@ -9,6 +9,16 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -235,6 +245,115 @@ class DeepSeekSummaryRepository @Inject constructor() {
         ),
         maxTokens = maxTokens,
     )
+
+    /**
+     * 截图识卡（03）：智谱视觉模型识别一张图片。
+     * 付费/按量能力，默认关、由用户手动触发；DeepSeek 通道不支持视觉，
+     * 直接明确报错，绝不静默切换到智谱。返回模型原始文本（调用方解析 JSON）。
+     */
+    suspend fun recognizeImage(base64Jpeg: String, prompt: String): String {
+        if (!SharedPreferencesUtils.proActivated.first()) {
+            throw IllegalStateException("AI 功能在薪火计划内，开启薪火计划后即可使用")
+        }
+        val channel = SharedPreferencesUtils.aiChannelNow()
+        if (channel != AiChannel.ZHIPU) {
+            throw IllegalStateException("当前通道 DeepSeek 不支持图片识别，请在 AI 设置中切换到智谱通道后再试")
+        }
+        val config = resolveChannel(null, null)
+        val payload = buildJsonObject {
+            put("model", "glm-4v-flash")
+            put("max_tokens", 1200)
+            put("messages", buildJsonArray {
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", buildJsonArray {
+                        add(buildJsonObject {
+                            put("type", "image_url")
+                            put("image_url", buildJsonObject {
+                                put("url", "data:image/jpeg;base64,$base64Jpeg")
+                            })
+                        })
+                        add(buildJsonObject {
+                            put("type", "text")
+                            put("text", prompt)
+                        })
+                    })
+                })
+            })
+        }
+        return withContext(Dispatchers.IO) { executeRawChat(config, payload.toString()) }
+    }
+
+    /**
+     * 语义向量（04 可选）：智谱 Embedding-3，按量计费、默认关、用户单独开启后
+     * 才调用；只对本地召回的候选片段做重排，向量缓存存本机。
+     * DeepSeek 通道无向量接口，明确报错不静默切换。
+     */
+    suspend fun embedTexts(texts: List<String>): List<List<Float>> {
+        if (texts.isEmpty()) return emptyList()
+        if (!SharedPreferencesUtils.proActivated.first()) {
+            throw IllegalStateException("AI 功能在薪火计划内，开启薪火计划后即可使用")
+        }
+        val channel = SharedPreferencesUtils.aiChannelNow()
+        if (channel != AiChannel.ZHIPU) {
+            throw IllegalStateException("当前通道 DeepSeek 不支持语义向量，已使用本地检索")
+        }
+        val config = resolveChannel(null, null)
+        val payload = buildJsonObject {
+            put("model", "embedding-3")
+            put("input", JsonArray(texts.map { JsonPrimitive(it.take(2000)) }))
+        }
+        val body = withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("https://open.bigmodel.cn/api/paas/v4/embeddings")
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer ${config.apiKey}")
+                .post(payload.toString().toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+            client.newCall(request).execute().use { resp ->
+                val text = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
+                    error(channelErrorMessage(config, resp.code, null))
+                }
+                text
+            }
+        }
+        val root = runCatching { responseJson.parseToJsonElement(body).jsonObject }.getOrNull()
+            ?: error("智谱向量接口返回异常，请稍后重试")
+        val data = root["data"]?.jsonArray ?: error("智谱向量接口没有返回向量")
+        return data.map { item ->
+            item.jsonObject["embedding"]?.jsonArray
+                ?.map { it.jsonPrimitive.contentOrNull?.toFloatOrNull() ?: 0f }
+                ?: emptyList()
+        }
+    }
+
+    /** 发送已组装好的 Chat Completions JSON（视觉等非纯文本消息用），复用错误映射。 */
+    private suspend fun executeRawChat(config: ChannelConfig, bodyJson: String): String =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url(config.url)
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer ${config.apiKey}")
+                .post(bodyJson.toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+            client.newCall(request).execute().use { resp ->
+                val body = resp.body?.string().orEmpty()
+                val decoded = runCatching { responseJson.decodeFromString<ChatResponse>(body) }.getOrNull()
+                when {
+                    !resp.isSuccessful ->
+                        error(channelErrorMessage(config, resp.code, decoded?.error?.message))
+                    decoded?.error != null ->
+                        error(decoded.error.message?.let { "${config.displayName} 请求失败：$it" }
+                            ?: "${config.displayName} 请求失败")
+                    else -> {
+                        val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
+                        if (content.isBlank()) error("${config.displayName}没有返回内容，请稍后重试")
+                        content
+                    }
+                }
+            }
+        }
 
     /** 规范化单个标签 token：去 #、去空白与换行、只保留符合 TopicUtils 正则的字符、限制长度。 */
     private fun sanitizeTagToken(raw: String): String? {

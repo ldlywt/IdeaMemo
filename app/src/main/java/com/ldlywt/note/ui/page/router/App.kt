@@ -50,6 +50,7 @@ import com.ldlywt.note.ui.page.search.SearchPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
+import com.ldlywt.note.ui.page.settings.AiImageCardPage
 import com.ldlywt.note.ui.page.settings.AiInsightPage
 import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
@@ -322,6 +323,11 @@ fun NavHostContainer(
 
         composable<Screen.AiInsight> {
             AiInsightPage(navController = navController)
+        }
+
+        composable<Screen.AiImageCard> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiImageCard>()
+            AiImageCardPage(navController = navController, noteId = args.noteId)
         }
 
         composable<Screen.AiFeature> { navBackStackEntry ->

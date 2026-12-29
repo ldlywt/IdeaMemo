@@ -136,6 +136,8 @@ fun HomeInputDock(
     parentNote: NoteShowBean?,
     onClearParentNote: () -> Unit,
     onAutoTagPending: (Long) -> Unit,
+    // 01 速记分诊：发送落库后回调 noteId，气泡下方非阻塞出建议卡
+    onNoteSent: (Long) -> Unit = {},
     onOpenAiSettings: () -> Unit,
     onSendToAi: (String, () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -227,6 +229,7 @@ fun HomeInputDock(
             )
         ) { noteId ->
             if (willAutoTag) onAutoTagPending(noteId)
+            onNoteSent(noteId)
         }
         pendingAttachments.clear()
         onClearParentNote()

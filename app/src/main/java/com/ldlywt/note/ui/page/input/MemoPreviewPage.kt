@@ -83,6 +83,7 @@ import com.ldlywt.note.component.NoteActionMenu
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.settings.rememberAiSkillNavigator
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
@@ -122,6 +123,7 @@ fun MemoPreviewPage(memoId: Long) {
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
     val commentList by remember(memoId) { memosViewModel.getCommentsByParentId(memoId) }.collectAsState(initial = emptyList())
     val navController = LocalRootNavController.current
+    val openAiSkill = rememberAiSkillNavigator(navController)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val palette = LocalAppPalette.current
     var draft by remember { mutableStateOf(TextFieldValue("")) }
@@ -248,6 +250,35 @@ fun MemoPreviewPage(memoId: Long) {
                         verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
                     ) {
                         audios.forEach { AudioPlayerCard(attachment = it, modifier = Modifier.fillMaxWidth()) }
+                    }
+                }
+            }
+            // 03 截图识卡入口：有图卡手动识别（薪火/Key 门控在跳转时判断）
+            if (images.isNotEmpty()) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceS)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(palette.soft)
+                            .clickable { openAiSkill(Screen.AiImageCard(note.noteId)) }
+                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_skill_image_title),
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.primary,
+                        )
+                        Spacer(Modifier.width(tokens.spaceS))
+                        Text(
+                            text = stringResource(R.string.ai_skill_image_sub),
+                            fontSize = 12.sp,
+                            color = SaltTheme.colors.subText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

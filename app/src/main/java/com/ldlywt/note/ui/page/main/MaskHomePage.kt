@@ -81,6 +81,7 @@ import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
+import com.ldlywt.note.ui.page.settings.TriageSuggestionRow
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionEnter
@@ -128,6 +129,8 @@ fun MaskHomePage(
 ) {
     // AI 自动标签状态提升到三 tab 之上，切 tab 不丢：生成中的 noteId、已生成的 noteId -> 标签
     val aiTagGenerating = remember { mutableStateListOf<Long>() }
+    // 01 速记分诊：本会话刚发送的卡，气泡下方出分诊建议卡（非阻塞）
+    val triageNoteIds = remember { mutableStateListOf<Long>() }
     val aiTagResults = remember { mutableStateMapOf<Long, String>() }
     // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置页
     var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
@@ -290,6 +293,7 @@ fun MaskHomePage(
                             navController = navController,
                             aiTagGenerating = aiTagGenerating,
                             aiTagResults = aiTagResults,
+                            triageNoteIds = triageNoteIds,
                         )
                     }
                 }
@@ -311,6 +315,9 @@ fun MaskHomePage(
                 onClearParentNote = { parentNote = null },
                 onAutoTagPending = { noteId ->
                     if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
+                },
+                onNoteSent = { noteId ->
+                    if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
                 },
                 onOpenAiSettings = {
                     selectTab(2) { openAiSettingsRequest++ }
@@ -526,10 +533,15 @@ private fun ChatHomeTab(
     navController: NavHostController,
     aiTagGenerating: MutableList<Long>,
     aiTagResults: MutableMap<Long, String>,
+    triageNoteIds: List<Long> = emptyList(),
 ) {
     val notes = LocalMemosState.current.notes
     // 气泡流按创建时间正序展示（最新在底部）；reverseLayout 列表里用倒序喂数据
     val chatNotes = remember(notes) { notes.sortedByDescending { it.note.createTime } }
+    val existingTagNames = remember(chatNotes) {
+        chatNotes.flatMap { it.tagList }.map { it.tag.trimStart('#') }
+            .filter { it.isNotBlank() }.distinct()
+    }
     val listState = rememberLazyListState()
     val palette = LocalAppPalette.current
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
@@ -678,6 +690,17 @@ private fun ChatHomeTab(
                                 },
                             )
                             bean.note.noteId in aiTagGenerating -> AiTagGeneratingRow()
+                        }
+                        // 01 速记分诊建议卡（刚发送的卡，类型/日期/标签/疑似重复）
+                        if (bean.note.noteId in triageNoteIds) {
+                            TriageSuggestionRow(
+                                bean = bean,
+                                allNotes = chatNotes,
+                                existingTags = existingTagNames,
+                                onOpenNote = { id ->
+                                    navController.navigate(Screen.MemoPreview(id))
+                                },
+                            )
                         }
                     }
                 }

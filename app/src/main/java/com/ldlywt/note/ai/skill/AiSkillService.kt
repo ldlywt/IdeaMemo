@@ -1,0 +1,315 @@
+package com.ldlywt.note.ai.skill
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import com.ldlywt.note.App
+import com.ldlywt.note.ai.DeepSeekSummaryRepository
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * Skill 运行服务：统一走 [DeepSeekSummaryRepository] 所选通道（不静默切换），
+ * JSON/引用校验失败自动重试一次；无 Key/无网时按各 Skill 规格本地兜底或明示。
+ */
+object AiSkillService {
+
+    private val repo by lazy { DeepSeekSummaryRepository() }
+    private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun proActivated(): Boolean = SharedPreferencesUtils.proActivated.first()
+    suspend fun channelReady(): Boolean = SharedPreferencesUtils.aiChannelReadyNow()
+
+    /** 通用文本 Skill 调用：护栏 + 指令，校验器不过则带错误重试一次。 */
+    suspend fun runText(
+        skill: AiSkillId,
+        instruction: String,
+        contextText: String,
+        validate: (String) -> Boolean = { it.isNotBlank() },
+    ): String {
+        val spec = SkillRegistry.spec(skill)
+        val memory = AiSkillStore.relevantMemory(instruction + contextText.take(200))
+        val memoryText = if (memory.isEmpty()) "" else
+            "\n\n【记忆档案（用户已确认，可参考）】\n" + memory.joinToString("\n") { "- ${it.text}" }
+        var lastError: Exception? = null
+        repeat(2) { attempt ->
+            try {
+                val reply = repo.generateFeatureText(
+                    systemPrompt = SKILL_GUARDRAIL + "\n" + instruction,
+                    userText = contextText + memoryText +
+                        if (attempt > 0) "\n\n（上次输出格式不合格，请严格按要求重新输出。）" else "",
+                    maxTokens = spec.maxTokens,
+                )
+                if (validate(reply)) {
+                    AiSkillStore.recordUsage(skill)
+                    return reply
+                }
+                lastError = IllegalStateException("AI 输出格式不合格")
+            } catch (e: Exception) {
+                lastError = e
+                // 通道/门控类错误重试无意义，直接抛给 UI 明示
+                val msg = e.message.orEmpty()
+                if ("薪火" in msg || "Key" in msg || "不支持" in msg) throw e
+            }
+        }
+        throw lastError ?: IllegalStateException("AI 生成失败，请重试")
+    }
+
+    /** 从模型回复中提取 JSON 对象（容忍代码围栏与前后说明）。 */
+    fun extractJson(raw: String): JsonObject? {
+        val start = raw.indexOf('{')
+        val end = raw.lastIndexOf('}')
+        if (start < 0 || end <= start) return null
+        return runCatching { json.parseToJsonElement(raw.substring(start, end + 1)).jsonObject }
+            .getOrNull()
+    }
+
+    fun JsonObject.str(key: String): String =
+        this[key]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+
+    fun JsonObject.strList(key: String): List<String> =
+        (this[key] as? JsonArray)?.mapNotNull {
+            it.jsonPrimitive.contentOrNull?.trim()?.takeIf { s -> s.isNotBlank() }
+        } ?: emptyList()
+
+    fun JsonObject.longList(key: String): List<Long> =
+        (this[key] as? JsonArray)?.mapNotNull { it.jsonPrimitive.longOrNull } ?: emptyList()
+
+    /** 引用校验：只保留真实存在于召回集的 id，编造引用直接剔除。 */
+    fun validCitations(ids: List<Long>, allowed: Set<Long>): List<Long> =
+        ids.filter { it in allowed }.distinct()
+
+    fun notesContext(notes: List<NoteShowBean>, maxCharsPerNote: Int = 600): String =
+        notes.joinToString("\n\n") { bean ->
+            val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                .format(bean.note.createTime)
+            val tags = bean.tagList.map { displaySkillTag(it.tag) }
+                .filter { it.isNotBlank() }.distinct().joinToString(" ")
+            "[id=${bean.note.noteId} · $date${if (tags.isBlank()) "" else " · $tags"}]\n" +
+                bean.note.content.take(maxCharsPerNote)
+        }
+
+    // ---------- 01 速记分诊 ----------
+
+    /**
+     * 分诊建议：有 Key 走模型（只发当前卡 + 标签名），无 Key/失败走本地规则。
+     * 疑似重复由本地相似检索给出合并候选，不发其他卡片正文。
+     */
+    suspend fun triage(
+        bean: NoteShowBean,
+        allNotes: List<NoteShowBean>,
+        existingTags: List<String>,
+    ): TriageSuggestion {
+        val duplicate = LocalRetrieval.similarTo(bean, allNotes, limit = 1)
+            .firstOrNull { it.score >= 14.0 }?.bean?.note?.noteId
+        if (!channelReady()) {
+            return localTriage(bean.note.content, existingTags).copy(mergeCandidateId = duplicate)
+        }
+        val today = SimpleDateFormat("yyyy-MM-dd EEEE", Locale.getDefault())
+            .format(System.currentTimeMillis())
+        val instruction = """
+            你是速记分诊助手。判断这条速记的类型并抽取结构，只输出 JSON，不要解释：
+            {"type":"idea|todo|diary|quote|question","tags":["标签"],"due_at":"yyyy-MM-dd HH:mm 或 null","confidence":0.0}
+            规则：五类分类；tags 最多 3 个、优先复用已有标签、禁止自造近义标签、标签不带 #；
+            due_at 只抽明确表达的日期时间，模糊时间填 null 并给低 confidence；不确定就给低 confidence，不许硬猜。
+            今天是 $today。
+        """.trimIndent()
+        val context = "已有标签：${existingTags.take(120).joinToString("、").ifBlank { "（暂无）" }}\n\n速记内容：\n${bean.note.content.take(800)}"
+        return try {
+            val reply = runText(AiSkillId.CAPTURE_TRIAGE, instruction, context) { extractJson(it) != null }
+            val obj = extractJson(reply) ?: error("格式不合格")
+            val type = when (obj.str("type").lowercase()) {
+                "todo" -> TriageType.TODO
+                "diary" -> TriageType.DIARY
+                "quote" -> TriageType.QUOTE
+                "question" -> TriageType.QUESTION
+                else -> TriageType.IDEA
+            }
+            val tags = obj.strList("tags").map { normalizeTagBase(it) }
+                .filter { it.isNotBlank() && it.length <= 12 }.distinct().take(3)
+            val dueText = obj.str("due_at")
+            val dueAt = parseDue(dueText)
+            val confidence = (obj["confidence"]?.jsonPrimitive?.doubleOrNull ?: 0.5)
+                .toFloat().coerceIn(0f, 1f)
+            TriageSuggestion(type, tags, dueAt, duplicate, confidence, fromLocalRules = false)
+        } catch (e: Exception) {
+            // 失败静默降级本地规则，不阻塞记录（薪火/Key 类已在上层门控）
+            localTriage(bean.note.content, existingTags).copy(mergeCandidateId = duplicate)
+        }
+    }
+
+    fun parseDue(text: String): Long? {
+        if (text.isBlank() || text.equals("null", true)) return null
+        val patterns = listOf("yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")
+        for (pattern in patterns) {
+            runCatching {
+                SimpleDateFormat(pattern, Locale.getDefault()).apply { isLenient = false }
+                    .parse(text.trim())?.time
+            }.getOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    /** 本地规则分诊兜底：关键词定类型、日期正则抽明确时间、已有标签命中复用。 */
+    fun localTriage(content: String, existingTags: List<String>): TriageSuggestion {
+        val text = content.trim()
+        val type = when {
+            text.endsWith("?") || text.endsWith("？") ||
+                listOf("为什么", "怎么", "如何", "是否", "能不能").any { it in text } ->
+                TriageType.QUESTION
+            listOf("记得", "别忘了", "要交", "提交", "买", "提醒", "截止", "deadline", "待办", "处理", "回复", "预约")
+                .any { it in text } -> TriageType.TODO
+            (text.startsWith("「") || text.startsWith("\"") || text.startsWith("“")) &&
+                ("——" in text || "—" in text) -> TriageType.QUOTE
+            listOf("今天", "昨天", "昨晚", "今早", "感觉", "心情", "去了", "吃了", "看见")
+                .any { it in text } -> TriageType.DIARY
+            else -> TriageType.IDEA
+        }
+        val tags = existingTags.map { normalizeTagBase(it) }
+            .filter { it.length >= 2 && it in text }.distinct().take(3)
+        return TriageSuggestion(
+            type = type,
+            tags = tags,
+            dueAt = localDue(text),
+            mergeCandidateId = null,
+            confidence = if (type == TriageType.IDEA) 0.45f else 0.65f,
+            fromLocalRules = true,
+        )
+    }
+
+    private fun localDue(text: String): Long? {
+        val cal = Calendar.getInstance()
+        var dayOffset: Int? = when {
+            "后天" in text -> 2
+            "明天" in text || "明日" in text -> 1
+            "今天" in text || "今晚" in text -> 0
+            else -> null
+        }
+        if (dayOffset == null) {
+            val weekMatch = Regex("(下)?周([一二三四五六日天])").find(text)
+            if (weekMatch != null) {
+                val target = when (weekMatch.groupValues[2]) {
+                    "一" -> Calendar.MONDAY; "二" -> Calendar.TUESDAY
+                    "三" -> Calendar.WEDNESDAY; "四" -> Calendar.THURSDAY
+                    "五" -> Calendar.FRIDAY; "六" -> Calendar.SATURDAY
+                    else -> Calendar.SUNDAY
+                }
+                var diff = (target - cal.get(Calendar.DAY_OF_WEEK) + 7) % 7
+                if (diff == 0 || weekMatch.groupValues[1].isNotBlank()) diff += 7
+                dayOffset = diff
+            }
+        }
+        if (dayOffset == null) return null
+        cal.add(Calendar.DAY_OF_YEAR, dayOffset)
+        val timeMatch = Regex("(\\d{1,2})[:：](\\d{2})").find(text)
+        val hourMatch = Regex("(上午|下午|晚上|中午)?\\s*(\\d{1,2})\\s*点").find(text)
+        when {
+            timeMatch != null -> {
+                cal.set(Calendar.HOUR_OF_DAY, timeMatch.groupValues[1].toInt().coerceIn(0, 23))
+                cal.set(Calendar.MINUTE, timeMatch.groupValues[2].toInt().coerceIn(0, 59))
+            }
+            hourMatch != null -> {
+                var hour = hourMatch.groupValues[2].toInt()
+                if (hourMatch.groupValues[1] in listOf("下午", "晚上") && hour < 12) hour += 12
+                if (hourMatch.groupValues[1] == "中午" && hour < 12) hour = 12
+                cal.set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+                cal.set(Calendar.MINUTE, 0)
+            }
+            else -> {
+                cal.set(Calendar.HOUR_OF_DAY, 9)
+                cal.set(Calendar.MINUTE, 0)
+            }
+        }
+        cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
+    }
+
+    // ---------- 03 截图识卡 ----------
+
+    /**
+     * 识卡：读取图片（文件路径或 content://），压缩后发智谱视觉模型。
+     * DeepSeek 通道由仓储层明确报错；无本地 OCR 引擎时不假装兜底。
+     */
+    suspend fun recognizeImageCard(path: String, existingTags: List<String>): ImageCardResult {
+        val base64 = withContext(Dispatchers.IO) { encodeImage(path) }
+            ?: error("无法读取这张图片，请确认原图还在本机")
+        val prompt = """
+            识别这张截图/照片，只输出 JSON，不要解释：
+            {"ocr_text":"图中全部文字，逐行保留，识别不准的字标 [?]，不许脑补","summary":"一句话摘要","todos":["图中的待办事项"],"links":["链接"],"amounts":["金额"],"dates":["日期时间"],"tags":["标签"]}
+            tags 最多 3 个、优先复用已有标签：${existingTags.take(80).joinToString("、")}，标签不带 #。
+            没有的字段给空数组；图中没有文字时 ocr_text 给空字符串。
+        """.trimIndent()
+        var lastError: Exception? = null
+        repeat(2) {
+            try {
+                val reply = repo.recognizeImage(base64, prompt)
+                val obj = extractJson(reply)
+                if (obj != null) {
+                    AiSkillStore.recordUsage(AiSkillId.IMAGE_TO_CARD)
+                    return ImageCardResult(
+                        ocrText = obj.str("ocr_text"),
+                        summary = obj.str("summary"),
+                        todos = obj.strList("todos").take(10),
+                        links = obj.strList("links").take(10),
+                        amounts = obj.strList("amounts").take(10),
+                        dates = obj.strList("dates").take(10),
+                        tags = obj.strList("tags").map { normalizeTagBase(it) }
+                            .filter { it.isNotBlank() }.distinct().take(3),
+                    )
+                }
+                lastError = IllegalStateException("识别结果格式不合格，请重试")
+            } catch (e: Exception) {
+                val msg = e.message.orEmpty()
+                if ("薪火" in msg || "Key" in msg || "不支持" in msg) throw e
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("识别失败，请重试")
+    }
+
+    private fun encodeImage(path: String): String? {
+        val bytes: ByteArray = when {
+            path.startsWith("content://") -> {
+                App.instance.contentResolver.openInputStream(Uri.parse(path))
+                    ?.use { it.readBytes() } ?: return null
+            }
+            else -> {
+                val file = File(path.removePrefix("file://"))
+                if (!file.exists()) return null
+                file.readBytes()
+            }
+        }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val maxSide = 1600
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height).coerceAtLeast(1))
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true,
+            )
+        } else bitmap
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+}

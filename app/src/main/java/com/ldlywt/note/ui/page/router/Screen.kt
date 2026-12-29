@@ -119,6 +119,10 @@ sealed class Screen {
     @Serializable
     object AiInsight : Screen()
 
+    /** 03 截图识卡页：图片卡手动识别，逐项确认，OCR 全文进搜索索引。 */
+    @Serializable
+    data class AiImageCard(val noteId: Long) : Screen()
+
     /** AI 灵感功能结果页：feature 为 AiFeatureKind.name（旧笔记重逢/本月回顾/待办梳理）。 */
     @Serializable
     data class AiFeature(val feature: String) : Screen()
