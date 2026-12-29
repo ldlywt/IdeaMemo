@@ -158,7 +158,7 @@ fun MemoPreviewPage(memoId: Long) {
                 .statusBarsPadding()
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 7.dp),
+                modifier = Modifier.fillMaxWidth().height(53.dp).padding(horizontal = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TopIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) {
@@ -493,7 +493,7 @@ private fun TopIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center

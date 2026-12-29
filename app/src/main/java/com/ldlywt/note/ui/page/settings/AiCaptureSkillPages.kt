@@ -361,7 +361,7 @@ private fun TriageCompactButton(
     val palette = LocalAppPalette.current
     Box(
         modifier = modifier
-            .height(38.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(
                 when {

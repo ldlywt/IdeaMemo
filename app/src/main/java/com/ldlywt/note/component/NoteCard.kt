@@ -386,7 +386,7 @@ private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     )
 }
 

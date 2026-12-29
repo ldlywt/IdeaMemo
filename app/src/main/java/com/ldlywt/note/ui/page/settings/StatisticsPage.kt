@@ -708,7 +708,7 @@ private fun PeriodTabs(
             )
             Box(
                 modifier = Modifier
-                    .heightIn(min = 34.dp)
+                    .heightIn(min = 35.dp)
                     .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
                     // 选中：主题色 strong 实心；未选中透出容器浅底
                     .background(tabBg)
@@ -1673,7 +1673,7 @@ private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette:
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 35.dp),
+                            .heightIn(min = 36.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(

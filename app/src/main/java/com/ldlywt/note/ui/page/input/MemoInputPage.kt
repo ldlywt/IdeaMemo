@@ -327,7 +327,7 @@ fun MemoInputPage(
                     .statusBarsPadding()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 7.dp),
+                    modifier = Modifier.fillMaxWidth().height(53.dp).padding(horizontal = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -457,7 +457,7 @@ fun MemoInputPage(
                 }
                 // 单行工具栏（约 44dp 贴键盘上方）：格式 + 插入全部横滑，字数固定行尾
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LazyRow(

@@ -391,7 +391,7 @@ private fun AnnualRoundButton(
 ) {
     Box(
         modifier = Modifier
-            .size(42.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .background(AnnualCard.copy(alpha = if (enabled) 1f else 0.45f))
             .border(1.dp, AnnualCardLine, CircleShape)

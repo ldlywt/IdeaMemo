@@ -210,11 +210,11 @@ internal fun AiDesignPrimaryButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(if (enabled) AiDesign.orange else AiDesign.orange.copy(alpha = 0.45f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -249,11 +249,11 @@ internal fun AiDesignGhostButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(SaltTheme.colors.background)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -530,7 +530,7 @@ internal fun AiChatEntryCard(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(SaltTheme.colors.background)
-                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -912,7 +912,7 @@ fun AiSettingsPage(navController: NavHostController) {
                     },
                     textStyle = TextStyle(fontSize = 15.sp, color = SaltTheme.colors.text),
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = aiCardColor(),
                         unfocusedContainerColor = aiCardColor(),

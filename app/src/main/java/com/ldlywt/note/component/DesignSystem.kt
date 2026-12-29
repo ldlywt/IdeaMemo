@@ -174,7 +174,7 @@ fun DesignTagChip(
         .clip(RoundedCornerShape(LocalThemeTokens.current.tagCorner))
         .background(if (selected) palette.strong else SaltTheme.colors.background)
     if (onClick != null) box = box.motionClickable(haptic = true) { onClick() }
-    Box(modifier = box.padding(horizontal = 8.dp, vertical = 4.dp)) {
+    Box(modifier = box.padding(horizontal = 8.dp, vertical = 6.dp)) {
         Text(
             text = text,
             fontSize = 12.sp,

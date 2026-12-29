@@ -643,7 +643,8 @@ private fun InsightPrimaryButton(text: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(999.dp))
             .background(LocalAppPalette.current.strong)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -1496,7 +1497,8 @@ private fun InsightReport(
                     .clip(RoundedCornerShape(16.dp))
                     .border(1.dp, palette.line, RoundedCornerShape(16.dp))
                     .background(palette.card)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .heightIn(min = 44.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(

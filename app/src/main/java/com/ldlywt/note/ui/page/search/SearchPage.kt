@@ -389,7 +389,7 @@ private fun SearchHistoryChip(
             .clip(RoundedCornerShape(11.dp))
             .background(SaltTheme.colors.subBackground)
             .motionClickable { onSearch(keyword) }
-            .padding(start = 12.dp, top = 13.dp, end = 9.dp, bottom = 13.dp),
+            .padding(start = 12.dp, top = 6.dp, end = 9.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -441,7 +441,7 @@ private fun SearchFilterChips(selected: Int, onSelect: (Int) -> Unit) {
                         if (isSelected) palette.strong else SaltTheme.colors.subBackground
                     )
                     .clickable { onSelect(index) }
-                    .padding(horizontal = 12.dp, vertical = 13.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
     }
