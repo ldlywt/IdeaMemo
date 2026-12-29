@@ -485,15 +485,12 @@ private fun tagInitials(name: String): String = buildString {
 @Composable
 private fun tagCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 统一白卡：圆角 20 + 柔和阴影（深色走主题 subBackground）。 */
+/** 统一白卡：分组卡 28dp 圆角、无描边（落在浅灰底上靠底色分层）。 */
 @Composable
 private fun Modifier.tagCard(): Modifier {
-    val tokens = LocalDensityTokens.current
     return this
-        .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-        .clip(RoundedCornerShape(16.dp))
+        .clip(RoundedCornerShape(28.dp))
         .background(tagCardColor())
-        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
 }
 
 /** 语义分色（明暗适配），强调色本身仍跟随主题 primary。 */
@@ -509,9 +506,8 @@ private fun TagSectionTitle(title: String, count: Int, modifier: Modifier = Modi
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
-            fontSize = 11.sp,
-            fontFamily = DesignMono,
-            letterSpacing = 1.6.sp,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.subText,
             maxLines = 1,
             softWrap = false
@@ -572,15 +568,13 @@ private fun TagChipCloud(
                         durationMs = Motion.AlphaIndex,
                         enabled = chipIndex < Motion.StaggerMax,
                     )
-                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(6.dp), clip = false)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(tagCardColor())
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp))
                     .combinedClickable(
                         onClick = { onTagClick(tag) },
                         onLongClick = { onTagLongClick(tag) }
                     )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (rank != null) {
@@ -615,8 +609,8 @@ private fun TagChipCloud(
                 }
                 Text(
                     text = tag.tag.removePrefix("#"),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Normal,
                     color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -659,10 +653,8 @@ private fun TagGrid(
                                 enabled = rowIndex * 3 + colIndex < Motion.StaggerMax,
                             )
                             .weight(1f)
-                            .shadow(elevation = 1.dp, shape = RoundedCornerShape(12.dp), clip = false)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(24.dp))
                             .background(tagCardColor())
-                            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                             .combinedClickable(
                                 onClick = { onTagClick(tag) },
                                 onLongClick = { onTagLongClick(tag) }
@@ -771,8 +763,7 @@ private fun TagCompactRow(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -937,7 +928,7 @@ private fun LetterIndexRail(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .shadow(2.dp, RoundedCornerShape(12.dp), clip = false)
+                        .shadow(8.dp, RoundedCornerShape(999.dp), clip = false)
                         .clip(RoundedCornerShape(12.dp))
                         .background(palette.strong),
                     contentAlignment = Alignment.Center,
@@ -946,7 +937,7 @@ private fun LetterIndexRail(
                         text = letter,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = palette.onStrong,
+                        color = SaltTheme.colors.text,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -960,7 +951,6 @@ private fun LetterIndexRail(
                 .align(Alignment.CenterEnd)
                 .clip(RoundedCornerShape(12.dp))
                 .background(tagCardColor().copy(alpha = 0.92f))
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                 .onSizeChanged { railHeightPx = it.height }
                 .pointerInput(letters) {
                     detectTapGestures(
@@ -1034,7 +1024,7 @@ private fun TagViewSwitcher(
         options.forEach { (mode, icon, labelRes) ->
             val selected = mode == viewMode
             val switchBg by animateColorAsState(
-                targetValue = if (selected) palette.strong else Color.Transparent,
+                targetValue = if (selected) SaltTheme.colors.subBackground else Color.Transparent,
                 animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
                 label = "tagViewSwitchBg",
             )
@@ -1054,7 +1044,7 @@ private fun TagViewSwitcher(
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(labelRes),
-                    tint = if (selected) palette.onStrong else SaltTheme.colors.subText,
+                    tint = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
                     modifier = Modifier.size(15.dp)
                 )
                 if (selected) {
@@ -1063,7 +1053,7 @@ private fun TagViewSwitcher(
                         text = stringResource(labelRes),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = palette.onStrong,
+                        color = SaltTheme.colors.text,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -1110,7 +1100,6 @@ private fun YearChipsRow(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(tagCardColor())
-                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp))
                         .clickable(showRipple = false) { onYearClick(year) }
                         .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                     verticalAlignment = Alignment.CenterVertically
@@ -1198,10 +1187,8 @@ private fun TagSearchBar(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .shadow(elevation = 1.dp, shape = RoundedCornerShape(12.dp), clip = false)
-                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(12.dp))
                 .background(tagCardColor())
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                 .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1258,10 +1245,8 @@ private fun TagSearchBar(
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Row(
             modifier = Modifier
-                .shadow(elevation = 1.dp, shape = RoundedCornerShape(12.dp), clip = false)
-                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(12.dp))
                 .background(tagCardColor())
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                 .combinedClickable(onClick = onSortClick)
                 .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
@@ -1305,8 +1290,7 @@ private fun TagSearchEmpty(query: String) {
         Box(
             modifier = Modifier
                 .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+                .clip(RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

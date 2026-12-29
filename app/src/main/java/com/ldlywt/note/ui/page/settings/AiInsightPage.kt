@@ -103,29 +103,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * AI 洞察页（严格按设计空间 ideamemo-aidong-cha-she-ji）：
- * 深棕信封（星图时间线 + 橙色眼形封印，区别于一封信的奶油信封）选时间段
+ * AI 洞察页（Muse 原版信封：白卡 + 浅蓝，不再用深色衬托）：
+ * 白信封（星图时间线 + 蓝色眼形封印）选时间段
  * （近 30 天 / 90 天 / 半年 / 一年，默认 90 天）→ 生成中笔记标签碎片飞入、
  * 封印呼吸、已读篇数计数 + 三步进度 → 封印弹开、信封盖翻起、洞察卡升起
  * 展开为可滚动深度报告（核心洞察 + 按月时间线 + 3 个模式带原话 + 盲区 +
  * 反思问题）。底部只有「换一条 / 分享洞察」，无深聊；分享走系统分享纯文字。
  */
 private object InsightDesign {
-    val orange = Color(0xFFE86A17)
-    val orangeDeep = Color(0xFFC85408)
-    val orangeSoft = Color(0xFFFDEBD9)
-    val orangePale = Color(0xFFFFF3E4)
-    val ink = Color(0xFF241812)
-    val ink2 = Color(0xFF4A382A)
-    val muted = Color(0xFF8A7A6B)
-    val line = Color(0xFFEFE3D3)
-    val bg = Color(0xFFFBF7F0)
-    val dark = Color(0xFF2B1D12)
-    val dark2 = Color(0xFF3D2817)
-    val cream = Color(0xFFFFD9B3)
-    val star = Color(0xFFF2A65A)
-    val starSoft = Color(0xFFFFC98F)
-    val monthLabel = Color(0xFFC8A87F)
+    val orange = Color(0xFF4A90D9)
+    val orangeDeep = Color(0xFF1663B8)
+    val orangeSoft = Color(0xFFE3EEFA)
+    val orangePale = Color(0xFFEEF4FC)
+    val ink = Color(0xFF111113)
+    val ink2 = Color(0xFF6E6E73)
+    val muted = Color(0xFF8A8A8E)
+    val line = Color(0xFFE6E6E9)
+    val bg = Color(0xFFF1F1F3)
+    val dark = Color(0xFFFFFFFF)
+    val dark2 = Color(0xFFF1F1F3)
+    val cream = Color(0xFF111113)
+    val star = Color(0xFF4A90D9)
+    val starSoft = Color(0xFF93BCE8)
+    val monthLabel = Color(0xFF8A8A8E)
 }
 
 /** 页面色板：浅色严格用设计色，深色换等价深棕色，信封与核心卡保持设计色。 */
@@ -484,7 +484,7 @@ private fun InsightScene(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(if (selected) InsightDesign.dark else palette.card)
+                        .background(if (selected) Color(0xFF111113) else palette.card)
                         .then(
                             if (selected) {
                                 Modifier
@@ -501,7 +501,7 @@ private fun InsightScene(
                         text = insightRangeLabel(option),
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (selected) InsightDesign.cream else palette.ink2,
+                        color = if (selected) Color.White else palette.ink2,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -722,7 +722,7 @@ private fun InsightSteps(palette: InsightPalette, progress: Float) {
                     color = when {
                         doing -> palette.ink
                         done -> palette.ink2
-                        else -> Color(0xFFB9A68F)
+                        else -> Color(0xFFA8A8AE)
                     },
                 )
             }
@@ -916,9 +916,9 @@ private fun InsightEnvelope(
                     .background(
                         Brush.linearGradient(
                             colorStops = arrayOf(
-                                0f to Color(0xFF4A2E18),
+                                0f to Color(0xFFFFFFFF),
                                 0.6f to InsightDesign.dark,
-                                1f to Color(0xFF1E130B),
+                                1f to Color(0xFFE9EAED),
                             ),
                         ),
                     ),
@@ -938,7 +938,7 @@ private fun InsightEnvelope(
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFFFFFDF8), Color(0xFFFFF3E0)),
+                            listOf(Color(0xFFFFFFFF), Color(0xFFE3EEFA)),
                         ),
                     )
                     .padding(start = 18.dp, end = 18.dp, top = 18.dp),
@@ -966,7 +966,7 @@ private fun InsightEnvelope(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFF0DFC8)),
+                        .background(Color(0xFFDCE9F7)),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Box(
@@ -974,14 +974,14 @@ private fun InsightEnvelope(
                         .fillMaxWidth(0.62f)
                         .height(8.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFF0DFC8)),
+                        .background(Color(0xFFDCE9F7)),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf(
                         InsightDesign.orange,
-                        Color(0xFFE9A05B),
-                        Color(0xFFC9B294),
+                        Color(0xFF93BCE8),
+                        Color(0xFFC9DCF2),
                     ).forEach { color ->
                         Box(
                             modifier = Modifier
@@ -1006,7 +1006,7 @@ private fun InsightEnvelope(
                         moveTo(0f, 0f); lineTo(w * 0.52f, h * 0.54f); lineTo(0f, h); close()
                     },
                     brush = Brush.linearGradient(
-                        listOf(Color(0xFF3A2411), Color(0xFF2E1C0E)),
+                        listOf(Color(0xFFFFFFFF), Color(0xFFE9EAED)),
                         start = Offset(0f, 0f),
                         end = Offset(w, h),
                     ),
@@ -1016,7 +1016,7 @@ private fun InsightEnvelope(
                         moveTo(w, 0f); lineTo(w * 0.48f, h * 0.54f); lineTo(w, h); close()
                     },
                     brush = Brush.linearGradient(
-                        listOf(Color(0xFF3A2411), Color(0xFF2A190B)),
+                        listOf(Color(0xFFFFFFFF), Color(0xFFE9EAED)),
                         start = Offset(w, 0f),
                         end = Offset(0f, h),
                     ),
@@ -1033,14 +1033,14 @@ private fun InsightEnvelope(
                     },
                     brush = Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0f to Color(0xFF38220F),
+                            0f to Color(0xFFF7F7F9),
                             0.55f to InsightDesign.dark,
-                            1f to Color(0xFF241710),
+                            1f to Color(0xFFE9EAED),
                         ),
                     ),
                 )
                 // 折痕微光
-                val seam = Color(0xFFFFBE78).copy(alpha = 0.14f)
+                val seam = Color(0xFFB7D8F8).copy(alpha = 0.14f)
                 drawLine(seam, Offset(0f, h * 0.34f), Offset(w * 0.5f, h * 0.68f), 1.2.dp.toPx())
                 drawLine(seam, Offset(w, h * 0.34f), Offset(w * 0.5f, h * 0.68f), 1.2.dp.toPx())
                 // 星图时间线（设计坐标 308x212 等比缩放）
@@ -1196,9 +1196,9 @@ private fun InsightEnvelopeFlap(flapP: Float) {
                 },
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0f to Color(0xFF4E3016),
-                        0.78f to Color(0xFF38220F),
-                        1f to Color(0xFF2E1C0E),
+                        0f to Color(0xFFFFFFFF),
+                        0.78f to Color(0xFFF7F7F9),
+                        1f to Color(0xFFE9EAED),
                     ),
                 ),
             )
@@ -1260,7 +1260,7 @@ private fun InsightSeal(generating: Boolean, sealP: Float, modifier: Modifier = 
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0f to Color(0xFFFF9A3D),
+                        0f to Color(0xFF93BCE8),
                         0.58f to InsightDesign.orange,
                         1f to InsightDesign.orangeDeep,
                     ),
@@ -1277,7 +1277,7 @@ private fun InsightSeal(generating: Boolean, sealP: Float, modifier: Modifier = 
                 style = Stroke(width = 2.5.dp.toPx()),
             )
             drawCircle(
-                color = Color(0xFF923800).copy(alpha = 0.28f),
+                color = Color(0xFF1663B8).copy(alpha = 0.28f),
                 radius = w / 2f - 7.dp.toPx(),
                 center = Offset(cx, cy),
                 style = Stroke(width = 7.dp.toPx()),
@@ -1354,8 +1354,8 @@ private fun InsightReport(
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             InsightMetaChip(
                 text = rangeLabel,
-                background = InsightDesign.dark,
-                color = InsightDesign.cream,
+                background = Color(0xFF111113),
+                color = Color.White,
             )
             InsightMetaChip(
                 text = stringResource(
@@ -1386,7 +1386,7 @@ private fun InsightReport(
                 .clip(RoundedCornerShape(16.dp))
                 .background(
                     Brush.linearGradient(
-                        listOf(InsightDesign.dark2, Color(0xFF241710)),
+                        listOf(InsightDesign.dark2, Color(0xFFE9EAED)),
                     ),
                 ),
         ) {
@@ -1418,10 +1418,10 @@ private fun InsightReport(
                     color = InsightDesign.star,
                 )
                 Text(
-                    text = insightAnnotated(report.core, Color(0xFFFFC98F)),
+                    text = insightAnnotated(report.core, Color(0xFF1663B8)),
                     fontSize = 15.sp,
                     lineHeight = 29.sp,
-                    color = Color(0xFFF7E9D7),
+                    color = Color(0xFF111113),
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
@@ -1448,7 +1448,7 @@ private fun InsightReport(
                         .clip(RoundedCornerShape(2.dp))
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFFEBC9A3), InsightDesign.orange),
+                                listOf(Color(0xFFC9DCF2), InsightDesign.orange),
                             ),
                         ),
                 )
@@ -1593,7 +1593,7 @@ private fun InsightReport(
                 .border(1.dp, palette.line, RoundedCornerShape(16.dp))
                 .drawBehind {
                     drawRoundRect(
-                        color = Color(0xFFE4C49A),
+                        color = Color(0xFF6E6E73),
                         cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
                         style = Stroke(
                             width = 1.5.dp.toPx(),

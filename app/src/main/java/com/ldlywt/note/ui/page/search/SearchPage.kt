@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -128,7 +129,7 @@ fun SearchPage(
                     placeholder = {
                         Text(
                             text = stringResource(id = R.string.search_notes_hint),
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             color = SaltTheme.colors.subText
                         )
                     },
@@ -158,8 +159,8 @@ fun SearchPage(
                         focusedTextColor = SaltTheme.colors.text,
                         unfocusedTextColor = SaltTheme.colors.text,
                         cursorColor = palette.primary,
-                        focusedContainerColor = SaltTheme.colors.subBackground,
-                        unfocusedContainerColor = SaltTheme.colors.subBackground
+                        focusedContainerColor = palette.soft,
+                        unfocusedContainerColor = palette.soft
                     )
                 )
             },
@@ -171,10 +172,10 @@ fun SearchPage(
                 .focusRequester(focusRequester),
             expanded = searchBarExpanded,
             onExpandedChange = { if (!it) navController.debouncedPopBackStack() },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(999.dp),
             colors = SearchBarDefaults.colors(
-                containerColor = SaltTheme.colors.subBackground,
-                dividerColor = SaltTheme.colors.stroke
+                containerColor = palette.soft,
+                dividerColor = Color.Transparent
             )
         ) {
             LazyColumn(
@@ -189,8 +190,8 @@ fun SearchPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.soft)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(SaltTheme.colors.subBackground)
                             .clickable {
                                 scope.launch {
                                     if (SharedPreferencesUtils.proActivated.first()) {
@@ -209,9 +210,9 @@ fun SearchPage(
                     ) {
                         Text(
                             text = stringResource(id = R.string.ai_skill_search_ask_entry),
-                            color = palette.primary,
-                            fontSize = 13.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = SaltTheme.colors.text,
+                            fontSize = 14.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                         )
                     }
                 }
@@ -238,9 +239,8 @@ fun SearchPage(
                     item {
                         Text(
                             text = stringResource(id = R.string.search_result_count, visibleList.size),
-                            fontSize = 11.sp,
-                            fontFamily = com.ldlywt.note.component.DesignMono,
-                            letterSpacing = 1.6.sp,
+                            fontSize = 13.5.sp,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             color = SaltTheme.colors.subText,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                         )
@@ -396,21 +396,20 @@ private fun SearchHistoryChip(
                 durationMs = Motion.Search,
                 enabled = enterIndex >= 0,
             )
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp))
             .motionClickable { onSearch(keyword) }
-            .padding(start = 12.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
+            .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = keyword,
             color = SaltTheme.colors.text,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Icon(
             imageVector = Icons.Rounded.Close,
             contentDescription = null,
@@ -422,7 +421,7 @@ private fun SearchHistoryChip(
     }
 }
 
-/** 搜索筛选 chip：全部 / 标签 / 图片 / 语音，6dp 圆角，选中软底主题字。 */
+/** 搜索筛选 chip：全部 / 标签 / 图片 / 语音，白片，选中变黑（黑色是状态）。 */
 @Composable
 private fun SearchFilterChips(selected: Int, onSelect: (Int) -> Unit) {
     val palette = LocalAppPalette.current
@@ -442,17 +441,17 @@ private fun SearchFilterChips(selected: Int, onSelect: (Int) -> Unit) {
             val isSelected = selected == index
             Text(
                 text = stringResource(id = labelRes),
-                fontSize = 12.sp,
-                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold
-                else androidx.compose.ui.text.font.FontWeight.Medium,
-                color = if (isSelected) palette.primary else SaltTheme.colors.subText,
+                fontSize = 14.sp,
+                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.SemiBold
+                else androidx.compose.ui.text.font.FontWeight.Normal,
+                color = if (isSelected) palette.onStrong else SaltTheme.colors.text,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
-                        if (isSelected) palette.soft else SaltTheme.colors.subBackground
+                        if (isSelected) palette.strong else SaltTheme.colors.subBackground
                     )
                     .clickable { onSelect(index) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }

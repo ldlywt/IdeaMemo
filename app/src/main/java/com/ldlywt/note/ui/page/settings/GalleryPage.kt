@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
@@ -182,14 +183,14 @@ fun GalleryPage(
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+                                .clip(CircleShape)
+                                .background(SaltTheme.colors.background),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Image,
                                 contentDescription = null,
-                                tint = palette.subText,
+                                tint = palette.text,
                                 modifier = Modifier.size(28.dp),
                             )
                         }
@@ -235,15 +236,13 @@ fun GalleryPage(
                             ) {
                                 Text(
                                     text = stringResource(R.string.gallery_overview),
-                                    fontSize = 11.sp,
-                                    fontFamily = DesignMono,
-                                    letterSpacing = 1.6.sp,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = palette.subText
                                 )
                                 Text(
                                     text = stringResource(R.string.gallery_photos_count, totalPhotos),
-                                    fontSize = 24.sp,
-                                    fontFamily = DesignMono,
+                                    fontSize = 26.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.text
                                 )
@@ -330,10 +329,8 @@ private fun GalleryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.card)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(28.dp))
+            .background(palette.card),
         content = content,
     )
 }
@@ -358,19 +355,16 @@ private fun GalleryMonthHeader(
     ) {
         Text(
             text = month,
-            fontSize = 11.sp,
-            fontFamily = DesignMono,
-            letterSpacing = 1.2.sp,
-            fontWeight = FontWeight.Bold,
-            color = palette.text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.subText,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = stringResource(R.string.gallery_month_count, count),
-            fontSize = 11.sp,
-            fontFamily = DesignMono,
+            fontSize = 13.sp,
             color = palette.subText,
         )
     }
@@ -386,7 +380,7 @@ private fun GalleryDensityToggle(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(palette.soft)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -399,11 +393,11 @@ private fun GalleryDensityToggle(
                     if (option == 3) R.string.gallery_columns_3 else R.string.gallery_columns_4
                 ),
                 fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) palette.onBrand else palette.subText,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) palette.text else palette.subText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) palette.brand else Color.Transparent)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (selected) palette.card else Color.Transparent)
                     .clickable { onColumnsChange(option) }
                     .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS)
             )
@@ -425,7 +419,7 @@ private fun GalleryPhotoCell(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(palette.placeholder)
             .clickable { onClick() },
     ) {

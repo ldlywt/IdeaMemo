@@ -180,8 +180,13 @@ fun MemoPreviewPage(memoId: Long) {
             }
             // 元信息 + 标题 + 正文
             item {
-                Column(modifier = Modifier.padding(horizontal = tokens.spaceL)) {
-                    Spacer(Modifier.height(tokens.spaceL))
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = tokens.spaceL)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(SaltTheme.colors.subBackground)
+                        .padding(horizontal = 22.dp, vertical = 24.dp)
+                ) {
                     Box(
                         modifier = Modifier.motionEnter(
                             kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 180L
@@ -199,10 +204,9 @@ fun MemoPreviewPage(memoId: Long) {
                             modifier = Modifier.motionEnter(
                                 kind = MotionEnterKind.Up, durationMs = Motion.Standard, delayMs = 240L
                             ),
-                            fontSize = 26.sp,
-                            lineHeight = 36.sp,
-                            fontFamily = com.ldlywt.note.component.DesignSerif,
-                            fontWeight = FontWeight.Black,
+                            fontSize = 22.sp,
+                            lineHeight = 30.sp,
+                            fontWeight = FontWeight.Bold,
                             color = SaltTheme.colors.text
                         )
                     }
@@ -224,8 +228,8 @@ fun MemoPreviewPage(memoId: Long) {
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 29.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 28.sp,
                             color = SaltTheme.colors.text
                         ),
                         isTextSelectable = true,
@@ -263,17 +267,17 @@ fun MemoPreviewPage(memoId: Long) {
                     Row(
                         modifier = Modifier
                             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.soft)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(SaltTheme.colors.subBackground)
                             .clickable { openAiSkill(Screen.AiImageCard(note.noteId)) }
                             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = stringResource(R.string.ai_skill_image_title),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.primary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SaltTheme.colors.text,
                         )
                         Spacer(Modifier.width(tokens.spaceS))
                         Text(
@@ -294,9 +298,8 @@ fun MemoPreviewPage(memoId: Long) {
                 ) {
                     Text(
                         text = stringResource(R.string.detail_followups),
-                        fontSize = 11.sp,
-                        fontFamily = com.ldlywt.note.component.DesignMono,
-                        letterSpacing = 1.6.sp,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.subText
                     )
                     Spacer(Modifier.width(tokens.spaceS))
@@ -304,12 +307,12 @@ fun MemoPreviewPage(memoId: Long) {
                         text = commentList.size.toString(),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
+                        color = SaltTheme.colors.subText,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(palette.soft)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SaltTheme.colors.subBackground)
                             .padding(horizontal = tokens.spaceS, vertical = 2.dp)
                     )
                 }
@@ -465,10 +468,8 @@ fun MemoPreviewPage(memoId: Long) {
                 LaunchedEffect(Unit) { focusRequester.requestFocus() }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SaltTheme.colors.subBackground,
-                    shadowElevation = 2.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke),
+                    shape = RoundedCornerShape(999.dp),
+                    color = palette.soft,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -478,7 +479,7 @@ fun MemoPreviewPage(memoId: Long) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(999.dp))
                                 .clickable { showCommentInput = true }
                                 .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
                             verticalAlignment = Alignment.CenterVertically
@@ -492,7 +493,7 @@ fun MemoPreviewPage(memoId: Long) {
                             Spacer(Modifier.width(tokens.spaceS))
                             Text(
                                 text = stringResource(R.string.detail_followup_hint),
-                                fontSize = 14.sp,
+                                fontSize = 16.sp,
                                 color = SaltTheme.colors.subText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -529,22 +530,14 @@ private fun GlassButton(
     // 外框热区 ≥44dp，内圈视觉直径随密度收一档（同顶栏圆形按钮）
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(48.dp)
+            .shadow(8.dp, CircleShape)
+            .clip(CircleShape)
+            .background(SaltTheme.colors.subBackground)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .shadow(1.dp, RoundedCornerShape(8.dp))
-                .clip(RoundedCornerShape(8.dp))
-                .background(SaltTheme.colors.background.copy(alpha = 0.92f))
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(tokens.iconGlyph))
-        }
+        Icon(icon, contentDescription = desc, tint = tint ?: SaltTheme.colors.text, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -554,11 +547,11 @@ private fun BottomIcon(icon: ImageVector, tint: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(tokens.iconGlyph))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -656,10 +649,9 @@ private fun DateHeader(createTime: Long) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = date.dayOfMonth.toString(),
-                fontSize = 48.sp,
-                lineHeight = 52.sp,
-                fontFamily = com.ldlywt.note.component.DesignSerif,
-                fontWeight = FontWeight.Black,
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
             Spacer(Modifier.width(tokens.sectionGap))
@@ -667,15 +659,14 @@ private fun DateHeader(createTime: Long) {
                 Text(
                     text = date.format(DateTimeFormatter.ofPattern("yyyy/MM", Locale.getDefault())),
                     fontSize = 13.sp,
-                    fontFamily = com.ldlywt.note.component.DesignMono,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
                 )
                 Text(
                     text = weekday,
-                    fontSize = 12.sp,
-                    color = palette.primary,
+                    fontSize = 13.sp,
+                    color = SaltTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -703,12 +694,12 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
                         text = "#${tag.tag.removePrefix("#")}",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = palette.primary,
+                        color = SaltTheme.colors.subText,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(palette.soft)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SaltTheme.colors.subBackground)
                             .clickable { onTagClick(tag.tag) }
                             .padding(horizontal = 9.dp, vertical = 3.dp)
                     )
@@ -723,8 +714,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
                 words,
                 readMinutes
             ),
-            fontSize = 11.sp,
-            fontFamily = com.ldlywt.note.component.DesignMono,
+            fontSize = 13.sp,
             color = SaltTheme.colors.subText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -744,30 +734,29 @@ private fun FollowupItem(comment: NoteShowBean, isLast: Boolean) {
                     .padding(top = tokens.spaceL)
                     .size(9.dp)
                     .clip(CircleShape)
-                    .background(palette.primary)
+                    .background(SaltTheme.colors.subText)
             )
             if (!isLast) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
                         .height(56.dp)
-                        .background(palette.primary.copy(alpha = 0.25f))
+                        .background(SaltTheme.colors.stroke)
                 )
             }
         }
         Spacer(Modifier.width(tokens.spaceM))
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(24.dp),
             color = SaltTheme.colors.subBackground,
-            border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke),
             modifier = Modifier
                 .weight(1f)
                 .padding(bottom = tokens.spaceM)
         ) {
-            Column(modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = tokens.spaceL)) {
                 Text(
                     text = comment.note.content,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     lineHeight = 23.sp,
                     color = SaltTheme.colors.text
                 )
@@ -794,14 +783,12 @@ private fun CommentInputBar(
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = SaltTheme.colors.subBackground,
-        shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke),
+        shape = RoundedCornerShape(30.dp),
+        color = palette.soft,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -811,7 +798,7 @@ private fun CommentInputBar(
                 if (draft.text.isEmpty()) {
                     Text(
                         text = stringResource(R.string.detail_followup_hint),
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         color = SaltTheme.colors.subText,
                         maxLines = 1
                     )
@@ -829,8 +816,8 @@ private fun CommentInputBar(
             }
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(44.dp)
+                    .clip(CircleShape)
                     .clickable {
                         val content = draft.text.trim()
                         if (content.isNotBlank()) onSend(content)
@@ -839,8 +826,8 @@ private fun CommentInputBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(44.dp)
+                        .clip(CircleShape)
                         .background(palette.strong),
                     contentAlignment = Alignment.Center
                 ) {

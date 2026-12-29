@@ -641,31 +641,26 @@ private fun StatCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(palette.surface)
-            .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         content = content,
     )
 }
 
-/** 圆角方形浅底图标块（36dp）+ 同色线性图标。 */
+/** 黑色线条图标（无框无彩底）。 */
 @Composable
 private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, palette.divider, RoundedCornerShape(8.dp)),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = palette.subText,
-            modifier = Modifier.size(19.dp),
+            tint = palette.text,
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -676,15 +671,13 @@ private fun MetaPill(text: String, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        fontWeight = FontWeight.Bold,
-        color = palette.brand,
+        fontSize = 12.sp,
+        color = palette.subText,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(palette.soft)
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(SaltTheme.colors.background)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -696,8 +689,8 @@ private fun CardTitleRow(title: String, pillText: String?, palette: StatsPalette
     ) {
         Text(
             text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 16.5.sp,
+            fontWeight = FontWeight.SemiBold,
             color = palette.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -724,7 +717,7 @@ private fun PeriodTabs(
     )
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(palette.soft)
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -732,14 +725,14 @@ private fun PeriodTabs(
         modes.forEach { (mode, labelRes) ->
             val active = mode == selected
             val tabBg by animateColorAsState(
-                targetValue = if (active) palette.brand else Color.Transparent,
+                targetValue = if (active) palette.surface else Color.Transparent,
                 animationSpec = tween(Motion.Tab, easing = Motion.StandardEasing),
                 label = "statsPeriodBg",
             )
             Box(
                 modifier = Modifier
                     .heightIn(min = 34.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     // 选中：主题色实心；未选中：透明透出容器浅底（320ms 过渡）
                     .background(tabBg)
                     .motionClickable { onSelect(mode) }
@@ -750,9 +743,9 @@ private fun PeriodTabs(
                     text = stringResource(labelRes),
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 12.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) palette.onBrand else palette.subText,
+                    fontSize = 13.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) palette.text else palette.subText,
                 )
             }
         }
@@ -1478,14 +1471,14 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                                             delayMs = (weekIndex * 30 + dayIndex * 20).toLong(),
                                         )
                                         .size(cell)
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .clip(RoundedCornerShape(5.dp))
                                         .background(heatCellColor(day, palette))
                                         .then(
                                             if (day.isToday || isSelected) {
                                                 Modifier.border(
                                                     width = if (isSelected) 1.5.dp else 1.dp,
                                                     color = palette.brand,
-                                                    shape = RoundedCornerShape(4.dp),
+                                                    shape = RoundedCornerShape(5.dp),
                                                 )
                                             } else {
                                                 Modifier
@@ -1534,7 +1527,7 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(5.dp))
                         .background(color),
                 )
                 Spacer(Modifier.width(2.dp))
@@ -1550,7 +1543,7 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
 }
 
 private fun heatZeroColor(palette: StatsPalette): Color =
-    if (palette.isDark) Color(0xFF2E3330) else Color(0xFFEBEDF0)
+    if (palette.isDark) Color(0xFF2A2B2E) else Color(0xFFE4E4E8)
 
 /** 热力分级与日历/抽屉一致：0 / 1–2 / 3–4 / 5–7 / 8+ 篇。未来日期透明不造数。 */
 private fun heatCellColor(day: HeatDay, palette: StatsPalette): Color = when {

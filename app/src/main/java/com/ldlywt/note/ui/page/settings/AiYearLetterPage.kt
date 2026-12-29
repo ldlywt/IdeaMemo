@@ -173,7 +173,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
                         slogan = slogan,
                         basis = basisText,
                         body = letter.text,
-                        accent = palette.primary,
+                        accent = Color(0xFF4A90D9),
                     )
                     val dir = File(context.cacheDir, "shared_images").apply { mkdirs() }
                     val file = File(dir, "IdeaMemo-letter-${System.currentTimeMillis()}.png")
@@ -235,8 +235,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
                 LetterPhase.IDLE -> EnvelopeScene(
                     opening = false,
                     openProgress = 0f,
-                    accent = AiDesign.orange,
-                    soft = aiPeach2(),
+                    accent = Color(0xFF4A90D9),
+                    soft = Color(0xFFB7D8F8),
                     title = stringResource(R.string.ai_letter_idle_desc),
                     subtitle = "",
                     still = true,
@@ -244,8 +244,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
                 LetterPhase.LOADING, LetterPhase.OPENING -> EnvelopeScene(
                     opening = phase == LetterPhase.OPENING,
                     openProgress = openProgress.value,
-                    accent = AiDesign.orange,
-                    soft = aiPeach2(),
+                    accent = Color(0xFF4A90D9),
+                    soft = Color(0xFFB7D8F8),
                     title = stringResource(R.string.ai_year_letter_loading),
                     subtitle = "",
                 )
@@ -302,13 +302,13 @@ private fun AiYearLetterContent(navController: NavHostController) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.ai_year_letter_again),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AiDesign.orange,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SaltTheme.colors.text,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(999.dp))
                             .clickable(onClick = viewModel::generateYearLetter)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     )
@@ -533,7 +533,7 @@ private fun EnvelopeScene(
     }
 }
 
-/** 展开后的信纸（设计 .letter-paper）：暖纸渐变、圆角 8/8/26/26、称呼 + 正文 + 落款。 */
+/** 展开后的信纸：白卡 28dp 圆角、称呼 + 正文 + 落款（白 + 浅蓝，不用暖纸）。 */
 @Composable
 private fun LetterPaper(
     letter: YearLetter,
@@ -556,10 +556,8 @@ private fun LetterPaper(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(2.dp, RoundedCornerShape(16.dp), clip = false)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(28.dp))
                 .background(SaltTheme.colors.subBackground)
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
                 .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
             Text(
@@ -584,9 +582,8 @@ private fun LetterPaper(
                             staggerStepMs = 120,
                         ),
                         text = paragraph,
-                        fontSize = 15.sp,
-                        fontFamily = DesignSerif,
-                        lineHeight = 29.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 28.sp,
                         color = ink,
                     )
                 }
@@ -640,19 +637,19 @@ private fun renderLetterBitmap(
     val width = 1080
     val padding = 84
     val contentWidth = width - padding * 2
-    val paperColor = android.graphics.Color.rgb(255, 251, 242)
-    val inkColor = android.graphics.Color.rgb(58, 46, 34)
-    val softInk = android.graphics.Color.argb(150, 58, 46, 34)
+    val paperColor = android.graphics.Color.rgb(241, 241, 243)
+    val inkColor = android.graphics.Color.rgb(17, 17, 19)
+    val softInk = android.graphics.Color.argb(150, 110, 110, 115)
 
     val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = inkColor
         textSize = 56f
-        typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = inkColor
         textSize = 43f
-        typeface = Typeface.SERIF
+        typeface = Typeface.DEFAULT
     }
     val smallPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = softInk
