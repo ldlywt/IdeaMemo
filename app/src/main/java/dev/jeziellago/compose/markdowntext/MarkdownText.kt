@@ -57,6 +57,20 @@ fun MarkdownText(
     highlightText: String = "",
 ) {
     val defaultColor: Color = LocalContentColor.current
+    // AI 生成长文（disableLinkMovementMethod）走纯 Compose 渲染：
+    // AndroidView+TextView 嵌在 LazyColumn/verticalScroll 里会吃掉纵向拖动，
+    // 清 movementMethod / onTouchEvent 返回 false 真机仍滑不动，必须绕开互操作层。
+    if (disableLinkMovementMethod && onClick == null && !isTextSelectable) {
+        ComposeMarkdownText(
+            markdown = markdown,
+            modifier = modifier,
+            style = style.copy(color = style.color.takeOrElse { defaultColor }),
+            linkColor = linkColor,
+            maxLines = maxLines,
+            highlightText = highlightText,
+        )
+        return
+    }
     val context: Context = LocalContext.current
     val markdownRender: Markwon =
         remember(linkifyMask) {
