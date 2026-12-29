@@ -1,7 +1,6 @@
 package com.ldlywt.note.ui.page.search
 
 import android.annotation.SuppressLint
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,14 +30,14 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -248,13 +247,12 @@ fun SearchPage(
                     items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
                         Box(
                             modifier = Modifier.animateItem(
-                                fadeInSpec = tween(Motion.Search, easing = Motion.StandardEasing),
+                                fadeInSpec = null,
                                 placementSpec = Motion.cardSpring(),
-                                fadeOutSpec = tween(Motion.Standard, easing = Motion.ExitEasing),
+                                fadeOutSpec = null,
                             )
                         ) {
                         NoteCard(
-                            enterIndex = if (index < Motion.StaggerMax) index else -1,
                             noteShowBean = visibleList[index],
                             navHostController = navController,
                             from = NoteCardFrom.SEARCH,
@@ -368,7 +366,6 @@ private fun SearchHistoryChips(
                 Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
                     row.forEach { index ->
                         SearchHistoryChip(
-                            enterIndex = index,
                             keyword = history[index],
                             onSearch = onSearch,
                             onRemove = onRemove
@@ -382,7 +379,6 @@ private fun SearchHistoryChips(
 
 @Composable
 private fun SearchHistoryChip(
-    enterIndex: Int = -1,
     keyword: String,
     onSearch: (String) -> Unit,
     onRemove: (String) -> Unit
@@ -390,12 +386,6 @@ private fun SearchHistoryChip(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .motionEnter(
-                index = enterIndex.coerceAtLeast(0),
-                kind = MotionEnterKind.Pop,
-                durationMs = Motion.Search,
-                enabled = enterIndex >= 0,
-            )
             .clip(RoundedCornerShape(14.dp))
             .background(SaltTheme.colors.subBackground)
             .motionClickable { onSearch(keyword) }

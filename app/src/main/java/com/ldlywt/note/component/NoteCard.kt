@@ -29,10 +29,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +48,6 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.router.Screen
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.pressScale
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.motion.sharedNoteBounds
@@ -83,8 +80,6 @@ fun NoteCard(
     onSelectedChange: ((Boolean) -> Unit)? = null,
     autoLink: Boolean = true,
     commentCount: Int = 0,
-    /** 首屏错峰入场序号（0..7 播，-1 不播；滚动区传 -1 防重播）。 */
-    enterIndex: Int = -1,
 ) {
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
@@ -114,13 +109,7 @@ fun NoteCard(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
-            // 首屏错峰浮起 420ms/卡、35ms 间隔最多 8 张；按压缩放 0.96·120ms
-            .motionEnter(
-                index = enterIndex.coerceAtLeast(0),
-                kind = MotionEnterKind.Up,
-                durationMs = Motion.Card,
-                enabled = enterIndex in 0 until Motion.StaggerMax,
-            )
+            // 列表上下滑动不播入场动效，内容正常滚动；只保留按压缩放
             .pressScale(pressInteraction)
             .sharedNoteBounds(note.noteId)
             .padding(horizontal = density.noteCardOuterH, vertical = density.noteCardOuterV)
@@ -315,10 +304,7 @@ fun NoteCard(
                         imageVector = Icons.Filled.Star,
                         contentDescription = stringResource(R.string.note_collect),
                         tint = palette.primary,
-                        // 收藏星标点亮弹跳 220ms
-                        modifier = Modifier
-                            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
-                            .size(17.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
                 if (selectionMode) {
@@ -327,9 +313,7 @@ fun NoteCard(
                         imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (selected) palette.primary else SaltTheme.colors.subText,
-                        modifier = Modifier
-                            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip, enabled = selected)
-                            .size(density.iconGlyph + 2.dp)
+                        modifier = Modifier.size(density.iconGlyph + 2.dp)
                     )
                 } else {
                     Spacer(modifier = Modifier.width(density.spaceS))

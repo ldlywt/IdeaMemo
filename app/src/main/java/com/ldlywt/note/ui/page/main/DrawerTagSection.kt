@@ -25,10 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +48,6 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -69,7 +66,6 @@ fun DrawerTagSection(
     onTagClick: (Tag) -> Unit,
     onNoTagClick: () -> Unit,
     modifier: Modifier = Modifier,
-    drawerOpen: Boolean = false,
 ) {
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
@@ -120,10 +116,8 @@ fun DrawerTagSection(
                     onClick = onNoTagClick,
                 )
             }
-            visibleTags.forEachIndexed { chipIndex, tag ->
+            visibleTags.forEach { tag ->
                 TagPillChip(
-                    enterIndex = chipIndex,
-                    drawerOpen = drawerOpen,
                     label = displayTagName(tag),
                     count = tag.count,
                     dotColor = tagDotColor(tag.tag),
@@ -182,8 +176,6 @@ private const val INITIAL_TAG_COUNT = 12
 @OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
 @Composable
 private fun TagPillChip(
-    enterIndex: Int = -1,
-    drawerOpen: Boolean = false,
     label: String,
     count: Int,
     dotColor: Color,
@@ -197,18 +189,7 @@ private fun TagPillChip(
     val hasMenu = onPin != null
     val density = LocalDensityTokens.current
     var menuExpanded by remember { mutableStateOf(false) }
-    // 标签 chip 随抽屉滑入同步淡入（不再延迟 pop，避免打开后再抖一遍）
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = Modifier.motionEnter(
-            index = enterIndex.coerceAtLeast(0),
-            kind = MotionEnterKind.Fade,
-            durationMs = Motion.Standard,
-            delayMs = 80L,
-            staggerStepMs = 35,
-            enabled = drawerOpen && enterIndex >= 0,
-        ),
-    ) {
+    Box(contentAlignment = Alignment.CenterStart) {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))

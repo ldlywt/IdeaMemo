@@ -6,10 +6,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,9 +53,9 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,10 +92,8 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.dialogEnterTransition
 import com.ldlywt.note.ui.motion.dialogExitTransition
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -351,7 +349,6 @@ fun TagListPage(
                         )
                     }
                     item(key = "group-$letter") {
-                        // 三视图切换 / 排序变化时 chip 流重排（新组合错峰 pop，只动可见区）
                         key(viewMode, sortMode) {
                         TagCollection(
                             tags = tags,
@@ -557,17 +554,11 @@ private fun TagChipCloud(
         horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
         verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
     ) {
-        tags.forEachIndexed { chipIndex, tag ->
+        tags.forEach { tag ->
             val isEmpty = tag.count <= 0
             val rank = rankByTag[tag.tag]
             Row(
                 modifier = Modifier
-                    .motionEnter(
-                        index = chipIndex,
-                        kind = MotionEnterKind.Pop,
-                        durationMs = Motion.AlphaIndex,
-                        enabled = chipIndex < Motion.StaggerMax,
-                    )
                     .clip(RoundedCornerShape(14.dp))
                     .background(tagCardColor())
                     .combinedClickable(
@@ -640,18 +631,12 @@ private fun TagGrid(
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-        tags.chunked(3).forEachIndexed { rowIndex, rowTags ->
+        tags.chunked(3).forEach { rowTags ->
             Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                rowTags.forEachIndexed { colIndex, tag ->
+                rowTags.forEach { tag ->
                     val isEmpty = tag.count <= 0
                     Column(
                         modifier = Modifier
-                            .motionEnter(
-                                index = rowIndex * 3 + colIndex,
-                                kind = MotionEnterKind.Pop,
-                                durationMs = Motion.AlphaIndex,
-                                enabled = rowIndex * 3 + colIndex < Motion.StaggerMax,
-                            )
                             .weight(1f)
                             .clip(RoundedCornerShape(24.dp))
                             .background(tagCardColor())
@@ -722,14 +707,7 @@ private fun TagCompactList(
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceXs)
     ) {
         tags.forEachIndexed { index, tag ->
-            Box(
-                modifier = Modifier.motionEnter(
-                    index = index,
-                    kind = MotionEnterKind.Left,
-                    durationMs = Motion.AlphaIndex,
-                    enabled = index < Motion.StaggerMax,
-                )
-            ) {
+            Box {
             TagCompactRow(
                 tag = tag,
                 showDivider = index != tags.lastIndex,
@@ -1030,11 +1008,6 @@ private fun TagViewSwitcher(
             )
             Row(
                 modifier = Modifier
-                    .motionEnter(
-                        kind = MotionEnterKind.Pop,
-                        durationMs = Motion.Chip,
-                        enabled = selected,
-                    )
                     .clip(RoundedCornerShape(8.dp))
                     .background(switchBg)
                     .combinedClickable { onViewChange(mode) }

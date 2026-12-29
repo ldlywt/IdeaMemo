@@ -1,8 +1,9 @@
 package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,8 +45,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -86,9 +85,7 @@ import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.NoteListSkeleton
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.MotionFeedbackCenter
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -318,11 +315,7 @@ fun AllNotePage(
                                             .padding(horizontal = 10.dp)
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
-                                            // 瀑布流只淡入不位移，防错位跳动
-                                            Box(
-                                                modifier = Modifier
-                                                    .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Card)
-                                            ) {
+                                            Box {
                                             GalleryItem(noteBean) {
                                                 navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
                                             }
@@ -375,16 +368,15 @@ fun AllNotePage(
                                         key = { index -> filteredNotes[index].note.noteId }
                                     ) { index ->
                                         val noteBean = filteredNotes[index]
-                                        // 删除滑出塌陷 + 下方弹簧补位 350ms；筛选重排位移同规格
+                                        // 上下滑动无入场/淡出动效；只保留删除、筛选重排时的位置补位
                                         Box(
                                             modifier = Modifier.animateItem(
-                                                fadeInSpec = tween(Motion.Card, easing = Motion.StandardEasing),
+                                                fadeInSpec = null,
                                                 placementSpec = Motion.cardSpring(),
-                                                fadeOutSpec = tween(Motion.Delete, easing = Motion.ExitEasing),
+                                                fadeOutSpec = null,
                                             )
                                         ) {
                                         NoteCard(
-                                            enterIndex = if (index < Motion.StaggerMax) index else -1,
                                             noteShowBean = noteBean,
                                             navHostController = navController,
                                             commentCount = commentCountMap[noteBean.note.noteId] ?: 0,

@@ -56,6 +56,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.DesignSerif
@@ -65,10 +66,6 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.flipYEnter
-import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -202,7 +199,7 @@ fun ExplorePage(
                         pageSpacing = 12.dp,
                     ) { page ->
                         val note = walkNotes[page]
-                        // 旧笔记翻牌揭晓：页偏移驱动 rotationY 翻转 500ms 量级
+                        // 横滑翻页跟手倾斜；上下滑动列表不播翻牌入场
                         val pageOffset = pagerState.getOffsetDistanceInPages(page)
                         Box(
                             modifier = Modifier.graphicsLayer {
@@ -214,7 +211,6 @@ fun ExplorePage(
                             }
                         ) {
                         androidx.compose.runtime.key(shuffleGeneration, note.noteId) {
-                        Box(modifier = Modifier.flipYEnter(durationMs = Motion.Flip)) {
                         WalkNoteCard(
                             note = note,
                             today = today,
@@ -224,7 +220,6 @@ fun ExplorePage(
                                 navHostController.navigate(Screen.MemoPreview(note.noteId))
                             },
                         )
-                        }
                         }
                         }
                     }
@@ -261,10 +256,10 @@ fun ExplorePage(
             }
 
             // 3. 本月概览卡片
-            item { Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { WalkMonthCard(stats = stats, today = today) } }
+            item { WalkMonthCard(stats = stats, today = today) }
 
             // 4. 记录热力图卡片
-            item { Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { WalkHeatmapCard(stats = stats) } }
+            item { WalkHeatmapCard(stats = stats) }
 
             // 5. 常想的标签气泡云
             item {

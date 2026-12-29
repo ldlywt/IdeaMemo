@@ -25,9 +25,9 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,9 +63,6 @@ import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.HeatContent
 import com.ldlywt.note.ui.page.settings.SettingsPage
 import com.ldlywt.note.ui.page.tag.TagListPage
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.str
@@ -127,9 +124,7 @@ fun MainScreen(navController: NavHostController) {
         }
     )
 
-    // 入场动画以 targetValue 为准：抽屉开始滑入时同步播放。
-    // 若等 isOpen（完全打开）才播，卡片会再横移一遍，看起来像侧边栏抖了两下。
-    val drawerOpening = drawerState.targetValue == DrawerValue.Open
+    // 抽屉列表上下滑动不播卡片入场动效，内容正常滚动
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -161,7 +156,7 @@ fun MainScreen(navController: NavHostController) {
                     // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
                         DrawerProfileCard(
-                            modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
+                            modifier = Modifier,
                             noteCount = noteCount,
                             tagCount = tagCount,
                             streakDays = streakDays,
@@ -186,7 +181,7 @@ fun MainScreen(navController: NavHostController) {
                     // 2. 同步卡（设计稿：抽屉顶部，状态一眼可见；薪火门控）
                     item {
                         DrawerSyncCard(
-                            modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
+                            modifier = Modifier,
                             syncState = syncState,
                             onClick = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -204,7 +199,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 3. 热力图卡片
                     item {
-                        DrawerCard(surface = true, modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerCard(surface = true, modifier = Modifier) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -230,7 +225,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 4. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
                     item {
-                        DrawerCard(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerCard(modifier = Modifier) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
@@ -261,7 +256,7 @@ fun MainScreen(navController: NavHostController) {
 
                     // 5. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
                     item {
-                        DrawerCard(modifier = Modifier.motionEnter(index = 4, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening)) {
+                        DrawerCard(modifier = Modifier) {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
@@ -322,8 +317,7 @@ fun MainScreen(navController: NavHostController) {
                     // 6. 标签胶囊卡片
                     item {
                         DrawerTagSection(
-                            modifier = Modifier.motionEnter(index = 5, kind = MotionEnterKind.Fade, durationMs = Motion.Standard, delayMs = 0L, staggerStepMs = 35, enabled = drawerOpening),
-                            drawerOpen = drawerOpening,
+                            modifier = Modifier,
                             onTagClick = { tag ->
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 scope.launch {

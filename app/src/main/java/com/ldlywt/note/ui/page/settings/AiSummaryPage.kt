@@ -39,17 +39,17 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -86,9 +86,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -127,6 +127,7 @@ import com.ldlywt.note.ai.ChatMessage
 import com.ldlywt.note.ai.ChatSession
 import com.ldlywt.note.ai.NoteReference
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
@@ -139,7 +140,6 @@ import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.MotionProgressBar
 import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -1786,10 +1786,9 @@ private fun AiChatEmptyState(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(tokens.sectionGap))
-        presets.forEachIndexed { index, (label, prompt) ->
+        presets.forEach { (label, prompt) ->
             Row(
                 modifier = Modifier
-                    .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
                     .fillMaxWidth()
                     .shadow(elevation = 1.dp, shape = RoundedCornerShape(999.dp), clip = false)
                     .clip(RoundedCornerShape(12.dp))
@@ -2299,9 +2298,7 @@ private fun ChatBubble(
     val shareTitle = stringResource(R.string.ai_summary)
     if (message.isUser) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .motionEnter(kind = MotionEnterKind.Bubble, durationMs = Motion.Bubble),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(0.86f)) {
@@ -2336,7 +2333,8 @@ private fun ChatBubble(
         // 回答逐字浮现（流式感）：整段到达后按块揭示，约 1.6s 完成；
         // 参考笔记卡与操作行在揭示完成后随后贴上。减弱动效时直接全显。
         val reducedMotion = LocalReducedMotion.current
-        var revealedChars by remember(message.id) {
+        // rememberSaveable：长回答滑出再滑回不重播逐字浮现
+        var revealedChars by rememberSaveable(message.id) {
             mutableStateOf(if (animateReveal && !reducedMotion) 0 else message.content.length)
         }
         LaunchedEffect(message.id, animateReveal) {
@@ -2352,9 +2350,7 @@ private fun ChatBubble(
         }
         val revealDone = revealedChars >= message.content.length
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Bubble),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -2399,15 +2395,8 @@ private fun ChatBubble(
                                 maxLines = 1,
                             )
                             Spacer(modifier = Modifier.height(tokens.spaceS))
-                            message.references.take(3).forEachIndexed { index, reference ->
-                                Box(
-                                    modifier = Modifier.motionEnter(
-                                        index = index,
-                                        kind = MotionEnterKind.Pop,
-                                        durationMs = Motion.Standard,
-                                        delayMs = 120L,
-                                    )
-                                ) {
+                            message.references.take(3).forEach { reference ->
+                                Box {
                                     AiReferenceNoteCard(
                                         reference = reference,
                                         onClick = { onOpenNote(reference.noteId) },
@@ -2582,9 +2571,7 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start,
     ) {
         Row(

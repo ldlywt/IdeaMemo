@@ -2,7 +2,6 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -78,9 +77,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.AnimatedCountText
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.LocalThemeTokens
@@ -280,10 +277,10 @@ fun StatisticsPage(navController: NavHostController) {
             verticalArrangement = Arrangement.spacedBy(tokens.spaceM),
             contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         ) {
-            item { Box(modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { ProfileCard(stats = stats, periodMode = periodMode, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { NarrativeCards(stats = stats, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { TrendSectionCard(stats = stats, periodMode = periodMode, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { Heatmap26Card(stats = stats, palette = palette) } }
+            item { ProfileCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { NarrativeCards(stats = stats, palette = palette) }
+            item { TrendSectionCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { Heatmap26Card(stats = stats, palette = palette) }
             item {
                 TagCloudCard(
                     stats = stats,
@@ -813,9 +810,6 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                     softWrap = false,
                     modifier = Modifier
                         .padding(bottom = 6.dp)
-                        .motionEnter(
-                            kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 500L
-                        )
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.soft)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1200,15 +1194,7 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                 // 柱顶数值；未来日期不显示（还没发生，不占位造数）
                 Text(
                     text = if (bar.isFuture) "" else bar.count.toString(),
-                    modifier = Modifier
-                        .motionEnter(
-                            index = barIndex,
-                            kind = MotionEnterKind.Fade,
-                            durationMs = Motion.Standard,
-                            delayMs = 300L,
-                            staggerStepMs = 70,
-                        )
-                        .height(16.dp),
+                    modifier = Modifier.height(16.dp),
                     fontSize = if (stats.bars.size > 8) 9.sp else 11.sp,
                     fontWeight = if (bar.isCurrent) FontWeight.Bold else FontWeight.Medium,
                     color = if (bar.isCurrent) palette.brand else palette.subText,
@@ -1291,14 +1277,8 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
 private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     val trend = stats.trend
-    // 折线绘制进度 800ms（按点数逐段揭晓）
-    var trendStarted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { trendStarted = true }
-    val trendProgress by animateFloatAsState(
-        targetValue = if (trendStarted) 1f else 0f,
-        animationSpec = tween(Motion.Count, easing = Motion.EaseOut),
-        label = "trendProgress",
-    )
+    // 列表上下滑动不重播折线绘制，整线直接显示
+    val trendProgress = 1f
     val maxCount = (trend.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
     Canvas(
         modifier = Modifier
@@ -1444,18 +1424,12 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                 }
                 Spacer(Modifier.height(tokens.spaceXs))
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    stats.heatWeeks.forEachIndexed { weekIndex, week ->
+                    stats.heatWeeks.forEach { week ->
                         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                            week.forEachIndexed { dayIndex, day ->
+                            week.forEach { day ->
                                 val isSelected = selected?.date == day.date
                                 Box(
                                     modifier = Modifier
-                                        // 热力格逐列点亮（列 30ms + 行 20ms，整图 ≤900ms）
-                                        .motionEnter(
-                                            kind = MotionEnterKind.Heat,
-                                            durationMs = 450,
-                                            delayMs = (weekIndex * 30 + dayIndex * 20).toLong(),
-                                        )
                                         .size(cell)
                                         .clip(RoundedCornerShape(5.dp))
                                         .background(heatCellColor(day, palette))

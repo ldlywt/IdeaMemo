@@ -47,10 +47,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,9 +89,6 @@ import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.TriageSuggestionRow
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.tabEnterTransition
 import com.ldlywt.note.ui.motion.tabExitTransition
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -673,18 +670,8 @@ private fun ChatHomeTab(
                     val showTime = older == null ||
                         bean.note.createTime - older.note.createTime > 5 * 60 * 1000L ||
                         !isSameDay(bean.note.createTime, older.note.createTime)
-                    // 气泡入场：首屏错峰弹起落位（380ms 弹簧，35ms/条、最多 8 条），
-                    // 滚动区不播；新发送气泡在 index 0 弹起
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .motionEnter(
-                                index = index,
-                                kind = MotionEnterKind.Bubble,
-                                durationMs = Motion.Bubble,
-                                enabled = index < Motion.StaggerMax,
-                            )
-                    ) {
+                    // 聊天列表上下滑动不播气泡入场动效，正常滚动
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         if (showTime) {
                             Text(
                                 text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
@@ -849,7 +836,6 @@ private fun AiTagGeneratingRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Standard)
             .padding(top = density.spaceS),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
@@ -877,11 +863,9 @@ private fun AiTagChipRow(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    // AI 标签 chip 延迟 260ms「啪」地贴上（pop 弹性过冲）
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 260L)
             .padding(top = density.spaceS),
         horizontalArrangement = Arrangement.Start,
     ) {

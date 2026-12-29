@@ -45,9 +45,7 @@ import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.breathing
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -199,7 +197,6 @@ fun Day(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .then(if (isToday) Modifier.breathing(scaleTo = 1.5f, periodMs = 1600) else Modifier)
-                    .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
                     .padding(bottom = tokens.spaceS)
                     .size(level.dotSize())
                     .clip(CircleShape)
