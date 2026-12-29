@@ -232,7 +232,6 @@
     <string name="ai_dock_attachment_hint">Attachment kept in the dock — send it from Chat or List</string>
     <string name="search_notes_hint">Search notes, tags…</string>
     <string name="search_filter_all">All</string>
-    <string name="search_result_count">%1$d notes found</string>
     <string name="search_filter_tag">Tags</string>
     <string name="search_filter_image">Images</string>
     <string name="search_filter_voice">Voice</string>
@@ -489,12 +488,6 @@
     <string name="auto_link_switcher_sub">Phone, email, URLs</string>
     <string name="title_hint">Title (optional)</string>
     <string name="gallery_empty_hint">No notes with pictures yet</string>
-    <string name="gallery_overview">MEMORY OVERVIEW</string>
-    <string name="gallery_photos_count">%1$d photos</string>
-    <string name="gallery_overview_sub">Across %1$d months · Latest %2$s</string>
-    <string name="gallery_month_count">%1$d photos</string>
-    <string name="gallery_empty_title">No photos yet</string>
-    <string name="gallery_empty_sub">Images added to notes will appear here</string>
     <string name="record_audio">Record audio</string>
     <string name="recording">Recording</string>
     <string name="record_finish">Finish recording</string>

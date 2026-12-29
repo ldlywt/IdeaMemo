@@ -168,7 +168,7 @@ fun AiSemanticSearchPage(navController: NavHostController) {
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 minLines = 2,
             )
             Spacer(modifier = Modifier.height(10.dp))

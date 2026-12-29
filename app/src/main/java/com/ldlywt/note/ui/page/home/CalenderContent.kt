@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.ui.motion.Motion
@@ -81,8 +80,7 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
                     SaltTheme.colors.subText
                 },
                 text = dayOfWeek.displayText(),
-                fontWeight = FontWeight.Bold,
-                fontFamily = DesignMono,
+                fontWeight = FontWeight.Medium,
             )
         }
     }
@@ -104,12 +102,12 @@ fun Day(
     val isToday = day.date == today
     val isCurrentMonth = day.position == DayPosition.MonthDate
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp)
     // 选中日放大一圈 + 底色 280ms 过渡；切月份只淡入不重播点亮
     val containerColor by animateColorAsState(
         targetValue = when {
-            isSelected -> palette.strong
-            isToday -> palette.soft
+            isSelected -> accent
+            isToday -> accent.copy(alpha = 0.12f)
             else -> Color.Transparent
         },
         animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
@@ -171,7 +169,7 @@ fun Day(
         }
 
         val textColor = when {
-            isSelected -> palette.onStrong
+            isSelected -> Color.White
             !isCurrentMonth -> SaltTheme.colors.subText.copy(alpha = 0.32f)
             firstImagePath != null -> Color.White
             isToday -> accent
@@ -205,7 +203,7 @@ fun Day(
                     .align(Alignment.BottomCenter)
                     .then(if (isToday) Modifier.breathing(scaleTo = 1.5f, periodMs = 1600) else Modifier)
                     .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
-                    .padding(bottom = tokens.spaceS)
+                    .padding(bottom = tokens.spaceXs + 1.dp)
                     .size(level.dotSize())
                     .clip(CircleShape)
                     .background(dotColor.copy(alpha = level.dotAlpha())),

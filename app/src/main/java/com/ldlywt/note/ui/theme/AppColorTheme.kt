@@ -16,7 +16,7 @@ enum class AccentColor(
 ) {
     GREEN(R.string.accent_green, Color(0xFF0B8A5B)),
     BLUE(R.string.accent_blue, Color(0xFF1E6FD9)),
-    ORANGE(R.string.accent_orange, Color(0xFFE85D1F)),
+    ORANGE(R.string.accent_orange, Color(0xFFD96A1B)),
     PURPLE(R.string.accent_purple, Color(0xFF7B4FD6)),
     ROSE(R.string.accent_rose, Color(0xFFD64B7D)),
     TEAL(R.string.accent_teal, Color(0xFF0E8E96)),
@@ -77,22 +77,21 @@ fun paletteFor(accent: AccentColor, dark: Boolean): AppPalette = when (accent) {
         isDark = false,
     )
 
-    // 设计稿 A「纸上火光」/ C「夜信笺」：主色 #E85D1F、软底 #FFE7D3；深色主色 #FF8A3D、软底 #3A2415
     AccentColor.ORANGE -> if (dark) AppPalette(
-        primary = Color(0xFFFF8A3D),
-        strong = Color(0xFFE85D1F),
-        muted = Color(0xFFFF8A3D),
-        soft = Color(0xFF3A2415),
-        track = Color(0xFF33291F),
-        heat = listOf(Color(0xFF3A2415), Color(0xFF7A3A12), Color(0xFFC75112), Color(0xFFFF8A3D)),
+        primary = Color(0xFFFF9A4D),
+        strong = Color(0xFFF08A3C),
+        muted = Color(0xFFE88B45),
+        soft = Color(0xFF3D2A19),
+        track = Color(0xFF3A2B1E),
+        heat = listOf(Color(0xFF4A2E14), Color(0xFF8A4A16), Color(0xFFD96A1B), Color(0xFFFF9A4D)),
         isDark = true,
     ) else AppPalette(
-        primary = Color(0xFFE85D1F),
-        strong = Color(0xFFE85D1F),
-        muted = Color(0xFFF08434),
-        soft = Color(0xFFFFE7D3),
-        track = Color(0xFFF0E2D2),
-        heat = listOf(Color(0xFFFFD2A6), Color(0xFFFFA963), Color(0xFFF08434), Color(0xFFE85D1F)),
+        primary = Color(0xFFD96A1B),
+        strong = Color(0xFFF08A3C),
+        muted = Color(0xFFE88B45),
+        soft = Color(0xFFFFF0E2),
+        track = Color(0xFFF8EBDD),
+        heat = listOf(Color(0xFFFFD2A6), Color(0xFFFFA963), Color(0xFFF08434), Color(0xFFC75B10)),
         isDark = false,
     )
 
@@ -151,41 +150,4 @@ fun paletteFor(accent: AccentColor, dark: Boolean): AppPalette = when (accent) {
     )
 }
 
-val LocalAppPalette = staticCompositionLocalOf { paletteFor(AccentColor.ORANGE, dark = false) }
-
-/**
- * 基础色令牌（背景/卡片/文字/次文字/描边），与强调色配套：
- * 橙 = A 纸上火光（深色 C 夜信笺），蓝 = B 冷灰工作台，其余强调色用中性纸面，
- * 避免暖底配冷强调。颜色只在这里定义，页面不写死。
- */
-data class AppBaseColors(
-    val background: Color,
-    val surface: Color,
-    val popup: Color,
-    val text: Color,
-    val subText: Color,
-    val stroke: Color,
-)
-
-fun baseColorsFor(accent: AccentColor, dark: Boolean): AppBaseColors = when {
-    dark && accent == AccentColor.ORANGE -> AppBaseColors(
-        background = Color(0xFF171310), surface = Color(0xFF221C17), popup = Color(0xFF241D17),
-        text = Color(0xFFF3E8D8), subText = Color(0xFFA08B74), stroke = Color(0xFF33291F),
-    )
-    dark -> AppBaseColors(
-        background = Color(0xFF14161A), surface = Color(0xFF1E2126), popup = Color(0xFF23262D),
-        text = Color(0xFFEDEFF2), subText = Color(0xFF9AA3AE), stroke = Color(0xFF2C3038),
-    )
-    accent == AccentColor.ORANGE -> AppBaseColors(
-        background = Color(0xFFFFF8F0), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF221712), subText = Color(0xFF8A7663), stroke = Color(0xFFF0E2D2),
-    )
-    accent == AccentColor.BLUE -> AppBaseColors(
-        background = Color(0xFFF1F4F8), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF16212E), subText = Color(0xFF71808F), stroke = Color(0xFFDDE5EE),
-    )
-    else -> AppBaseColors(
-        background = Color(0xFFF7F8F7), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF1C211E), subText = Color(0xFF77807A), stroke = Color(0xFFE3E8E4),
-    )
-}
+val LocalAppPalette = staticCompositionLocalOf { paletteFor(AccentColor.GREEN, dark = false) }

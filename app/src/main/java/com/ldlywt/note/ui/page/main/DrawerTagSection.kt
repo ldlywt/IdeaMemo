@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -25,10 +24,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,8 +105,8 @@ fun DrawerTagSection(
 
         FlowRow(
             modifier = Modifier.padding(
-                start = 2.dp, end = 2.dp, top = density.spaceS,
-                bottom = density.spaceXs
+                start = density.spaceL, end = density.spaceL, top = density.spaceXs,
+                bottom = density.drawerChipGap + 2.dp
             ),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
@@ -211,21 +210,21 @@ private fun TagPillChip(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(CircleShape)
                 .background(
-                    if (highlighted) LocalAppPalette.current.soft
-                    else SaltTheme.colors.subBackground
+                    if (highlighted) DrawerBrandColor.copy(alpha = 0.12f)
+                    else SaltTheme.colors.background
                 )
                 .border(
-                    width = 1.dp,
-                    color = SaltTheme.colors.stroke,
-                    shape = RoundedCornerShape(6.dp),
+                    width = 0.5.dp,
+                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
+                    shape = CircleShape,
                 )
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = if (hasMenu) { { menuExpanded = true } } else null,
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = density.drawerChipPaddingH, vertical = density.drawerChipPaddingV),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -234,7 +233,7 @@ private fun TagPillChip(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Spacer(Modifier.width(density.spaceS))
+            Spacer(Modifier.width(density.spaceS - 2.dp))
             if (highlighted) {
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
@@ -242,7 +241,7 @@ private fun TagPillChip(
                     tint = DrawerBrandColor,
                     modifier = Modifier.size(12.dp),
                 )
-                Spacer(Modifier.width(density.spaceXs))
+                Spacer(Modifier.width(density.spaceXs - 1.dp))
             }
             Text(
                 text = label,
@@ -253,7 +252,7 @@ private fun TagPillChip(
                 color = if (highlighted) DrawerBrandColor else SaltTheme.colors.text,
             )
             if (count > 0) {
-                Spacer(Modifier.width(density.spaceXs))
+                Spacer(Modifier.width(density.spaceXs + 1.dp))
                 Text(
                     text = count.toString(),
                     maxLines = 1,
@@ -277,9 +276,23 @@ private fun TagPillChip(
     }
 }
 
-/** 标签圆点色：只用主题色，不给每个标签上彩（重新设计图标/颜色纪律）。 */
+/** 标签圆点色：一组固定语义色（明暗适配），按标签名哈希稳定取色。 */
 @Composable
-private fun tagDotColor(tag: String): Color = LocalAppPalette.current.primary
+private fun tagDotColor(tag: String): Color {
+    val isDark = LocalAppPalette.current.isDark
+    val colors = if (isDark) {
+        listOf(
+            Color(0xFF5AB0E6), Color(0xFF3CC9D1), Color(0xFFA986FF), Color(0xFFF29BC0),
+            Color(0xFFF2C14E), Color(0xFF6FA8FF), Color(0xFFE08A8A), Color(0xFF4CCB93),
+        )
+    } else {
+        listOf(
+            Color(0xFF1E7FB8), Color(0xFF0E8E96), Color(0xFF7B4FD6), Color(0xFFD64B7D),
+            Color(0xFFB97A0F), Color(0xFF2F6FDE), Color(0xFFA85D5D), Color(0xFF0B8A5B),
+        )
+    }
+    return colors[(tag.hashCode() and Int.MAX_VALUE) % colors.size]
+}
 
 /** 标签名：去掉 # 前缀，一级标签显示名称，二级标签显示 父/子。 */
 private fun displayTagName(tag: Tag): String = tag.tag.removePrefix("#").let { "#$it" }

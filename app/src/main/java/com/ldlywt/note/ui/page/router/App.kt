@@ -84,7 +84,6 @@ import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalStyleTheme
 import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.baseColorsFor
 import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
@@ -93,6 +92,8 @@ import kotlinx.coroutines.launch
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
+import com.moriafly.salt.ui.darkSaltColors
+import com.moriafly.salt.ui.lightSaltColors
 import com.moriafly.salt.ui.saltConfigs
 
 fun NavHostController.debouncedPopBackStack() {
@@ -112,7 +113,7 @@ fun NavHostController.debouncedPopBackStack() {
 fun App() {
     val navController = rememberNavController()
     val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.ORANGE)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
@@ -152,18 +153,10 @@ fun App() {
             popup = styleColors.popup,
             stroke = styleColors.stroke,
         )
+    } else if (darkTheme) {
+        darkSaltColors(highlight = palette.primary)
     } else {
-        // 设计令牌基础色：A 纸上火光 / B 冷灰工作台 / C 夜信笺，随强调色与深浅切换
-        val base = baseColorsFor(accentColor, darkTheme)
-        SaltColors(
-            highlight = palette.primary,
-            text = base.text,
-            subText = base.subText,
-            background = base.background,
-            subBackground = base.surface,
-            popup = base.popup,
-            stroke = base.stroke,
-        )
+        lightSaltColors(highlight = palette.primary)
     }
 
     val animatedColors = SaltColors(

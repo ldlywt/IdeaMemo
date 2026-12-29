@@ -47,7 +47,6 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ui.theme.AccentColor
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.baseColorsFor
 import com.ldlywt.note.ui.theme.paletteFor
 import com.ldlywt.note.ui.theme.styleColorsFor
 import com.ldlywt.note.utils.SettingsPreferences
@@ -55,6 +54,8 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
+import com.moriafly.salt.ui.darkSaltColors
+import com.moriafly.salt.ui.lightSaltColors
 import com.moriafly.salt.ui.saltConfigs
 import kotlinx.coroutines.delay
 
@@ -63,7 +64,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.ORANGE)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val systemDark by SettingsPreferences.systemDark.collectAsState()
     val styleColors = styleColorsFor(styleTheme)
@@ -83,13 +84,10 @@ fun QuickMemoTheme(content: @Composable () -> Unit) {
             popup = styleColors.popup,
             stroke = styleColors.stroke,
         )
+    } else if (darkTheme) {
+        darkSaltColors(highlight = palette.primary)
     } else {
-        val base = baseColorsFor(accentColor, darkTheme)
-        SaltColors(
-            highlight = palette.primary, text = base.text, subText = base.subText,
-            background = base.background, subBackground = base.surface,
-            popup = base.popup, stroke = base.stroke,
-        )
+        lightSaltColors(highlight = palette.primary)
     }
     CompositionLocalProvider(LocalAppPalette provides palette) {
         SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)

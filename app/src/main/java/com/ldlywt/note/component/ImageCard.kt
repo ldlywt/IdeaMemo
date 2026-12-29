@@ -109,7 +109,7 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
             modifier = Modifier
                 .width(displayWidth)
                 .height(displayHeight)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .clickable { onClick() }
         ) {
             AsyncImage(
@@ -129,7 +129,8 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
             )
             if (isLong) {
                 // 底部渐隐到卡片底色（与 NoteCard 容器色一致），暗示下方还有内容
-                val cardColor = SaltTheme.colors.subBackground
+                val cardColor =
+                    if (palette.isDark) SaltTheme.colors.subBackground else Color.White
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -153,7 +154,7 @@ private fun SingleImage(path: String, onClick: () -> Unit) {
 
 @Composable
 private fun ImageGrid(paths: List<String>, onImageClick: (Int) -> Unit) {
-    val gap = 8.dp
+    val gap = 6.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val width = maxWidth
         when {
@@ -379,7 +380,7 @@ private fun GridCell(
     }
 }
 
-/** 网格外角 12dp、内角 4dp（内层随外层间距调整）。 */
+/** 网格外角 12dp、内角 4dp，与单图圆角呼应。 */
 @Composable
 private fun gridShape(
     topStart: Boolean = false,
@@ -389,9 +390,9 @@ private fun gridShape(
 ): RoundedCornerShape {
     val tokens = LocalDensityTokens.current
     return RoundedCornerShape(
-        topStart = if (topStart) 12.dp else 4.dp,
-        topEnd = if (topEnd) 12.dp else 4.dp,
-        bottomEnd = if (bottomEnd) 12.dp else 4.dp,
-        bottomStart = if (bottomStart) 12.dp else 4.dp
+        topStart = if (topStart) tokens.iconBoxCorner else 4.dp,
+        topEnd = if (topEnd) tokens.iconBoxCorner else 4.dp,
+        bottomEnd = if (bottomEnd) tokens.iconBoxCorner else 4.dp,
+        bottomStart = if (bottomStart) tokens.iconBoxCorner else 4.dp
     )
 }

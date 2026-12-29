@@ -103,7 +103,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                             color = SaltTheme.colors.text,
                             fontSize = 13.sp,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(50))
                                 .background(SaltTheme.colors.subBackground)
                                 .clickable {
                                     val filteredList = yearList.filter { it.note.createTime.toMM() == monthList[index] }

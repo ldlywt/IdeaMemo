@@ -84,7 +84,6 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.LoadingComponent
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -793,13 +792,13 @@ fun DataManagerPage(
                         style = SaltTheme.textStyles.paragraph,
                         color = SaltTheme.colors.text
                     )
-                    Spacer(modifier = Modifier.height(tokens.spaceS))
+                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                     SaltText(
                         text = R.string.s3_cloud_attachments.str.format(stats?.attachmentCount ?: 0),
                         style = SaltTheme.textStyles.paragraph,
                         color = SaltTheme.colors.text
                     )
-                    Spacer(modifier = Modifier.height(tokens.spaceS))
+                    Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
                     SaltText(
                         text = R.string.s3_cloud_size.str.format((stats?.totalBytes ?: 0L).formatFileSize()),
                         style = SaltTheme.textStyles.paragraph,
@@ -914,31 +913,36 @@ fun DataManagerPage(
 
 /** 导入组语义色：湖蓝（深色模式下提亮）。 */
 @Composable
-private fun importAccentColor(): Color = SaltTheme.colors.subText
+private fun importAccentColor(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFF5AB0E6) else Color(0xFF1E7FB8)
 
 /** WebDAV 组语义色：青绿（深色模式下提亮）。 */
 @Composable
-private fun webDavAccentColor(): Color = SaltTheme.colors.subText
+private fun webDavAccentColor(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
 
 /** S3 组语义色：紫罗兰（深色模式下提亮）。 */
 @Composable
-private fun s3AccentColor(): Color = SaltTheme.colors.subText
+private fun s3AccentColor(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
 
 /** 条目图标：圆角方形浅 tint 底（边长随密度）+ 同色线性图标。 */
 @Composable
 private fun DataRowIcon(icon: ImageVector, accent: Color) {
+    val tokens = LocalDensityTokens.current
+    val isDark = LocalAppPalette.current.isDark
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+            .size(tokens.iconBox)
+            .clip(RoundedCornerShape(tokens.iconBoxCorner))
+            .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
-            modifier = Modifier.size(19.dp)
+            tint = accent,
+            modifier = Modifier.size(tokens.iconGlyph)
         )
     }
 }
@@ -951,8 +955,8 @@ private fun DataRowDivider() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = tokens.rowDividerIndent, end = tokens.rowPaddingH)
-            .height(1.dp)
-            .background(SaltTheme.colors.stroke)
+            .height(0.5.dp)
+            .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
     )
 }
 
@@ -961,11 +965,10 @@ private fun DataSectionLabel(title: String) {
     val tokens = LocalDensityTokens.current
     Text(
         text = title,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = 2.dp)
     )
 }
 
@@ -976,10 +979,9 @@ private fun DataGroupCard(modifier: Modifier = Modifier, content: @Composable Co
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(tokens.groupCardCorner))
             .background(dataCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
-            .padding(vertical = tokens.spaceS),
+            .padding(vertical = tokens.spaceS - 2.dp),
         content = content
     )
 }
@@ -1021,42 +1023,62 @@ private fun DataOverviewCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.strong)
+            .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary)
+                )
+            )
     ) {
-        Column(modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceL)) {
+        // 半透明圆装饰（裁剪在卡内）
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 60.dp, y = (-80).dp)
+                .size(200.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 30.dp, y = 90.dp)
+                .size(180.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
+        )
+        Column(modifier = Modifier.padding(horizontal = tokens.spaceXl, vertical = tokens.spaceXl)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = R.string.data_overview_title.str,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.onStrong,
+                    color = Color.White,
                     modifier = Modifier.weight(1f)
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(palette.onStrong.copy(alpha = 0.16f))
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f))
+                        .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                        .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs + 1.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Shield,
                         contentDescription = null,
-                        tint = palette.onStrong,
+                        tint = Color.White,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(tokens.spaceXs))
                     Text(
                         text = R.string.data_overview_badge.str,
-                        fontSize = 11.sp,
-                        fontFamily = DesignMono,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.onStrong
+                        fontSize = 12.sp,
+                        color = Color.White
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
+            Spacer(modifier = Modifier.height(tokens.spaceXl))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OverviewStat(
                     value = formatOverviewCount(noteCount),
@@ -1084,14 +1106,14 @@ private fun DataOverviewCard(
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
-                    tint = palette.onStrong.copy(alpha = 0.8f),
-                    modifier = Modifier.size(16.dp)
+                    tint = Color.White.copy(alpha = 0.8f),
+                    modifier = Modifier.size(tokens.iconGlyph - 4.dp)
                 )
-                Spacer(modifier = Modifier.width(tokens.spaceS))
+                Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
                 Text(
                     text = lastBackupText(lastBackupTime, lastBackupService),
                     fontSize = 13.sp,
-                    color = palette.onStrong.copy(alpha = 0.85f)
+                    color = Color.White.copy(alpha = 0.85f)
                 )
             }
         }
@@ -1101,23 +1123,21 @@ private fun DataOverviewCard(
 @Composable
 private fun OverviewStat(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
     val tokens = LocalDensityTokens.current
-    val onStrong = LocalAppPalette.current.onStrong
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
                 fontSize = 30.sp,
-                fontFamily = DesignMono,
                 fontWeight = FontWeight.Bold,
-                color = onStrong
+                color = Color.White
             )
             if (unit.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(tokens.spaceXs))
+                Spacer(modifier = Modifier.width(tokens.spaceXs - 1.dp))
                 Text(
                     text = unit,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = onStrong.copy(alpha = 0.85f),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.padding(bottom = tokens.spaceXs)
                 )
             }
@@ -1126,7 +1146,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
         Text(
             text = label,
             fontSize = 13.sp,
-            color = onStrong.copy(alpha = 0.75f)
+            color = Color.White.copy(alpha = 0.75f)
         )
     }
 }
@@ -1137,7 +1157,7 @@ private fun OverviewDivider() {
         modifier = Modifier
             .width(1.dp)
             .height(44.dp)
-            .background(LocalAppPalette.current.onStrong.copy(alpha = 0.25f))
+            .background(Color.White.copy(alpha = 0.25f))
     )
 }
 
@@ -1212,7 +1232,7 @@ private fun DataRow(
                 Text(
                     text = title,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = SaltTheme.colors.text
                 )
                 if (!desc.isNullOrBlank()) {
@@ -1237,7 +1257,7 @@ private fun DataRow(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
             )
         }
         if (showDivider) DataRowDivider()
@@ -1272,7 +1292,7 @@ private fun DataRowSwitch(
                 Text(
                     text = title,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = SaltTheme.colors.text
                 )
                 if (!desc.isNullOrBlank()) {
@@ -1319,7 +1339,7 @@ private fun WebDavRow(
             Text(
                 text = R.string.webdav_auth.str,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1334,8 +1354,8 @@ private fun WebDavRow(
             checked = enabled,
             onCheckedChange = { onChange() },
             colors = SwitchDefaults.colors(
-                checkedTrackColor = palette.strong,
-                checkedThumbColor = palette.onStrong
+                checkedTrackColor = palette.primary,
+                checkedThumbColor = Color.White
             )
         )
     }
@@ -1356,9 +1376,9 @@ private fun WebDavStatusLine(serverUrl: String) {
             modifier = Modifier
                 .size(8.dp)
                 .clip(RoundedCornerShape(50))
-                .background(LocalAppPalette.current.primary)
+                .background(webDavAccentColor())
         )
-        Spacer(modifier = Modifier.width(tokens.spaceS))
+        Spacer(modifier = Modifier.width(tokens.spaceS - 1.dp))
         Text(
             text = serverUrl,
             fontSize = 12.sp,
@@ -1386,27 +1406,27 @@ private fun WebDavActionButtons(
             onClick = onBackup,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp),
-            shape = RoundedCornerShape(14.dp),
+                .height(46.dp),
+            shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = palette.strong,
-                contentColor = palette.onStrong
+                containerColor = palette.primary,
+                contentColor = Color.White
             )
         ) {
             Icon(
                 imageVector = Icons.Outlined.CloudUpload,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
             )
-            Spacer(modifier = Modifier.width(tokens.spaceS))
+            Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
             Text(text = R.string.webdav_backup.str, fontSize = 15.sp)
         }
         OutlinedButton(
             onClick = onRestore,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp),
+                .height(46.dp),
+            shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = palette.primary
             )
@@ -1414,16 +1434,19 @@ private fun WebDavActionButtons(
             Icon(
                 imageVector = Icons.Outlined.CloudDownload,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
             )
-            Spacer(modifier = Modifier.width(tokens.spaceS))
+            Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
             Text(text = R.string.webdav_restore.str, fontSize = 15.sp)
         }
     }
 }
 
 @Composable
-private fun dataCardColor(): Color = SaltTheme.colors.subBackground
+private fun dataCardColor(): Color {
+    val palette = LocalAppPalette.current
+    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+}
 
 @Composable
 fun ChoseFolderDialog(

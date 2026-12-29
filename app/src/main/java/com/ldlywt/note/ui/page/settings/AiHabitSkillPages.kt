@@ -173,7 +173,7 @@ fun AiDailyEchoPage(navController: NavHostController) {
                     LinearProgressIndicator(
                         progress = { (index + 1).toFloat() / picks.size },
                         modifier = Modifier.fillMaxWidth().height(6.dp)
-                            .clip(RoundedCornerShape(6.dp)),
+                            .clip(RoundedCornerShape(99.dp)),
                         color = palette.primary,
                         trackColor = palette.track,
                     )
@@ -236,7 +236,7 @@ fun AiDailyEchoPage(navController: NavHostController) {
                                 )
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(18.dp),
                             minLines = 3,
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -408,7 +408,7 @@ fun AiSkillStudioPage(navController: NavHostController) {
                     )
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
             )
             Spacer(modifier = Modifier.height(10.dp))
             AiDesignGhostButton(
@@ -610,7 +610,7 @@ fun AiSkillEditPage(navController: NavHostController, skillId: String) {
                     )
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
             )
             AiSkillSectionTitle(stringResource(R.string.ai_skill_studio_output))
             AiSkillChips(

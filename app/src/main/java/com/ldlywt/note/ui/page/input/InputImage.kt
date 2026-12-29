@@ -39,7 +39,7 @@ fun InputImage(
             modifier = Modifier
                 .fillMaxHeight()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
                 .clickable(enabled = !isEdit) { onclick() },
             contentScale = ContentScale.Crop
         )

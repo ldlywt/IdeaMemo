@@ -2,7 +2,6 @@ package com.ldlywt.note.ui.page.data
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +49,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.TitleBar
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -141,7 +139,7 @@ fun S3ConfigPage(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = tokens.spaceL),
+                .padding(horizontal = tokens.spaceXl),
             verticalArrangement = Arrangement.spacedBy(tokens.rowPaddingH)
         ) {
             Spacer(modifier = Modifier.height(2.dp))
@@ -189,7 +187,7 @@ fun S3ConfigPage(
                 onChange = { pathStyle = it }
             )
 
-            Spacer(modifier = Modifier.height(tokens.spaceS))
+            Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -199,7 +197,7 @@ fun S3ConfigPage(
                     modifier = Modifier
                         .weight(1f)
                         .height(tokens.menuItemMinHeight)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .background(SaltTheme.colors.subBackground)
                         .clickable(enabled = !busy) { runCheck(thenSave = false) },
                     contentAlignment = Alignment.Center
@@ -215,7 +213,7 @@ fun S3ConfigPage(
                     modifier = Modifier
                         .weight(1f)
                         .height(tokens.menuItemMinHeight)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(tokens.iconBoxCorner))
                         .background(palette.strong)
                         .clickable(enabled = !busy) { runCheck(thenSave = true) },
                     contentAlignment = Alignment.Center
@@ -254,9 +252,9 @@ private fun S3Field(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(SaltTheme.colors.subBackground)
-                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceL)
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceL - 1.dp)
         ) {
             if (value.isEmpty()) {
                 Text(
@@ -303,9 +301,9 @@ private fun S3SecretField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(tokens.iconBoxCorner))
                 .background(SaltTheme.colors.subBackground)
-                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS)
+                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS - 2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -330,7 +328,7 @@ private fun S3SecretField(
                         cursorBrush = SolidColor(LocalAppPalette.current.primary),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = tokens.spaceM)
+                            .padding(vertical = tokens.spaceS + 1.dp)
                     )
                 }
                 Icon(
@@ -357,7 +355,7 @@ private fun S3PathStyleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(tokens.iconBoxCorner))
             .background(SaltTheme.colors.subBackground)
             .clickable { onChange(!checked) }
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
@@ -373,8 +371,7 @@ private fun S3PathStyleRow(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = R.string.s3_path_style_desc.str,
-                fontSize = 11.sp,
-                fontFamily = DesignMono,
+                fontSize = 11.5.sp,
                 lineHeight = 16.sp,
                 color = SaltTheme.colors.subText
             )

@@ -205,7 +205,6 @@
     <string name="ai_dock_attachment_hint">附件保留在輸入塢，切到聊天/列表傳送</string>
     <string name="search_notes_hint">搜尋筆記、標籤…</string>
     <string name="search_filter_all">全部</string>
-    <string name="search_result_count">找到 %1$d 篇</string>
     <string name="search_filter_tag">標籤</string>
     <string name="search_filter_image">圖片</string>
     <string name="search_filter_voice">語音</string>
@@ -452,12 +451,6 @@
     <string name="auto_link_switcher_sub">電話、郵件、網址</string>
     <string name="title_hint">標題（可選）</string>
     <string name="gallery_empty_hint">還沒有帶圖片的筆記</string>
-    <string name="gallery_overview">記憶速覽</string>
-    <string name="gallery_photos_count">%1$d 張照片</string>
-    <string name="gallery_overview_sub">跨越 %1$d 個月 · 最近更新 %2$s</string>
-    <string name="gallery_month_count">%1$d 張</string>
-    <string name="gallery_empty_title">暫無圖片</string>
-    <string name="gallery_empty_sub">新增筆記時上傳圖片即可在畫廊中查看</string>
     <string name="record_audio">錄音</string>
     <string name="recording">正在錄音</string>
     <string name="record_finish">完成錄音</string>

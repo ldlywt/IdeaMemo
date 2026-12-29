@@ -81,7 +81,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -153,27 +152,33 @@ fun SettingsPage(
 
 /** 语义分色：湖蓝（深色模式下提亮）。 */
 @Composable
-private fun settingsBlue(): Color = SaltTheme.colors.subText
+private fun settingsBlue(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFF5AB0E6) else Color(0xFF1E7FB8)
 
 /** 语义分色：紫罗兰（深色模式下提亮）。 */
 @Composable
-private fun settingsViolet(): Color = SaltTheme.colors.subText
+private fun settingsViolet(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
 
 /** 语义分色：青绿（深色模式下提亮）。 */
 @Composable
-private fun settingsTeal(): Color = SaltTheme.colors.subText
+private fun settingsTeal(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
 
 /** 语义分色：玫红（深色模式下提亮）。 */
 @Composable
-private fun settingsRose(): Color = SaltTheme.colors.subText
+private fun settingsRose(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFFF08BB4) else Color(0xFFD6336C)
 
 /** 语义分色：琥珀（深色模式下提亮）。 */
 @Composable
-private fun settingsAmber(): Color = SaltTheme.colors.subText
+private fun settingsAmber(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFFF2B04E) else Color(0xFFB7791F)
 
 /** 语义分色：靛蓝（深色模式下提亮）。 */
 @Composable
-private fun settingsIndigo(): Color = SaltTheme.colors.subText
+private fun settingsIndigo(): Color =
+    if (LocalAppPalette.current.isDark) Color(0xFF8E9BFF) else Color(0xFF4C5BD4)
 
 /** 语义分色：砖红（深色模式下提亮）。 */
 @Composable
@@ -181,7 +186,10 @@ private fun settingsRed(): Color =
     if (LocalAppPalette.current.isDark) Color(0xFFF08A80) else Color(0xFFC0392B)
 
 @Composable
-private fun settingsCardColor(): Color = SaltTheme.colors.subBackground
+private fun settingsCardColor(): Color {
+    val palette = LocalAppPalette.current
+    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
+}
 
 /** 条目图标：圆角方形浅 tint 底 + 同色线性图标（矢量 / drawable 二选一，尺寸走密度 token）。 */
 @Composable
@@ -190,26 +198,27 @@ private fun SettingsRowIcon(
     icon: ImageVector? = null,
     painter: Painter? = null,
 ) {
+    val isDark = LocalAppPalette.current.isDark
     val density = LocalDensityTokens.current
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+            .size(density.iconBox)
+            .clip(RoundedCornerShape(density.iconBoxCorner))
+            .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
         contentAlignment = Alignment.Center
     ) {
         when {
             icon != null -> Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(19.dp)
+                tint = accent,
+                modifier = Modifier.size(density.iconGlyph)
             )
             painter != null -> Icon(
                 painter = painter,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(19.dp)
+                tint = accent,
+                modifier = Modifier.size(density.iconGlyph)
             )
         }
     }
@@ -223,8 +232,8 @@ private fun SettingsRowDivider() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = density.rowDividerIndent, end = density.rowPaddingH)
-            .height(1.dp)
-            .background(SaltTheme.colors.stroke)
+            .height(0.5.dp)
+            .background(SaltTheme.colors.subText.copy(alpha = 0.15f))
     )
 }
 
@@ -233,11 +242,10 @@ private fun SettingsRowDivider() {
 private fun SectionHeader(text: String) {
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = LocalDensityTokens.current.sectionHeaderPaddingH, vertical = 2.dp)
     )
 }
 
@@ -249,10 +257,9 @@ private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = density.pagePaddingH)
-            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(elevation = 2.dp, shape = RoundedCornerShape(density.groupCardCorner), clip = false)
+            .clip(RoundedCornerShape(density.groupCardCorner))
             .background(settingsCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(vertical = density.groupCardPaddingV),
         content = content
     )
@@ -267,7 +274,7 @@ private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = 
             maxLines = 1,
             softWrap = false,
             fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             modifier = Modifier.alignByBaseline(),
         )
@@ -304,7 +311,7 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 50.dp)
                 .clickable { onClick() }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -326,7 +333,7 @@ private fun SettingsRow(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(density.iconGlyph - 2.dp)
             )
         }
         if (showDivider) SettingsRowDivider()
@@ -351,7 +358,7 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 50.dp)
                 .motionClickable(haptic = true) { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -363,8 +370,8 @@ private fun SettingsSwitchRow(
                 checked = checked,
                 onCheckedChange = { onChange(it) },
                 colors = SwitchDefaults.colors(
-                    checkedTrackColor = palette.strong,
-                    checkedThumbColor = palette.onStrong
+                    checkedTrackColor = palette.primary,
+                    checkedThumbColor = Color.White
                 )
             )
         }
@@ -398,7 +405,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 50.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -427,7 +434,7 @@ private fun SettingsPopupRow(
                     imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
                     tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(density.iconGlyph - 2.dp)
                 )
             }
             PopupMenu(
@@ -487,7 +494,7 @@ private fun AccentColorPicker(
                     maxLines = 1,
                     softWrap = false,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.primary,
                 )
             }
@@ -529,7 +536,7 @@ private fun AccentColorPicker(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(density.iconGlyph - 2.dp),
                                 )
                             }
                         }
@@ -575,7 +582,7 @@ private fun StyleThemePicker(
                     maxLines = 1,
                     softWrap = false,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = styleColorsFor(selected)?.palette?.primary ?: LocalAppPalette.current.primary,
                 )
             }
@@ -593,12 +600,12 @@ private fun StyleThemePicker(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = density.spaceXs - 1.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
                             .background(if (isSelected) themeAccent.copy(alpha = 0.10f) else Color.Transparent)
                             .border(
                                 width = if (isSelected) 1.5.dp else 0.dp,
                                 color = if (isSelected) themeAccent else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(density.groupCardCorner - 6.dp),
                             )
                             .clickable { onSelect(theme) }
                             .padding(vertical = density.spaceS),
@@ -608,12 +615,12 @@ private fun StyleThemePicker(
                         Box(
                             modifier = Modifier
                                 .size(width = density.stylePreviewWidth, height = density.stylePreviewHeight)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(density.iconBoxCorner - 2.dp))
                                 .background(bg)
                                 .border(
                                     width = 1.dp,
                                     color = if (isSelected) themeAccent else SaltTheme.colors.stroke,
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(density.iconBoxCorner - 2.dp),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -642,7 +649,7 @@ private fun StyleThemePicker(
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(density.spaceS))
+                        Spacer(modifier = Modifier.height(density.spaceS - 2.dp))
                         Text(
                             text = stringResource(theme.labelRes),
                             fontSize = 11.sp,
@@ -674,7 +681,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.ORANGE)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
@@ -1124,7 +1131,7 @@ fun SettingsHeadLayout() {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = density.spaceL)
-            .background(SaltTheme.colors.subBackground, RoundedCornerShape(12.dp))
+            .background(SaltTheme.colors.subBackground, RoundedCornerShape(density.groupCardCorner - 4.dp))
             .padding(vertical = density.spaceL)
     ) {
         Row(

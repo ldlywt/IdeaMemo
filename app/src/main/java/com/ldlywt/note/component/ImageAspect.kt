@@ -117,11 +117,11 @@ fun LongImageBadge(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.image_long_badge),
         fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = palette.onStrong,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(palette.strong)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(50))
+            .background(palette.primary)
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     )
 }

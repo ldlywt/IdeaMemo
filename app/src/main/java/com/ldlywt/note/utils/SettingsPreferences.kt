@@ -49,7 +49,7 @@ object SettingsPreferences {
     private val themePreferences = App.instance.themePreferences
 
     val themeMode = themePreferences.getEnum(PreferencesKeys.THEME_MODE, ThemeMode.SYSTEM)
-    val accentColor = themePreferences.getEnum(PreferencesKeys.ACCENT_COLOR, AccentColor.ORANGE)
+    val accentColor = themePreferences.getEnum(PreferencesKeys.ACCENT_COLOR, AccentColor.GREEN)
 
     /** 全局风格主题（默认 / 暗夜萤光 / 深海极光 / 柔雾晨光）。 */
     val styleTheme = themePreferences.getEnum(PreferencesKeys.STYLE_THEME, StyleTheme.DEFAULT)
