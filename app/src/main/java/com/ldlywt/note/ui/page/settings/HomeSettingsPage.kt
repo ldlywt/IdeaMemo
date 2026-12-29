@@ -705,12 +705,14 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
         }
     )
 
+    // item key 带主题：SaltTheme 是 staticCompositionLocal，换色/深浅时
+    // 已组合的可见 item 不会自己重组（要滑动才刷新），换 key 强制立即重组。
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(LocalDensityTokens.current.sectionGap),
         content = {
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_appearance)) }
-            item {
+            item(key = "settings-1-$appTheme-$colorMode-$systemDark") { SectionHeader(text = stringResource(R.string.settings_section_appearance)) }
+            item(key = "settings-2-$appTheme-$colorMode-$systemDark") {
                 SettingsGroupCard {
                     ColorModeSegmented(
                         selected = colorMode,
@@ -757,8 +759,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_general)) }
-            item {
+            item(key = "settings-3-$appTheme-$colorMode-$systemDark") { SectionHeader(text = stringResource(R.string.settings_section_general)) }
+            item(key = "settings-4-$appTheme-$colorMode-$systemDark") {
                 SettingsGroupCard {
 
                     // 语言切换 Item
@@ -852,8 +854,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.settings_section_capture)) }
-            item {
+            item(key = "settings-5-$appTheme-$colorMode-$systemDark") { SectionHeader(text = stringResource(R.string.settings_section_capture)) }
+            item(key = "settings-6-$appTheme-$colorMode-$systemDark") {
                 SettingsGroupCard {
                     SettingsSwitchRow(
                         checked = floatingBallEnabled,
@@ -894,8 +896,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.safe)) }
-            item {
+            item(key = "settings-7-$appTheme-$colorMode-$systemDark") { SectionHeader(text = stringResource(R.string.safe)) }
+            item(key = "settings-8-$appTheme-$colorMode-$systemDark") {
                 SettingsGroupCard {
                     SettingsSwitchRow(
                         checked = biometricAuthState,
@@ -966,8 +968,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item { SectionHeader(text = stringResource(R.string.other)) }
-            item {
+            item(key = "settings-9-$appTheme-$colorMode-$systemDark") { SectionHeader(text = stringResource(R.string.other)) }
+            item(key = "settings-10-$appTheme-$colorMode-$systemDark") {
                 SettingsGroupCard {
                     SettingsRow(
                         onClick = {
@@ -997,7 +999,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 }
             }
 
-            item {
+            item(key = "settings-11-$appTheme-$colorMode-$systemDark") {
                 // 底部版本信息：居中灰字，版本号取真实 versionName
                 Text(
                     text = if (versionName.isBlank()) "IdeaMemo" else "IdeaMemo $versionName",
@@ -1010,7 +1012,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 )
             }
 
-            item {
+            item(key = "settings-12-$appTheme-$colorMode-$systemDark") {
                 Spacer(modifier = Modifier.height(120.dp))
             }
         })

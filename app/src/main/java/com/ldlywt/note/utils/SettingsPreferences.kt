@@ -69,16 +69,21 @@ object SettingsPreferences {
             )
         }
 
+    // 点击主题色/深浅先写内存立即生效，DataStore 在后台落盘；
+    // 只等 DataStore 回读会有可感延迟，且与 LazyColumn 旧 item 叠加像没生效。
+    private val _appThemeOverride = MutableStateFlow<AppTheme?>(null)
+    private val _colorModeOverride = MutableStateFlow<AppColorMode?>(null)
+
     val appTheme: Flow<AppTheme> = combine(
-        themePreferences.data, legacyMigration,
-    ) { preferences, migrated ->
-        parseAppTheme(preferences[PreferencesKeys.APP_THEME]) ?: migrated.first
+        themePreferences.data, legacyMigration, _appThemeOverride,
+    ) { preferences, migrated, override ->
+        override ?: parseAppTheme(preferences[PreferencesKeys.APP_THEME]) ?: migrated.first
     }
 
     val colorMode: Flow<AppColorMode> = combine(
-        themePreferences.data, legacyMigration,
-    ) { preferences, migrated ->
-        preferences[PreferencesKeys.COLOR_MODE]
+        themePreferences.data, legacyMigration, _colorModeOverride,
+    ) { preferences, migrated, override ->
+        override ?: preferences[PreferencesKeys.COLOR_MODE]
             ?.let { runCatching { enumValueOf<AppColorMode>(it) }.getOrNull() }
             ?: migrated.second
     }
@@ -137,10 +142,12 @@ object SettingsPreferences {
     }
 
     suspend fun changeAppTheme(theme: AppTheme) {
+        _appThemeOverride.value = theme
         updatePreference(PreferencesKeys.APP_THEME, theme.name)
     }
 
     suspend fun changeColorMode(mode: AppColorMode) {
+        _colorModeOverride.value = mode
         updatePreference(PreferencesKeys.COLOR_MODE, mode.name)
     }
 

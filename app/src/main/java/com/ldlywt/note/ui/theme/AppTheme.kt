@@ -1,7 +1,7 @@
 package com.ldlywt.note.ui.theme
 
 import androidx.annotation.StringRes
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -161,11 +161,13 @@ fun themeTokensFor(theme: AppTheme, dark: Boolean): AppThemeTokens =
         selectedPill = theme.soft,
     )
 
-val LocalAppTheme = staticCompositionLocalOf { AppTheme.WARM_ORANGE }
+// 必须用动态 compositionLocalOf：static 版变化时 LazyColumn 已组合的可见 item
+// 不会重组，换主题色/深浅要滑动才刷新（真机已复现）。
+val LocalAppTheme = compositionLocalOf { AppTheme.WARM_ORANGE }
 
-val LocalThemeTokens = staticCompositionLocalOf { themeTokensFor(AppTheme.WARM_ORANGE, dark = false) }
+val LocalThemeTokens = compositionLocalOf { themeTokensFor(AppTheme.WARM_ORANGE, dark = false) }
 
-val LocalAppPalette = staticCompositionLocalOf { themeTokensFor(AppTheme.WARM_ORANGE, dark = false).palette }
+val LocalAppPalette = compositionLocalOf { themeTokensFor(AppTheme.WARM_ORANGE, dark = false).palette }
 
 /**
  * 解析存过的 app_theme：新五色直接命中；上一版五套整包主题的旧枚举名
