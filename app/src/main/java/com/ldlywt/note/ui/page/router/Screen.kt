@@ -103,6 +103,10 @@ sealed class Screen {
     @Serializable
     object AiTagOrganize : Screen()
 
+    /** 年度总结报告：8 页横滑，本地真实统计，AI 栏目首个入口。 */
+    @Serializable
+    object AiAnnualReport : Screen()
+
     /** 写给过去一年自己的一封信：信封动画生成页，展开信纸可滑动/分享。 */
     @Serializable
     object AiYearLetter : Screen()

@@ -127,6 +127,7 @@ import com.ldlywt.note.ai.ChatMessage
 import com.ldlywt.note.ai.ChatSession
 import com.ldlywt.note.ai.NoteReference
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
 import com.ldlywt.note.ui.page.router.Screen
@@ -400,6 +401,39 @@ private fun AiSummaryContent(
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L)
                     .padding(start = 2.dp, top = 4.dp, bottom = 16.dp),
             )
+
+            // 年度报告：AI 栏目首个入口（本地真实统计，不需要 Key）
+            val annualNotes = LocalMemosState.current.notes
+            val annualYear = remember(annualNotes) { annualReportYear(annualNotes) }
+            val annualYearNotes = remember(annualNotes, annualYear) {
+                val zone = java.time.ZoneId.systemDefault()
+                annualNotes.filter {
+                    !it.note.isDeleted && it.note.parentNoteId == null &&
+                        java.time.Instant.ofEpochMilli(it.note.createTime)
+                            .atZone(zone).year == annualYear
+                }
+            }
+            val annualActiveDays = remember(annualYearNotes) {
+                val zone = java.time.ZoneId.systemDefault()
+                annualYearNotes.map {
+                    java.time.Instant.ofEpochMilli(it.note.createTime)
+                        .atZone(zone).toLocalDate()
+                }.distinct().size
+            }
+            Box(
+                modifier = Modifier.motionEnter(
+                    kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 80L
+                )
+            ) {
+                AiAnnualReportEntryCard(
+                    year = annualYear,
+                    noteCount = annualYearNotes.size,
+                    activeDays = annualActiveDays,
+                ) {
+                    navController.navigate(Screen.AiAnnualReport) { launchSingleTop = true }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Key 状态区：未配置显示配置卡，已配置显示已连接状态条
             when {

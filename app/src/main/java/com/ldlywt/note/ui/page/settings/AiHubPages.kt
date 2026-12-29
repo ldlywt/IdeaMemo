@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -373,6 +374,93 @@ internal fun AiKeySetupCardDesign(onSetup: () -> Unit, onHow: () -> Unit) {
                 text = stringResource(R.string.ai_hub_key_how),
                 modifier = Modifier.width(118.dp),
                 onClick = onHow,
+            )
+        }
+    }
+}
+
+
+/**
+ * 年度报告入口卡：AI 栏目首个。深暖海报卡 + 热力点阵 + 真实篇数/活跃天数，
+ * 点击跳 8 页年度报告（本地统计，不需要 Key，薪火门控在报告页）。
+ */
+@Composable
+internal fun AiAnnualReportEntryCard(
+    year: Int,
+    noteCount: Int,
+    activeDays: Int,
+    onClick: () -> Unit,
+) {
+    val accent = LocalAppPalette.current.strong
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF2A1B10), Color(0xFF171009))),
+            )
+            .motionClickable(haptic = true, onClick = onClick),
+    ) {
+        // 热力点阵装饰（右下）
+        Canvas(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 16.dp)
+                .size(width = 104.dp, height = 44.dp),
+        ) {
+            val cols = 12
+            val rows = 5
+            val gapX = size.width / cols
+            val gapY = size.height / rows
+            for (c in 0 until cols) for (r in 0 until rows) {
+                val lit = (c * 7 + r * 3) % 5
+                drawCircle(
+                    color = accent.copy(alpha = 0.18f + lit * 0.18f),
+                    radius = 3.2.dp.toPx(),
+                    center = Offset(gapX * (c + 0.5f), gapY * (r + 0.5f)),
+                )
+            }
+        }
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.ai_annual_title, year),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFF6EA),
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFFC9A98C),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.ai_annual_entry_desc),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = Color(0xFFC9A98C),
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.ai_annual_entry_badge, noteCount, activeDays),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(accent.copy(alpha = 0.16f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
     }

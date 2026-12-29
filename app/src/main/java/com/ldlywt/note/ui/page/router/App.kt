@@ -47,6 +47,7 @@ import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
+import com.ldlywt.note.ui.page.settings.AiAnnualReportPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
@@ -305,6 +306,10 @@ fun NavHostContainer(
 
         composable<Screen.AiTagOrganize> {
             AiTagOrganizePage(navController = navController)
+        }
+
+        composable<Screen.AiAnnualReport> {
+            AiAnnualReportPage(navController = navController)
         }
 
         composable<Screen.AiYearLetter> {
