@@ -489,6 +489,12 @@
     <string name="auto_link_switcher_sub">Phone, email, URLs</string>
     <string name="title_hint">Title (optional)</string>
     <string name="gallery_empty_hint">No notes with pictures yet</string>
+    <string name="gallery_overview">MEMORY OVERVIEW</string>
+    <string name="gallery_photos_count">%1$d photos</string>
+    <string name="gallery_overview_sub">Across %1$d months · Latest %2$s</string>
+    <string name="gallery_month_count">%1$d photos</string>
+    <string name="gallery_empty_title">No photos yet</string>
+    <string name="gallery_empty_sub">Images added to notes will appear here</string>
     <string name="record_audio">Record audio</string>
     <string name="recording">Recording</string>
     <string name="record_finish">Finish recording</string>

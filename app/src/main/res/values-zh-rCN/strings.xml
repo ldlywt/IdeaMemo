@@ -487,6 +487,12 @@
     <string name="auto_link_switcher_sub">电话、邮箱、网址</string>
     <string name="title_hint">标题（可选）</string>
     <string name="gallery_empty_hint">还没有带图片的笔记</string>
+    <string name="gallery_overview">记忆速览</string>
+    <string name="gallery_photos_count">%1$d 张照片</string>
+    <string name="gallery_overview_sub">跨越 %1$d 个月 · 最近更新 %2$s</string>
+    <string name="gallery_month_count">%1$d 张</string>
+    <string name="gallery_empty_title">暂无图片</string>
+    <string name="gallery_empty_sub">添加笔记时上传图片即可在画廊中查看</string>
     <string name="record_audio">录音</string>
     <string name="recording">正在录音</string>
     <string name="record_finish">完成录音</string>

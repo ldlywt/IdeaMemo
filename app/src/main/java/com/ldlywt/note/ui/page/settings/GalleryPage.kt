@@ -4,6 +4,7 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +52,7 @@ import com.kizitonwose.calendar.core.yearMonth
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.LONG_IMAGE_MAX_ASPECT
 import com.ldlywt.note.component.LongImageBadge
 import com.ldlywt.note.component.TitleBar
@@ -84,30 +90,16 @@ private data class GalleryPalette(
 @Composable
 private fun rememberGalleryPalette(): GalleryPalette {
     val appPalette = LocalAppPalette.current
-    val dark = appPalette.isDark
-    return if (dark) {
-        GalleryPalette(
-            card = SaltTheme.colors.subBackground,
-            brand = appPalette.primary,
-            shadow = Color.Transparent,
-            placeholder = SaltTheme.colors.subBackground,
-            text = SaltTheme.colors.text,
-            subText = SaltTheme.colors.subText,
-            soft = appPalette.soft,
-            onBrand = appPalette.onStrong,
-        )
-    } else {
-        GalleryPalette(
-            card = Color.White,
-            brand = appPalette.primary,
-            shadow = Color(0x0D1F2329),
-            placeholder = Color(0xFFE8E6E1),
-            text = SaltTheme.colors.text,
-            subText = Color(0xFF6B7280),
-            soft = appPalette.soft,
-            onBrand = appPalette.onStrong,
-        )
-    }
+    return GalleryPalette(
+        card = SaltTheme.colors.subBackground,
+        brand = appPalette.strong,
+        shadow = Color.Transparent,
+        placeholder = SaltTheme.colors.subBackground,
+        text = SaltTheme.colors.text,
+        subText = SaltTheme.colors.subText,
+        soft = appPalette.soft,
+        onBrand = appPalette.onStrong,
+    )
 }
 
 private fun formatGalleryMonth(month: String): String {
@@ -187,22 +179,32 @@ fun GalleryPage(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(
-                            text = "🖼️",
-                            style = SaltTheme.textStyles.main.copy(fontSize = 56.sp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Image,
+                                contentDescription = null,
+                                tint = palette.subText,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                         Spacer(modifier = Modifier.height(tokens.spaceM))
                         Text(
-                            text = "暂无图片",
-                            fontSize = 18.sp,
+                            text = stringResource(R.string.gallery_empty_title),
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.text
                         )
                         Text(
-                            text = "添加笔记时上传图片即可在画廊中查看",
+                            text = stringResource(R.string.gallery_empty_sub),
                             fontSize = 13.sp,
                             color = palette.subText,
-                            modifier = Modifier.padding(top = tokens.spaceS - 2.dp),
+                            modifier = Modifier.padding(top = tokens.spaceS),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -229,22 +231,28 @@ fun GalleryPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(tokens.spaceL),
-                                verticalArrangement = Arrangement.spacedBy(tokens.spaceS - 2.dp),
+                                verticalArrangement = Arrangement.spacedBy(tokens.spaceS),
                             ) {
                                 Text(
-                                    text = "记忆速览",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.brand
+                                    text = stringResource(R.string.gallery_overview),
+                                    fontSize = 11.sp,
+                                    fontFamily = DesignMono,
+                                    letterSpacing = 1.6.sp,
+                                    color = palette.subText
                                 )
                                 Text(
-                                    text = "$totalPhotos 张照片",
+                                    text = stringResource(R.string.gallery_photos_count, totalPhotos),
                                     fontSize = 24.sp,
+                                    fontFamily = DesignMono,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.text
                                 )
                                 Text(
-                                    text = "跨越 ${sortedMonths.size} 个月 · 最近更新 $latestText",
+                                    text = stringResource(
+                                        R.string.gallery_overview_sub,
+                                        sortedMonths.size,
+                                        latestText,
+                                    ),
                                     fontSize = 12.sp,
                                     color = palette.subText
                                 )
@@ -322,13 +330,10 @@ private fun GalleryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 4.dp,
-                shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
-                spotColor = palette.shadow,
-                ambientColor = palette.shadow,
-            )
-            .background(palette.card, RoundedCornerShape(tokens.groupCardCorner - 4.dp)),
+            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.card)
+            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
         content = content,
     )
 }
@@ -353,7 +358,9 @@ private fun GalleryMonthHeader(
     ) {
         Text(
             text = month,
-            fontSize = 15.sp,
+            fontSize = 11.sp,
+            fontFamily = DesignMono,
+            letterSpacing = 1.2.sp,
             fontWeight = FontWeight.Bold,
             color = palette.text,
             modifier = Modifier.weight(1f),
@@ -361,8 +368,9 @@ private fun GalleryMonthHeader(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = "$count 张",
-            fontSize = 12.sp,
+            text = stringResource(R.string.gallery_month_count, count),
+            fontSize = 11.sp,
+            fontFamily = DesignMono,
             color = palette.subText,
         )
     }
@@ -378,9 +386,9 @@ private fun GalleryDensityToggle(
     val tokens = LocalDensityTokens.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(12.dp))
             .background(palette.soft)
-            .padding(tokens.spaceXs - 1.dp),
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -391,13 +399,13 @@ private fun GalleryDensityToggle(
                     if (option == 3) R.string.gallery_columns_3 else R.string.gallery_columns_4
                 ),
                 fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) palette.onBrand else palette.subText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (selected) palette.brand else Color.Transparent)
                     .clickable { onColumnsChange(option) }
-                    .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs)
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS)
             )
         }
     }
@@ -417,7 +425,7 @@ private fun GalleryPhotoCell(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(palette.placeholder)
             .clickable { onClick() },
     ) {
@@ -439,7 +447,7 @@ private fun GalleryPhotoCell(
             LongImageBadge(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(tokens.spaceS - 2.dp)
+                    .padding(tokens.spaceS)
             )
         }
     }
