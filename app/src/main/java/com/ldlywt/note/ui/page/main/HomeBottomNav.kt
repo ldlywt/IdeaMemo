@@ -48,9 +48,8 @@ import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 底部导航（设计稿）：聊天 / 列表 / AI / 数据同步四个图标横贯底栏、没有文字。
- * 主题选中胶囊（A 浅橙 / B 灰 / C 便签黄 / D 深橙 / E 深蓝）在图标之间滑动
- * （420ms、轻微过冲），选中图标变主题主色、线条加粗，
- * 气泡与星光填实；图标自身弹跳（scale .78 → 1.16 → 1），AI 星光旋转缩放，
+ * 主题色浅底胶囊在图标之间滑动（420ms、轻微过冲），选中图标变主题色，
+ * 极简图标形状/线宽不变（AI 星芒常驻实心）；图标自身弹跳（scale .78 → 1.16 → 1），AI 星光旋转缩放，
  * 同步箭头转 180°，同步进行中持续旋转。
  */
 @Composable
@@ -94,7 +93,7 @@ fun HomeBottomNav(
             )
             BottomNavMemory.lastTab = selectedTab
         }
-        // 主题选中胶囊：跟随选中图标滑动（圆角随主题，科技收紧）
+        // 主题色选中胶囊：跟随选中图标滑动
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
@@ -132,7 +131,7 @@ private fun BottomNavItem(
 ) {
     val palette = LocalAppPalette.current
     val color by animateColorAsState(
-        targetValue = if (selected) palette.primary
+        targetValue = if (selected) palette.strong
         else SaltTheme.colors.subText.copy(alpha = 0.55f),
         animationSpec = tween(250),
         label = "bottomNavColor",

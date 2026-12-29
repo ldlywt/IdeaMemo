@@ -1,7 +1,6 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -31,14 +28,12 @@ import androidx.compose.ui.unit.sp
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalThemeTokens
-import com.ldlywt.note.ui.theme.ThemeIconStyle
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 设计令牌：五套整包主题共用骨架，颜色/圆角/图标底衬读 LocalThemeTokens
- * （A 暖橙默认 / B 墨黑极简=Muse 原版 / C 便签双色 / D 暗色 / E 蓝色科技）。
- * 圆角分档随主题（科技收紧、便签略收），胶囊形只留给输入框、搜索框与
- * 圆润主题的主按钮。间距只用 4/8/12/16/24/32/48，组内 < 组间。
+ * 设计令牌：五个主题色共用同一骨架，只换颜色（读 LocalThemeTokens）；
+ * 图标只保留极简一套无底衬纯线条，圆角分档不随主题色变。
+ * 胶囊形只留给输入框、搜索框与主按钮。间距只用 4/8/12/16/24/32/48，组内 < 组间。
  */
 object DesignSpace {
     val Xs = 4.dp
@@ -56,40 +51,20 @@ val DesignSerif: FontFamily = FontFamily.SansSerif
 /** 元信息体：同无衬线，数字靠 tabular 排版（保留名字兼容旧调用）。 */
 val DesignMono: FontFamily = FontFamily.SansSerif
 
-/** 数字字体：蓝色科技主题等宽，其余无衬线。统计/画像等数字处用这个。 */
-@Composable
-fun themeNumberFont(): FontFamily =
-    if (LocalThemeTokens.current.monoNumbers) FontFamily.Monospace else FontFamily.SansSerif
-
 /**
- * 页面底：主题背景色；蓝色科技主题再铺一层深蓝点阵（间距 24dp、点半径 1.2dp），
- * 其余主题只是纯色底。主屏/底栏/洞察等整页根容器用它代替写死 background。
+ * 数字字体：五种主题色统一无衬线（保留名字兼容旧调用）。
+ * 统计/画像等数字处用这个，靠 tabular 排版对齐。
  */
 @Composable
-fun Modifier.themeBackground(): Modifier {
-    val tokens = LocalThemeTokens.current
-    val base = background(tokens.base.background)
-    if (!tokens.dotGrid) return base
-    val dot = tokens.dotColor
-    return base.drawBehind {
-        val step = 24.dp.toPx()
-        val radius = 1.2.dp.toPx()
-        var y = step / 2f
-        while (y < size.height) {
-            var x = step / 2f
-            while (x < size.width) {
-                drawCircle(color = dot, radius = radius, center = Offset(x, y))
-                x += step
-            }
-            y += step
-        }
-    }
-}
+fun themeNumberFont(): FontFamily = FontFamily.SansSerif
+
+/** 页面底：主题背景色（浅 #F2F2F4 / 深 #17181D），不铺点阵。 */
+@Composable
+fun Modifier.themeBackground(): Modifier = background(LocalThemeTokens.current.base.background)
 
 /**
- * 统一图标位：28dp 图标 + 主题底衬（A 浅橙圆润底 / B 无底细线 /
- * C 便签黄底青绿影 / D 深橙底 / E 青蓝方形描边），与 LineIcon 同一套规则，
- * 保证 Material 图标与自绘线条图标在同一主题下长得一致。
+ * 统一图标位：28dp 位 + 24dp 图标，无底衬无描边框（极简一套），
+ * 与 LineIcon 同一规则，保证 Material 图标与自绘线条图标长得一致。
  * [tint] 默认正文色；未选中/次要场景由调用方传辅助灰。
  */
 @Composable
@@ -97,26 +72,12 @@ fun DesignIconTile(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     tint: Color = SaltTheme.colors.text,
-    borderColor: Color = SaltTheme.colors.stroke,
 ) {
-    val tokens = LocalThemeTokens.current
-    val corner = RoundedCornerShape(tokens.iconBackdropCorner)
-    var box = modifier.size(28.dp)
-    box = when (tokens.iconStyle) {
-        ThemeIconStyle.ROUNDED_SOFT, ThemeIconStyle.DARK_SOFT ->
-            box.clip(corner).background(tokens.iconBackdrop)
-        ThemeIconStyle.STICKY_DUO ->
-            box.clip(corner).background(tokens.iconBackdrop)
-                .border(1.dp, tokens.iconAccent.copy(alpha = 0.55f), corner)
-        ThemeIconStyle.TECH_OUTLINE ->
-            box.clip(corner).border(1.dp, tokens.iconAccent.copy(alpha = 0.75f), corner)
-        ThemeIconStyle.THIN_LINE -> box
-    }
     Box(
-        modifier = box,
+        modifier = modifier.size(28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -135,7 +96,7 @@ fun DesignSectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * 唯一主按钮：主题 strong 实心（A 深橙 / B 墨黑 / C 青绿 / D 提亮橙 / E 青蓝）、无渐变、无发光。页面内至多一个。
+ * 唯一主按钮：主题色 strong 实心、无渐变、无发光。页面内至多一个。
  */
 @Composable
 fun DesignPrimaryButton(

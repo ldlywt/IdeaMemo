@@ -738,7 +738,7 @@ fun HomeInputDock(
                 )
             }
 
-            // 右「↑」发送：44dp 主题 strong 圆（A 深橙/B 墨黑/C 青绿/D 提亮橙/E 青蓝），永不隐藏/移位
+            // 右「↑」发送：44dp 主题色 strong 圆，永不隐藏/移位
             Box(
                 modifier = Modifier
                     .size(44.dp)

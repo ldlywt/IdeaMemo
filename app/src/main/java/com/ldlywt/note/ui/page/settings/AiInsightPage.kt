@@ -110,7 +110,7 @@ import kotlinx.coroutines.launch
  * 展开为可滚动深度报告（核心洞察 + 按月时间线 + 3 个模式带原话 + 盲区 +
  * 反思问题）。底部只有「换一条 / 分享洞察」，无深聊；分享走系统分享纯文字。
  */
-/** 页面色板：全部取当前主题令牌（A 暖橙信封 / B 墨黑蓝星 / C 便签 / D 暗橙 / E 青蓝）。 */
+/** 页面色板：全部取当前主题色令牌。 */
 private data class InsightPalette(
     val bg: Color,
     val ink: Color,

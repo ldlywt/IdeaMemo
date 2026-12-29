@@ -8,12 +8,16 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -50,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,6 +62,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,7 +78,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.LineIcon
 import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.component.LoadingComponent
@@ -82,17 +89,12 @@ import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.main.MainActivity
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.AppColorMode
 import com.ldlywt.note.ui.theme.AppTheme
-import com.ldlywt.note.ui.theme.AppThemeTokens
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.ui.theme.LocalThemeTokens
-import com.ldlywt.note.ui.theme.themeTokensFor
 import com.ldlywt.note.utils.DonateUtils
 import com.ldlywt.note.utils.HttpServer
 import com.ldlywt.note.utils.LanguageUtils
@@ -147,13 +149,12 @@ fun SettingsPage(
 @Composable
 private fun settingsCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 条目图标：统一线条图标集，底衬/线宽随主题（A 浅橙底 / B 无底细线 / C 便签双色 / D 深橙底 / E 青蓝描边）。 */
+/** 条目图标：极简一套无底衬纯线条，换主题色只换选中色，形状不变。 */
 @Composable
 private fun SettingsRowIcon(
     icon: LineIconKind? = null,
     painter: Painter? = null,
 ) {
-    val tokens = LocalThemeTokens.current
     Box(
         modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
@@ -164,29 +165,12 @@ private fun SettingsRowIcon(
                 color = SaltTheme.colors.text,
                 modifier = Modifier.size(26.dp)
             )
-            painter != null -> Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(tokens.iconBackdropCorner))
-                    .background(tokens.iconBackdrop)
-                    .border(
-                        width = if (tokens.iconStyle ==
-                            com.ldlywt.note.ui.theme.ThemeIconStyle.TECH_OUTLINE
-                        ) 1.dp else 0.dp,
-                        color = if (tokens.iconStyle ==
-                            com.ldlywt.note.ui.theme.ThemeIconStyle.TECH_OUTLINE
-                        ) tokens.iconAccent.copy(alpha = 0.75f) else Color.Transparent,
-                        shape = RoundedCornerShape(tokens.iconBackdropCorner),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painter,
-                    contentDescription = null,
-                    tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(19.dp)
-                )
-            }
+            painter != null -> Icon(
+                painter = painter,
+                contentDescription = null,
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
@@ -418,110 +402,130 @@ private fun SettingsPopupRow(
 }
 
 /**
- * 配色模式三卡（参考 T3 Code）：跟随系统 / 浅色 / 深色并排可选，
- * 决定当前主题用浅色面还是深色面，与主题选择互不锁死。
- * 卡面预览取当前主题的浅/深两面：跟随系统为左右拼半，浅/深为整面。
+ * 外观区（设计稿 ideamemo-wai-guan-she-zhi-xiao-yuan-dian）：不用大卡片，
+ * 深浅模式一条分段控件 + 主题色一行 32dp 小圆点，整个外观区约 164dp，
+ * 下面的设置不用滚动就能看到。图标固定极简一套，不再有图标样式选择。
+ */
+
+/** 外观区小标签行：左标题、右当前值（主题色 ink）。 */
+@Composable
+private fun AppearanceLabelRow(title: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = SaltTheme.colors.subText,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalAppPalette.current.primary,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/**
+ * 深浅模式分段控件：跟随系统 / 浅色 / 深色一条，高 52dp
+ * （外框圆角 18、内边距 4，选中滑块圆角 14 带轻阴影，滑动切换）。
  */
 @Composable
-private fun ColorModeCards(
+private fun ColorModeSegmented(
     selected: AppColorMode,
-    theme: AppTheme,
+    systemDark: Boolean,
     onSelect: (AppColorMode) -> Unit,
     showDivider: Boolean = false,
 ) {
     val density = LocalDensityTokens.current
-    val light = themeTokensFor(theme, dark = false)
-    val dark = themeTokensFor(theme, dark = true)
+    val tokens = LocalThemeTokens.current
+    val valueText = when (selected) {
+        AppColorMode.SYSTEM -> stringResource(
+            if (systemDark) R.string.app_color_mode_system_dark
+            else R.string.app_color_mode_system_light
+        )
+        else -> stringResource(selected.labelRes)
+    }
     Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            AppearanceLabelRow(
+                title = stringResource(R.string.app_color_mode_title),
+                value = valueText,
+            )
+            Spacer(modifier = Modifier.height(density.spaceS))
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(tokens.inputBackground)
+                    .padding(4.dp),
             ) {
-                SettingsRowIcon(icon = LineIconKind.Appearance)
-                Spacer(modifier = Modifier.width(density.rowIconGap))
-                SettingsRowTexts(
-                    title = stringResource(R.string.app_color_mode_title),
-                    modifier = Modifier.weight(1f),
+                val segmentWidth = maxWidth / AppColorMode.entries.size
+                val thumbOffset by animateDpAsState(
+                    targetValue = segmentWidth * selected.ordinal,
+                    animationSpec = tween(320, easing = CubicBezierEasing(0.3f, 1.2f, 0.4f, 1f)),
+                    label = "colorModeThumb",
                 )
-                Text(
-                    text = stringResource(selected.labelRes),
-                    maxLines = 1,
-                    softWrap = false,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = LocalAppPalette.current.primary,
+                Box(
+                    modifier = Modifier
+                        .offset(x = thumbOffset)
+                        .width(segmentWidth)
+                        .height(44.dp)
+                        .shadow(2.dp, RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tokens.base.popup),
                 )
-            }
-            Spacer(modifier = Modifier.height(density.blockSpacer))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(density.spaceS),
-            ) {
-                AppColorMode.entries.forEach { mode ->
-                    val isSelected = mode == selected
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
-                            .background(if (isSelected) LocalAppPalette.current.soft else Color.Transparent)
-                            .border(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) LocalAppPalette.current.primary
-                                else SaltTheme.colors.stroke,
-                                shape = RoundedCornerShape(LocalThemeTokens.current.rowCorner),
-                            )
-                            .motionClickable(haptic = true) { onSelect(mode) }
-                            .padding(vertical = density.spaceM),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // 预览：跟随=浅深拼半，浅色=浅面，深色=深面；内含气泡点示意配色
-                        Box(
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    AppColorMode.entries.forEach { mode ->
+                        val isSelected = mode == selected
+                        val contentColor =
+                            if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText
+                        val modeLabel = stringResource(mode.labelRes)
+                        Row(
                             modifier = Modifier
-                                .size(width = 52.dp, height = 36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(10.dp)),
+                                .width(segmentWidth)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .semantics {
+                                    contentDescription = modeLabel
+                                    role = Role.RadioButton
+                                    this.selected = isSelected
+                                }
+                                .motionClickable(haptic = true) { onSelect(mode) },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            when (mode) {
-                                AppColorMode.SYSTEM -> Row(modifier = Modifier.fillMaxWidth()) {
-                                    ModePreviewFace(light, Modifier.weight(1f))
-                                    ModePreviewFace(dark, Modifier.weight(1f))
-                                }
-                                AppColorMode.LIGHT -> ModePreviewFace(light, Modifier.fillMaxWidth())
-                                AppColorMode.DARK -> ModePreviewFace(dark, Modifier.fillMaxWidth())
-                            }
-                            if (isSelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(3.dp)
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(LocalAppPalette.current.strong),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = LocalAppPalette.current.onStrong,
-                                        modifier = Modifier.size(11.dp),
-                                    )
-                                }
-                            }
+                            LineIcon(
+                                kind = when (mode) {
+                                    AppColorMode.SYSTEM -> LineIconKind.Appearance
+                                    AppColorMode.LIGHT -> LineIconKind.Sun
+                                    AppColorMode.DARK -> LineIconKind.Moon
+                                },
+                                color = contentColor,
+                                modifier = Modifier.size(17.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = modeLabel,
+                                fontSize = 14.5.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold
+                                else FontWeight.Normal,
+                                color = contentColor,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
-                        Spacer(modifier = Modifier.height(density.spaceS))
-                        Text(
-                            text = stringResource(mode.labelRes),
-                            fontSize = 13.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
                     }
                 }
             }
@@ -530,87 +534,44 @@ private fun ColorModeCards(
     }
 }
 
-/** 配色模式卡的一面预览：底色 + 气泡条 + 主色点。 */
-@Composable
-private fun ModePreviewFace(tokens: AppThemeTokens, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .height(36.dp)
-            .background(tokens.base.background)
-            .padding(5.dp),
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(tokens.bubbleMe),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(tokens.palette.primary),
-            )
-        }
-    }
-}
-
 /**
- * 主题双圆浅深预览网格（参考 T3 Code）：每套主题一个网格项，
- * 两个圆并排叠放展示浅色面与深色面（圆底=页面底、内点=主色、条=气泡），
- * 下方主题名；选中描边 + 右上勾选。双圆取 themeTokensFor 两面，与实际生效一致。
+ * 主题色小圆点行：5 个 32dp 圆点一行，圆点下带色名；
+ * 选中同色描边环（卡面色间隔 + 主题色环）+ 白色对勾，色名加粗变正文色。
+ * 默认暖橙在右上角当前值里标「· 默认」。
  */
 @Composable
-private fun AppThemeGrid(
+private fun ThemeColorDots(
     selected: AppTheme,
     onSelect: (AppTheme) -> Unit,
     showDivider: Boolean = false,
 ) {
     val density = LocalDensityTokens.current
+    val valueText = if (selected == AppTheme.WARM_ORANGE) {
+        stringResource(selected.labelRes) + " · " + stringResource(R.string.app_theme_default)
+    } else {
+        stringResource(selected.labelRes)
+    }
     Column {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
         ) {
+            AppearanceLabelRow(
+                title = stringResource(R.string.app_theme_title),
+                value = valueText,
+            )
+            Spacer(modifier = Modifier.height(density.spaceS))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                SettingsRowIcon(icon = LineIconKind.Palette)
-                Spacer(modifier = Modifier.width(density.rowIconGap))
-                SettingsRowTexts(
-                    title = stringResource(R.string.app_theme_title),
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = stringResource(selected.labelRes),
-                    maxLines = 1,
-                    softWrap = false,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = LocalAppPalette.current.primary,
-                )
-            }
-            Spacer(modifier = Modifier.height(density.blockSpacer))
-            AppTheme.entries.chunked(2).forEachIndexed { rowIndex, rowThemes ->
-                if (rowIndex > 0) Spacer(modifier = Modifier.height(density.spaceS))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(density.spaceS),
-                ) {
-                    rowThemes.forEach { theme ->
-                        ThemeGridItem(
-                            theme = theme,
-                            isSelected = theme == selected,
-                            onClick = { onSelect(theme) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (rowThemes.size == 1) Spacer(modifier = Modifier.weight(1f))
+                AppTheme.entries.forEach { theme ->
+                    ThemeColorDot(
+                        theme = theme,
+                        isSelected = theme == selected,
+                        onClick = { onSelect(theme) },
+                    )
                 }
             }
         }
@@ -619,110 +580,63 @@ private fun AppThemeGrid(
 }
 
 @Composable
-private fun ThemeGridItem(
+private fun ThemeColorDot(
     theme: AppTheme,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensityTokens.current
-    val light = themeTokensFor(theme, dark = false)
-    val dark = themeTokensFor(theme, dark = true)
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
-            .background(if (isSelected) LocalAppPalette.current.soft else Color.Transparent)
-            .border(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) LocalAppPalette.current.primary else SaltTheme.colors.stroke,
-                shape = RoundedCornerShape(LocalThemeTokens.current.rowCorner),
-            )
-            .motionClickable(haptic = true) { onClick() }
-            .padding(vertical = density.spaceM),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // 双圆：浅色圆左、深色圆右叠放
-            Box(modifier = Modifier.size(width = 72.dp, height = 44.dp)) {
-                ThemeFaceCircle(
-                    tokens = light,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
-                ThemeFaceCircle(
-                    tokens = dark,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
+    val label = stringResource(theme.labelRes)
+    Column(
+        modifier = Modifier
+            .width(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .semantics {
+                contentDescription = label
+                role = Role.RadioButton
+                this.selected = isSelected
             }
-            Spacer(modifier = Modifier.height(density.spaceS))
-            Text(
-                text = stringResource(theme.labelRes),
-                fontSize = 13.5.sp,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText,
-                maxLines = 1,
-                softWrap = false,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(theme.descRes),
-                fontSize = 11.sp,
-                color = SaltTheme.colors.subText,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = density.spaceS),
-            )
-        }
-        if (isSelected) {
+            .motionClickable(haptic = true) { onClick() }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // 描边环：外圈 41dp 主题色环，中间留卡面色间隔，内 32dp 实心圆点
+        Box(
+            modifier = Modifier
+                .size(41.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 2.dp,
+                    color = if (isSelected) theme.swatch else Color.Transparent,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(density.spaceS)
-                    .size(20.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(LocalAppPalette.current.strong),
+                    .background(theme.swatch),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = LocalAppPalette.current.onStrong,
-                    modifier = Modifier.size(13.dp),
-                )
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
             }
         }
-    }
-}
-
-/** 双圆中的一圆：页面底色圆 + 气泡条 + 主色点，描边用该面 stroke。 */
-@Composable
-private fun ThemeFaceCircle(tokens: AppThemeTokens, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(tokens.base.background)
-            .border(1.dp, tokens.base.stroke, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .width(20.dp)
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(tokens.bubbleMe),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(
-                modifier = Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(tokens.palette.primary),
-            )
-        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (isSelected) SaltTheme.colors.text else SaltTheme.colors.subText,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -743,6 +657,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
     val appTheme by SettingsPreferences.appTheme.collectAsState(AppTheme.WARM_ORANGE)
     val colorMode by SettingsPreferences.colorMode.collectAsState(AppColorMode.SYSTEM)
+    val systemDark by SettingsPreferences.systemDark.collectAsState()
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val floatingBallEnabled by SettingsPreferences.floatingBallEnabled.collectAsState(false)
@@ -797,9 +712,9 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
             item { SectionHeader(text = stringResource(R.string.settings_section_appearance)) }
             item {
                 SettingsGroupCard {
-                    ColorModeCards(
+                    ColorModeSegmented(
                         selected = colorMode,
-                        theme = appTheme,
+                        systemDark = systemDark,
                         onSelect = { mode ->
                             scope.launch {
                                 SettingsPreferences.changeColorMode(mode)
@@ -807,7 +722,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         },
                         showDivider = true,
                     )
-                    AppThemeGrid(
+                    ThemeColorDots(
                         selected = appTheme,
                         onSelect = { theme ->
                             scope.launch {

@@ -117,7 +117,6 @@ internal fun DrawerProfileCard(
                 kind = LineIconKind.Flame,
                 color = palette.onStrong,
                 filled = true,
-                backdrop = false,
                 modifier = Modifier.size(30.dp),
             )
             Spacer(Modifier.width(density.spaceM))

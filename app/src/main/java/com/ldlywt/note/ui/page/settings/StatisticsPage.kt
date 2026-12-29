@@ -639,7 +639,7 @@ private fun StatCard(
     )
 }
 
-/** 统计图标：主题底衬/描边随五套主题（与设置/底栏同一套规则）。 */
+/** 统计图标：极简一套无底衬（与设置/底栏同一套规则）。 */
 @Composable
 private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette) {
     DesignIconTile(icon = icon, tint = palette.text)
@@ -713,7 +713,7 @@ private fun PeriodTabs(
                 modifier = Modifier
                     .heightIn(min = 34.dp)
                     .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
-                    // 选中：主题 strong 实心（A 深橙/B 墨黑/C 青绿/D 提亮橙/E 青蓝）；未选中透出容器浅底
+                    // 选中：主题色 strong 实心；未选中透出容器浅底
                     .background(tabBg)
                     .motionClickable { onSelect(mode) }
                     .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),

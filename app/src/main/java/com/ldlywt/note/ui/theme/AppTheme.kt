@@ -8,62 +8,73 @@ import androidx.compose.ui.unit.dp
 import com.ldlywt.note.R
 
 /**
- * 五套整包主题 + 配色模式（设计稿 ideamemo-wu-tao-zhu-ti-she-ji，
- * 切换方式参考 T3 Code：配色模式三卡 + 主题双圆浅深预览网格）。
+ * 五个主题色 + 深浅模式（设计稿 ideamemo-ji-jian-tu-biao-wu-zhu-ti-se +
+ * ideamemo-wai-guan-she-zhi-xiao-yuan-dian）。
  *
- * 两个维度互不锁死：
- * - [AppTheme] 决定配色与风格（图标底衬/线宽、卡片圆角、气泡、选中胶囊、数字字体），
- *   每套都有浅色面与深色面，双圆预览展示的就是这两面，实际生效与预览一致。
- * - [AppColorMode] 决定用哪一面：跟随系统 / 浅色 / 深色。
- * D「暗色模式」主题的本体是深色面（深灰分层 + 提亮橙），浅色面为中性灰 + 橙，
- * 所以选 D 再选浅色/跟随系统不会被锁死在深色。
+ * 图标只保留极简一套（无底衬纯线条、线宽统一，见 LineIcons），卡片圆角、
+ * 字体、图标形状五种主题色全一致，切换主题色只换颜色 token：
+ * 主色 / 浅色底 / 气泡 / 选中胶囊 / 开关 / 热力图色阶。
+ * 基础色（页面底 / 卡片 / 文字）只随深浅模式变，不随主题色变：
+ * 浅色底 #F2F2F4 白卡，深色底 #17181D、卡片 #22242B（非纯黑），
+ * 主题色在深色下用提亮的 inkD 作文字/选中色、softD 作浅底。
  *
- * - [AppTheme.WARM_ORANGE] A 暖橙圆润（默认）：主橙 #F96D16 / 深橙 #E85D04 / 浅橙 #FFF0E2。
- * - [AppTheme.INK_MINIMAL] B 墨黑极简：Muse 原版风，细线图标无彩底。
- * - [AppTheme.STICKY_DUO] C 便签双色：便签黄 + 青绿，便签双色图标。
- * - [AppTheme.DARK] D 暗色模式：深灰分层 + 提亮橙（浅色面中性灰橙）。
- * - [AppTheme.BLUE_TECH] E 蓝色科技：点阵底 + 青蓝描边 + 等宽数字 + 收紧圆角。
+ * - [AppTheme.WARM_ORANGE] 暖橙（默认）：#F26A12。
+ * - [AppTheme.TECH_BLUE] 科技蓝：#2478E8。
+ * - [AppTheme.PINE_GREEN] 松柏绿：#1F9D6C。
+ * - [AppTheme.GRAPE_PURPLE] 葡萄紫：#7C4DE0。
+ * - [AppTheme.SAKURA_PINK] 樱粉：#E84E7E。
  */
 enum class AppTheme(
     @StringRes val labelRes: Int,
-    @StringRes val descRes: Int,
+    /** 小圆点 / 主按钮 / 开关的主色（深浅两面同值）。 */
+    val swatch: Color,
+    /** 浅色面文字版主色（标签 / 选中文字），保证浅底上可读。 */
+    val ink: Color,
+    /** 浅色面浅底（气泡 / 选中胶囊 / 标签底）。 */
+    val soft: Color,
+    /** 深色面提亮主色（标签 / 选中文字）。 */
+    val inkDark: Color,
+    /** 深色面同色系深底（气泡 / 选中胶囊 / 标签底）。 */
+    val softDark: Color,
 ) {
-    WARM_ORANGE(R.string.app_theme_warm_orange, R.string.app_theme_warm_orange_desc),
-    INK_MINIMAL(R.string.app_theme_ink_minimal, R.string.app_theme_ink_minimal_desc),
-    STICKY_DUO(R.string.app_theme_sticky_duo, R.string.app_theme_sticky_duo_desc),
-    DARK(R.string.app_theme_dark, R.string.app_theme_dark_desc),
-    BLUE_TECH(R.string.app_theme_blue_tech, R.string.app_theme_blue_tech_desc),
+    WARM_ORANGE(
+        R.string.app_theme_warm_orange,
+        Color(0xFFF26A12), Color(0xFFC2520A), Color(0xFFFFEAD9),
+        Color(0xFFFFB27A), Color(0xFF3D2A1C),
+    ),
+    TECH_BLUE(
+        R.string.app_theme_tech_blue,
+        Color(0xFF2478E8), Color(0xFF1A5FC0), Color(0xFFE2EEFF),
+        Color(0xFF8FC0FF), Color(0xFF1D2C44),
+    ),
+    PINE_GREEN(
+        R.string.app_theme_pine_green,
+        Color(0xFF1F9D6C), Color(0xFF147A52), Color(0xFFDCF3E8),
+        Color(0xFF7FD9B2), Color(0xFF18362A),
+    ),
+    GRAPE_PURPLE(
+        R.string.app_theme_grape_purple,
+        Color(0xFF7C4DE0), Color(0xFF5F35BD), Color(0xFFECE4FD),
+        Color(0xFFBDA3F7), Color(0xFF2C2347),
+    ),
+    SAKURA_PINK(
+        R.string.app_theme_sakura_pink,
+        Color(0xFFE84E7E), Color(0xFFC23362), Color(0xFFFDE3EC),
+        Color(0xFFF7A3BF), Color(0xFF40202E),
+    ),
 }
 
-/** 配色模式（T3 Code 三卡）：决定当前主题用浅色面还是深色面。 */
+/** 深浅模式：决定当前主题色用浅色面还是深色面，与主题色互不锁死。 */
 enum class AppColorMode(@StringRes val labelRes: Int) {
     SYSTEM(R.string.app_color_mode_system),
     LIGHT(R.string.app_color_mode_light),
     DARK(R.string.app_color_mode_dark),
 }
 
-/** 图标风格（图标三套设计稿 ideamemo-tu-biao-san-tao-she-ji + 暗色/科技变体）。 */
-enum class ThemeIconStyle {
-    /** A 暖橙圆润：浅色圆润底衬 + 2.0 粗圆线条。 */
-    ROUNDED_SOFT,
-
-    /** B 墨黑极简：无底衬、1.6 细线。 */
-    THIN_LINE,
-
-    /** C 便签双色：便签黄底 + 青绿错位影 + 2.0 线条。 */
-    STICKY_DUO,
-
-    /** D 暗色：深橙低透明底衬 + 2.0 线条。 */
-    DARK_SOFT,
-
-    /** E 蓝色科技：方形青蓝描边框、无填充 + 1.7 线条。 */
-    TECH_OUTLINE,
-}
-
 /**
- * 强调色阶：一套主题内不同控件的深浅层次。
- * primary=选中/强调文字，strong=主按钮/开关/选中胶囊实心，muted=图表/次级，
- * soft=浅底（标签底/选中背景/图标底衬），track=轨道底，heat=热力图 4 级色阶。
+ * 强调色阶：primary=选中/强调文字，strong=主按钮/开关/小圆点实心，
+ * muted=图表/次级，soft=浅底（标签底/选中背景），track=轨道底，
+ * heat=热力图 4 级色阶。
  */
 data class AppPalette(
     val primary: Color,
@@ -77,7 +88,7 @@ data class AppPalette(
     val onStrong: Color = Color.White,
 )
 
-/** 基础色：页面底 / 卡片 / 弹窗 / 正文 / 次文字 / 描边。 */
+/** 基础色：页面底 / 卡片 / 弹窗 / 正文 / 次文字 / 描边。只随深浅变。 */
 data class AppBaseColors(
     val background: Color,
     val surface: Color,
@@ -88,8 +99,9 @@ data class AppBaseColors(
 )
 
 /**
- * 一套主题某一面（浅/深）的全部令牌。页面只读 [LocalThemeTokens] /
- * [LocalAppPalette] 与 SaltTheme 基础色，不写死颜色、圆角与图标样式。
+ * 某个主题色在某一面（浅/深）的全部令牌。页面只读 [LocalThemeTokens] /
+ * [LocalAppPalette] 与 SaltTheme 基础色，不写死颜色。
+ * 圆角分档五种主题色共用同一组常量，换色不换形状。
  */
 data class AppThemeTokens(
     val theme: AppTheme,
@@ -101,194 +113,53 @@ data class AppThemeTokens(
     val bubbleReply: Color,
     val inputBackground: Color,
     /** 圆角分档：分组卡 / 笔记与功能卡 / 列表行 / 标签 / 气泡 / 主按钮。 */
-    val groupCorner: Dp,
-    val cardCorner: Dp,
-    val rowCorner: Dp,
-    val tagCorner: Dp,
-    val bubbleCorner: Dp,
-    val buttonCorner: Dp,
+    val groupCorner: Dp = 28.dp,
+    val cardCorner: Dp = 24.dp,
+    val rowCorner: Dp = 16.dp,
+    val tagCorner: Dp = 12.dp,
+    val bubbleCorner: Dp = 24.dp,
+    val buttonCorner: Dp = 999.dp,
     /** 选中胶囊底（底栏滑动胶囊 / 分段选中底的浅色形态）。 */
     val selectedPill: Color,
-    val iconStyle: ThemeIconStyle,
-    /** 图标线宽（24 网格单位）：未选中 / 选中填实。 */
-    val iconStroke: Float,
-    val iconStrokeFilled: Float,
-    /** 图标底衬色（无底衬主题为透明）与第二色（便签错位影 / 科技描边）。 */
-    val iconBackdrop: Color,
-    val iconAccent: Color,
-    /** 图标底衬圆角（科技主题收紧为方框）。 */
-    val iconBackdropCorner: Dp,
-    /** 数字是否等宽（蓝色科技）。 */
-    val monoNumbers: Boolean = false,
-    /** 页面底是否铺点阵（蓝色科技）。 */
-    val dotGrid: Boolean = false,
-    /** 点阵点色（dotGrid 时有效）。 */
-    val dotColor: Color = Color.Transparent,
 ) {
     val isDark: Boolean get() = palette.isDark
 }
 
-/** 圆角/图标等风格面：同一主题浅深两面共用，只换颜色。 */
-private data class ThemeShape(
-    val groupCorner: Dp, val cardCorner: Dp, val rowCorner: Dp,
-    val tagCorner: Dp, val bubbleCorner: Dp, val buttonCorner: Dp,
-    val iconStyle: ThemeIconStyle, val iconStroke: Float, val iconStrokeFilled: Float,
-    val iconBackdropCorner: Dp, val monoNumbers: Boolean = false, val dotGrid: Boolean = false,
-)
-
-private fun shapeFor(theme: AppTheme, dark: Boolean): ThemeShape = when (theme) {
-    AppTheme.WARM_ORANGE -> ThemeShape(
-        28.dp, 24.dp, 16.dp, 12.dp, 24.dp, 999.dp,
-        if (dark) ThemeIconStyle.DARK_SOFT else ThemeIconStyle.ROUNDED_SOFT,
-        2.0f, 2.3f, 9.dp,
-    )
-    AppTheme.INK_MINIMAL -> ThemeShape(
-        28.dp, 24.dp, 16.dp, 12.dp, 24.dp, 999.dp,
-        ThemeIconStyle.THIN_LINE, 1.6f, 2.0f, 9.dp,
-    )
-    AppTheme.STICKY_DUO -> ThemeShape(
-        22.dp, 18.dp, 14.dp, 10.dp, 18.dp, 999.dp,
-        ThemeIconStyle.STICKY_DUO, 2.0f, 2.3f, 7.dp,
-    )
-    AppTheme.DARK -> ThemeShape(
-        28.dp, 24.dp, 16.dp, 12.dp, 24.dp, 999.dp,
-        if (dark) ThemeIconStyle.DARK_SOFT else ThemeIconStyle.ROUNDED_SOFT,
-        2.0f, 2.3f, 9.dp,
-    )
-    AppTheme.BLUE_TECH -> ThemeShape(
-        16.dp, 12.dp, 10.dp, 8.dp, 14.dp, 14.dp,
-        ThemeIconStyle.TECH_OUTLINE, 1.7f, 2.1f, 6.dp,
-        monoNumbers = true, dotGrid = true,
-    )
-}
-
-private fun tokens(
-    theme: AppTheme, dark: Boolean, palette: AppPalette, base: AppBaseColors,
-    bubbleMe: Color, bubbleMeText: Color, bubbleReply: Color, inputBackground: Color,
-    selectedPill: Color, iconBackdrop: Color, iconAccent: Color,
-    dotColor: Color = Color.Transparent,
-): AppThemeTokens {
-    val shape = shapeFor(theme, dark)
-    return AppThemeTokens(
-        theme = theme, palette = palette, base = base,
-        bubbleMe = bubbleMe, bubbleMeText = bubbleMeText,
-        bubbleReply = bubbleReply, inputBackground = inputBackground,
-        groupCorner = shape.groupCorner, cardCorner = shape.cardCorner,
-        rowCorner = shape.rowCorner, tagCorner = shape.tagCorner,
-        bubbleCorner = shape.bubbleCorner, buttonCorner = shape.buttonCorner,
-        selectedPill = selectedPill, iconStyle = shape.iconStyle,
-        iconStroke = shape.iconStroke, iconStrokeFilled = shape.iconStrokeFilled,
-        iconBackdrop = iconBackdrop, iconAccent = iconAccent,
-        iconBackdropCorner = shape.iconBackdropCorner,
-        monoNumbers = shape.monoNumbers, dotGrid = shape.dotGrid, dotColor = dotColor,
-    )
-}
-
 private fun c(hex: Long) = Color(hex)
 
-/** 某套主题在指定深浅面下的全部令牌。双圆预览与实际生效都取这里，保证一致。 */
-fun themeTokensFor(theme: AppTheme, dark: Boolean): AppThemeTokens = when (theme) {
-
-    // A 暖橙圆润（默认）
-    AppTheme.WARM_ORANGE -> if (dark) tokens(
-        theme, true,
-        palette = AppPalette(c(0xFFFF8A3D), c(0xFFF96D16), c(0xFFFFB877), c(0xFF3A2415), c(0xFF33231A),
-            listOf(c(0xFF4A2A12), c(0xFF8A4A16), c(0xFFF96D16), c(0xFFFFB877)), isDark = true),
-        base = AppBaseColors(c(0xFF1D130C), c(0xFF2A1D14), c(0xFF33241A), c(0xFFFFF3E8), c(0xFFC4A68F), c(0xFF3D2A1E)),
-        bubbleMe = c(0xFF8A3D08), bubbleMeText = c(0xFFFFE8D6),
-        bubbleReply = c(0xFF33241A), inputBackground = c(0xFF33241A),
-        selectedPill = c(0xFF3A2415), iconBackdrop = c(0xFF3A2415), iconAccent = c(0xFFFF8A3D),
-    ) else tokens(
-        theme, false,
-        palette = AppPalette(c(0xFFF96D16), c(0xFFE85D04), c(0xFFF59A52), c(0xFFFFF0E2), c(0xFFFFE3CC),
-            listOf(c(0xFFFFD9B8), c(0xFFFFB877), c(0xFFF96D16), c(0xFFC24E02)), isDark = false),
-        base = AppBaseColors(c(0xFFFFF8F1), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFF2B1A10), c(0xFF8A6F5F), c(0xFFF3E2D3)),
-        bubbleMe = c(0xFFFFE3CC), bubbleMeText = c(0xFF7A2E00),
-        bubbleReply = c(0xFFF7EDE4), inputBackground = c(0xFFFFF0E2),
-        selectedPill = c(0xFFFFF0E2), iconBackdrop = c(0xFFFFF0E2), iconAccent = c(0xFFE85D04),
+/** 某主题色在指定深浅面下的全部令牌。设置页小圆点与实际生效都取这里，保证一致。 */
+fun themeTokensFor(theme: AppTheme, dark: Boolean): AppThemeTokens =
+    if (dark) AppThemeTokens(
+        theme = theme,
+        palette = AppPalette(
+            primary = theme.inkDark, strong = theme.swatch, muted = theme.inkDark,
+            soft = theme.softDark, track = c(0xFF2B2D35),
+            heat = listOf(theme.softDark, theme.ink, theme.swatch, theme.inkDark),
+            isDark = true,
+        ),
+        base = AppBaseColors(
+            background = c(0xFF17181D), surface = c(0xFF22242B), popup = c(0xFF3A3C46),
+            text = c(0xFFF2F2F4), subText = c(0xFF8E9099), stroke = c(0xFF2E3038),
+        ),
+        bubbleMe = theme.softDark, bubbleMeText = c(0xFFF2F2F4),
+        bubbleReply = c(0xFF2B2D35), inputBackground = c(0xFF2B2D35),
+        selectedPill = theme.softDark,
+    ) else AppThemeTokens(
+        theme = theme,
+        palette = AppPalette(
+            primary = theme.ink, strong = theme.swatch, muted = theme.swatch,
+            soft = theme.soft, track = theme.soft,
+            heat = listOf(theme.soft, theme.inkDark, theme.swatch, theme.ink),
+            isDark = false,
+        ),
+        base = AppBaseColors(
+            background = c(0xFFF2F2F4), surface = c(0xFFFFFFFF), popup = c(0xFFFFFFFF),
+            text = c(0xFF17181C), subText = c(0xFF8A8C94), stroke = c(0xFFEEEEF0),
+        ),
+        bubbleMe = theme.soft, bubbleMeText = c(0xFF17181C),
+        bubbleReply = c(0xFFECECEF), inputBackground = c(0xFFECECEF),
+        selectedPill = theme.soft,
     )
-
-    // B 墨黑极简（Muse 原版：浅灰底白卡浅蓝气泡 / 深灰底灰卡深蓝气泡）
-    AppTheme.INK_MINIMAL -> if (dark) tokens(
-        theme, true,
-        palette = AppPalette(c(0xFFF2F2F3), c(0xFFF2F2F3), c(0xFFA8A8AE), c(0xFF2A2B2E), c(0xFF2A2B2E),
-            listOf(c(0xFF1E3A57), c(0xFF25568F), c(0xFF3B7FDF), c(0xFF93BCE8)), isDark = true,
-            onStrong = c(0xFF111113)),
-        base = AppBaseColors(c(0xFF17181A), c(0xFF232428), c(0xFF2A2B2E), c(0xFFF2F2F3), c(0xFFA8A8AE), c(0xFF333438)),
-        bubbleMe = c(0xFF2E5F8F), bubbleMeText = c(0xFFEAF3FD),
-        bubbleReply = c(0xFF2A2B2E), inputBackground = c(0xFF2A2B2E),
-        selectedPill = c(0xFF2A2B2E), iconBackdrop = Color.Transparent, iconAccent = c(0xFFF2F2F3),
-    ) else tokens(
-        theme, false,
-        palette = AppPalette(c(0xFF111113), c(0xFF111113), c(0xFF6E6E73), c(0xFFE9EAED), c(0xFFE9EAED),
-            listOf(c(0xFFC9DCF2), c(0xFF93BCE8), c(0xFF4A90D9), c(0xFF1663B8)), isDark = false),
-        base = AppBaseColors(c(0xFFF1F1F3), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFF111113), c(0xFF8A8A8E), c(0xFFE6E6E9)),
-        bubbleMe = c(0xFFB7D8F8), bubbleMeText = c(0xFF0B2A4A),
-        bubbleReply = c(0xFFE9EAED), inputBackground = c(0xFFE9EAED),
-        selectedPill = c(0xFFE9EAED), iconBackdrop = Color.Transparent, iconAccent = c(0xFF111113),
-    )
-
-    // C 便签双色：便签黄 + 青绿
-    AppTheme.STICKY_DUO -> if (dark) tokens(
-        theme, true,
-        palette = AppPalette(c(0xFF2DD4BF), c(0xFF14B8A6), c(0xFFFACC15), c(0xFF3A3312), c(0xFF332E14),
-            listOf(c(0xFF4A3F10), c(0xFF8A6D12), c(0xFF14B8A6), c(0xFF2DD4BF)), isDark = true,
-            onStrong = c(0xFF04211D)),
-        base = AppBaseColors(c(0xFF1F1B0E), c(0xFF2A2413), c(0xFF332C17), c(0xFFF5EFD8), c(0xFFB8AD85), c(0xFF3D3520)),
-        bubbleMe = c(0xFF713F12), bubbleMeText = c(0xFFFEF3C7),
-        bubbleReply = c(0xFF134E4A), inputBackground = c(0xFF2A2413),
-        selectedPill = c(0xFF3A3312), iconBackdrop = c(0xFF713F12), iconAccent = c(0xFF14B8A6),
-    ) else tokens(
-        theme, false,
-        palette = AppPalette(c(0xFF0F766E), c(0xFF0B6B64), c(0xFF14B8A6), c(0xFFFEF3C7), c(0xFFFDE68A),
-            listOf(c(0xFFFDE68A), c(0xFFFACC15), c(0xFF14B8A6), c(0xFF0F766E)), isDark = false),
-        base = AppBaseColors(c(0xFFFFF6DC), c(0xFFFFFDF4), c(0xFFFFFDF4), c(0xFF33301F), c(0xFF8A8262), c(0xFFEFE3B8)),
-        bubbleMe = c(0xFFFEF08A), bubbleMeText = c(0xFF713F12),
-        bubbleReply = c(0xFFCCFBF1), inputBackground = c(0xFFFEF3C7),
-        selectedPill = c(0xFFFEF3C7), iconBackdrop = c(0xFFFEF08A), iconAccent = c(0xFF14B8A6),
-    )
-
-    // D 暗色模式：本体深灰分层 + 提亮橙；浅色面中性灰 + 橙（不锁死深色）
-    AppTheme.DARK -> if (dark) tokens(
-        theme, true,
-        palette = AppPalette(c(0xFFFF8A3D), c(0xFFF96D16), c(0xFFFFB877), c(0xFF3A2415), c(0xFF33231A),
-            listOf(c(0xFF4A2A12), c(0xFF8A4A16), c(0xFFF96D16), c(0xFFFFB877)), isDark = true),
-        base = AppBaseColors(c(0xFF17181A), c(0xFF232428), c(0xFF2A2B2E), c(0xFFF2F2F3), c(0xFFA8A8AE), c(0xFF333438)),
-        bubbleMe = c(0xFF8A3D08), bubbleMeText = c(0xFFFFE8D6),
-        bubbleReply = c(0xFF2A2B2E), inputBackground = c(0xFF2A2B2E),
-        selectedPill = c(0xFF3A2415), iconBackdrop = c(0xFF3A2415), iconAccent = c(0xFFFF8A3D),
-    ) else tokens(
-        theme, false,
-        palette = AppPalette(c(0xFFF96D16), c(0xFFE85D04), c(0xFFF59A52), c(0xFFFFF0E2), c(0xFFE5E7EB),
-            listOf(c(0xFFFFD9B8), c(0xFFFFB877), c(0xFFF96D16), c(0xFFC24E02)), isDark = false),
-        base = AppBaseColors(c(0xFFF3F4F6), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFF1F2430), c(0xFF6B7280), c(0xFFE5E7EB)),
-        bubbleMe = c(0xFFFFE3CC), bubbleMeText = c(0xFF7A2E00),
-        bubbleReply = c(0xFFE9EAED), inputBackground = c(0xFFE9EAED),
-        selectedPill = c(0xFFFFF0E2), iconBackdrop = c(0xFFFFF0E2), iconAccent = c(0xFFE85D04),
-    )
-
-    // E 蓝色科技：点阵 + 青蓝描边 + 等宽数字 + 收紧圆角（浅面浅蓝点阵 / 深面深蓝点阵）
-    AppTheme.BLUE_TECH -> if (dark) tokens(
-        theme, true,
-        palette = AppPalette(c(0xFF22D3EE), c(0xFF22B8E6), c(0xFF38BDF8), c(0xFF12314D), c(0xFF16324F),
-            listOf(c(0xFF12314D), c(0xFF155E7A), c(0xFF0891B2), c(0xFF22D3EE)), isDark = true,
-            onStrong = c(0xFF03202E)),
-        base = AppBaseColors(c(0xFF0A1628), c(0xFF101E33), c(0xFF14263F), c(0xFFE6F2FF), c(0xFF8FB3D9), c(0xFF1E3A5C)),
-        bubbleMe = c(0xFF0E4A66), bubbleMeText = c(0xFFD9F4FF),
-        bubbleReply = c(0xFF14263F), inputBackground = c(0xFF101E33),
-        selectedPill = c(0xFF12314D), iconBackdrop = Color.Transparent, iconAccent = c(0xFF22D3EE),
-        dotColor = c(0xFF1E3A5C),
-    ) else tokens(
-        theme, false,
-        palette = AppPalette(c(0xFF0284C7), c(0xFF0891B2), c(0xFF38BDF8), c(0xFFE0F2FE), c(0xFFBAE6FD),
-            listOf(c(0xFFBAE6FD), c(0xFF7DD3FC), c(0xFF0284C7), c(0xFF075985)), isDark = false),
-        base = AppBaseColors(c(0xFFEEF6FF), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFF0B2A4A), c(0xFF5B7A99), c(0xFFCFE3F5)),
-        bubbleMe = c(0xFFBAE6FD), bubbleMeText = c(0xFF075985),
-        bubbleReply = c(0xFFE0F2FE), inputBackground = c(0xFFE0F2FE),
-        selectedPill = c(0xFFE0F2FE), iconBackdrop = Color.Transparent, iconAccent = c(0xFF0891B2),
-        dotColor = c(0xFFB9D6F2),
-    )
-}
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.WARM_ORANGE }
 
@@ -297,14 +168,27 @@ val LocalThemeTokens = staticCompositionLocalOf { themeTokensFor(AppTheme.WARM_O
 val LocalAppPalette = staticCompositionLocalOf { themeTokensFor(AppTheme.WARM_ORANGE, dark = false).palette }
 
 /**
+ * 解析存过的 app_theme：新五色直接命中；上一版五套整包主题的旧枚举名
+ * 映射到最接近的主题色（墨黑/暗色无对应色，回默认暖橙；便签双色→松柏绿；
+ * 蓝色科技→科技蓝），解析不出返回 null 走旧键迁移。
+ */
+fun parseAppTheme(name: String?): AppTheme? = when (name) {
+    null -> null
+    "INK_MINIMAL", "DARK" -> AppTheme.WARM_ORANGE
+    "STICKY_DUO" -> AppTheme.PINE_GREEN
+    "BLUE_TECH" -> AppTheme.TECH_BLUE
+    else -> runCatching { enumValueOf<AppTheme>(name) }.getOrNull()
+}
+
+/**
  * 老用户迁移：旧「页面风格 style_theme / 主题色 accent_color / 深浅 theme_mode」
- * 映射到 (新主题, 配色模式)。全都没存过（新用户/从未改外观）= A 暖橙 + 跟随系统。
+ * 映射到 (主题色, 深浅模式)。全都没存过（新用户/从未改外观）= 暖橙 + 跟随系统。
  * 旧键保留不删，回退旧版本不丢设置。
  *
- * - 页面风格：暗夜萤光→D+深色，深海极光→E+深色，柔雾晨光→C+浅色。
- * - 主题色：蓝→E，青碧/绿/紫/粉→C，「Muse 原版」(旧枚举名 ORANGE)→B；
- *   配色模式取旧深浅设置（浅/深/跟随），没存过为跟随系统。
- * - 只存了深浅：主题回默认 A，配色模式取旧深浅（深色即 A 的深色面暖橙暗色）。
+ * - 页面风格：暗夜萤光→暖橙+深色，深海极光→科技蓝+深色，柔雾晨光→松柏绿+浅色。
+ * - 主题色：蓝→科技蓝，青碧/绿→松柏绿，紫→葡萄紫，粉→樱粉，橙→暖橙；
+ *   深浅模式取旧深浅设置（浅/深/跟随），没存过为跟随系统。
+ * - 只存了深浅：主题色回默认暖橙，深浅模式取旧深浅。
  */
 fun migrateLegacyTheme(
     styleTheme: String?,
@@ -317,13 +201,14 @@ fun migrateLegacyTheme(
         else -> AppColorMode.SYSTEM
     }
     return when (styleTheme) {
-        "NIGHT_GLOW" -> AppTheme.DARK to AppColorMode.DARK
-        "DEEP_SEA" -> AppTheme.BLUE_TECH to AppColorMode.DARK
-        "SOFT_MIST" -> AppTheme.STICKY_DUO to AppColorMode.LIGHT
+        "NIGHT_GLOW" -> AppTheme.WARM_ORANGE to AppColorMode.DARK
+        "DEEP_SEA" -> AppTheme.TECH_BLUE to AppColorMode.DARK
+        "SOFT_MIST" -> AppTheme.PINE_GREEN to AppColorMode.LIGHT
         else -> when (accentColor) {
-            "BLUE" -> AppTheme.BLUE_TECH to legacyMode
-            "TEAL", "GREEN", "PURPLE", "ROSE" -> AppTheme.STICKY_DUO to legacyMode
-            "ORANGE" -> AppTheme.INK_MINIMAL to legacyMode
+            "BLUE" -> AppTheme.TECH_BLUE to legacyMode
+            "TEAL", "GREEN" -> AppTheme.PINE_GREEN to legacyMode
+            "PURPLE" -> AppTheme.GRAPE_PURPLE to legacyMode
+            "ROSE" -> AppTheme.SAKURA_PINK to legacyMode
             else -> AppTheme.WARM_ORANGE to legacyMode
         }
     }

@@ -15,6 +15,7 @@ import com.ldlywt.note.ui.theme.AppColorMode
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.AppThemeTokens
 import com.ldlywt.note.ui.theme.migrateLegacyTheme
+import com.ldlywt.note.ui.theme.parseAppTheme
 import com.ldlywt.note.ui.theme.themeTokensFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ private val Context.themePreferences by preferencesDataStore(name = THEME_PREFER
 
 object SettingsPreferences {
     private object PreferencesKeys {
-        /** 五套整包主题（新键）。旧三键只读作迁移来源，不再写入、也不删除。 */
+        /** 主题色五选一（新键）。旧三键只读作迁移来源，不再写入、也不删除。 */
         val APP_THEME = stringPreferencesKey("app_theme")
         val COLOR_MODE = stringPreferencesKey("color_mode")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -56,7 +57,7 @@ object SettingsPreferences {
 
     /**
      * 当前主题与配色模式：存过新键就用新键；没存过按旧三键迁移映射
-     * （见 migrateLegacyTheme），全都没存过默认 A 暖橙 + 跟随系统。
+     * （见 migrateLegacyTheme），全都没存过默认暖橙 + 跟随系统。
      * 迁移结果不回写，用户在设置里选过一次才落新键，回退旧版本旧设置还在。
      */
     private val legacyMigration: Flow<Pair<AppTheme, AppColorMode>> =
@@ -71,9 +72,7 @@ object SettingsPreferences {
     val appTheme: Flow<AppTheme> = combine(
         themePreferences.data, legacyMigration,
     ) { preferences, migrated ->
-        preferences[PreferencesKeys.APP_THEME]
-            ?.let { runCatching { enumValueOf<AppTheme>(it) }.getOrNull() }
-            ?: migrated.first
+        parseAppTheme(preferences[PreferencesKeys.APP_THEME]) ?: migrated.first
     }
 
     val colorMode: Flow<AppColorMode> = combine(

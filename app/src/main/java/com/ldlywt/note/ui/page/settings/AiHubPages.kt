@@ -97,8 +97,8 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
- * AI 页颜色令牌（Muse 原版）：白卡 + 浅灰 + 浅蓝，黑色只做选中/发送。
- * 字段名保留兼容旧调用：orange=墨黑、peach=灰底、dark=白卡。
+ * AI 页颜色令牌：白卡 + 浅灰底，选中/发送走当前主题色。
+ * 字段名保留兼容旧调用：orange=主题色 strong、peach=主题色浅底、dark=白卡。
  */
 internal object AiDesign {
     val orange: Color @Composable get() = LocalAppPalette.current.strong

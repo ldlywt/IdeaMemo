@@ -13,21 +13,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import com.ldlywt.note.ui.theme.LocalThemeTokens
-import com.ldlywt.note.ui.theme.ThemeIconStyle
 
 /**
- * 全 App 统一线条图标：24 网格、圆角端点与转角，底栏 / 侧边栏 / 设置 /
- * 编辑操作 / AI 功能 / 同步与统计共用同一套路径。底衬与线宽随五套主题切换
- * （图标三套设计稿）：A 暖橙圆润=浅橙底衬+2.0 粗线，B 墨黑极简=无底衬 1.6 细线，
- * C 便签双色=便签黄底+青绿错位影，D 暗色=深橙底衬，E 蓝色科技=青蓝方形描边框。
- * 选中态线条加粗，聊天 / AI 主形填实。深色实心底上（如薪火卡）传 backdrop=false。
+ * 全 App 唯一一套极简图标（设计稿 ideamemo-ji-jian-tu-biao-wu-zhu-ti-se）：
+ * 24 网格、无底衬纯线条、线宽统一 2.25、圆头圆角，底栏 / 侧边栏 / 设置 /
+ * 编辑操作 / AI 功能 / 同步与统计共用同一套路径。换主题色只换颜色，
+ * 图标形状、线宽、大小不动；选中态靠颜色变主题色 + 浅色胶囊垫底，
+ * 不加粗不填实。AI 星芒是全套唯一实心图形（底栏一眼认出），
+ * [filled] 只给薪火卡火焰等实心底场景显式填实。
  */
 enum class LineIconKind {
     Chat, List, Ai, Sync,
     Note, Tag, Calendar, Photo, Insight, Wander, Flame, Trash, Gear, Search, Star, Pen, Menu,
     Appearance, Cloud, Lock, Bell, Database, Transfer, Key, Info, Heart,
     Font, Language, Link, Ball, Fingerprint, Wifi, Download, Upload, Phone, Alert, Palette, Layers,
+    Sun, Moon,
 }
 
 @Composable
@@ -37,50 +37,13 @@ fun LineIcon(
     modifier: Modifier = Modifier,
     filled: Boolean = false,
     strokeWidth: Float? = null,
-    backdrop: Boolean = true,
 ) {
-    val tokens = LocalThemeTokens.current
-    val effectiveStroke = strokeWidth
-        ?: if (filled) tokens.iconStrokeFilled else tokens.iconStroke
+    val effectiveStroke = strokeWidth ?: 2.25f
     Canvas(modifier) {
         val s = size.minDimension / 24f
         val stroke = Stroke(width = effectiveStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
         // 在 24 单位坐标系里绘制，线宽随图标尺寸等比缩放
         withTransform({ scale(scaleX = s, scaleY = s, pivot = Offset.Zero) }) {
-            // 主题图标底衬：字形占 3.5–20.5，底衬铺满 24 网格不压字形
-            if (backdrop) {
-                when (tokens.iconStyle) {
-                    ThemeIconStyle.ROUNDED_SOFT, ThemeIconStyle.DARK_SOFT -> drawRoundRect(
-                        color = tokens.iconBackdrop,
-                        topLeft = Offset(0.4f, 0.4f),
-                        size = Size(23.2f, 23.2f),
-                        cornerRadius = CornerRadius(7f, 7f),
-                    )
-                    ThemeIconStyle.STICKY_DUO -> {
-                        // 青绿错位影 + 便签黄底，双色便签感
-                        drawRoundRect(
-                            color = tokens.iconAccent,
-                            topLeft = Offset(2.2f, 2.2f),
-                            size = Size(21.4f, 21.4f),
-                            cornerRadius = CornerRadius(5f, 5f),
-                        )
-                        drawRoundRect(
-                            color = tokens.iconBackdrop,
-                            topLeft = Offset(0.4f, 0.4f),
-                            size = Size(21.4f, 21.4f),
-                            cornerRadius = CornerRadius(5f, 5f),
-                        )
-                    }
-                    ThemeIconStyle.TECH_OUTLINE -> drawRoundRect(
-                        color = tokens.iconAccent.copy(alpha = 0.75f),
-                        topLeft = Offset(0.7f, 0.7f),
-                        size = Size(22.6f, 22.6f),
-                        cornerRadius = CornerRadius(4f, 4f),
-                        style = Stroke(width = 1.1f),
-                    )
-                    ThemeIconStyle.THIN_LINE -> Unit
-                }
-            }
             fun path(block: Path.() -> Unit): Path = Path().apply(block)
             fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
                 drawLine(color, Offset(x1, y1), Offset(x2, y2), effectiveStroke, StrokeCap.Round)
@@ -102,7 +65,7 @@ fun LineIcon(
                     cubicTo(4.72f, 15.3f, 4f, 13.55f, 4f, 11.6f)
                     cubicTo(4f, 7.1f, 7f, 3.5f, 12f, 3.5f)
                     close()
-                }, fill = filled)
+                })
                 LineIconKind.List, LineIconKind.Note -> {
                     draw(path {
                         moveTo(6f, 3.5f); lineTo(15.5f, 3.5f); lineTo(19f, 7f)
@@ -377,6 +340,19 @@ fun LineIcon(
                     draw(path { moveTo(4.5f, 12.5f); lineTo(12f, 16.5f); lineTo(19.5f, 12.5f) })
                     draw(path { moveTo(4.5f, 16.5f); lineTo(12f, 20.5f); lineTo(19.5f, 16.5f) })
                 }
+                LineIconKind.Sun -> {
+                    circle(12f, 12f, 4f)
+                    line(12f, 2.5f, 12f, 4.9f); line(12f, 19.1f, 12f, 21.5f)
+                    line(2.5f, 12f, 4.9f, 12f); line(19.1f, 12f, 21.5f, 12f)
+                    line(5.2f, 5.2f, 6.9f, 6.9f); line(17.1f, 17.1f, 18.8f, 18.8f)
+                    line(18.8f, 5.2f, 17.1f, 6.9f); line(6.9f, 17.1f, 5.2f, 18.8f)
+                }
+                LineIconKind.Moon -> draw(path {
+                    moveTo(20f, 14.5f)
+                    arcTo(Rect(3.5f, 3.5f, 20.5f, 20.5f), 17f, 236f, false)
+                    quadraticBezierTo(12f, 12f, 20f, 14.5f)
+                    close()
+                })
                 LineIconKind.Alert -> {
                     circle(12f, 12f, 8.5f)
                     line(12f, 7.5f, 12f, 13f)

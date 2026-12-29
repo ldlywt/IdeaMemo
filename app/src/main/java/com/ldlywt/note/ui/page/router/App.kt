@@ -120,7 +120,7 @@ fun App() {
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
     val currentDensity = LocalDensity.current
 
-    // 五套整包主题 × 配色模式：一套令牌同时定配色/图标/圆角/气泡/胶囊，见 AppTheme.kt
+    // 五个主题色 × 深浅模式：只换颜色令牌，极简图标与圆角不变，见 AppTheme.kt
     val tokens = resolved.tokens
     val darkTheme = resolved.dark
     val targetPalette = tokens.palette
