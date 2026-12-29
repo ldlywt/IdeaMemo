@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoneAll
@@ -276,6 +276,36 @@ fun AllNotePage(
                 }
             }
         }
+        // 列表页灰色搜索胶囊（Muse 原版 searchpill，全 APP 唯一搜索入口之一，与顶栏搜索同去向）
+        if (!selectionMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.soft)
+                    .clickable {
+                        navController.navigate(Screen.Search) { launchSingleTop = true }
+                    }
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = SaltTheme.colors.subText,
+                    modifier = Modifier.size(21.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.search_hint),
+                    color = SaltTheme.colors.subText,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                )
+            }
+        }
         if (filterTags.isNotEmpty() && !selectionMode) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -469,24 +499,21 @@ fun MoreMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(28.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (danger) dangerColor else SaltTheme.colors.subText,
-                modifier = Modifier.size(19.dp)
+                tint = if (danger) dangerColor else SaltTheme.colors.text,
+                modifier = Modifier.size(24.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -494,8 +521,8 @@ fun MoreMenuItem(
             Text(
                 text = text,
                 color = if (danger) dangerColor else SaltTheme.colors.text,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
             )
             if (subtitle != null) {
@@ -530,8 +557,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
             .clickable { onClick() },
         shape = RoundedCornerShape(tokens.noteCardCorner),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
@@ -554,7 +580,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
         }
     }
@@ -592,7 +618,7 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.background,
+        containerColor = SaltTheme.colors.subBackground,
         dragHandle = { SaltDragHandle() }
     ) {
         Column(
@@ -633,19 +659,19 @@ fun ModernDateRangePicker(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = tokens.spaceL)
-                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                    .background(SaltTheme.colors.subBackground)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.soft)
                     .padding(tokens.spaceXs)
             ) {
                 val tabModifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .clickable { selectingStartDate = !selectingStartDate }
                     .padding(vertical = tokens.spaceS)
 
                 Box(
                     modifier = tabModifier.then(
-                        if (selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (selectingStartDate) Modifier.background(SaltTheme.colors.subBackground) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -660,7 +686,7 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.subBackground) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {

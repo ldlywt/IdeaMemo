@@ -112,8 +112,7 @@ fun NoteCard(
         colors = CardDefaults.cardColors(
             containerColor = SaltTheme.colors.subBackground
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             // 首屏错峰浮起 420ms/卡、35ms 间隔最多 8 张；按压缩放 0.96·120ms
             .motionEnter(
@@ -158,9 +157,9 @@ fun NoteCard(
                 Text(
                     text = note.noteTitle!!,
                     style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 16.sp,
+                        fontSize = 16.5.sp,
                         lineHeight = 23.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text
                     ),
                     maxLines = 2,
@@ -173,8 +172,8 @@ fun NoteCard(
                     markdown = note.content,
                     maxLines = if (isExpanded) collapsedMaxLines else Int.MAX_VALUE,
                     style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 15.sp,
-                        lineHeight = 25.sp,
+                        fontSize = 14.5.sp,
+                        lineHeight = 23.sp,
                         color = SaltTheme.colors.text
                     ), onTagClick = {
                         if (from == NoteCardFrom.COMMON && isCanNavigate) {
@@ -207,9 +206,9 @@ fun NoteCard(
                     modifier = Modifier
                         .clickable { isExpanded = !isExpanded }
                         .padding(vertical = 2.dp),
-                    color = palette.primary,
+                    color = SaltTheme.colors.text,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -218,8 +217,7 @@ fun NoteCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SaltTheme.colors.background, RoundedCornerShape(12.dp))
-                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
+                        .background(SaltTheme.colors.background, RoundedCornerShape(16.dp))
 //                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
@@ -264,8 +262,7 @@ fun NoteCard(
             ) {
                 Text(
                     text = relativeNoteTime(note.createTime),
-                    fontSize = 11.sp,
-                    fontFamily = DesignMono,
+                    fontSize = 12.sp,
                     color = SaltTheme.colors.subText,
                     maxLines = 1
                 )
@@ -370,8 +367,8 @@ fun NoteCard(
                         R.string.updated_at,
                         relativeNoteTime(note.updateTime)
                     ),
-                    fontSize = 11.sp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.8f),
+                    fontSize = 12.sp,
+                    color = SaltTheme.colors.subText,
                     maxLines = 1
                 )
             }
@@ -390,22 +387,21 @@ fun NoteCard(
 
 }
 
-/** 底部标签胶囊：主题色浅底 + 主题色字，仅展示（跳转仍走正文内 #标签）。 */
+/** 底部标签小片：浅灰底 + 辅助灰字（不再五颜六色），仅展示。 */
 @Composable
 private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
     val density = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = palette.primary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Normal,
+        color = SaltTheme.colors.subText,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .clip(RoundedCornerShape(DesignRadius.Tag))
-            .background(palette.soft)
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(SaltTheme.colors.background)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
     )
 }
 

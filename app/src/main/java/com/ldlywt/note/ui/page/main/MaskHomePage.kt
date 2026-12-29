@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,6 +88,7 @@ import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.tabEnterTransition
 import com.ldlywt.note.ui.motion.tabExitTransition
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.MuseBubble
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -390,7 +390,7 @@ private fun HomeGroupedMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(palette.soft)
                     .padding(4.dp),
             ) {
@@ -452,9 +452,8 @@ private fun HomeGroupedMenu(
 private fun MenuGroupTitle(text: String) {
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontFamily = com.ldlywt.note.component.DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
     )
@@ -471,16 +470,16 @@ private fun MenuViewSegment(
     Box(
         modifier = modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) palette.strong else Color.Transparent)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) SaltTheme.colors.subBackground else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) palette.onStrong else SaltTheme.colors.subText,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
         )
     }
 }
@@ -602,14 +601,14 @@ private fun ChatHomeTab(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+                        .clip(CircleShape)
+                        .background(SaltTheme.colors.subBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.EditNote,
                         contentDescription = null,
-                        tint = SaltTheme.colors.subText,
+                        tint = SaltTheme.colors.text,
                         modifier = Modifier.size(28.dp),
                     )
                 }
@@ -653,22 +652,15 @@ private fun ChatHomeTab(
                             )
                     ) {
                         if (showTime) {
-                            Row(
+                            Text(
+                                text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
+                                color = SaltTheme.colors.subText,
+                                fontSize = 12.sp,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(bottom = density.chatTimeGap),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(Modifier.weight(1f).height(1.dp).background(SaltTheme.colors.stroke))
-                                Text(
-                                    text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
-                                    color = SaltTheme.colors.subText,
-                                    fontSize = 11.sp,
-                                    fontFamily = com.ldlywt.note.component.DesignMono,
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                )
-                                Box(Modifier.weight(1f).height(1.dp).background(SaltTheme.colors.stroke))
-                            }
+                                    .padding(bottom = density.chatTimeGap, top = density.spaceS),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                         ChatBubble(
                             bean = bean,
@@ -715,7 +707,10 @@ private fun ChatHomeTab(
     }
 }
 
-/** 聊天卡片流（重新设计）：全宽白卡 16dp 圆角 + 描边，不是气泡流；#标签高亮可点，图片/语音在卡内，点卡进详情。 */
+/**
+ * 聊天气泡（Muse 原版）：纯文字笔记 = 右对齐浅蓝气泡（max 82%、圆角 24/尾 8）；
+ * 带图/语音/引用 = 左对齐白色笔记卡（max 92%）。#标签可点，点气泡进详情。
+ */
 @Composable
 private fun ChatBubble(
     bean: NoteShowBean,
@@ -731,14 +726,20 @@ private fun ChatBubble(
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
     val hasText = !note.noteTitle.isNullOrBlank() || note.content.isNotBlank()
 
+    val textOnly = images.isEmpty() && audios.isEmpty() && bean.parentNote == null
+    val bubbleColor = if (textOnly) MuseBubble.me(palette.isDark) else SaltTheme.colors.subBackground
+    val bubbleText = if (textOnly) MuseBubble.meText(palette.isDark) else SaltTheme.colors.text
     Box(modifier = Modifier.fillMaxWidth()) {
         BoxWithConstraints {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SaltTheme.colors.subBackground)
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
+                    .align(if (textOnly) Alignment.CenterEnd else Alignment.CenterStart)
+                    .widthIn(max = maxWidth * if (textOnly) 0.82f else 0.92f)
+                    .clip(
+                        if (textOnly) RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp)
+                        else RoundedCornerShape(24.dp, 24.dp, 24.dp, 8.dp)
+                    )
+                    .background(bubbleColor)
                     .clickable(onClick = onClick)
                     .padding(horizontal = density.bubblePaddingH, vertical = density.bubblePaddingV),
             ) {
@@ -751,9 +752,8 @@ private fun ChatBubble(
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(SaltTheme.colors.background)
-                            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
                             .padding(horizontal = density.spaceM, vertical = density.spaceS),
                     )
                     Spacer(Modifier.height(density.noteCardBlockGap))
@@ -761,10 +761,10 @@ private fun ChatBubble(
                 if (!note.noteTitle.isNullOrBlank()) {
                     Text(
                         text = note.noteTitle!!,
-                        color = SaltTheme.colors.text,
-                        fontSize = 15.sp,
+                        color = bubbleText,
+                        fontSize = 16.sp,
                         lineHeight = 22.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     if (note.content.isNotBlank()) Spacer(Modifier.height(density.spaceXs))
                 }
@@ -773,11 +773,11 @@ private fun ChatBubble(
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 25.sp,
-                            color = SaltTheme.colors.text,
+                            fontSize = 16.sp,
+                            lineHeight = 24.sp,
+                            color = bubbleText,
                         ),
-                        linkColor = palette.primary,
+                        linkColor = bubbleText,
                         onTagClick = onTagClick,
                         autoLink = autoLink,
                     )
@@ -821,7 +821,7 @@ private fun AiTagGeneratingRow() {
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(12.dp),
-            color = palette.primary,
+            color = SaltTheme.colors.text,
             strokeWidth = 1.5.dp,
         )
         Spacer(Modifier.width(density.spaceS))
@@ -852,23 +852,23 @@ private fun AiTagChipRow(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(palette.soft)
-                .padding(start = 10.dp, end = density.spaceXs, top = 5.dp, bottom = 5.dp),
+                .clip(RoundedCornerShape(12.dp))
+                .background(SaltTheme.colors.subBackground)
+                .padding(start = 12.dp, end = density.spaceXs, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
-                tint = palette.primary,
+                tint = SaltTheme.colors.text,
                 modifier = Modifier.size(13.dp),
             )
             Spacer(Modifier.width(density.spaceXs))
             Text(
                 text = if (tag.startsWith("#")) tag else "#$tag",
-                color = palette.primary,
+                color = SaltTheme.colors.text,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
