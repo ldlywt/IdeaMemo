@@ -60,14 +60,10 @@ class FloatingBallService : Service() {
         ballSize = (dp(56) * BALL_SCALE).toInt()
         addBall()
         serviceScope.launch {
-            SettingsPreferences.appTheme.collect { theme ->
-                applyBallColor(theme)
+            SettingsPreferences.resolvedTheme.collect { resolved ->
+                ballBackground?.setColor(resolved.tokens.palette.strong.toArgb())
             }
         }
-    }
-
-    private fun applyBallColor(theme: AppTheme) {
-        ballBackground?.setColor(themeTokensFor(theme).palette.strong.toArgb())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -109,7 +105,7 @@ class FloatingBallService : Service() {
             setPadding(padding, padding, padding, padding)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(themeTokensFor(AppTheme.WARM_ORANGE).palette.strong.toArgb())
+                setColor(themeTokensFor(AppTheme.WARM_ORANGE, dark = false).palette.strong.toArgb())
                 setStroke((1.5f * density * BALL_SCALE).toInt().coerceAtLeast(1), 0x40FFFFFF)
             }.also { ballBackground = it }
         }

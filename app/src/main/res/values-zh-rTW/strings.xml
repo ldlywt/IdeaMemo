@@ -143,6 +143,10 @@
     <string name="share_app">分享應用</string>
     <string name="android_12_and_above_only">僅支援Android 12及以上系統</string>
     <string name="user_interface">用戶界面</string>
+    <string name="app_color_mode_title">配色模式</string>
+    <string name="app_color_mode_system">跟隨系統</string>
+    <string name="app_color_mode_light">淺色</string>
+    <string name="app_color_mode_dark">深色</string>
     <string name="app_theme_title">主題</string>
     <string name="app_theme_warm_orange">暖橙圓潤</string>
     <string name="app_theme_warm_orange_desc">暖橙圓潤圖示 · 預設</string>

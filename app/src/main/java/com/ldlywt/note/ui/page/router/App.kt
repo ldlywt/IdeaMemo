@@ -80,6 +80,7 @@ import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
+import com.ldlywt.note.ui.theme.AppColorMode
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalAppTheme
@@ -109,13 +110,19 @@ fun NavHostController.debouncedPopBackStack() {
 @Composable
 fun App() {
     val navController = rememberNavController()
-    val appTheme by SettingsPreferences.appTheme.collectAsState(AppTheme.WARM_ORANGE)
+    val resolved by SettingsPreferences.resolvedTheme.collectAsState(
+        SettingsPreferences.ResolvedTheme(
+            AppTheme.WARM_ORANGE, AppColorMode.SYSTEM, dark = false,
+            themeTokensFor(AppTheme.WARM_ORANGE, dark = false),
+        )
+    )
+    val appTheme = resolved.theme
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
     val currentDensity = LocalDensity.current
 
-    // 五套整包主题：一套令牌同时定配色/图标/圆角/气泡/胶囊，见 AppTheme.kt
-    val tokens = themeTokensFor(appTheme)
-    val darkTheme = tokens.isDark
+    // 五套整包主题 × 配色模式：一套令牌同时定配色/图标/圆角/气泡/胶囊，见 AppTheme.kt
+    val tokens = resolved.tokens
+    val darkTheme = resolved.dark
     val targetPalette = tokens.palette
     // 设置/主题：全局颜色 300ms 平滑过渡，换主题像换衣服不像刷新
     val colorSpec = tween<androidx.compose.ui.graphics.Color>(

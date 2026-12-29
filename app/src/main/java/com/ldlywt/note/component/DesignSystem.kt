@@ -1,6 +1,7 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -27,16 +30,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.ui.theme.ThemeIconStyle
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * Muse 原版设计令牌（设计空间 ideamemo-museyuan-ban-feng-ge）。
- *
- * 浅灰底 #F1F1F3 + 白色大圆角卡 + 浅蓝气泡 #B7D8F8 + 灰胶囊输入框 #E9EAED +
- * 悬浮白色圆形按钮；黑色只出现在选中态图标与发送键/主按钮，不做背景。
- * 圆角分档：分组卡 28 / 笔记卡·功能块 24 / 列表行选中 16 / 标签 12，
- * 胶囊形只留给输入框、搜索框、主按钮这类原版零件。
- * 间距只用 4/8/12/16/24/32/48，组内 < 组间。图标黑色线条、不加彩色底/描边框。
+ * 设计令牌：五套整包主题共用骨架，颜色/圆角/图标底衬读 LocalThemeTokens
+ * （A 暖橙默认 / B 墨黑极简=Muse 原版 / C 便签双色 / D 暗色 / E 蓝色科技）。
+ * 圆角分档随主题（科技收紧、便签略收），胶囊形只留给输入框、搜索框与
+ * 圆润主题的主按钮。间距只用 4/8/12/16/24/32/48，组内 < 组间。
  */
 object DesignRadius {
     val Tag = 12.dp
@@ -64,9 +66,41 @@ val DesignSerif: FontFamily = FontFamily.SansSerif
 /** 元信息体：同无衬线，数字靠 tabular 排版（保留名字兼容旧调用）。 */
 val DesignMono: FontFamily = FontFamily.SansSerif
 
+/** 数字字体：蓝色科技主题等宽，其余无衬线。统计/画像等数字处用这个。 */
+@Composable
+fun themeNumberFont(): FontFamily =
+    if (LocalThemeTokens.current.monoNumbers) FontFamily.Monospace else FontFamily.SansSerif
+
 /**
- * 统一图标位：28dp 纯线条图标，无描边框、无彩色底（Muse 原版行首图标）。
- * [tint] 默认正文黑；未选中/次要场景由调用方传辅助灰。
+ * 页面底：主题背景色；蓝色科技主题再铺一层深蓝点阵（间距 24dp、点半径 1.2dp），
+ * 其余主题只是纯色底。主屏/底栏/洞察等整页根容器用它代替写死 background。
+ */
+@Composable
+fun Modifier.themeBackground(): Modifier {
+    val tokens = LocalThemeTokens.current
+    val base = background(tokens.base.background)
+    if (!tokens.dotGrid) return base
+    val dot = tokens.dotColor
+    return base.drawBehind {
+        val step = 24.dp.toPx()
+        val radius = 1.2.dp.toPx()
+        var y = step / 2f
+        while (y < size.height) {
+            var x = step / 2f
+            while (x < size.width) {
+                drawCircle(color = dot, radius = radius, center = Offset(x, y))
+                x += step
+            }
+            y += step
+        }
+    }
+}
+
+/**
+ * 统一图标位：28dp 图标 + 主题底衬（A 浅橙圆润底 / B 无底细线 /
+ * C 便签黄底青绿影 / D 深橙底 / E 青蓝方形描边），与 LineIcon 同一套规则，
+ * 保证 Material 图标与自绘线条图标在同一主题下长得一致。
+ * [tint] 默认正文色；未选中/次要场景由调用方传辅助灰。
  */
 @Composable
 fun DesignIconTile(
@@ -75,11 +109,24 @@ fun DesignIconTile(
     tint: Color = SaltTheme.colors.text,
     borderColor: Color = SaltTheme.colors.stroke,
 ) {
+    val tokens = LocalThemeTokens.current
+    val corner = RoundedCornerShape(tokens.iconBackdropCorner)
+    var box = modifier.size(28.dp)
+    box = when (tokens.iconStyle) {
+        ThemeIconStyle.ROUNDED_SOFT, ThemeIconStyle.DARK_SOFT ->
+            box.clip(corner).background(tokens.iconBackdrop)
+        ThemeIconStyle.STICKY_DUO ->
+            box.clip(corner).background(tokens.iconBackdrop)
+                .border(1.dp, tokens.iconAccent.copy(alpha = 0.55f), corner)
+        ThemeIconStyle.TECH_OUTLINE ->
+            box.clip(corner).border(1.dp, tokens.iconAccent.copy(alpha = 0.75f), corner)
+        ThemeIconStyle.THIN_LINE -> box
+    }
     Box(
-        modifier = modifier.size(28.dp),
+        modifier = box,
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(25.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -98,7 +145,7 @@ fun DesignSectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * 唯一主按钮：黑色胶囊（黑色只做主动作/选中）、无渐变、无发光。页面内至多一个。
+ * 唯一主按钮：主题 strong 实心（A 深橙 / B 墨黑 / C 青绿 / D 提亮橙 / E 青蓝）、无渐变、无发光。页面内至多一个。
  */
 @Composable
 fun DesignPrimaryButton(
@@ -111,7 +158,7 @@ fun DesignPrimaryButton(
     var box = modifier
         .fillMaxWidth()
         .heightIn(min = 56.dp)
-        .clip(RoundedCornerShape(DesignRadius.Button))
+        .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
         .background(if (enabled) palette.strong else palette.track)
     if (enabled) box = box.motionClickable(haptic = true) { onClick() }
     Box(
@@ -130,7 +177,7 @@ fun DesignPrimaryButton(
     }
 }
 
-/** 次按钮：灰底胶囊（#E9EAED），与输入框同灰。 */
+/** 次按钮：主题输入框底色，与输入框同底。 */
 @Composable
 fun DesignGhostButton(
     text: String,
@@ -141,8 +188,8 @@ fun DesignGhostButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(DesignRadius.Button))
-            .background(SaltTheme.colors.background)
+            .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
+            .background(LocalThemeTokens.current.inputBackground)
             .motionClickable(haptic = true) { onClick() }
             .padding(horizontal = DesignSpace.L, vertical = DesignSpace.M),
         contentAlignment = Alignment.Center,
@@ -158,7 +205,7 @@ fun DesignGhostButton(
     }
 }
 
-/** 标签 chip：浅灰小片 + 辅助灰字；选中才变黑底白字（黑色是状态不是背景）。 */
+/** 标签 chip：浅底小片 + 辅助灰字；选中变主题 strong 实心。 */
 @Composable
 fun DesignTagChip(
     text: String,
@@ -168,7 +215,7 @@ fun DesignTagChip(
 ) {
     val palette = LocalAppPalette.current
     var box = modifier
-        .clip(RoundedCornerShape(DesignRadius.Tag))
+        .clip(RoundedCornerShape(LocalThemeTokens.current.tagCorner))
         .background(if (selected) palette.strong else SaltTheme.colors.background)
     if (onClick != null) box = box.motionClickable(haptic = true) { onClick() }
     Box(modifier = box.padding(horizontal = 10.dp, vertical = 5.dp)) {
@@ -203,7 +250,7 @@ fun DesignRow(
     var row = modifier
         .fillMaxWidth()
         .heightIn(min = 64.dp)
-        .clip(RoundedCornerShape(DesignRadius.Card))
+        .clip(RoundedCornerShape(LocalThemeTokens.current.cardCorner))
         .background(if (highlighted) palette.soft else SaltTheme.colors.subBackground)
     if (onClick != null) row = row.motionClickable(haptic = true) { onClick() }
     Row(

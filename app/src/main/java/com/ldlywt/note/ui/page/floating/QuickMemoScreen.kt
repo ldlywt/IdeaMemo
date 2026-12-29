@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
+import com.ldlywt.note.ui.theme.AppColorMode
 import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalAppTheme
@@ -61,9 +62,15 @@ import kotlinx.coroutines.delay
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
-    val appTheme by SettingsPreferences.appTheme.collectAsState(AppTheme.WARM_ORANGE)
-    val tokens = themeTokensFor(appTheme)
-    val darkTheme = tokens.isDark
+    val resolved by SettingsPreferences.resolvedTheme.collectAsState(
+        SettingsPreferences.ResolvedTheme(
+            AppTheme.WARM_ORANGE, AppColorMode.SYSTEM, dark = false,
+            themeTokensFor(AppTheme.WARM_ORANGE, dark = false),
+        )
+    )
+    val appTheme = resolved.theme
+    val tokens = resolved.tokens
+    val darkTheme = resolved.dark
     val palette = tokens.palette
     val colors = SaltColors(
         highlight = palette.primary, text = tokens.base.text, subText = tokens.base.subText,

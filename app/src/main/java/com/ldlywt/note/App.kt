@@ -53,8 +53,8 @@ class App : Application() {
         }
 
         applicationScope.launch {
-            SettingsPreferences.appTheme.collect {
-                SettingsPreferences.applyAppCompatTheme(it)
+            SettingsPreferences.resolvedTheme.collect {
+                SettingsPreferences.applyAppCompatDark(it.dark)
             }
         }
     }

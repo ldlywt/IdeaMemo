@@ -13,11 +13,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.ui.theme.ThemeIconStyle
 
 /**
- * 全 App 统一线条图标（底部导航设计稿）：24 网格、1.8 线宽、圆角端点与转角、
- * 黑色描边、不加彩色底。底栏 / 侧边栏 / 设置 / 同步页共用同一套路径，
- * 与设计稿 SVG 一一对应。选中态线条加粗到 2.1，聊天 / AI 主形填实。
+ * 全 App 统一线条图标：24 网格、圆角端点与转角，底栏 / 侧边栏 / 设置 /
+ * 编辑操作 / AI 功能 / 同步与统计共用同一套路径。底衬与线宽随五套主题切换
+ * （图标三套设计稿）：A 暖橙圆润=浅橙底衬+2.0 粗线，B 墨黑极简=无底衬 1.6 细线，
+ * C 便签双色=便签黄底+青绿错位影，D 暗色=深橙底衬，E 蓝色科技=青蓝方形描边框。
+ * 选中态线条加粗，聊天 / AI 主形填实。深色实心底上（如薪火卡）传 backdrop=false。
  */
 enum class LineIconKind {
     Chat, List, Ai, Sync,
@@ -32,16 +36,54 @@ fun LineIcon(
     color: Color,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
-    strokeWidth: Float = if (filled) 2.1f else 1.8f,
+    strokeWidth: Float? = null,
+    backdrop: Boolean = true,
 ) {
+    val tokens = LocalThemeTokens.current
+    val effectiveStroke = strokeWidth
+        ?: if (filled) tokens.iconStrokeFilled else tokens.iconStroke
     Canvas(modifier) {
         val s = size.minDimension / 24f
-        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(width = effectiveStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
         // 在 24 单位坐标系里绘制，线宽随图标尺寸等比缩放
         withTransform({ scale(scaleX = s, scaleY = s, pivot = Offset.Zero) }) {
+            // 主题图标底衬：字形占 3.5–20.5，底衬铺满 24 网格不压字形
+            if (backdrop) {
+                when (tokens.iconStyle) {
+                    ThemeIconStyle.ROUNDED_SOFT, ThemeIconStyle.DARK_SOFT -> drawRoundRect(
+                        color = tokens.iconBackdrop,
+                        topLeft = Offset(0.4f, 0.4f),
+                        size = Size(23.2f, 23.2f),
+                        cornerRadius = CornerRadius(7f, 7f),
+                    )
+                    ThemeIconStyle.STICKY_DUO -> {
+                        // 青绿错位影 + 便签黄底，双色便签感
+                        drawRoundRect(
+                            color = tokens.iconAccent,
+                            topLeft = Offset(2.2f, 2.2f),
+                            size = Size(21.4f, 21.4f),
+                            cornerRadius = CornerRadius(5f, 5f),
+                        )
+                        drawRoundRect(
+                            color = tokens.iconBackdrop,
+                            topLeft = Offset(0.4f, 0.4f),
+                            size = Size(21.4f, 21.4f),
+                            cornerRadius = CornerRadius(5f, 5f),
+                        )
+                    }
+                    ThemeIconStyle.TECH_OUTLINE -> drawRoundRect(
+                        color = tokens.iconAccent.copy(alpha = 0.75f),
+                        topLeft = Offset(0.7f, 0.7f),
+                        size = Size(22.6f, 22.6f),
+                        cornerRadius = CornerRadius(4f, 4f),
+                        style = Stroke(width = 1.1f),
+                    )
+                    ThemeIconStyle.THIN_LINE -> Unit
+                }
+            }
             fun path(block: Path.() -> Unit): Path = Path().apply(block)
             fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
-                drawLine(color, Offset(x1, y1), Offset(x2, y2), strokeWidth, StrokeCap.Round)
+                drawLine(color, Offset(x1, y1), Offset(x2, y2), effectiveStroke, StrokeCap.Round)
             fun circle(cx: Float, cy: Float, r: Float, fill: Boolean = false) =
                 drawCircle(color, r, Offset(cx, cy), style = if (fill) androidx.compose.ui.graphics.drawscope.Fill else stroke)
             fun arc(left: Float, top: Float, size: Float, start: Float, sweep: Float) =

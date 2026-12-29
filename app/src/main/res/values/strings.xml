@@ -145,6 +145,10 @@
     <string name="android_12_and_above_only">Only supports Android 12 and above</string>
 
     <string name="user_interface">Theme And Style</string>
+    <string name="app_color_mode_title">Color Mode</string>
+    <string name="app_color_mode_system">System</string>
+    <string name="app_color_mode_light">Light</string>
+    <string name="app_color_mode_dark">Dark</string>
     <string name="app_theme_title">Theme</string>
     <string name="app_theme_warm_orange">Warm Orange</string>
     <string name="app_theme_warm_orange_desc">Rounded orange icons · default</string>

@@ -11,15 +11,16 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
+import com.ldlywt.note.ui.theme.AppColorMode
 import com.ldlywt.note.ui.theme.AppTheme
+import com.ldlywt.note.ui.theme.AppThemeTokens
 import com.ldlywt.note.ui.theme.migrateLegacyTheme
-import kotlinx.coroutines.Dispatchers
+import com.ldlywt.note.ui.theme.themeTokensFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
 
 private const val THEME_PREFERENCES = "THEME_PREFERENCES"
 private val Context.themePreferences by preferencesDataStore(name = THEME_PREFERENCES)
@@ -29,6 +30,7 @@ object SettingsPreferences {
     private object PreferencesKeys {
         /** 五套整包主题（新键）。旧三键只读作迁移来源，不再写入、也不删除。 */
         val APP_THEME = stringPreferencesKey("app_theme")
+        val COLOR_MODE = stringPreferencesKey("color_mode")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val STYLE_THEME = stringPreferencesKey("style_theme")
@@ -53,23 +55,53 @@ object SettingsPreferences {
 
 
     /**
-     * 当前主题：存过新键就用新键；没存过按旧三键迁移映射（见 migrateLegacyTheme），
-     * 全都没存过默认 A 暖橙。迁移结果不回写，用户在设置里选过一次才落新键，
-     * 这样回退旧版本时旧设置还在。
+     * 当前主题与配色模式：存过新键就用新键；没存过按旧三键迁移映射
+     * （见 migrateLegacyTheme），全都没存过默认 A 暖橙 + 跟随系统。
+     * 迁移结果不回写，用户在设置里选过一次才落新键，回退旧版本旧设置还在。
      */
-    // combine 系统深色：旧「跟随系统」用户在系统切换深浅时迁移结果随之更新；
-    // 一旦在设置里选过新主题（落了新键），系统深浅不再影响。
-    val appTheme: Flow<AppTheme> =
-        combine(themePreferences.data, _systemDark) { preferences, systemDark ->
-            preferences[PreferencesKeys.APP_THEME]
-                ?.let { runCatching { enumValueOf<AppTheme>(it) }.getOrNull() }
-                ?: migrateLegacyTheme(
-                    styleTheme = preferences[PreferencesKeys.STYLE_THEME],
-                    accentColor = preferences[PreferencesKeys.ACCENT_COLOR],
-                    themeMode = preferences[PreferencesKeys.THEME_MODE],
-                    systemDark = systemDark,
-                )
+    private val legacyMigration: Flow<Pair<AppTheme, AppColorMode>> =
+        themePreferences.data.map { preferences ->
+            migrateLegacyTheme(
+                styleTheme = preferences[PreferencesKeys.STYLE_THEME],
+                accentColor = preferences[PreferencesKeys.ACCENT_COLOR],
+                themeMode = preferences[PreferencesKeys.THEME_MODE],
+            )
         }
+
+    val appTheme: Flow<AppTheme> = combine(
+        themePreferences.data, legacyMigration,
+    ) { preferences, migrated ->
+        preferences[PreferencesKeys.APP_THEME]
+            ?.let { runCatching { enumValueOf<AppTheme>(it) }.getOrNull() }
+            ?: migrated.first
+    }
+
+    val colorMode: Flow<AppColorMode> = combine(
+        themePreferences.data, legacyMigration,
+    ) { preferences, migrated ->
+        preferences[PreferencesKeys.COLOR_MODE]
+            ?.let { runCatching { enumValueOf<AppColorMode>(it) }.getOrNull() }
+            ?: migrated.second
+    }
+
+    /** 主题 + 配色模式 + 系统深浅合成后的生效结果，UI 层只读这个。 */
+    data class ResolvedTheme(
+        val theme: AppTheme,
+        val colorMode: AppColorMode,
+        val dark: Boolean,
+        val tokens: AppThemeTokens,
+    )
+
+    val resolvedTheme: Flow<ResolvedTheme> =
+        combine(appTheme, colorMode, _systemDark) { theme, mode, systemDark ->
+            val dark = when (mode) {
+                AppColorMode.SYSTEM -> systemDark
+                AppColorMode.LIGHT -> false
+                AppColorMode.DARK -> true
+            }
+            ResolvedTheme(theme, mode, dark, themeTokensFor(theme, dark))
+        }
+
     val firstLaunch = themePreferences.getBoolean(PreferencesKeys.FIRST_LAUNCH, true)
 
     /** Text scale in percent, e.g. 100 means the system font scale. */
@@ -98,9 +130,8 @@ object SettingsPreferences {
         }
     }
 
-    /** AppCompat 深浅跟随所选主题（暗色/蓝色科技为深色，其余浅色），不再单独设置。 */
-    fun applyAppCompatTheme(theme: AppTheme) {
-        val dark = theme == AppTheme.DARK || theme == AppTheme.BLUE_TECH
+    /** AppCompat 深浅跟随生效面（配色模式决定），由 Application 收集 resolvedTheme 调用。 */
+    fun applyAppCompatDark(dark: Boolean) {
         AppCompatDelegate.setDefaultNightMode(
             if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
         )
@@ -108,9 +139,10 @@ object SettingsPreferences {
 
     suspend fun changeAppTheme(theme: AppTheme) {
         updatePreference(PreferencesKeys.APP_THEME, theme.name)
-        withContext(Dispatchers.Main) {
-            applyAppCompatTheme(theme)
-        }
+    }
+
+    suspend fun changeColorMode(mode: AppColorMode) {
+        updatePreference(PreferencesKeys.COLOR_MODE, mode.name)
     }
 
     suspend fun changeFirstLaunch(isFirst: Boolean) {
