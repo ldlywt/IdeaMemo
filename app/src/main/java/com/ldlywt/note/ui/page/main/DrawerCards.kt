@@ -52,36 +52,22 @@ internal val DrawerBrandColor: Color
 internal val DrawerBrandGreen: Color
     @Composable get() = DrawerBrandColor
 
-// 语义分色（固定色，明暗适配；与数据管理页同源色值优先复用）
-internal val DrawerAccentLakeBlue: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFF5AB0E6) else Color(0xFF1E7FB8)
+// Muse 原版：抽屉图标一律黑色线条，不给每个入口上彩（字段名保留兼容调用方）。
+internal val DrawerAccentLakeBlue: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentTeal: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentGold: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentPurple: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentBlue: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentGrayRed: Color @Composable get() = SaltTheme.colors.text
+internal val DrawerAccentPink: Color @Composable get() = SaltTheme.colors.text
 
-internal val DrawerAccentTeal: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
-
-internal val DrawerAccentGold: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFF2C14E) else Color(0xFFB97A0F)
-
-internal val DrawerAccentPurple: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
-
-internal val DrawerAccentBlue: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFF6FA8FF) else Color(0xFF2F6FDE)
-
-internal val DrawerAccentGrayRed: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFD98E8E) else Color(0xFFA85D5D)
-
-internal val DrawerAccentPink: Color
-    @Composable get() = if (LocalAppPalette.current.isDark) Color(0xFFF29BC0) else Color(0xFFD64B7D)
-
-/** 卡片底色：浅色白卡、深色走主题次级底（与数据管理页一致）。 */
+/** 抽屉内卡片底：抽屉本身白底，卡片用浅灰 #F1F1F3 分层。 */
 @Composable
-private fun drawerCardColor(): Color =
-    if (LocalAppPalette.current.isDark) SaltTheme.colors.subBackground else Color.White
+private fun drawerCardColor(): Color = SaltTheme.colors.background
 
 /**
- * 抽屉分组容器（重新设计：减少卡套卡）。默认透明，行本身是白卡；
- * 热力图等整块内容传 [surface]=true 得到 16dp 圆角白卡 + 描边。
+ * 抽屉分组容器：默认透明（行本身选中才有浅灰块）；
+ * 热力图等整块内容传 [surface]=true 得到 28dp 圆角浅灰卡。
  */
 @Composable
 internal fun DrawerCard(
@@ -92,31 +78,27 @@ internal fun DrawerCard(
     var column = modifier.fillMaxWidth()
     if (surface) {
         column = column
-            .clip(RoundedCornerShape(DesignRadius.Card))
+            .clip(RoundedCornerShape(DesignRadius.Group))
             .background(drawerCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Card))
             .padding(vertical = 8.dp)
     }
     Column(modifier = column, content = content)
 }
 
-/** 统一图标位：36dp、8dp 圆角描边框、不上彩底；选中态图标转主题色。 */
+/** 统一图标位：32dp 纯黑色线条图标，无框无彩底。 */
 @Composable
 internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean = false) {
     val density = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Box(
-        modifier = Modifier
-            .size(density.iconBox)
-            .clip(RoundedCornerShape(DesignRadius.Icon))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Icon)),
+        modifier = Modifier.size(32.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (emphasized) palette.primary else SaltTheme.colors.subText,
-            modifier = Modifier.size(density.iconGlyph),
+            tint = SaltTheme.colors.text,
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -141,28 +123,19 @@ internal fun DrawerProfileCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(DesignRadius.Card))
+            .clip(RoundedCornerShape(DesignRadius.Group))
             .background(drawerCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Card))
             .clickable(onClick = onOpenPro)
             .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // 薪火计划火焰标记：橙红渐变圆角方形 + Whatshot 图标，点击进薪火计划页
-            Box(
-                modifier = Modifier
-                    .size(density.logoBox)
-                    .clip(RoundedCornerShape(DesignRadius.Icon))
-                    .background(palette.strong),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Whatshot,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(density.logoGlyph),
-                )
-            }
+            // 薪火计划火焰标记：火焰只做小标记，黑色线条
+            Icon(
+                imageVector = Icons.Outlined.Whatshot,
+                contentDescription = null,
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(28.dp),
+            )
             Spacer(Modifier.width(density.spaceM))
             // 标题占剩余宽度可省略，PRO 徽章固定不压缩，避免竖排挤压
             Text(
@@ -171,7 +144,7 @@ internal fun DrawerProfileCard(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
-                fontSize = 19.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
             )
@@ -181,14 +154,14 @@ internal fun DrawerProfileCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .wrapContentWidth()
-                        .clip(RoundedCornerShape(DesignRadius.Tag))
-                        .background(palette.soft)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SaltTheme.colors.subBackground)
                         .padding(horizontal = density.spaceS, vertical = 3.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = null,
-                        tint = palette.primary,
+                        tint = SaltTheme.colors.text,
                         modifier = Modifier.size(11.dp),
                     )
                     Spacer(Modifier.width(density.spaceXs - 1.dp))
@@ -196,9 +169,9 @@ internal fun DrawerProfileCard(
                         text = stringResource(R.string.hub_pro_badge),
                         maxLines = 1,
                         softWrap = false,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = palette.primary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SaltTheme.colors.text,
                     )
                 }
             }
@@ -213,16 +186,16 @@ internal fun DrawerProfileCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(density.drawerGear)
-                        .clip(RoundedCornerShape(DesignRadius.Icon))
-                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Icon)),
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SaltTheme.colors.subBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = stringResource(R.string.nav_settings),
-                        tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(density.iconGlyph),
+                        tint = SaltTheme.colors.text,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -254,9 +227,8 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 16.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = DesignMono,
             color = SaltTheme.colors.text,
         )
         Text(
@@ -264,7 +236,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = SaltTheme.colors.subText,
         )
     }
@@ -283,7 +255,7 @@ internal data class DrawerNavItem(
 /** 一组导航项，主导航与发现工具共用，行高统一。 */
 @Composable
 internal fun DrawerNavGroup(items: List<DrawerNavItem>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEach { item ->
             DrawerNavRow(item = item)
         }
@@ -298,16 +270,11 @@ private fun DrawerNavRow(item: DrawerNavItem) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = density.rowMinHeight)
+            .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(DesignRadius.Row))
-            .background(drawerCardColor())
-            .border(
-                1.dp,
-                if (item.selected) primary else SaltTheme.colors.stroke,
-                RoundedCornerShape(DesignRadius.Row),
-            )
+            .background(if (item.selected) LocalAppPalette.current.soft else Color.Transparent)
             .clickable(onClick = item.onClick)
-            .padding(horizontal = density.spaceL, vertical = density.spaceM),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DrawerIconBox(
@@ -315,15 +282,15 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             accent = if (item.selected) primary else item.accent,
             emphasized = item.selected,
         )
-        Spacer(Modifier.width(density.spaceM))
+        Spacer(Modifier.width(density.spaceL))
         Text(
             text = item.label,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.weight(1f),
-            fontSize = 14.sp,
-            fontWeight = if (item.selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (item.selected) primary else SaltTheme.colors.text,
+            fontSize = 17.sp,
+            fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = SaltTheme.colors.text,
         )
         if (item.count != null && item.count > 0) {
             // 右侧计数：浅灰胶囊徽章，选中态转主题色
@@ -331,13 +298,9 @@ private fun DrawerNavRow(item: DrawerNavItem) {
                 text = item.count.toString(),
                 maxLines = 1,
                 softWrap = false,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (item.selected) primary else SaltTheme.colors.subText,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(DesignRadius.Tag))
-                    .background(if (item.selected) palette.soft else SaltTheme.colors.background)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                fontSize = 13.sp,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
     }
@@ -365,9 +328,8 @@ internal fun DrawerGroupTitle(
             text = title,
             maxLines = 1,
             softWrap = false,
-            fontSize = 11.sp,
-            fontFamily = DesignMono,
-            letterSpacing = 1.6.sp,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.subText,
         )
         if (count != null) {
@@ -380,26 +342,24 @@ internal fun DrawerGroupTitle(
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(DesignRadius.Tag))
-                    .background(SaltTheme.colors.background)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .padding(horizontal = 2.dp)
             )
         }
         Spacer(Modifier.weight(1f))
         if (trailingIcon != null && onTrailingClick != null) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(DesignRadius.Icon))
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Icon))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.background)
                     .clickable(onClick = onTrailingClick),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = trailingIcon,
                     contentDescription = null,
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(density.iconGlyph - 2.dp),
+                    tint = SaltTheme.colors.text,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -421,25 +381,24 @@ internal fun DrawerSyncCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(DesignRadius.Row))
+            .clip(RoundedCornerShape(DesignRadius.Card))
             .background(drawerCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(DesignRadius.Row))
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = Icons.Outlined.CloudUpload,
                 contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(20.dp),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.sync_title),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = palette.primary,
+                fontSize = 16.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text,
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -459,13 +418,13 @@ internal fun DrawerSyncCard(
                 if (syncState is SyncState.NotConfigured) R.string.chat_ai_reminder_enable
                 else R.string.drawer_sync_action_view
             ),
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             color = palette.onStrong,
             modifier = Modifier
-                .clip(RoundedCornerShape(DesignRadius.Row))
+                .clip(RoundedCornerShape(999.dp))
                 .background(palette.strong)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }
 }

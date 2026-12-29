@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -86,9 +88,8 @@ import kotlinx.coroutines.launch
  */
 
 /**
- * 薪火整页双格调：未开启 = 中性灰（柴火未点燃），开启后 = 薪火红（整页转暖红）。
- * 首页与三个子页共用同一套 [KindlingColors]，由 [SupportScaffold] 按激活状态注入，
- * 页面内所有背景/卡片/文字/图标/按钮都跟随，不再有写死的暖色。
+ * 薪火页配色（Muse 原版）：不再整页灰调/红调切换，开启与否都是
+ * 浅灰底 + 白卡 + 黑字，火焰只做一个小标记；开启态靠状态文字区分。
  */
 private data class KindlingColors(
     val bg: Color,
@@ -104,34 +105,34 @@ private data class KindlingColors(
     val heroGradient: List<Color>,
 )
 
-/** 未开启：整页灰色格调。 */
+/** 未开启：Muse 原版浅灰底白卡。 */
 private val KindlingGrayColors = KindlingColors(
-    bg = Color(0xFF141414),
-    card = Color(0xFF232323),
-    text = Color(0xFFE8E8E8),
-    sub = Color(0xFFA6A6A6),
-    gold = Color(0xFF9A9A9A),
-    orange = Color(0xFF808080),
-    coral = Color(0xFF8F8F8F),
-    red = Color(0xFF7A7A7A),
-    gray = Color(0xFF8A8A8A),
-    onAccent = Color(0xFF1A1A1A),
-    heroGradient = listOf(Color(0xFF262626), Color(0xFF1C1C1C), Color(0xFF141414)),
+    bg = Color(0xFFF1F1F3),
+    card = Color(0xFFFFFFFF),
+    text = Color(0xFF111113),
+    sub = Color(0xFF6E6E73),
+    gold = Color(0xFF111113),
+    orange = Color(0xFF111113),
+    coral = Color(0xFF111113),
+    red = Color(0xFF111113),
+    gray = Color(0xFF8A8A8E),
+    onAccent = Color.White,
+    heroGradient = listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF1F1F3)),
 )
 
-/** 已开启：整页薪火红色格调。 */
+/** 已开启：同 Muse 原版，仅火焰标记保留一点暖色。 */
 private val KindlingRedColors = KindlingColors(
-    bg = Color(0xFF1C0A07),
-    card = Color(0xFF33150E),
-    text = Color(0xFFFFEDE6),
-    sub = Color(0xFFE3BBA8),
-    gold = Color(0xFFF6A821),
-    orange = Color(0xFFFF6B2C),
-    coral = Color(0xFFFF8A5C),
-    red = Color(0xFFFF3B30),
-    gray = Color(0xFFB0897A),
+    bg = Color(0xFFF1F1F3),
+    card = Color(0xFFFFFFFF),
+    text = Color(0xFF111113),
+    sub = Color(0xFF6E6E73),
+    gold = Color(0xFF111113),
+    orange = Color(0xFF111113),
+    coral = Color(0xFF111113),
+    red = Color(0xFF111113),
+    gray = Color(0xFF8A8A8E),
     onAccent = Color.White,
-    heroGradient = listOf(Color(0xFF4A1208), Color(0xFF2E0D06), Color(0xFF1C0A07)),
+    heroGradient = listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF1F1F3)),
 )
 
 private val LocalKindling = staticCompositionLocalOf { KindlingGrayColors }
@@ -247,41 +248,30 @@ private fun CampfireHero(activated: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(WarmCard)
-            .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 24.dp),
+            .padding(horizontal = 22.dp, vertical = 26.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (activated) WarmRed else WarmGray),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Whatshot,
-                    contentDescription = null,
-                    tint = WarmOnAccent,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
+            Icon(
+                imageVector = Icons.Outlined.Whatshot,
+                contentDescription = null,
+                tint = WarmText,
+                modifier = Modifier.size(34.dp),
+            )
             Spacer(modifier = Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.support_hero_title_prefix),
                     color = WarmText,
-                    fontSize = 25.sp,
-                    fontFamily = DesignSerif,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(R.string.support_hero_title_accent),
-                    color = if (activated) WarmRed else WarmGray,
-                    fontSize = 25.sp,
-                    fontFamily = DesignSerif,
+                    color = WarmText,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -298,16 +288,15 @@ private fun CampfireHero(activated: Boolean) {
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background((if (activated) WarmRed else WarmGray).copy(alpha = 0.16f))
-                    .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.55f), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFFF1F1F3))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Whatshot,
                     contentDescription = null,
-                    tint = if (activated) WarmRed else WarmGray,
+                    tint = WarmText,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -315,7 +304,7 @@ private fun CampfireHero(activated: Boolean) {
                     text = stringResource(
                         if (activated) R.string.kindling_status_on else R.string.kindling_status_off
                     ),
-                    color = if (activated) WarmRed else WarmGray,
+                    color = WarmText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -335,25 +324,22 @@ private fun HubEntryCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(WarmCard)
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, WarmSub.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(28.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(19.dp),
+                tint = WarmText,
+                modifier = Modifier.size(25.dp),
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -427,7 +413,7 @@ private fun ProBenefitsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(WarmCard)
             .padding(vertical = 6.dp),
     ) {
@@ -492,7 +478,6 @@ fun CampfirePage(navController: NavHostController) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(orange.copy(alpha = 0.16f))
-                .border(1.dp, orange.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -530,7 +515,7 @@ fun CampfirePage(navController: NavHostController) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(WarmCard)
                 .padding(vertical = 6.dp),
         ) {
@@ -584,7 +569,7 @@ fun CampfirePage(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(WarmCard)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
@@ -730,7 +715,6 @@ private fun SupportScaffold(
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(WarmCard)
-                    .border(1.dp, WarmSub.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
@@ -772,10 +756,8 @@ private fun SectionTitle(text: String, centered: Boolean = false) {
     Text(
         text = text,
         color = if (centered) WarmText else WarmSub,
-        fontSize = if (centered) 15.sp else 11.sp,
-        fontFamily = if (centered) null else DesignMono,
-        letterSpacing = if (centered) 0.sp else 1.6.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = if (centered) 15.sp else 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = Modifier
             .fillMaxWidth()
@@ -803,7 +785,7 @@ private fun PaymentSection(enabled: Boolean) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(Color.White)
                 .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -854,8 +836,8 @@ private fun PrimaryActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(999.dp))
             .background(if (enabled) WarmRed else WarmCard)
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -888,9 +870,8 @@ private fun SecondaryActionButton(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(WarmCard)
-            .border(1.dp, WarmSub.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -928,10 +909,7 @@ private fun BenefitRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .border(1.dp, WarmSub.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+            modifier = Modifier.size(28.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -1000,7 +978,6 @@ private fun FeatureCard(icon: ImageVector, title: String, sub: String, onClick: 
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

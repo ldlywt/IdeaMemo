@@ -183,7 +183,7 @@ private fun settingsRed(): Color =
 @Composable
 private fun settingsCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 条目图标：圆角方形浅 tint 底 + 同色线性图标（矢量 / drawable 二选一，尺寸走密度 token）。 */
+/** 条目图标：28dp 黑色线条图标，无彩色底（Muse 原版设置行）。 */
 @Composable
 private fun SettingsRowIcon(
     accent: Color,
@@ -192,24 +192,21 @@ private fun SettingsRowIcon(
 ) {
     val density = LocalDensityTokens.current
     Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
         when {
             icon != null -> Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(19.dp)
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(25.dp)
             )
             painter != null -> Icon(
                 painter = painter,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(19.dp)
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(25.dp)
             )
         }
     }
@@ -233,15 +230,14 @@ private fun SettingsRowDivider() {
 private fun SectionHeader(text: String) {
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp)
     )
 }
 
-/** 分组白卡：柔和阴影，深色走主题底色，圆角/边距走密度 token。 */
+/** 分组白卡：28dp 圆角、无描边，落在浅灰底上。 */
 @Composable
 private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
     val density = LocalDensityTokens.current
@@ -249,10 +245,8 @@ private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = density.pagePaddingH)
-            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(settingsCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(vertical = density.groupCardPaddingV),
         content = content
     )
@@ -266,8 +260,8 @@ private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = 
             text = title,
             maxLines = 1,
             softWrap = false,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 16.5.sp,
+            fontWeight = FontWeight.Normal,
             color = SaltTheme.colors.text,
             modifier = Modifier.alignByBaseline(),
         )
@@ -304,7 +298,7 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 64.dp)
                 .clickable { onClick() }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -317,7 +311,7 @@ private fun SettingsRow(
                     text = trailingText,
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
                     color = SaltTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(density.spaceXs))
@@ -325,7 +319,7 @@ private fun SettingsRow(
             Icon(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
+                tint = Color(0xFFC4C4C9),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -351,7 +345,7 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 64.dp)
                 .motionClickable(haptic = true) { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -398,7 +392,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = 64.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->

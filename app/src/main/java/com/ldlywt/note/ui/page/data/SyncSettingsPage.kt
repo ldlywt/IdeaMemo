@@ -480,9 +480,8 @@ private fun SyncStatusCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(syncCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .clickable(enabled = isConflictPending || state is SyncState.Conflict) {
                 onConflictClick()
             }
@@ -492,8 +491,7 @@ private fun SyncStatusCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
@@ -646,7 +644,7 @@ private fun SyncVersionCard(
     val tokens = LocalDensityTokens.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(SaltTheme.colors.subBackground)
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
     ) {
@@ -674,12 +672,7 @@ private fun SyncResolutionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) palette.primary else SaltTheme.colors.stroke,
-                shape = RoundedCornerShape(12.dp),
-            )
+            .clip(RoundedCornerShape(16.dp))
             .background(if (selected) palette.soft else Color.Transparent)
             .motionClickable(onClick = onClick)
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
@@ -730,9 +723,8 @@ private fun SyncSectionLabel(title: String) {
     val tokens = LocalDensityTokens.current
     Text(
         text = title,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
@@ -745,9 +737,8 @@ private fun SyncGroupCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(syncCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(vertical = tokens.spaceS),
         content = content
     )
@@ -756,13 +747,10 @@ private fun SyncGroupCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun SyncRowIcon(icon: ImageVector, accent: Color) {
     Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = SaltTheme.colors.subText, modifier = Modifier.size(19.dp))
+        Icon(icon, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(25.dp))
     }
 }
 

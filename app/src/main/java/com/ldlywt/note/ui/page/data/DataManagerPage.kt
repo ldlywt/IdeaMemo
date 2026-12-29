@@ -928,17 +928,14 @@ private fun s3AccentColor(): Color = SaltTheme.colors.subText
 @Composable
 private fun DataRowIcon(icon: ImageVector, accent: Color) {
     Box(
-        modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = SaltTheme.colors.subText,
-            modifier = Modifier.size(19.dp)
+            tint = SaltTheme.colors.text,
+            modifier = Modifier.size(25.dp)
         )
     }
 }
@@ -961,9 +958,8 @@ private fun DataSectionLabel(title: String) {
     val tokens = LocalDensityTokens.current
     Text(
         text = title,
-        fontSize = 11.sp,
-        fontFamily = DesignMono,
-        letterSpacing = 1.6.sp,
+        fontSize = 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
     )
@@ -976,16 +972,15 @@ private fun DataGroupCard(modifier: Modifier = Modifier, content: @Composable Co
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(dataCardColor())
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
             .padding(vertical = tokens.spaceS),
         content = content
     )
 }
 
 /**
- * 顶部数据概览卡（设计稿样式）：主题色对角渐变 + 半透明圆装饰，
+ * 顶部数据概览卡（Muse 原版）：白卡 28dp + 黑色核心数字，
  * 三列真实数据（笔记数 / 图片数 / 占用空间）+ 上次备份行。
  */
 @Composable
@@ -1021,38 +1016,36 @@ private fun DataOverviewCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.strong)
+            .clip(RoundedCornerShape(28.dp))
+            .background(SaltTheme.colors.subBackground)
     ) {
-        Column(modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceL)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = R.string.data_overview_title.str,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.onStrong,
+                    fontSize = 16.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
                     modifier = Modifier.weight(1f)
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(palette.onStrong.copy(alpha = 0.16f))
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SaltTheme.colors.background)
                         .padding(horizontal = 9.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Shield,
                         contentDescription = null,
-                        tint = palette.onStrong,
+                        tint = SaltTheme.colors.subText,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(tokens.spaceXs))
                     Text(
                         text = R.string.data_overview_badge.str,
-                        fontSize = 11.sp,
-                        fontFamily = DesignMono,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.onStrong
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText
                     )
                 }
             }
@@ -1084,14 +1077,14 @@ private fun DataOverviewCard(
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
-                    tint = palette.onStrong.copy(alpha = 0.8f),
+                    tint = SaltTheme.colors.subText,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(tokens.spaceS))
                 Text(
                     text = lastBackupText(lastBackupTime, lastBackupService),
                     fontSize = 13.sp,
-                    color = palette.onStrong.copy(alpha = 0.85f)
+                    color = SaltTheme.colors.subText
                 )
             }
         }
@@ -1101,13 +1094,12 @@ private fun DataOverviewCard(
 @Composable
 private fun OverviewStat(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
     val tokens = LocalDensityTokens.current
-    val onStrong = LocalAppPalette.current.onStrong
+    val onStrong = SaltTheme.colors.text
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
-                fontSize = 30.sp,
-                fontFamily = DesignMono,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = onStrong
             )
@@ -1117,7 +1109,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
                     text = unit,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = onStrong.copy(alpha = 0.85f),
+                    color = SaltTheme.colors.subText,
                     modifier = Modifier.padding(bottom = tokens.spaceXs)
                 )
             }
@@ -1126,7 +1118,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
         Text(
             text = label,
             fontSize = 13.sp,
-            color = onStrong.copy(alpha = 0.75f)
+            color = SaltTheme.colors.subText
         )
     }
 }
@@ -1137,7 +1129,7 @@ private fun OverviewDivider() {
         modifier = Modifier
             .width(1.dp)
             .height(44.dp)
-            .background(LocalAppPalette.current.onStrong.copy(alpha = 0.25f))
+            .background(SaltTheme.colors.stroke)
     )
 }
 

@@ -147,8 +147,8 @@ fun MainScreen(navController: NavHostController) {
             val drawerWidth = (configuration.screenWidthDp * 0.8f).dp
             ModalDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
-                drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp),
-                drawerContainerColor = SaltTheme.colors.background,
+                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                drawerContainerColor = SaltTheme.colors.subBackground,
                 drawerContentColor = SaltTheme.colors.text
             ) {
                 val noteCount = LocalMemosState.current.notes.size
@@ -223,8 +223,8 @@ fun MainScreen(navController: NavHostController) {
                             ) {
                                 Text(
                                     text = stringResource(R.string.drawer_heat_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = SaltTheme.colors.text,
                                     modifier = Modifier.weight(1f),
                                 )

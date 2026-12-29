@@ -199,8 +199,8 @@ fun S3ConfigPage(
                     modifier = Modifier
                         .weight(1f)
                         .height(tokens.menuItemMinHeight)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SaltTheme.colors.subBackground)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFFE9EAED))
                         .clickable(enabled = !busy) { runCheck(thenSave = false) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -215,7 +215,7 @@ fun S3ConfigPage(
                     modifier = Modifier
                         .weight(1f)
                         .height(tokens.menuItemMinHeight)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(999.dp))
                         .background(palette.strong)
                         .clickable(enabled = !busy) { runCheck(thenSave = true) },
                     contentAlignment = Alignment.Center
@@ -254,7 +254,7 @@ private fun S3Field(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(SaltTheme.colors.subBackground)
                 .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceL)
         ) {
@@ -303,7 +303,7 @@ private fun S3SecretField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(SaltTheme.colors.subBackground)
                 .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS)
         ) {
@@ -357,7 +357,7 @@ private fun S3PathStyleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable { onChange(!checked) }
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
