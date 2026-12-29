@@ -77,7 +77,7 @@ fun RYScaffold(
                             Text(
                                 text = title,
                                 style = SaltTheme.textStyles.main.copy(
-                                    fontSize = 17.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SaltTheme.colors.text,
                                 )

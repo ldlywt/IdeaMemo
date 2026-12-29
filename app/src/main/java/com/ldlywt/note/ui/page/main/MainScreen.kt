@@ -208,7 +208,7 @@ fun MainScreen(navController: NavHostController) {
                             ) {
                                 Text(
                                     text = stringResource(R.string.drawer_heat_title),
-                                    fontSize = 16.5.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SaltTheme.colors.text,
                                     modifier = Modifier.weight(1f),
