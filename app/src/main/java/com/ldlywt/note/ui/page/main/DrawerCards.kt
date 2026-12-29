@@ -87,8 +87,9 @@ internal fun DrawerIconBox(kind: LineIconKind) {
 }
 
 /**
- * 侧边栏最顶部：薪火计划卡（左上角、最显眼）——黑底白字整卡可点进薪火页，
- * 已开启显示 PRO 徽章；下方一行三项小统计 + 设置齿轮。
+ * 侧边栏最顶部（B 橙色头图）：薪火计划 + 三项统计并入同一块主题色头图，
+ * 不再是橙卡、统计、同步卡、热力图四块叠在顶部。整块可点进薪火页，
+ * 右下齿轮进设置；统计热力图紧跟头图下方（见 MainScreen 抽屉顺序）。
  */
 @Composable
 internal fun DrawerProfileCard(
@@ -102,16 +103,15 @@ internal fun DrawerProfileCard(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
-                .background(palette.strong)
-                .clickable(onClick = onOpenPro)
-                .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
+            .background(palette.strong)
+            .clickable(onClick = onOpenPro)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             LineIcon(
                 kind = LineIconKind.Flame,
                 color = palette.onStrong,
@@ -138,7 +138,7 @@ internal fun DrawerProfileCard(
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     fontSize = 12.sp,
-                    color = palette.onStrong.copy(alpha = 0.72f),
+                    color = palette.onStrong.copy(alpha = 0.78f),
                 )
             }
             if (proActivated) {
@@ -168,38 +168,45 @@ internal fun DrawerProfileCard(
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(palette.onStrong.copy(alpha = 0.18f)),
+        )
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(density.spaceS),
             ) {
-                DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
-                DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
-                DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak))
+                DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes), palette.onStrong)
+                DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags), palette.onStrong)
+                DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak), palette.onStrong)
             }
-            // 设置齿轮：灰底圆形按钮，统一线条图标
+            // 设置齿轮：头图内半透明白底圆形按钮
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(SaltTheme.colors.background)
+                    .background(palette.onStrong.copy(alpha = 0.16f))
                     .clickable(onClick = onOpenSettings),
                 contentAlignment = Alignment.Center,
             ) {
                 LineIcon(
                     kind = LineIconKind.Gear,
-                    color = SaltTheme.colors.text,
-                    modifier = Modifier.size(20.dp),
+                    color = palette.onStrong,
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
     }
 }
 
-/** 抽屉头部单项统计：等宽列，数字与标签均单行不挤压。 */
+/** 头图内单项统计：等宽列，数字与标签均单行不挤压，字色随头图。 */
 @Composable
-private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
+private fun RowScope.DrawerHeaderStat(value: Int, label: String, color: Color) {
     val density = LocalDensityTokens.current
     Column(
         modifier = Modifier
@@ -214,7 +221,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             fontSize = 16.sp,
             fontFamily = themeNumberFont(),
             fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            color = color,
         )
         Text(
             text = label,
@@ -222,7 +229,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             fontSize = 11.5.sp,
-            color = SaltTheme.colors.subText,
+            color = color.copy(alpha = 0.78f),
         )
     }
 }
@@ -344,9 +351,8 @@ internal fun DrawerGroupTitle(
 }
 
 /**
- * 抽屉顶部同步卡（设计稿）：主题色浅底圆角卡，同步状态一眼可见，
- * 按钮进双端同步设置（薪火门控由调用方处理，未开启跳薪火计划页）。
- * 同步状态从顶栏移入此处与 ⋮ 菜单数据组，顶栏不再常驻云图标。
+ * 手机电脑同步入口：与笔记/标签/日历同高的一行（48dp），不带简介，
+ * 右侧小胶囊「去开启 / 查看」；薪火门控由调用方处理，未开启跳薪火计划页。
  */
 @Composable
 internal fun DrawerSyncCard(
@@ -355,52 +361,39 @@ internal fun DrawerSyncCard(
     onClick: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LocalThemeTokens.current.cardCorner))
-            .background(drawerCardColor())
+            .height(48.dp)
+            .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LineIcon(
-                kind = LineIconKind.Sync,
-                color = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(7.dp))
-            Text(
-                text = stringResource(R.string.sync_title),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = stringResource(
-                    if (syncState is SyncState.NotConfigured) R.string.chat_ai_reminder_enable
-                    else R.string.drawer_sync_action_view
-                ),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.onStrong,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.strong)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        }
-        Spacer(Modifier.height(5.dp))
+        DrawerIconBox(kind = LineIconKind.Sync)
+        Spacer(Modifier.width(12.dp))
         Text(
-            text = if (syncState is SyncState.NotConfigured) {
-                stringResource(R.string.drawer_sync_desc)
-            } else {
-                syncStatusSubtitle(syncState)
-            },
-            fontSize = 12.5.sp,
-            lineHeight = 17.sp,
+            text = stringResource(R.string.sync_title),
+            maxLines = 1,
+            softWrap = false,
+            fontSize = 15.sp,
             color = SaltTheme.colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(
+                if (syncState is SyncState.NotConfigured) R.string.chat_ai_reminder_enable
+                else R.string.drawer_sync_action_view
+            ),
+            maxLines = 1,
+            softWrap = false,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.onStrong,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.strong)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
         )
     }
 }

@@ -197,7 +197,6 @@
     <string name="home_menu_group_organize">整理</string>
     <string name="home_menu_view_waterfall">瀑布</string>
     <string name="sync_menu_not_configured_sub">未開啟 · 點此設定 WebDAV / S3</string>
-    <string name="drawer_sync_desc">開啟 WebDAV / S3 後，手機和電腦共用一份筆記。</string>
     <string name="drawer_sync_action_view">查看同步</string>
     <string name="ai_dock_attachment_hint">附件保留在輸入塢，切到聊天/列表傳送</string>
     <string name="search_notes_hint">搜尋筆記、標籤…</string>
@@ -868,7 +867,7 @@
     <string name="welcome2_footer">無廣告 · 無帳號 · 免權限 · 隨時匯出</string>
     <!-- 双端同步（阶段2 手机端） -->
     <string name="sync_section">與電腦同步</string>
-    <string name="sync_title">雙端同步</string>
+    <string name="sync_title">手機電腦同步</string>
     <string name="sync_entry_desc">與電腦使用同一個 WebDAV 或 S3 帳號，筆記自動保持一致</string>
     <string name="sync_status_not_configured">尚未設定同步</string>
     <string name="sync_status_not_configured_desc">先在下方設定 WebDAV 或 S3，再在電腦上填同一個帳號即可同步</string>

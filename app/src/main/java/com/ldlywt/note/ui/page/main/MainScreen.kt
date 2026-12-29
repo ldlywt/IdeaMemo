@@ -154,7 +154,7 @@ fun MainScreen(navController: NavHostController) {
                     ),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerGap),
                 ) {
-                    // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
+                    // 1. B 橙色头图：薪火计划 + 三项统计并入头图，齿轮进设置
                     item {
                         DrawerProfileCard(
                             modifier = Modifier,
@@ -179,26 +179,7 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    // 2. 同步卡（设计稿：抽屉顶部，状态一眼可见；薪火门控）
-                    item {
-                        DrawerSyncCard(
-                            modifier = Modifier,
-                            syncState = syncState,
-                            onClick = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                scope.launch {
-                                    drawerState.close()
-                                    if (SharedPreferencesUtils.proActivated.first()) {
-                                        navController.navigate(Screen.SyncSettings)
-                                    } else {
-                                        navController.navigate(Screen.DonatePage)
-                                    }
-                                }
-                            },
-                        )
-                    }
-
-                    // 3. 热力图卡片
+                    // 2. 统计热力图：紧跟橙色头图卡片下方
                     item {
                         DrawerCard(surface = true, modifier = Modifier) {
                             Row(
@@ -222,6 +203,25 @@ fun MainScreen(navController: NavHostController) {
                             }
                             HeatContent()
                         }
+                    }
+
+                    // 3. 手机电脑同步一行（无简介，与导航行同高；薪火门控）
+                    item {
+                        DrawerSyncCard(
+                            modifier = Modifier,
+                            syncState = syncState,
+                            onClick = {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                scope.launch {
+                                    drawerState.close()
+                                    if (SharedPreferencesUtils.proActivated.first()) {
+                                        navController.navigate(Screen.SyncSettings)
+                                    } else {
+                                        navController.navigate(Screen.DonatePage)
+                                    }
+                                }
+                            },
+                        )
                     }
 
                     // 4. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）

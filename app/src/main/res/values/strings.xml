@@ -224,7 +224,6 @@
     <string name="home_menu_group_organize">Organize</string>
     <string name="home_menu_view_waterfall">Waterfall</string>
     <string name="sync_menu_not_configured_sub">Off · Tap to set up WebDAV / S3</string>
-    <string name="drawer_sync_desc">Turn on WebDAV / S3 and your phone and computer share the same notes.</string>
     <string name="drawer_sync_action_view">View sync</string>
     <string name="ai_dock_attachment_hint">Attachment kept in the dock — send it from Chat or List</string>
     <string name="search_notes_hint">Search notes, tags…</string>
@@ -905,7 +904,7 @@
     <string name="welcome2_footer">No ads · No account · No permissions · Export anytime</string>
     <!-- 双端同步（阶段2 手机端） -->
     <string name="sync_section">Sync with computer</string>
-    <string name="sync_title">Two-device sync</string>
+    <string name="sync_title">Phone &amp; computer sync</string>
     <string name="sync_entry_desc">Use the same WebDAV or S3 account on your computer to keep notes in sync</string>
     <string name="sync_status_not_configured">Not set up yet</string>
     <string name="sync_status_not_configured_desc">Configure WebDAV or S3 below, then sync with the same account on your computer</string>
