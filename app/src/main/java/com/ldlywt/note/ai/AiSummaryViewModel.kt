@@ -533,23 +533,34 @@ class AiSummaryViewModel @Inject constructor(
         val limited = if (merged.size <= MAX_NOTES) {
             merged
         } else {
-            val keywords = extractKeywords(question)
-            val relevant = merged
-                .map { bean ->
-                    val text = "${bean.note.noteTitle.orEmpty()} ${bean.note.content}"
-                    bean to keywords.count { text.contains(it, ignoreCase = true) }
-                }
-                .filter { it.second > 0 }
-                .sortedWith(
-                    compareByDescending<Pair<NoteShowBean, Int>> { it.second }
-                        .thenByDescending { it.first.note.createTime },
-                )
-                .take(MAX_NOTES / 2)
-                .map { it.first }
-            (pinned + merged.take(MAX_NOTES / 2) + relevant)
-                .distinctBy { it.note.noteId }
-                .sortedByDescending { it.note.createTime }
-                .take(MAX_NOTES)
+            // 手选笔记先占位、永不被截断：先选满剩余名额再按时间排序展示，
+            // 不能先排序再 take，否则手选的旧笔记会被挤到 120 名外丢掉
+            val pinnedDistinct = pinned.distinctBy { it.note.noteId }
+            if (pinnedDistinct.size >= MAX_NOTES) {
+                pinnedDistinct.take(MAX_NOTES)
+            } else {
+                val pinnedIdsSet = pinnedDistinct.mapTo(mutableSetOf()) { it.note.noteId }
+                val candidates = merged.filter { it.note.noteId !in pinnedIdsSet }
+                val remaining = MAX_NOTES - pinnedDistinct.size
+                val keywords = extractKeywords(question)
+                val relevant = candidates
+                    .map { bean ->
+                        val text = "${bean.note.noteTitle.orEmpty()} ${bean.note.content}"
+                        bean to keywords.count { text.contains(it, ignoreCase = true) }
+                    }
+                    .filter { it.second > 0 }
+                    .sortedWith(
+                        compareByDescending<Pair<NoteShowBean, Int>> { it.second }
+                            .thenByDescending { it.first.note.createTime },
+                    )
+                    .take(remaining / 2)
+                    .map { it.first }
+                // 最近一半 + 相关一半，相关不足时用更近的笔记补满名额
+                val selected = (pinnedDistinct + candidates.take(remaining / 2) + relevant + candidates)
+                    .distinctBy { it.note.noteId }
+                    .take(MAX_NOTES)
+                selected.sortedByDescending { it.note.createTime }
+            }
         }
         intent to limited
     }

@@ -53,7 +53,41 @@ object AiScopeIntentParser {
 
     private data class TimeScope(val startMillis: Long?, val endMillis: Long?, val label: String)
 
+    /**
+     * 多范围对比（「对比最近7天和上个月」「今年和去年有什么变化」）：
+     * 按连接词拆段逐段解析，命中两个以上范围时取并集区间，
+     * 不能只取先命中的一边。非对比句走单范围解析，避免顺带提到的
+     * 时间词（如「昨天说要总结最近一个月」）把范围撑大。
+     */
     private fun parseTime(text: String, nowMillis: Long): TimeScope? {
+        val contrastWords = listOf(
+            "对比", "對比", "比较", "比較", "相比", "区别", "區別", "变化", "變化",
+            "versus", " vs ", " vs.", "difference between", "compare",
+        )
+        if (contrastWords.any { it in text.lowercase() }) {
+            val segments = text.split(
+                Regex("""对比|對比|比较|比較|相比|和|與|与|跟|、|，|,|versus| vs\.? """, RegexOption.IGNORE_CASE),
+            )
+            val scopes = segments
+                .mapNotNull { parseTimeSingle(it.trim(), nowMillis) }
+                .distinctBy { it.label }
+            if (scopes.size >= 2) {
+                return TimeScope(
+                    startMillis = scopes.mapNotNull { it.startMillis }.minOrNull(),
+                    // 任一范围到现在（end 为 null）则并集也到现在
+                    endMillis = if (scopes.any { it.endMillis == null }) {
+                        null
+                    } else {
+                        scopes.mapNotNull { it.endMillis }.maxOrNull()
+                    },
+                    label = scopes.joinToString(" + ") { it.label },
+                )
+            }
+        }
+        return parseTimeSingle(text, nowMillis)
+    }
+
+    private fun parseTimeSingle(text: String, nowMillis: Long): TimeScope? {
         val lower = text.lowercase()
         // 明确说全部/所有：不收窄（哪怕同句还提了别的时间词，以全部为准）
         if (listOf("全部笔记", "全部筆記", "所有笔记", "所有筆記", "全部的笔记", "全部的筆記", "所有的笔记", "所有的筆記", "不限时间", "不限時間", "all notes", "all my notes")
@@ -97,6 +131,29 @@ object AiScopeIntentParser {
                 val days = if (unit == "個月" || unit == "个月" || unit == "月") amount * 30 else amount
                 return lastDays(days, "最近${amount}$unit")
             }
+        // 裸说法：「总结一个月的笔记 / 7天笔记 / 三个月的记录」，
+        // 时长后直接跟笔记类名词时按最近该时长理解
+        Regex("""([0-9]+|[一二两兩三四五六七八九十百]+)\s*(天|日|週|周|星期|個月|个月|月|年)(?:的)?(?:笔记|筆記|记录|記錄|内容|內容|日记|日記)""")
+            .find(text)?.let { match ->
+                val amount = parseAmount(match.groupValues[1]) ?: return@let
+                if (amount <= 0) return@let
+                val unit = match.groupValues[2]
+                val days = when (unit) {
+                    "天", "日" -> amount
+                    "週", "周", "星期" -> amount * 7
+                    "個月", "个月", "月" -> amount * 30
+                    else -> amount * 365
+                }
+                val label = when {
+                    days == 7L -> "最近7天"
+                    days == 30L -> "最近一个月"
+                    days == 90L -> "最近三个月"
+                    days == 180L -> "最近半年"
+                    days == 365L -> "最近一年"
+                    else -> "最近${amount}$unit"
+                }
+                return lastDays(days, label)
+            }
         // English: last/past N days|weeks|months|years
         Regex("""(?:last|past)\s+([0-9]+)\s+(day|week|month|year)s?""").find(lower)?.let { match ->
             val amount = match.groupValues[1].toLongOrNull() ?: return@let
@@ -108,6 +165,16 @@ object AiScopeIntentParser {
                 else -> amount * 365
             }
             return lastDays(days, "最近${days}天")
+        }
+
+        // 裸「一个月 / 一周」（总结一个月的笔记已在上面命中，这里兜底无名词跟随的说法）；
+        // 负向回顾避免「十一个月 / 十一周」被截成一个月/一周
+        if (Regex("""(?<![0-9一二两兩三四五六七八九十百下])(?:一个月|一個月)""").containsMatchIn(text)) {
+            return lastDays(30, "最近一个月")
+        }
+        // 「上一周/下一周」不走裸一周，留给下面固定说法按上周区间处理
+        if (Regex("""(?<![0-9一二两兩三四五六七八九十百上下])(?:一周|一週)""").containsMatchIn(text)) {
+            return lastDays(7, "最近7天")
         }
 
         // 固定说法（顺序：先长后短，避免「上个月」被「月」类规则抢先；此处均为整词包含）
@@ -140,8 +207,17 @@ object AiScopeIntentParser {
             listOf("最近三个月", "最近三個月", "近三个月", "近三個月", "三个月内", "三個月內", "最近3个月", "最近3個月", "近3个月", "近3個月") to {
                 lastDays(90, "最近三个月")
             },
+            listOf("半个月", "半個月", "半月内", "半月內") to {
+                lastDays(15, "最近半个月")
+            },
             listOf("半年", "六个月", "六個月", "6个月", "6個月", "half year") to {
                 lastDays(180, "最近半年")
+            },
+            listOf(
+                "前几天", "前幾天", "这几天", "這幾天", "近几天", "近幾天",
+                "最近几天", "最近幾天", "last few days", "past few days",
+            ) to {
+                lastDays(7, "最近几天")
             },
             listOf("去年", "last year") to {
                 val first = LocalDate.of(today.year - 1, 1, 1)
@@ -200,6 +276,12 @@ object AiScopeIntentParser {
         val normalized = availableTags
             .map { it.trim().removePrefix("#").trim().trim('/') }
             .filter { it.isNotBlank() }
+            .flatMap { tag ->
+                // 祖先标签也作候选：只有 #工作/项目 时问「#工作」也要能收窄，
+                // ViewModel 的父标签匹配会把子标签笔记一并纳入
+                val parts = tag.split('/').filter { it.isNotBlank() }
+                parts.indices.map { i -> parts.subList(0, i + 1).joinToString("/") }
+            }
             .distinct()
             // 长标签优先，避免 #工作/项目 只命中父标签 #工作 后重复计入
             .sortedByDescending { it.length }

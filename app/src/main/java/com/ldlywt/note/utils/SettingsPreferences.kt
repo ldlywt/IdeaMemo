@@ -2,6 +2,7 @@ package com.ldlywt.note.utils
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -124,7 +125,11 @@ object SettingsPreferences {
     val showChatTab = themePreferences.getBoolean(PreferencesKeys.SHOW_CHAT_TAB, true)
 
     fun isSystemDarkNow(context: Context): Boolean {
-        val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        // 读系统 Resources 而非 App 的：App 强制浅/深后自身 configuration 已被
+        // AppCompat 改写，再读它会把强制值当成系统值，切回「跟随系统」就卡住。
+        val uiMode = runCatching {
+            Resources.getSystem().configuration.uiMode
+        }.getOrElse { context.resources.configuration.uiMode } and Configuration.UI_MODE_NIGHT_MASK
         return uiMode == Configuration.UI_MODE_NIGHT_YES
     }
 
@@ -138,10 +143,19 @@ object SettingsPreferences {
         }
     }
 
-    /** AppCompat 深浅跟随生效面（配色模式决定），由 Application 收集 resolvedTheme 调用。 */
-    fun applyAppCompatDark(dark: Boolean) {
+    /**
+     * AppCompat 深浅跟随配色模式，由 Application 收集 resolvedTheme 调用。
+     * 「跟随系统」必须发 MODE_NIGHT_FOLLOW_SYSTEM：只发 YES/NO 的话，
+     * 系统深色时选过浅色再切回跟随，AppCompat 仍停在强制浅色，
+     * 要等系统下次切换深浅才恢复。
+     */
+    fun applyAppCompatMode(mode: AppColorMode) {
         AppCompatDelegate.setDefaultNightMode(
-            if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+            when (mode) {
+                AppColorMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                AppColorMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                AppColorMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            }
         )
     }
 

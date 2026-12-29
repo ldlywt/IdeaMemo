@@ -39,8 +39,9 @@ class App : Application() {
         SettingsPreferences.updateSystemDark(SettingsPreferences.isSystemDarkNow(this))
         registerComponentCallbacks(object : ComponentCallbacks2 {
             override fun onConfigurationChanged(newConfig: Configuration) {
+                // newConfig 可能已被 App 强制深浅改写，系统真实值走 isSystemDarkNow
                 SettingsPreferences.updateSystemDark(
-                    (newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                    SettingsPreferences.isSystemDarkNow(this@App)
                 )
             }
 
@@ -54,7 +55,7 @@ class App : Application() {
 
         applicationScope.launch {
             SettingsPreferences.resolvedTheme.collect {
-                SettingsPreferences.applyAppCompatDark(it.dark)
+                SettingsPreferences.applyAppCompatMode(it.colorMode)
             }
         }
     }

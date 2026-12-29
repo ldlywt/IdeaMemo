@@ -46,6 +46,7 @@ import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.LineIconKind
+import com.ldlywt.note.component.themeBackground
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.SyncConflictDialog

@@ -569,6 +569,24 @@ object BackUp {
         return out.joinToString("\n")
     }
 
+    /**
+     * 同步去重用的正文规范形：导入侧会给分割线前补空行、逐行 trim，
+     * 本地原笔记没有这些改动，两边都过同一规范化再比对，
+     * 否则含 `---` 的笔记每次拉取都会被当成新笔记多出一份。
+     * 连续空行压成一行、逐行去首尾空白，容忍导出/导入的换行重组。
+     */
+    private fun dedupeContentKey(content: String): String {
+        val lines = normalizeImportedMarkdown(content.trim())
+            .lines()
+            .map { it.trim() }
+        val out = mutableListOf<String>()
+        for (line in lines) {
+            if (line.isEmpty() && out.lastOrNull()?.isEmpty() == true) continue
+            out.add(line)
+        }
+        return out.joinToString("\n").trim()
+    }
+
     @Keep
     suspend fun importFromHtmlZip(
         context: Context,
@@ -707,11 +725,12 @@ object BackUp {
                 }
 
                 // 同步拉取去重键：HTML 里创建时间只到秒，本地原笔记带毫秒，
-                // 统一截到秒比对；正文/标题去首尾空白，容忍导出换行重组差异。
+                // 统一截到秒比对；正文过 dedupeContentKey 规范形（分割线补空行等
+                // 导入改动两边一致），标题去首尾空白。
                 fun dedupeKey(note: Note): Triple<Long, String, String> = Triple(
                     note.createTime / 1000,
                     note.noteTitle?.trim().orEmpty(),
-                    note.content.trim(),
+                    dedupeContentKey(note.content),
                 )
                 val existingKeys: MutableSet<Triple<Long, String, String>>? =
                     if (dedupeExisting) {
