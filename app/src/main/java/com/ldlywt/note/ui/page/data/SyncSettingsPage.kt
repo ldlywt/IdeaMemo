@@ -25,9 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
@@ -592,7 +590,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                         modifier = Modifier.weight(1f).motionEnter(
                             index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Standard
                         ),
-                        icon = Icons.Outlined.Computer,
+                        icon = LineIconKind.Cloud,
                         title = R.string.sync_conflict_remote.str,
                         lines = listOfNotNull(
                             R.string.sync_conflict_updated_at.str
@@ -609,7 +607,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                         modifier = Modifier.weight(1f).motionEnter(
                             index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Standard
                         ),
-                        icon = Icons.Outlined.Smartphone,
+                        icon = LineIconKind.Phone,
                         title = R.string.sync_conflict_local.str,
                         lines = listOf(
                             R.string.sync_conflict_updated_at.str
@@ -673,7 +671,7 @@ private fun SyncVersionCard(
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(18.dp))
+            LineIcon(icon, color = SaltTheme.colors.text, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(tokens.spaceS))
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = SaltTheme.colors.text)
         }

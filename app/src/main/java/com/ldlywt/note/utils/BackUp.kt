@@ -530,7 +530,7 @@ object BackUp {
         val sb = StringBuilder()
         node.childNodes().forEach { child ->
             when {
-                child is TextNode -> sb.append(child.wholeText())
+                child is TextNode -> sb.append(child.wholeText)
                 child is Element -> when (child.tagName().lowercase()) {
                     "br" -> sb.append("\n")
                     "strong", "b" -> sb.append("**").append(htmlInlineToMarkdown(child).trim()).append("**")

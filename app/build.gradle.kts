@@ -60,8 +60,8 @@ android {
         applicationId = "com.ldlywt.note"
         minSdk = 26
         targetSdk = 36
-        versionCode = 400
-        versionName = "4.0.0"
+        versionCode = 420
+        versionName = "4.2.0"
         vectorDrawables {
             useSupportLibrary = true
         }

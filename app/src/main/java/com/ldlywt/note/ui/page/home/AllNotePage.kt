@@ -566,6 +566,7 @@ fun ModernDateRangePicker(
     onConfirm: (Long, Long) -> Unit
 ) {
     val tokens = LocalDensityTokens.current
+    val palette = com.ldlywt.note.ui.theme.LocalAppPalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var startYear by remember { mutableIntStateOf(LocalDate.now().year) }

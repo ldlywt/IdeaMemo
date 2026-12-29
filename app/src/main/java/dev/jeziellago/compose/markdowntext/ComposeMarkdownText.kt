@@ -260,7 +260,7 @@ private fun parseMarkdownBlocks(markdown: String): List<MdBlock> {
                 blocks += MdBlock.Quote(quoteLines.joinToString("\n"))
             }
 
-            line.startsWith("|") && line.contains("|", startIndex = 1) -> {
+            line.startsWith("|") && line.indexOf('|', 1) >= 0 -> {
                 flushParagraph()
                 if (tableSeparatorRegex.matches(line) && line.contains("-")) {
                     // 表格分隔行不渲染
