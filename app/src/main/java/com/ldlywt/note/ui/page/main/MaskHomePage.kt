@@ -633,7 +633,7 @@ private fun ChatHomeTab(
                 val palette = LocalAppPalette.current
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(64.dp)
                         .clip(CircleShape)
                         .background(SaltTheme.colors.subBackground),
                     contentAlignment = Alignment.Center,
@@ -642,7 +642,7 @@ private fun ChatHomeTab(
                         imageVector = Icons.Outlined.EditNote,
                         contentDescription = null,
                         tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(28.dp),
                     )
                 }
                 Spacer(Modifier.height(density.rowPaddingH))

@@ -156,20 +156,20 @@ private fun SettingsRowIcon(
     painter: Painter? = null,
 ) {
     Box(
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
         when {
             icon != null -> LineIcon(
                 kind = icon,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(26.dp)
             )
             painter != null -> Icon(
                 painter = painter,
                 contentDescription = null,
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -223,7 +223,7 @@ private fun SettingsRowTexts(title: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        fontSize = 15.sp,
+        fontSize = 16.5.sp,
         fontWeight = FontWeight.Normal,
         color = SaltTheme.colors.text,
         modifier = modifier,
@@ -245,7 +245,7 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = 56.dp)
                 .clickable { onClick() }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -258,7 +258,7 @@ private fun SettingsRow(
                     text = trailingText,
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
                     color = SaltTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(density.spaceXs))
@@ -291,7 +291,7 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = 56.dp)
                 .motionClickable(haptic = true) { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
@@ -346,7 +346,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 56.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -481,7 +481,7 @@ private fun ColorModeSegmented(
                     modifier = Modifier
                         .offset(x = thumbOffset)
                         .width(segmentWidth)
-                        .height(36.dp)
+                        .height(44.dp)
                         .shadow(2.dp, RoundedCornerShape(14.dp))
                         .clip(RoundedCornerShape(14.dp))
                         .background(tokens.base.popup),
@@ -495,7 +495,7 @@ private fun ColorModeSegmented(
                         Row(
                             modifier = Modifier
                                 .width(segmentWidth)
-                                .height(36.dp)
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .semantics {
                                     contentDescription = modeLabel
@@ -588,7 +588,7 @@ private fun ThemeColorDot(
     val label = stringResource(theme.labelRes)
     Column(
         modifier = Modifier
-            .width(48.dp)
+            .width(52.dp)
             .clip(RoundedCornerShape(16.dp))
             .semantics {
                 contentDescription = label
@@ -602,7 +602,7 @@ private fun ThemeColorDot(
         // 描边环：外圈 41dp 主题色环，中间留卡面色间隔，内 32dp 实心圆点
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(41.dp)
                 .clip(CircleShape)
                 .border(
                     width = 2.dp,
@@ -613,7 +613,7 @@ private fun ThemeColorDot(
         ) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(theme.swatch),
                 contentAlignment = Alignment.Center,
