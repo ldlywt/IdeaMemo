@@ -69,8 +69,8 @@ fun WorkBuddyTopBar(
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .height(52.dp)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .height(68.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：悬浮白色圆形汉堡键（统一线条图标，柔和投影）
@@ -78,7 +78,7 @@ fun WorkBuddyTopBar(
             LineIcon(
                 kind = LineIconKind.Menu,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
 
@@ -96,7 +96,7 @@ fun WorkBuddyTopBar(
         ) { text ->
             Text(
                 text = text,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -112,10 +112,10 @@ fun WorkBuddyTopBar(
                 LineIcon(
                     kind = LineIconKind.Search,
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(21.dp),
                 )
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         if (showMore) {
             Box {
@@ -123,7 +123,7 @@ fun WorkBuddyTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         MoreDotsIcon(
                             color = SaltTheme.colors.text,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         if (showMoreDot) {
                             Box(
@@ -143,9 +143,9 @@ fun WorkBuddyTopBar(
         }
         // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
         if (!showActions && !showMore) {
-            Spacer(Modifier.width(40.dp))
+            Spacer(Modifier.width(48.dp))
         } else if (showMore && !showActions) {
-            Spacer(Modifier.width(46.dp))
+            Spacer(Modifier.width(56.dp))
         }
     }
 }
@@ -158,9 +158,9 @@ private fun TopCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .shadow(
-                elevation = 4.dp,
+                elevation = 8.dp,
                 shape = CircleShape,
                 ambientColor = Color.Black.copy(alpha = 0.08f),
                 spotColor = Color.Black.copy(alpha = 0.05f),
