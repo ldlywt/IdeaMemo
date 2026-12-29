@@ -77,7 +77,7 @@ fun RYScaffold(
                             Text(
                                 text = title,
                                 style = SaltTheme.textStyles.main.copy(
-                                    fontSize = 24.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SaltTheme.colors.text,
                                 )
@@ -90,7 +90,7 @@ fun RYScaffold(
                         } else if (navController != null) {
                             IconButton(
                                 onClick = { navController.debouncedPopBackStack() },
-                                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
+                                modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,

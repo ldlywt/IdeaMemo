@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.zeroturnaround.zip.ZipUtil
 import java.io.BufferedOutputStream
@@ -451,6 +452,141 @@ object BackUp {
         return destFile
     }
 
+
+    /**
+     * HTML 正文转 Markdown（flomo 导出与 IdeaMemo 自有 HTML 共用）。
+     * 列表转 `- `/`1. `、<hr> 转带空行的 `---`（避免紧贴上文被当作 Setext 二级标题）、
+     * 标题/引用/代码块/表格/行内强调链接一并保留；纯 <p> 逐行还原与旧行为一致。
+     */
+    private fun htmlContentToMarkdown(element: Element): String {
+        val blocks = mutableListOf<String>()
+        appendHtmlBlocks(element, blocks)
+        if (blocks.isEmpty()) return element.text().trim()
+        return normalizeImportedMarkdown(blocks.joinToString("\n").trim('\n'))
+    }
+
+    private fun appendHtmlBlocks(element: Element, blocks: MutableList<String>) {
+        element.childNodes().forEach { node ->
+            when {
+                node is TextNode -> node.text().trim().takeIf { it.isNotEmpty() }?.let { blocks.add(it) }
+                node is Element -> when (node.tagName().lowercase()) {
+                    "p" -> blocks.add(htmlInlineToMarkdown(node).trim())
+                    "hr" -> { blocks.add(""); blocks.add("---"); blocks.add("") }
+                    "h1", "h2", "h3", "h4", "h5", "h6" -> {
+                        val level = node.tagName().substring(1).toIntOrNull() ?: 1
+                        blocks.add("#".repeat(level) + " " + htmlInlineToMarkdown(node).trim())
+                    }
+                    "ul", "ol" -> blocks.addAll(htmlListToMarkdown(node, 0))
+                    "blockquote" -> {
+                        val inner = mutableListOf<String>()
+                        appendHtmlBlocks(node, inner)
+                        if (inner.isEmpty()) inner.add(htmlInlineToMarkdown(node).trim())
+                        inner.forEach { line -> blocks.add(if (line.isBlank()) ">" else "> $line") }
+                    }
+                    "pre" -> {
+                        blocks.add("```")
+                        blocks.addAll(node.wholeText().trim('\n').lines())
+                        blocks.add("```")
+                    }
+                    "table" -> node.select("tr").forEach { row ->
+                        val cells = row.children().map { htmlInlineToMarkdown(it).trim().replace("|", "\\|") }
+                        if (cells.isNotEmpty()) blocks.add("| " + cells.joinToString(" | ") + " |")
+                    }
+                    "div", "section", "article", "main", "figure", "figcaption" ->
+                        appendHtmlBlocks(node, blocks)
+                    "br" -> blocks.add("")
+                    else -> {
+                        val text = htmlInlineToMarkdown(node).trim()
+                        if (text.isNotEmpty()) blocks.add(text)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun htmlListToMarkdown(list: Element, depth: Int): List<String> {
+        val ordered = list.tagName().equals("ol", ignoreCase = true)
+        var index = list.attr("start").toIntOrNull() ?: 1
+        val lines = mutableListOf<String>()
+        list.children().filter { it.tagName().equals("li", ignoreCase = true) }.forEach { item ->
+            val nested = item.children().filter {
+                it.tagName().equals("ul", true) || it.tagName().equals("ol", true)
+            }
+            val own = item.clone().apply { nested.forEach { select(it.tagName()).remove() } }
+            val checkbox = item.selectFirst("input[type=checkbox]")
+            val marker = when {
+                checkbox != null -> if (checkbox.hasAttr("checked")) "- [x] " else "- [ ] "
+                ordered -> "${index++}. "
+                else -> "- "
+            }
+            val text = htmlInlineToMarkdown(own).trim().replace("\n", "\n" + "  ".repeat(depth + 1))
+            lines.add("  ".repeat(depth) + marker + text)
+            nested.forEach { lines.addAll(htmlListToMarkdown(it, depth + 1)) }
+        }
+        return lines
+    }
+
+    private fun htmlInlineToMarkdown(node: Node): String {
+        val sb = StringBuilder()
+        node.childNodes().forEach { child ->
+            when {
+                child is TextNode -> sb.append(child.wholeText())
+                child is Element -> when (child.tagName().lowercase()) {
+                    "br" -> sb.append("\n")
+                    "strong", "b" -> sb.append("**").append(htmlInlineToMarkdown(child).trim()).append("**")
+                    "em", "i" -> sb.append("*").append(htmlInlineToMarkdown(child).trim()).append("*")
+                    "del", "s", "strike" -> sb.append("~~").append(htmlInlineToMarkdown(child).trim()).append("~~")
+                    "code" -> sb.append("`").append(child.text()).append("`")
+                    "a" -> {
+                        val text = htmlInlineToMarkdown(child).trim()
+                        val href = child.attr("href").trim()
+                        if (href.isNotEmpty() && text.isNotEmpty() && text != href) {
+                            sb.append("[").append(text).append("](").append(href).append(")")
+                        } else sb.append(text.ifEmpty { href })
+                    }
+                    "input" -> Unit // 任务列表勾选框由列表标记表达
+                    "ul", "ol" -> Unit // 嵌套列表单独成行
+                    else -> sb.append(htmlInlineToMarkdown(child))
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * 导入 Markdown 归一化：分割线（---/***/___）前补空行。
+     * 否则「正文\n---」会被 Markdown 当作 Setext 二级标题，分割线以上整段变标题（issue #87）。
+     */
+    private fun normalizeImportedMarkdown(text: String): String {
+        val thematicBreak = Regex("^\\s{0,3}([-*_])(\\s*\\1){2,}\\s*$")
+        val out = mutableListOf<String>()
+        text.replace("\r\n", "\n").lines().forEach { line ->
+            if (thematicBreak.matches(line) && out.lastOrNull()?.isNotBlank() == true) {
+                out.add("")
+            }
+            out.add(line)
+        }
+        return out.joinToString("\n")
+    }
+
+    /**
+     * 同步去重用的正文规范形：导入侧会给分割线前补空行、逐行 trim，
+     * 本地原笔记没有这些改动，两边都过同一规范化再比对，
+     * 否则含 `---` 的笔记每次拉取都会被当成新笔记多出一份。
+     * 连续空行压成一行、逐行去首尾空白，容忍导出/导入的换行重组。
+     */
+    private fun dedupeContentKey(content: String): String {
+        val lines = normalizeImportedMarkdown(content.trim())
+            .lines()
+            .map { it.trim() }
+        val out = mutableListOf<String>()
+        for (line in lines) {
+            if (line.isEmpty() && out.lastOrNull()?.isEmpty() == true) continue
+            out.add(line)
+        }
+        return out.joinToString("\n").trim()
+    }
+
     @Keep
     suspend fun importFromHtmlZip(
         context: Context,
@@ -514,17 +650,9 @@ object BackUp {
 
                         // 处理内容中的换行：
                         // 导出时是用 <p> 标签包裹每一行，所以还原时需要将 <p> 标签转换回换行符
-                        val contentText = contentElement?.let { element ->
-                            val sb = StringBuilder()
-                            element.children().forEach { child ->
-                                if (child.tagName() == "p") {
-                                    if (sb.isNotEmpty()) sb.append("\n")
-                                    sb.append(child.text())
-                                }
-                            }
-                            // 如果没有 p 标签，则回退到普通文本处理
-                            if (sb.isEmpty()) element.text() else sb.toString()
-                        } ?: ""
+                        // flomo / IdeaMemo HTML 导入：递归转 Markdown，保留无序/有序列表、
+                        // 分割线、标题、引用等结构（旧逻辑只取 <p> 文本，列表会被压平丢失）
+                        val contentText = contentElement?.let { htmlContentToMarkdown(it) } ?: ""
 
                         val createTime = try {
                             dateFormat.parse(timeStr)?.time ?: System.currentTimeMillis()
@@ -597,11 +725,12 @@ object BackUp {
                 }
 
                 // 同步拉取去重键：HTML 里创建时间只到秒，本地原笔记带毫秒，
-                // 统一截到秒比对；正文/标题去首尾空白，容忍导出换行重组差异。
+                // 统一截到秒比对；正文过 dedupeContentKey 规范形（分割线补空行等
+                // 导入改动两边一致），标题去首尾空白。
                 fun dedupeKey(note: Note): Triple<Long, String, String> = Triple(
                     note.createTime / 1000,
                     note.noteTitle?.trim().orEmpty(),
-                    note.content.trim(),
+                    dedupeContentKey(note.content),
                 )
                 val existingKeys: MutableSet<Triple<Long, String, String>>? =
                     if (dedupeExisting) {
@@ -783,7 +912,7 @@ object BackUp {
         var content = bodyLines.joinToString("\n")
         content = snapNoteInternalLinkRegex.replace(content) { it.groupValues[1] }
         content = snapNoteCommentRegex.replace(content, "")
-        content = content.trim('\n').trim()
+        content = normalizeImportedMarkdown(content.trim('\n').trim())
         if (content.isBlank() && title.isNullOrBlank()) return null
 
         return Note(
@@ -872,7 +1001,7 @@ object BackUp {
             result.add(
                 Note(
                     noteTitle = title,
-                    content = content,
+                    content = normalizeImportedMarkdown(content),
                     createTime = createTime,
                     updateTime = createTime
                 ) to TopicUtils.getTopicListByString(content)
@@ -901,7 +1030,7 @@ object BackUp {
             lines.removeAt(0)
         }
 
-        val content = lines.joinToString("\n").trim('\n')
+        val content = normalizeImportedMarkdown(lines.joinToString("\n").trim('\n'))
         return Note(
             noteTitle = title,
             content = content,

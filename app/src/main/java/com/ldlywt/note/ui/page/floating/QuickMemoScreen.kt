@@ -44,18 +44,17 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
-import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.AppColorMode
+import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.paletteFor
-import com.ldlywt.note.ui.theme.styleColorsFor
+import com.ldlywt.note.ui.theme.LocalAppTheme
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.ui.theme.themeTokensFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
 import com.moriafly.salt.ui.saltConfigs
 import kotlinx.coroutines.delay
 
@@ -63,33 +62,26 @@ import kotlinx.coroutines.delay
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun QuickMemoTheme(content: @Composable () -> Unit) {
-    val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
-    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
-    val systemDark by SettingsPreferences.systemDark.collectAsState()
-    val styleColors = styleColorsFor(styleTheme)
-    val darkTheme = styleColors?.palette?.isDark ?: when (themeMode) {
-        SettingsPreferences.ThemeMode.LIGHT -> false
-        SettingsPreferences.ThemeMode.DARK -> true
-        SettingsPreferences.ThemeMode.SYSTEM -> systemDark
-    }
-    val palette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
-    val colors = if (styleColors != null) {
-        SaltColors(
-            highlight = palette.primary,
-            text = styleColors.text,
-            subText = styleColors.subText,
-            background = styleColors.background,
-            subBackground = styleColors.subBackground,
-            popup = styleColors.popup,
-            stroke = styleColors.stroke,
+    val resolved by SettingsPreferences.resolvedTheme.collectAsState(
+        SettingsPreferences.ResolvedTheme(
+            AppTheme.WARM_ORANGE, AppColorMode.SYSTEM, dark = false,
+            themeTokensFor(AppTheme.WARM_ORANGE, dark = false),
         )
-    } else if (darkTheme) {
-        darkSaltColors(highlight = palette.primary)
-    } else {
-        lightSaltColors(highlight = palette.primary)
-    }
-    CompositionLocalProvider(LocalAppPalette provides palette) {
+    )
+    val appTheme = resolved.theme
+    val tokens = resolved.tokens
+    val darkTheme = resolved.dark
+    val palette = tokens.palette
+    val colors = SaltColors(
+        highlight = palette.primary, text = tokens.base.text, subText = tokens.base.subText,
+        background = tokens.base.background, subBackground = tokens.base.surface,
+        popup = tokens.base.popup, stroke = tokens.base.stroke,
+    )
+    CompositionLocalProvider(
+        LocalAppPalette provides palette,
+        LocalAppTheme provides appTheme,
+        LocalThemeTokens provides tokens,
+    ) {
         SaltTheme(colors = colors, configs = saltConfigs(isDarkTheme = darkTheme), content = content)
     }
 }
@@ -140,7 +132,7 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(tokens.groupCardCorner))
+                .background(SaltTheme.colors.subBackground, RoundedCornerShape(tokens.groupCardCorner))
                 .padding(horizontal = tokens.spaceL, vertical = tokens.sectionGap)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,17 +165,17 @@ fun QuickMemoScreen(
                     Text(
                         text = stringResource(R.string.quick_memo_hint),
                         color = SaltTheme.colors.subText,
-                        fontSize = 15.sp
+                        fontSize = 16.sp
                     )
                 },
                 textStyle = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
                     color = SaltTheme.colors.text
                 ),
-                shape = RoundedCornerShape(tokens.iconBoxCorner),
+                shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SaltTheme.colors.subBackground,
-                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedContainerColor = SaltTheme.colors.background,
+                    unfocusedContainerColor = SaltTheme.colors.background,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = SaltTheme.colors.highlight,

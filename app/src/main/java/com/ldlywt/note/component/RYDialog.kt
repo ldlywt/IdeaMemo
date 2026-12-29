@@ -13,14 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.ui.theme.LocalDensityTokens
-import com.ldlywt.note.ui.theme.saltDimenScale
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.Text
 import com.moriafly.salt.ui.TextButton
@@ -41,7 +40,6 @@ fun RYDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null,
 ) {
-    val tokens = LocalDensityTokens.current
     if (!visible) return
     BasicDialog(
         onDismissRequest = onDismissRequest,
@@ -52,26 +50,23 @@ fun RYDialog(
                 // 弹窗统一弹簧升起 320ms（scale 0.72→1 过冲 + 淡入），遮罩由 Dialog 淡入
                 .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .fillMaxWidth()
-                .padding(
-                    horizontal = SaltTheme.dimens.outerHorizontalPadding * tokens.saltDimenScale,
-                    vertical = SaltTheme.dimens.outerVerticalPadding * tokens.saltDimenScale
-                )
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.contentPadding * tokens.saltDimenScale))
+                Spacer(modifier = Modifier.height(12.dp))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(SaltTheme.dimens.innerVerticalPadding * tokens.saltDimenScale))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(SaltTheme.dimens.contentPadding * tokens.saltDimenScale)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }
@@ -97,15 +92,17 @@ fun ConfirmDialog(
         title = {
             Text(
                 text = title,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text
             )
         },
         text = {
             Text(
                 text = content,
-                style = SaltTheme.textStyles.paragraph,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
                 color = SaltTheme.colors.subText
             )
         },

@@ -81,7 +81,6 @@ import com.ldlywt.note.ai.AiSummaryViewModel
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.ldlywt.note.ui.motion.breathing
 import com.ldlywt.note.ui.motion.gentleSway
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.Motion
@@ -99,34 +98,30 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
- * AI 入口页设计令牌（严格按设计空间 ideamemo-airu-kou-ye-she-ji）：
- * 橙 #D96A16 / 深橙 #C25A0D / 蜜桃 #FDEADD / 浅蜜桃 #FDF1E4 /
- * 墨 #1D1A17 / 次字 #8A837C / 线 #EEE7DF / 底 #F6F5F3 / 深卡 #262019。
- * 深色模式下白卡与蜜桃底自动换深色等价色，橙色主卡与深色洞察卡保持设计色。
+ * AI 页颜色令牌：白卡 + 浅灰底，选中/发送走当前主题色。
+ * 字段名保留兼容旧调用：orange=主题色 strong、peach=主题色浅底、dark=白卡。
  */
 internal object AiDesign {
-    val orange = Color(0xFFD96A16)
-    val orangeDeep = Color(0xFFC25A0D)
-    val peach = Color(0xFFFDEADD)
-    val peach2 = Color(0xFFFDF1E4)
-    val sub = Color(0xFF8A837C)
-    val line = Color(0xFFEEE7DF)
-    val dark = Color(0xFF262019)
-    val darkSub = Color(0xFFB8A893)
-    val darkBody = Color(0xFFCFC2AE)
-    val spark = Color(0xFFF0A35C)
-    val letterBorder = Color(0xFFF3DDC2)
-    val letterSub = Color(0xFF9A7C5C)
-    val green = Color(0xFF3D9D63)
+    val orange: Color @Composable get() = LocalAppPalette.current.strong
+    val orangeDeep: Color @Composable get() = LocalAppPalette.current.primary
+    val peach: Color @Composable get() = LocalAppPalette.current.soft
+    val peach2: Color @Composable get() = LocalAppPalette.current.soft
+    val sub: Color @Composable get() = SaltTheme.colors.subText
+    val line: Color @Composable get() = SaltTheme.colors.stroke
+    val dark: Color @Composable get() = SaltTheme.colors.subBackground
+    val darkSub: Color @Composable get() = SaltTheme.colors.subText
+    val darkBody: Color @Composable get() = SaltTheme.colors.subText
+    val spark: Color @Composable get() = LocalAppPalette.current.primary
+    val letterBorder: Color @Composable get() = SaltTheme.colors.stroke
+    val letterSub: Color @Composable get() = SaltTheme.colors.subText
+    val green: Color @Composable get() = LocalAppPalette.current.primary
 }
 
 @Composable
-internal fun aiPeach(): Color =
-    if (LocalAppPalette.current.isDark) AiDesign.orange.copy(alpha = 0.22f) else AiDesign.peach
+internal fun aiPeach(): Color = LocalAppPalette.current.soft
 
 @Composable
-internal fun aiPeach2(): Color =
-    if (LocalAppPalette.current.isDark) AiDesign.orange.copy(alpha = 0.16f) else AiDesign.peach2
+internal fun aiPeach2(): Color = LocalAppPalette.current.soft
 
 /** 设计相对时间：今天 HH:mm / 昨天 / M月d日。 */
 @Composable
@@ -150,7 +145,7 @@ internal fun aiRelativeTime(time: Long): String {
     }
 }
 
-/** 内部页顶栏（设计 .d-head）：46dp 白色圆返回钮 + 20sp 标题 + 12.5sp 副标题。 */
+/** 二级页顶栏（Muse 原版）：悬浮白圆返回 + 居中标题。 */
 @Composable
 internal fun AiDesignTopBar(
     navController: NavHostController,
@@ -161,15 +156,15 @@ internal fun AiDesignTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .shadow(3.dp, CircleShape, clip = false)
+                .size(48.dp)
+                .shadow(8.dp, CircleShape, clip = false)
                 .clip(CircleShape)
-                .background(aiCardColor())
+                .background(SaltTheme.colors.subBackground)
                 .clickable { navController.debouncedPopBackStack() },
             contentAlignment = Alignment.Center,
         ) {
@@ -177,14 +172,14 @@ internal fun AiDesignTopBar(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 20.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -193,7 +188,7 @@ internal fun AiDesignTopBar(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -204,7 +199,7 @@ internal fun AiDesignTopBar(
     }
 }
 
-/** 设计主按钮（.btn-primary / .newchat）：橙色胶囊，15.5~16sp 粗体白字。 */
+/** 唯一主按钮：黑色胶囊，无发光。 */
 @Composable
 internal fun AiDesignPrimaryButton(
     text: String,
@@ -215,18 +210,11 @@ internal fun AiDesignPrimaryButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 50.dp)
-            .shadow(
-                if (enabled) 8.dp else 0.dp,
-                RoundedCornerShape(99.dp),
-                clip = false,
-                ambientColor = AiDesign.orange.copy(alpha = 0.35f),
-                spotColor = AiDesign.orange.copy(alpha = 0.35f),
-            )
-            .clip(RoundedCornerShape(99.dp))
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(999.dp))
             .background(if (enabled) AiDesign.orange else AiDesign.orange.copy(alpha = 0.45f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -234,7 +222,7 @@ internal fun AiDesignPrimaryButton(
                 Icon(
                     imageVector = Icons.Outlined.Add,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = LocalAppPalette.current.onStrong,
                     modifier = Modifier.size(19.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -242,8 +230,8 @@ internal fun AiDesignPrimaryButton(
             Text(
                 text = text,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                color = LocalAppPalette.current.onStrong,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -251,7 +239,7 @@ internal fun AiDesignPrimaryButton(
     }
 }
 
-/** 设计次按钮（.btn-ghost）：蜜桃底深橙字胶囊。 */
+/** 次按钮：灰底胶囊。 */
 @Composable
 internal fun AiDesignGhostButton(
     text: String,
@@ -261,25 +249,25 @@ internal fun AiDesignGhostButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(99.dp))
-            .background(aiPeach())
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(SaltTheme.colors.background)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (LocalAppPalette.current.isDark) AiDesign.spark else AiDesign.orangeDeep,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = SaltTheme.colors.text,
             maxLines = 1,
             softWrap = false,
         )
     }
 }
 
-/** 设计白卡（.d-card）：圆角 24、内边距 18、柔和阴影。 */
+/** 白卡：28dp 圆角、无描边、内边距 20（分组卡）。 */
 @Composable
 internal fun AiDesignCard(
     modifier: Modifier = Modifier.fillMaxWidth(),
@@ -287,53 +275,52 @@ internal fun AiDesignCard(
 ) {
     Column(
         modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(24.dp), clip = false)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(aiCardColor())
-            .padding(18.dp),
+            .padding(20.dp),
     ) { content() }
 }
 
-/** 设计图标盒（.iconbox）：浅蜜桃底橙图标，默认 44dp/圆角14。 */
+/** 统一图标位：黑色线条图标，无框无彩底。 */
 @Composable
 internal fun AiDesignIconBox(
     icon: ImageVector,
-    size: androidx.compose.ui.unit.Dp = 44.dp,
-    corner: androidx.compose.ui.unit.Dp = 14.dp,
-    iconSize: androidx.compose.ui.unit.Dp = 23.dp,
+    size: androidx.compose.ui.unit.Dp = 36.dp,
+    corner: androidx.compose.ui.unit.Dp = 8.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 19.dp,
 ) {
     Box(
-        modifier = Modifier.size(size).clip(RoundedCornerShape(corner)).background(aiPeach2()),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AiDesign.orange,
+            tint = SaltTheme.colors.text,
             modifier = Modifier.size(iconSize),
         )
     }
 }
 
-/** 已配置状态条（.readybar）：浅蜜桃胶囊 + 绿点 + 已连接通道，点进配置页。 */
+/** 已配置状态条：白卡行 24dp 圆角 + 蓝点 + 已连接通道，点进配置页。 */
 @Composable
 internal fun AiReadyBar(providerName: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(99.dp))
-            .background(aiPeach2())
+            .clip(RoundedCornerShape(24.dp))
+            .background(aiCardColor())
             .motionClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(AiDesign.green))
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.ai_hub_ready, providerName),
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (LocalAppPalette.current.isDark) AiDesign.spark else AiDesign.orangeDeep,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = SaltTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -341,49 +328,43 @@ internal fun AiReadyBar(providerName: String, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Outlined.ChevronRight,
             contentDescription = null,
-            tint = AiDesign.orangeDeep.copy(alpha = 0.6f),
+            tint = SaltTheme.colors.subText,
             modifier = Modifier.size(16.dp),
         )
     }
 }
 
-/** 未配置 Key 卡（.keycard）：白卡圆角26，钥匙图标盒 + 说明 + 去配置/怎么获取。 */
+/** 未配置 Key 卡：白卡 28dp 圆角，钥匙图标 + 说明 + 去配置/怎么获取。 */
 @Composable
 internal fun AiKeySetupCardDesign(onSetup: () -> Unit, onHow: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(26.dp), clip = false)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(aiCardColor())
-            .padding(18.dp),
+            .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            AiDesignIconBox(
-                icon = Icons.Outlined.VpnKey,
-                size = 50.dp,
-                corner = 16.dp,
-                iconSize = 25.dp,
-            )
-            Spacer(modifier = Modifier.width(14.dp))
+            AiDesignIconBox(icon = Icons.Outlined.VpnKey)
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.ai_v3_no_key_title),
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.ai_no_key_desc_both),
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
                     color = SaltTheme.colors.subText,
                 )
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AiDesignPrimaryButton(
                 text = stringResource(R.string.ai_hub_key_action),
                 modifier = Modifier.weight(1f),
@@ -398,8 +379,95 @@ internal fun AiKeySetupCardDesign(onSetup: () -> Unit, onHow: () -> Unit) {
     }
 }
 
+
 /**
- * AI 对话主卡（.chatcard）：橙色渐变圆角28 置顶，带最近一条对话预览条，
+ * 年度报告入口卡：AI 栏目首个。深暖海报卡 + 热力点阵 + 真实篇数/活跃天数，
+ * 点击跳 8 页年度报告（本地统计，不需要 Key，薪火门控在报告页）。
+ */
+@Composable
+internal fun AiAnnualReportEntryCard(
+    year: Int,
+    noteCount: Int,
+    activeDays: Int,
+    onClick: () -> Unit,
+) {
+    val accent = LocalAppPalette.current.strong
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF2A1B10), Color(0xFF171009))),
+            )
+            .motionClickable(haptic = true, onClick = onClick),
+    ) {
+        // 热力点阵装饰（右下）
+        Canvas(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 18.dp, bottom = 16.dp)
+                .size(width = 104.dp, height = 44.dp),
+        ) {
+            val cols = 12
+            val rows = 5
+            val gapX = size.width / cols
+            val gapY = size.height / rows
+            for (c in 0 until cols) for (r in 0 until rows) {
+                val lit = (c * 7 + r * 3) % 5
+                drawCircle(
+                    color = accent.copy(alpha = 0.18f + lit * 0.18f),
+                    radius = 3.2.dp.toPx(),
+                    center = Offset(gapX * (c + 0.5f), gapY * (r + 0.5f)),
+                )
+            }
+        }
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.AutoAwesome,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.ai_annual_title, year),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFF6EA),
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFFC9A98C),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.ai_annual_entry_desc),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = Color(0xFFC9A98C),
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.ai_annual_entry_badge, noteCount, activeDays),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(accent.copy(alpha = 0.16f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * AI 对话主卡：白色 hero 卡 28dp 圆角置顶（黑色不做背景），带最近对话预览，
  * 整卡点进对话列表页。
  */
 @Composable
@@ -411,77 +479,47 @@ internal fun AiChatEntryCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                14.dp,
-                RoundedCornerShape(28.dp),
-                clip = false,
-                ambientColor = AiDesign.orange.copy(alpha = 0.4f),
-                spotColor = AiDesign.orange.copy(alpha = 0.4f),
-            )
             .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFE2761F), AiDesign.orange, Color(0xFFC95F10)),
-                ),
-            )
+            .background(aiCardColor())
             .motionClickable(haptic = true, onClick = onClick),
     ) {
-        // 右上/右下装饰圆（设计 ::after / ::before）
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 44.dp, y = (-44).dp)
-                .size(150.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.13f)),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-34).dp, y = 58.dp)
-                .size(110.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.09f)),
-        )
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
+                        .size(28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ChatBubbleOutline,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
+                        tint = SaltTheme.colors.text,
+                        modifier = Modifier.size(25.dp),
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.ai_hub_chat_title),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SaltTheme.colors.text,
                     )
                     Text(
                         text = stringResource(R.string.ai_hub_chat_sub),
-                        fontSize = 13.5.sp,
-                        color = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.padding(top = 3.dp),
+                        fontSize = 13.sp,
+                        color = SaltTheme.colors.subText,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
                 Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White),
+                    modifier = Modifier.size(28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.ChevronRight,
                         contentDescription = null,
-                        tint = AiDesign.orange,
+                        tint = Color(0xFFC4C4C9),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -491,36 +529,35 @@ internal fun AiChatEntryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .background(SaltTheme.colors.background)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.History,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = SaltTheme.colors.subText,
                     modifier = Modifier.size(15.dp),
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (recentTitle.isNullOrBlank()) {
                         stringResource(R.string.ai_hub_recent_empty)
                     } else {
                         stringResource(R.string.ai_hub_recent, recentTitle)
                     },
-                    fontSize = 13.5.sp,
-                    color = Color.White.copy(alpha = 0.95f),
+                    fontSize = 13.sp,
+                    color = SaltTheme.colors.subText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (recentTime != null) {
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = aiRelativeTime(recentTime),
                         fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = SaltTheme.colors.subText,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -530,18 +567,22 @@ internal fun AiChatEntryCard(
     }
 }
 
-/** 迷你信封（.env 52x38）：白封身 + 蜜桃封口三角 + 橙色邮戳圆。 */
+/** 迷你信封：卡面封身 + 主题气泡色封口三角 + 主题主色邮戳圆。 */
 @Composable
 internal fun AiMiniEnvelope() {
+    val lineColor = AiDesign.line
+    val flapColor = com.ldlywt.note.ui.theme.LocalThemeTokens.current.bubbleMe
+    val stampColor = LocalAppPalette.current.primary
+    val bodyColor = SaltTheme.colors.subBackground
     Canvas(modifier = Modifier.size(width = 52.dp, height = 38.dp)) {
         val w = size.width
         val h = size.height
         drawRoundRect(
-            color = Color.White,
+            color = bodyColor,
             cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx()),
         )
         drawRoundRect(
-            color = Color(0xFFE8B57E),
+            color = lineColor,
             cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx()),
             style = Stroke(width = 1.6.dp.toPx()),
         )
@@ -551,72 +592,53 @@ internal fun AiMiniEnvelope() {
             lineTo(w / 2f, 22.dp.toPx())
             close()
         }
-        drawPath(flap, color = Color(0xFFFBE3C8))
+        drawPath(flap, color = flapColor)
         drawCircle(
-            color = AiDesign.orange,
+            color = stampColor,
             radius = 5.5.dp.toPx(),
             center = Offset(w - 10.5.dp.toPx(), h - 10.5.dp.toPx()),
         )
     }
 }
 
-/** 写给自己的信卡（.lettercard）：暖纸渐变 + 信封图形，与洞察卡并排。 */
+/** 写给自己的信卡：白色功能块 24dp + 信封，与洞察卡并排。 */
 @Composable
 internal fun AiLetterEntryCard(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val isDark = LocalAppPalette.current.isDark
     Box(
         modifier = modifier
             .heightIn(min = 172.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(
-                if (isDark) {
-                    Brush.linearGradient(listOf(Color(0xFF3A2C1C), Color(0xFF2E2114)))
-                } else {
-                    Brush.linearGradient(listOf(Color(0xFFFFF7EC), Color(0xFFFDEEDA)))
-                },
-            )
-            .border(
-                1.dp,
-                if (isDark) Color(0xFF57402A) else AiDesign.letterBorder,
-                RoundedCornerShape(26.dp),
-            )
+            .clip(RoundedCornerShape(24.dp))
+            .background(aiCardColor())
             .motionClickable(haptic = true, onClick = onClick),
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = 16.dp, y = 20.dp)
-                .size(104.dp)
-                .clip(CircleShape)
-                .background(AiDesign.orange.copy(alpha = 0.16f)),
-        )
         Column(
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+                .padding(18.dp),
         ) {
             // 信封图标轻晃暗示可拆
             Box(modifier = Modifier.gentleSway()) { AiMiniEnvelope() }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_year_letter_title),
-                fontSize = 18.5.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 15.5.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
             )
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.ai_year_letter_desc),
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
-                color = if (isDark) Color(0xFFC4A582) else AiDesign.letterSub,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = AiDesign.letterSub,
             )
         }
     }
 }
 
-/** AI 洞察卡（.insightcard）：深色卡 + 星光图标 + 每日一条状态。 */
+/** AI 洞察卡：白色功能块 24dp + 黑色星光图标 + 每日一条状态。 */
 @Composable
 internal fun AiInsightEntryCard(
     dailyText: String,
@@ -626,57 +648,43 @@ internal fun AiInsightEntryCard(
     Box(
         modifier = modifier
             .heightIn(min = 172.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(AiDesign.dark)
+            .clip(RoundedCornerShape(24.dp))
+            .background(aiCardColor())
             .motionClickable(haptic = true, onClick = onClick),
     ) {
-        Box(
-            modifier = Modifier
-                // 洞察深色卡光晕缓慢呼吸
-                .breathing(scaleTo = 1.18f, periodMs = 2600)
-                .align(Alignment.TopEnd)
-                .offset(x = 30.dp, y = (-30).dp)
-                .size(100.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0xFFE8842F).copy(alpha = 0.5f), Color.Transparent),
-                    ),
-                ),
-        )
         Column(
             modifier = Modifier
                 .fillMaxHeight()
                 .heightIn(min = 172.dp)
-                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+                .padding(18.dp),
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
-                tint = AiDesign.spark,
-                modifier = Modifier.size(30.dp),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(24.dp),
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.ai_random_insight_title),
-                fontSize = 18.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFF5EDE2),
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text,
             )
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.ai_random_insight_desc),
-                fontSize = 13.sp,
-                lineHeight = 20.sp,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
                 color = AiDesign.darkSub,
             )
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = dailyText,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = AiDesign.spark,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = SaltTheme.colors.subText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -684,7 +692,7 @@ internal fun AiInsightEntryCard(
     }
 }
 
-/** 2x2 梳理卡（.tile）：白卡圆角24，图标盒 + 标题 + 说明 + 底部橙色动态徽章。 */
+/** 功能格：白卡 24dp 圆角、无描边，黑线图标 + 标题 + 说明 + 底部徽章。 */
 @Composable
 internal fun AiHubTile(
     icon: ImageVector,
@@ -696,19 +704,18 @@ internal fun AiHubTile(
 ) {
     Column(
         modifier = modifier
-            .heightIn(min = 128.dp)
-            .shadow(4.dp, RoundedCornerShape(24.dp), clip = false)
+            .heightIn(min = 118.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .motionClickable(onClick = onClick)
-            .padding(start = 16.dp, end = 16.dp, top = 17.dp, bottom = 15.dp),
+            .padding(18.dp),
     ) {
         AiDesignIconBox(icon = icon)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
-            fontSize = 16.5.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -717,16 +724,16 @@ internal fun AiHubTile(
         Text(
             text = desc,
             fontSize = 12.5.sp,
-            lineHeight = 19.sp,
+            lineHeight = 17.sp,
             color = SaltTheme.colors.subText,
         )
         Spacer(modifier = Modifier.weight(1f))
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = badge,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = AiDesign.orange,
+            fontWeight = FontWeight.Medium,
+            color = SaltTheme.colors.subText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -755,7 +762,7 @@ fun AiChatListPage(navController: NavHostController) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             ) {
                 AiDesignPrimaryButton(
                     text = stringResource(R.string.ai_chat_new),
@@ -814,7 +821,7 @@ fun AiChatListPage(navController: NavHostController) {
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(99.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable { viewModel.clearAllSessions() }
                             .padding(horizontal = 18.dp, vertical = 12.dp),
                     )
@@ -866,7 +873,7 @@ fun AiSettingsPage(navController: NavHostController) {
                     .verticalScroll(rememberScrollState())
                     .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 36.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AiProviderButton(
                         name = stringResource(R.string.ai_provider_zhipu),
                         sub = stringResource(R.string.ai_config_zhipu_sub),
@@ -960,7 +967,7 @@ fun AiSettingsPage(navController: NavHostController) {
                     text = stringResource(R.string.ai_config_more),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFA39A8F),
+                    color = SaltTheme.colors.subText,
                     modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                 )
                 AiDesignGhostButton(text = stringResource(R.string.ai_skill_memory_title)) {
@@ -1030,13 +1037,8 @@ private fun AiProviderButton(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) aiPeach2() else aiCardColor())
-            .border(
-                width = 2.dp,
-                color = if (selected) AiDesign.orange else AiDesign.line,
-                shape = RoundedCornerShape(18.dp),
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) aiPeach2() else SaltTheme.colors.background)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1046,8 +1048,7 @@ private fun AiProviderButton(
             fontSize = 15.5.sp,
             fontWeight = FontWeight.Bold,
             color = when {
-                selected && LocalAppPalette.current.isDark -> AiDesign.spark
-                selected -> AiDesign.orangeDeep
+                selected -> SaltTheme.colors.text
                 else -> SaltTheme.colors.subText
             },
             maxLines = 1,
@@ -1188,7 +1189,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                                 },
                                             fontSize = 12.5.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFFB3AA9E),
+                                            color = SaltTheme.colors.subText,
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
@@ -1204,12 +1205,14 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                             modifier = Modifier
                                                 .width(3.dp)
                                                 .heightIn(min = 44.dp)
-                                                .clip(RoundedCornerShape(99.dp))
+                                                .clip(RoundedCornerShape(12.dp))
                                                 .background(aiPeach()),
                                         )
                                         Spacer(modifier = Modifier.width(13.dp))
                                         MarkdownText(
                                             markdown = result.text,
+                                            // 生成长文不吞触摸，外层页面可上下滑动
+                                            disableLinkMovementMethod = true,
                                             style = SaltTheme.textStyles.paragraph.copy(
                                                 fontSize = 14.5.sp,
                                                 lineHeight = 25.sp,
@@ -1237,7 +1240,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                             }
                             AiFeatureKind.MONTHLY_REVIEW -> {
                                 val stats = result.stats
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     AiStatBox(
                                         value = (stats?.monthNoteCount ?: references.size)
                                             .toString(),
@@ -1277,6 +1280,8 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     MarkdownText(
                                         markdown = result.text,
+                                        // 生成长文不吞触摸，外层页面可上下滑动
+                                        disableLinkMovementMethod = true,
                                         style = SaltTheme.textStyles.paragraph.copy(
                                             fontSize = 14.sp,
                                             lineHeight = 24.sp,
@@ -1303,6 +1308,8 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 AiDesignCard {
                                     MarkdownText(
                                         markdown = result.text,
+                                        // 生成长文不吞触摸，外层页面可上下滑动
+                                        disableLinkMovementMethod = true,
                                         style = SaltTheme.textStyles.paragraph.copy(
                                             fontSize = 14.5.sp,
                                             lineHeight = 25.sp,
@@ -1346,7 +1353,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 modifier = Modifier
                                     .align(Alignment.CenterHorizontally)
                                     .heightIn(min = 44.dp)
-                                    .clip(RoundedCornerShape(99.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable { viewModel.regenerate() }
                                     .padding(horizontal = 18.dp, vertical = 12.dp),
                             )
@@ -1366,7 +1373,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                     color = AiDesign.orange,
                                     modifier = Modifier
                                         .heightIn(min = 44.dp)
-                                        .clip(RoundedCornerShape(99.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable(onClick = ::save)
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                 )
@@ -1377,7 +1384,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                     color = AiDesign.orange,
                                     modifier = Modifier
                                         .heightIn(min = 44.dp)
-                                        .clip(RoundedCornerShape(99.dp))
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable(onClick = ::deepChat)
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                 )
@@ -1389,7 +1396,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                                 text = stringResource(R.string.ai_random_insight_references),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFA39A8F),
+                                color = SaltTheme.colors.subText,
                                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                             )
                             references.forEachIndexed { refIndex, reference ->
@@ -1423,8 +1430,7 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
 private fun AiStatBox(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .shadow(3.dp, RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .padding(horizontal = 8.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

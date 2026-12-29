@@ -39,19 +39,17 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
@@ -88,15 +86,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -130,9 +126,9 @@ import com.ldlywt.note.ai.AiTagViewModel
 import com.ldlywt.note.ai.ChatMessage
 import com.ldlywt.note.ai.ChatSession
 import com.ldlywt.note.ai.NoteReference
-import com.ldlywt.note.ai.TagScopeOption
-import com.ldlywt.note.ai.SummaryRange
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.ui.motion.rememberMotionHaptics
+import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.home.MoreMenuItem
 import com.ldlywt.note.ui.page.main.WorkBuddyTopBar
 import com.ldlywt.note.ui.page.router.Screen
@@ -141,12 +137,11 @@ import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.ui.motion.LocalReducedMotion
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.breathing
 import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.MotionProgressBar
 import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.toast
@@ -223,6 +218,7 @@ private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
         Text(
             text = stringResource(R.string.ai_pro_locked_title),
             fontSize = 17.sp,
+            fontFamily = com.ldlywt.note.component.DesignSerif,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
         )
@@ -237,13 +233,13 @@ private fun AiProLockedCard(onOpenXinhuo: () -> Unit) {
         Text(
             text = stringResource(R.string.ai_pro_locked_action),
             fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            color = palette.onStrong,
             modifier = Modifier
-                .clip(RoundedCornerShape(99.dp))
-                .background(palette.primary)
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.strong)
                 .clickable(onClick = onOpenXinhuo)
-                .padding(horizontal = tokens.spaceL + 4.dp, vertical = tokens.spaceM - 2.dp),
+                .padding(horizontal = tokens.spaceXl, vertical = tokens.spaceM),
         )
     }
 }
@@ -334,20 +330,19 @@ private fun AiSummaryContent(
 
     RYScaffold(
         navController = null,
-        // 统一顶栏：左菜单 + 聊天/列表/AI 分段；搜索 / ⋮ 只有列表 tab 保留，AI 页不显示；
+        // 统一顶栏：左汉堡 + 居中标题「AI」+ 右 ⋮（历史 / 设置）；
         // 首页内嵌时由首页层提供同一条顶栏，本页不重复渲染
         customTopBar = if (!showTopBar) null else ({
             WorkBuddyTopBar(
+                title = stringResource(R.string.home_tab_ai),
                 showActions = false,
-                onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
-                selectedTab = 2,
+                showMore = true,
                 onOpenDrawer = onOpenDrawer,
-                onSelectTab = onSelectTab,
                 moreMenu = { expanded, onDismissRequest ->
                     PopupMenu(
                         expanded = expanded,
                         onDismissRequest = onDismissRequest,
-                        modifier = Modifier.width(200.dp),
+                        modifier = Modifier.width(184.dp),
                         offset = DpOffset((-8).dp, 8.dp)
                     ) {
                         MoreMenuItem(
@@ -378,7 +373,7 @@ private fun AiSummaryContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 // AI 页无底部输入坞，只留常规底部间距
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 34.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         ) {
             val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
             Text(
@@ -389,8 +384,9 @@ private fun AiSummaryContent(
                         else -> R.string.ai_v3_greeting_evening
                     },
                 ),
-                fontSize = 31.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 21.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 modifier = Modifier
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard)
@@ -398,12 +394,46 @@ private fun AiSummaryContent(
             )
             Text(
                 text = stringResource(R.string.ai_hub_greeting_sub),
-                fontSize = 15.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L)
-                    .padding(start = 2.dp, top = 4.dp, bottom = 20.dp),
+                    .padding(start = 2.dp, top = 4.dp, bottom = 16.dp),
             )
+
+            // 年度报告：AI 栏目首个入口（本地真实统计，不需要 Key）
+            val annualNotes = LocalMemosState.current.notes
+            val annualYear = remember(annualNotes) { annualReportYear(annualNotes) }
+            val annualYearNotes = remember(annualNotes, annualYear) {
+                val zone = java.time.ZoneId.systemDefault()
+                annualNotes.filter {
+                    !it.note.isDeleted && it.note.parentNoteId == null &&
+                        java.time.Instant.ofEpochMilli(it.note.createTime)
+                            .atZone(zone).year == annualYear
+                }
+            }
+            val annualActiveDays = remember(annualYearNotes) {
+                val zone = java.time.ZoneId.systemDefault()
+                annualYearNotes.map {
+                    java.time.Instant.ofEpochMilli(it.note.createTime)
+                        .atZone(zone).toLocalDate()
+                }.distinct().size
+            }
+            Box(
+                modifier = Modifier.motionEnter(
+                    kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 80L
+                )
+            ) {
+                AiAnnualReportEntryCard(
+                    year = annualYear,
+                    noteCount = annualYearNotes.size,
+                    activeDays = annualActiveDays,
+                ) {
+                    navController.navigate(Screen.AiAnnualReport) { launchSingleTop = true }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Key 状态区：未配置显示配置卡，已配置显示已连接状态条
             when {
@@ -416,7 +446,7 @@ private fun AiSummaryContent(
                     ) {
                         AiKeySetupCardDesign(onSetup = ::openSettings, onHow = ::openSettings)
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
                 isConfigured || keyKnownConfigured == true -> {
                     Box(
@@ -432,9 +462,9 @@ private fun AiSummaryContent(
                         onClick = ::openSettings,
                     )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-                else -> Spacer(modifier = Modifier.height(14.dp))
+                else -> Spacer(modifier = Modifier.height(12.dp))
             }
 
             // 橙色 AI 对话主卡置顶，带最近对话预览，点进对话列表
@@ -458,7 +488,7 @@ private fun AiSummaryContent(
                 }
             }
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // 写给自己的信（暖纸信封）与 AI 洞察（深色）并排，比例 1.15 : 1
             Row(
@@ -491,10 +521,10 @@ private fun AiSummaryContent(
 
             Text(
                 text = stringResource(R.string.ai_hub_section_sort),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFA39A8F),
-                modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 10.dp),
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(start = 2.dp, top = 24.dp, bottom = 12.dp),
             )
             val stats = insightState.hubStats
             Row(
@@ -576,10 +606,10 @@ private fun AiSummaryContent(
             // AI 增强（记录闭环）：语义找一找/每日回声/Skill 工坊/主题脉络/记忆档案
             Text(
                 text = stringResource(R.string.ai_skill_hub_section_enhance),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFA39A8F),
-                modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 10.dp),
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.padding(start = 2.dp, top = 24.dp, bottom = 12.dp),
             )
             Row(
                 modifier = Modifier.height(IntrinsicSize.Max),
@@ -647,13 +677,13 @@ private fun AiSummaryContent(
             }
 
             Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.ai_hub_foot),
                     fontSize = 12.sp,
-                    color = Color(0xFFB3AA9E),
+                    color = SaltTheme.colors.subText,
                 )
             }
         }
@@ -681,9 +711,9 @@ private fun AiSettingsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL + 2.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             AiSettingsContent(
                 insightFrequency = insightFrequency,
@@ -724,7 +754,7 @@ internal fun AiSettingsContent(
                     color = palette.primary,
                     maxLines = 1,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(palette.soft)
                         .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
                 )
@@ -872,13 +902,8 @@ private fun AiChannelOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) aiPeach2() else aiCardColor())
-            .border(
-                width = 2.dp,
-                color = if (selected) AiDesign.orange else AiDesign.line,
-                shape = RoundedCornerShape(18.dp),
-            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) palette.soft else SaltTheme.colors.background)
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -903,7 +928,7 @@ private fun AiChannelOption(
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(aiCardColor())
                         .padding(horizontal = tokens.spaceS, vertical = 2.dp),
                 )
@@ -940,7 +965,7 @@ private fun AiChannelKeyRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(aiPeach2())
             .clickable(onClick = onClick)
             .padding(14.dp),
@@ -1067,7 +1092,7 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     AiDesignGhostButton(
                         text = stringResource(R.string.ai_tag_restore_backup),
                         enabled = !tagState.isRunning && !tagState.isApplying,
@@ -1084,8 +1109,7 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
 private fun AiTagStatBox(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .shadow(3.dp, RoundedCornerShape(20.dp), clip = false)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .padding(horizontal = 8.dp, vertical = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1111,13 +1135,13 @@ private fun AiTagStatBox(value: String, label: String, modifier: Modifier = Modi
 /**
  * AI 聊天页（独立全屏页）：首屏输入/快捷提问/洞察深聊/历史会话都进这里。
  * 顶栏：返回 + 渐变头像 +「AI 助手」+ 通道状态小字 + 历史抽屉 / 新对话 / 更多菜单
- * （参考范围 / AI 设置含通道选择；标签整理不在这里，唯一入口是首屏快捷提问）；
- * 输入框上方常驻上下文条（时间范围 + 标签范围 + 手选笔记，真实影响发送）；
- * 空状态给预设问题 chips（月度回顾/待办梳理等，各自带范围）；对话气泡带参考笔记卡与操作行。
+ * （AI 设置含通道选择；标签整理不在这里，唯一入口是首屏快捷提问）。
+ * 没有参考范围选择 UI：默认参考全部笔记，提问里提到最近7天/一个月/半年/#标签等
+ * 由意图解析自动收窄；空状态给预设问题 chips；对话气泡带参考笔记卡与操作行。
  * 状态与发送逻辑全部复用 [AiSummaryViewModel]，会话经 AiChatHistoryStore 持久化。
  *
  * 入口动作等 historyLoaded 后再执行一次，避免与 ViewModel 恢复最近会话的异步竞态。
- * 快捷提问/深聊带范围参数开新对话（不叠加历史标签）；无参数进入则继续最近会话。
+ * 快捷提问/深聊开新对话；无参数进入则继续最近会话。
  */
 @Composable
 fun AiChatPage(
@@ -1125,8 +1149,6 @@ fun AiChatPage(
     sessionId: Long? = null,
     initialPrompt: String? = null,
     newChat: Boolean = false,
-    rangeName: String? = null,
-    tag: String? = null,
     pinnedNoteIds: List<Long> = emptyList(),
     pinnedOnly: Boolean = false,
     showPresets: Boolean = false,
@@ -1137,8 +1159,6 @@ fun AiChatPage(
             sessionId = sessionId,
             initialPrompt = initialPrompt,
             newChat = newChat,
-            rangeName = rangeName,
-            tag = tag,
             pinnedNoteIds = pinnedNoteIds,
             pinnedOnly = pinnedOnly,
             showPresets = showPresets,
@@ -1153,8 +1173,6 @@ private fun AiChatContent(
     sessionId: Long?,
     initialPrompt: String?,
     newChat: Boolean,
-    rangeName: String?,
-    tag: String?,
     pinnedNoteIds: List<Long>,
     pinnedOnly: Boolean,
     showPresets: Boolean,
@@ -1168,7 +1186,6 @@ private fun AiChatContent(
     val aiChannel by viewModel.aiChannel.collectAsState()
     var keyDialogChannel by remember { mutableStateOf<AiChannel?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
-    var showScopeDialog by remember { mutableStateOf(false) }
     var showAddContextDialog by remember { mutableStateOf(false) }
     val inputFocusRequester = remember { FocusRequester() }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -1181,18 +1198,12 @@ private fun AiChatContent(
     LaunchedEffect(uiState.historyLoaded) {
         if (!uiState.historyLoaded || entryActionApplied) return@LaunchedEffect
         entryActionApplied = true
-        val entryRange = rangeName?.let {
-            runCatching { SummaryRange.valueOf(it) }.getOrNull()
-        }
         when {
             sessionId != null -> viewModel.selectSession(sessionId)
-            newChat || showPresets || entryRange != null || pinnedNoteIds.isNotEmpty() ||
+            newChat || showPresets || pinnedNoteIds.isNotEmpty() ||
                 !initialPrompt.isNullOrBlank() -> {
-                // 快捷提问/深聊/首屏输入：开新对话并应用自带范围，
-                // 标签为 null 即全部标签，绝不继承历史会话的标签范围
+                // 快捷提问/深聊/首屏输入：开新对话，范围由提问意图解析
                 viewModel.startFreshChat(
-                    range = entryRange ?: SummaryRange.MONTH_1,
-                    tag = tag,
                     pinnedIds = pinnedNoteIds,
                     pinnedOnly = pinnedOnly,
                 )
@@ -1201,7 +1212,7 @@ private fun AiChatContent(
                 }
             }
             else -> {
-                // 无参数进入：继续最近一段会话（恢复其范围）；没有历史则默认范围新对话
+                // 无参数进入：继续最近一段会话；没有历史则新对话（默认全部笔记）
                 uiState.sessions.firstOrNull()?.let { viewModel.selectSession(it.id) }
             }
         }
@@ -1241,10 +1252,6 @@ private fun AiChatContent(
                     onBack = { navController.debouncedPopBackStack() },
                     onOpenHistory = { scope.launch { drawerState.open() } },
                     onNewChat = { viewModel.newChat() },
-                    onOpenScope = {
-                        viewModel.refreshContextOptions()
-                        showScopeDialog = true
-                    },
                     onOpenSettings = { showSettingsDialog = true },
                 )
             },
@@ -1256,9 +1263,6 @@ private fun AiChatContent(
                     ChatView(
                         uiState = uiState,
                         onSendPrompt = { viewModel.send(it) },
-                        onSendPreset = { prompt, range ->
-                            viewModel.sendWithScope(prompt, range, null)
-                        },
                         onShare = { title, markdown ->
                             AiShareHolder.set(title, markdown)
                             navController.navigate(Screen.ShareAi)
@@ -1276,14 +1280,13 @@ private fun AiChatContent(
                     )
                 }
                 Column(modifier = Modifier.imePadding()) {
-                    AiContextBar(
-                        uiState = uiState,
-                        onClick = {
-                            viewModel.refreshContextOptions()
-                            showScopeDialog = true
-                        },
-                        onClearPinned = { viewModel.clearPinnedNotes() },
-                    )
+                    // 无参考范围条：仅手选了笔记时给一条可清除的小提示
+                    if (uiState.pinnedNoteIds.isNotEmpty()) {
+                        AiPinnedBar(
+                            uiState = uiState,
+                            onClearPinned = { viewModel.clearPinnedNotes() },
+                        )
+                    }
                     AiBottomInput(
                         focusRequester = inputFocusRequester,
                         text = uiState.userInput,
@@ -1301,18 +1304,9 @@ private fun AiChatContent(
         }
     }
 
-    if (showScopeDialog) {
-        AiContextScopeDialog(
-            uiState = uiState,
-            onConfirmScope = viewModel::setScope,
-            onDismiss = { showScopeDialog = false },
-        )
-    }
-
     if (showAddContextDialog) {
         AiAddContextDialog(
             uiState = uiState,
-            onSelectTag = viewModel::setTagScope,
             onTogglePinned = viewModel::togglePinnedNote,
             onDismiss = { showAddContextDialog = false },
         )
@@ -1341,7 +1335,7 @@ private fun AiChatContent(
 
 /**
  * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（当前通道如实显示）
- * + 历史抽屉 / 新对话 / 更多菜单（参考范围、AI 设置含通道选择）。
+ * + 历史抽屉 / 新对话 / 更多菜单（AI 设置含通道选择）。
  * 自动标签开关与洞察频率已移入 AI 设置；标签整理不在菜单里重复出现。
  */
 @OptIn(UnstableSaltApi::class)
@@ -1352,7 +1346,6 @@ private fun AiChatTopBar(
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     onNewChat: () -> Unit,
-    onOpenScope: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
@@ -1363,7 +1356,7 @@ private fun AiChatTopBar(
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .padding(horizontal = tokens.spaceS - 2.dp, vertical = tokens.spaceS),
+            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))) {
@@ -1373,25 +1366,7 @@ private fun AiChatTopBar(
                 tint = SaltTheme.colors.text,
             )
         }
-        Box(
-            modifier = Modifier
-                .size(tokens.iconBox - 2.dp)
-                .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary),
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(tokens.iconGlyph),
-            )
-        }
-        Spacer(modifier = Modifier.width(tokens.sectionGap))
+        Spacer(modifier = Modifier.width(tokens.spaceXs))
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -1399,13 +1374,13 @@ private fun AiChatTopBar(
         ) {
             Text(
                 text = stringResource(R.string.ai_dash_title),
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(1.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(
                     when {
@@ -1417,7 +1392,7 @@ private fun AiChatTopBar(
                     },
                 ),
                 fontSize = 11.sp,
-                color = if (isConfigured) SaltTheme.colors.subText else Color(0xFFD96A1B),
+                color = if (isConfigured) SaltTheme.colors.subText else palette.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1428,14 +1403,6 @@ private fun AiChatTopBar(
                 contentDescription = stringResource(R.string.ai_chat_history),
                 tint = SaltTheme.colors.text,
                 modifier = Modifier.size(21.dp),
-            )
-        }
-        IconButton(onClick = onNewChat, modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin))) {
-            Icon(
-                imageVector = Icons.Outlined.EditNote,
-                contentDescription = stringResource(R.string.ai_chat_new),
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(tokens.iconGlyph + 2.dp),
             )
         }
         Box {
@@ -1450,15 +1417,15 @@ private fun AiChatTopBar(
             PopupMenu(
                 expanded = moreExpanded,
                 onDismissRequest = { moreExpanded = false },
-                modifier = Modifier.width(230.dp),
+                modifier = Modifier.width(200.dp),
                 offset = DpOffset((-8).dp, 8.dp),
             ) {
                 MoreMenuItem(
-                    text = stringResource(R.string.ai_chat_context_title),
-                    icon = Icons.Outlined.DateRange,
+                    text = stringResource(R.string.ai_chat_new),
+                    icon = Icons.Outlined.EditNote,
                 ) {
                     moreExpanded = false
-                    onOpenScope()
+                    onNewChat()
                 }
                 MoreMenuItem(
                     text = stringResource(R.string.ai_settings_title),
@@ -1473,14 +1440,12 @@ private fun AiChatTopBar(
 }
 
 /**
- * 参考范围行：「正在参考：{时间范围}笔记 · N篇 · {标签/全部标签}」+ 手选数，
- * N 为当前上下文实际会纳入发送的笔记数（与发送同一口径）。点击打开范围弹层。
- * 深聊模式只显示洞察引用篇数。
+ * 手选笔记提示条：仅在「＋选上下文」手选了笔记（或洞察深聊）时出现，
+ * 可一键清除。参考范围本身没有 UI——默认全部笔记，提问意图自动收窄。
  */
 @Composable
-private fun AiContextBar(
+private fun AiPinnedBar(
     uiState: AiSummaryUiState,
-    onClick: () -> Unit,
     onClearPinned: () -> Unit,
     horizontalPadding: Int = 14,
 ) {
@@ -1489,16 +1454,7 @@ private fun AiContextBar(
     val label = if (uiState.pinnedOnly) {
         stringResource(R.string.ai_scope_pinned_only, uiState.pinnedNoteIds.size)
     } else {
-        val pinnedText = if (uiState.pinnedNoteIds.isNotEmpty()) {
-            stringResource(R.string.ai_chat_context_pinned, uiState.pinnedNoteIds.size)
-        } else {
-            ""
-        }
-        stringResource(
-            R.string.ai_chat_context_ref,
-            stringResource(uiState.range.labelRes),
-            uiState.rangeNoteCount,
-        ) + " · " + (uiState.selectedTag ?: stringResource(R.string.ai_chat_tag_all)) + pinnedText
+        stringResource(R.string.ai_chat_pinned_selected, uiState.pinnedNoteIds.size)
     }
     Row(
         modifier = Modifier
@@ -1509,84 +1465,59 @@ private fun AiContextBar(
     ) {
         Row(
             modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(99.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(palette.soft)
-                .clickable(onClick = onClick)
-                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Outlined.DateRange,
-                contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(15.dp),
-            )
-            Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
             Text(
                 text = label,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = palette.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            if (uiState.pinnedNoteIds.isNotEmpty()) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.cancel),
-                    tint = palette.primary,
-                    modifier = Modifier
-                        .size(tokens.iconGlyph - 4.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onClearPinned),
-                )
-                Spacer(modifier = Modifier.width(2.dp))
-            }
+            Spacer(modifier = Modifier.width(tokens.spaceS))
             Icon(
-                imageVector = Icons.Outlined.KeyboardArrowDown,
-                contentDescription = null,
+                imageVector = Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.cancel),
                 tint = palette.primary,
-                modifier = Modifier.size(tokens.iconGlyph - 4.dp),
+                modifier = Modifier
+                    .size(tokens.iconGlyph - 4.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClearPinned),
             )
         }
     }
 }
 
 @Composable
-internal fun aiCardColor(): Color =
-    if (LocalAppPalette.current.isDark) SaltTheme.colors.subBackground else Color.White
+internal fun aiCardColor(): Color = SaltTheme.colors.subBackground
 
 
 @Composable
-private fun aiTealAccent(): Color =
-    if (LocalAppPalette.current.isDark) Color(0xFF3CC9D1) else Color(0xFF0E8E96)
+private fun aiTealAccent(): Color = LocalAppPalette.current.primary
 
 @Composable
-private fun aiOrangeAccent(): Color =
-    if (LocalAppPalette.current.isDark) Color(0xFFF0A35E) else Color(0xFFD96A1B)
+private fun aiOrangeAccent(): Color = LocalAppPalette.current.primary
 
 @Composable
-private fun aiPurpleAccent(): Color =
-    if (LocalAppPalette.current.isDark) Color(0xFFA986FF) else Color(0xFF7B4FD6)
+private fun aiPurpleAccent(): Color = LocalAppPalette.current.primary
 
 
 @Composable
 internal fun AiIconBox(icon: ImageVector, accent: Color) {
     val tokens = LocalDensityTokens.current
-    val isDark = LocalAppPalette.current.isDark
     Box(
         modifier = Modifier
-            .size(tokens.iconBox)
-            .clip(RoundedCornerShape(tokens.iconBoxCorner))
-            .background(accent.copy(alpha = if (isDark) 0.18f else 0.10f)),
+            .size(tokens.iconBox),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = accent,
+            tint = SaltTheme.colors.text,
             modifier = Modifier.size(tokens.iconGlyph),
         )
     }
@@ -1662,7 +1593,6 @@ private fun TaskRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(4.dp, RoundedCornerShape(24.dp), clip = false)
             .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .clickable(enabled = enabled && !running, onClick = onClick)
@@ -1707,7 +1637,7 @@ private fun TaskRow(
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(aiPeach())
                         .clickable(enabled = enabled, onClick = onClick)
                         .padding(horizontal = 18.dp, vertical = 9.dp),
@@ -1720,7 +1650,7 @@ private fun TaskRow(
                 progress = { done.toFloat() / total.coerceAtLeast(1) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(99.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 color = AiDesign.orange,
                 trackColor = aiPeach2(),
             )
@@ -1737,7 +1667,6 @@ private fun TaskRow(
 private fun ChatView(
     uiState: AiSummaryUiState,
     onSendPrompt: (String) -> Unit,
-    onSendPreset: (String, SummaryRange) -> Unit,
     onShare: (String, String) -> Unit,
     onOpenNote: (Long) -> Unit,
     onSaveNote: (ChatMessage) -> Unit,
@@ -1766,7 +1695,7 @@ private fun ChatView(
     ) {
         if (uiState.messages.isEmpty() && !uiState.isGenerating) {
             item {
-                AiChatEmptyState(onSendPreset = onSendPreset)
+                AiChatEmptyState(onSendPreset = onSendPrompt)
             }
         }
         items(uiState.messages, key = { it.id }) { message ->
@@ -1790,37 +1719,25 @@ private fun ChatView(
 }
 
 /**
- * 聊天空状态：欢迎语 + 预设问题（提问梳理的预设在这里：月度回顾/每周小结/
- * 待办梳理/近期关注，每个自带时间范围+全部标签，点击按其范围发送）。
+ * 聊天空状态：欢迎语 + 预设问题（月度回顾/每周小结/待办梳理/近期关注；
+ * 预设文案本身带时间说法，发送后由意图解析收窄范围，不另带范围参数）。
  * 标签整理不在这里出现，唯一入口是首屏快捷提问。
  */
 @Composable
 private fun AiChatEmptyState(
-    onSendPreset: (String, SummaryRange) -> Unit,
+    onSendPreset: (String) -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     val presets = listOf(
-        Triple(
-            stringResource(R.string.ai_quick_monthly),
+        stringResource(R.string.ai_quick_monthly) to
             stringResource(R.string.ai_quick_monthly_prompt),
-            SummaryRange.MONTH_1,
-        ),
-        Triple(
-            stringResource(R.string.ai_quick_weekly),
+        stringResource(R.string.ai_quick_weekly) to
             stringResource(R.string.ai_quick_weekly_prompt),
-            SummaryRange.DAYS_7,
-        ),
-        Triple(
-            stringResource(R.string.ai_quick_todo),
+        stringResource(R.string.ai_quick_todo) to
             stringResource(R.string.ai_chat_prompt_todo),
-            SummaryRange.MONTHS_3,
-        ),
-        Triple(
+        stringResource(R.string.ai_chat_prompt_focus) to
             stringResource(R.string.ai_chat_prompt_focus),
-            stringResource(R.string.ai_chat_prompt_focus),
-            SummaryRange.MONTH_1,
-        ),
     )
     Column(
         modifier = Modifier
@@ -1830,32 +1747,29 @@ private fun AiChatEmptyState(
     ) {
         Box(
             modifier = Modifier
-                .size(tokens.listRowMinHeight)
-                .clip(RoundedCornerShape(tokens.groupCardCorner - 2.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary),
-                    ),
-                ),
+                .size(64.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(SaltTheme.colors.subBackground),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(tokens.pickerDot),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(28.dp),
             )
         }
         Spacer(modifier = Modifier.height(tokens.spaceL))
         Text(
             text = stringResource(R.string.ai_chat_welcome_title),
-            fontSize = 18.sp,
+            fontSize = 20.sp,
+            fontFamily = com.ldlywt.note.component.DesignSerif,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.ai_chat_welcome_sub),
             fontSize = 13.sp,
@@ -1865,21 +1779,21 @@ private fun AiChatEmptyState(
         Spacer(modifier = Modifier.height(tokens.spaceXl))
         Text(
             text = stringResource(R.string.ai_chat_preset_title),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            fontFamily = com.ldlywt.note.component.DesignMono,
+            letterSpacing = 1.6.sp,
             color = SaltTheme.colors.subText,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(modifier = Modifier.height(tokens.sectionGap))
-        presets.forEachIndexed { index, (label, prompt, range) ->
+        presets.forEach { (label, prompt) ->
             Row(
                 modifier = Modifier
-                    .motionEnter(index = index, kind = MotionEnterKind.Up, durationMs = Motion.Standard)
                     .fillMaxWidth()
-                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(99.dp), clip = false)
-                    .clip(RoundedCornerShape(99.dp))
+                    .shadow(elevation = 1.dp, shape = RoundedCornerShape(999.dp), clip = false)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(aiCardColor())
-                    .motionClickable { onSendPreset(prompt, range) }
+                    .motionClickable { onSendPreset(prompt) }
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1898,241 +1812,8 @@ private fun AiChatEmptyState(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = stringResource(range.labelRes) + " · " +
-                        stringResource(R.string.ai_chat_tag_all),
-                    fontSize = 11.sp,
-                    color = SaltTheme.colors.subText,
-                    maxLines = 1,
-                    softWrap = false,
-                )
             }
             Spacer(modifier = Modifier.height(tokens.sectionGap))
-        }
-    }
-}
-
-/**
- * 参考范围弹层：时间范围 + 标签范围先在弹层内选（草稿），实时预览篇数；
- * 选出 0 篇时拦截确认并给一键放宽（去掉标签 / 放宽到全部时间），
- * 确认后才真正应用到发送上下文。首屏与对话页共用同一规则。
- */
-@OptIn(UnstableSaltApi::class)
-@Composable
-private fun AiContextScopeDialog(
-    uiState: AiSummaryUiState,
-    onConfirmScope: (SummaryRange, String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    var draftRange by remember { mutableStateOf(uiState.range) }
-    var draftTag by remember { mutableStateOf(uiState.selectedTag) }
-    val previewCount = uiState.scopeCounts[draftRange]?.get(draftTag)
-        ?: uiState.rangeCounts[draftRange]
-        ?: 0
-    val hasPinned = uiState.pinnedNoteIds.isNotEmpty() && !uiState.pinnedOnly
-    val isEmptyScope = previewCount == 0 && !hasPinned
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
-                .background(aiCardColor())
-                .padding(tokens.spaceL + 2.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionHeader(
-                    icon = Icons.Outlined.DateRange,
-                    title = stringResource(R.string.ai_chat_context_title),
-                    subtitle = stringResource(R.string.ai_chat_context_sub),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.subText,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_range_title),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-                SummaryRange.entries.forEach { range ->
-                    val selected = range == draftRange
-                    val count = uiState.scopeCounts[range]?.get(draftTag)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-                            .background(if (selected) palette.soft else Color.Transparent)
-                            .clickable { draftRange = range }
-                            .padding(horizontal = tokens.spaceM, vertical = tokens.rowIconGap),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(range.labelRes),
-                            fontSize = 14.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) palette.primary else SaltTheme.colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        count?.let {
-                            Text(
-                                text = stringResource(R.string.ai_range_note_count, it),
-                                maxLines = 1,
-                                softWrap = false,
-                                fontSize = 11.sp,
-                                color = SaltTheme.colors.subText,
-                            )
-                            Spacer(modifier = Modifier.width(tokens.spaceS))
-                        }
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.primary),
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(tokens.spaceL))
-                Text(
-                    text = stringResource(R.string.ai_chat_tag_scope),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceS))
-                AiTagScopeChips(
-                    tags = uiState.availableTags,
-                    selectedTag = draftTag,
-                    countsInRange = uiState.scopeCounts[draftRange].orEmpty(),
-                    onSelectTag = { draftTag = it },
-                )
-            }
-            Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            // 实时预览 + 0 篇拦截：一键放宽，不让 0 篇范围被确认进发送上下文
-            if (isEmptyScope) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
-                        .background(Color(0xFFD96A1B).copy(alpha = 0.10f))
-                        .padding(tokens.rowPaddingH),
-                ) {
-                    Text(
-                        text = stringResource(R.string.ai_scope_empty_title),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFD96A1B),
-                    )
-                    Spacer(modifier = Modifier.height(tokens.spaceXs - 1.dp))
-                    Text(
-                        text = stringResource(R.string.ai_scope_empty_desc),
-                        fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
-                    )
-                    Spacer(modifier = Modifier.height(tokens.sectionGap))
-                    Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                        if (draftTag != null) {
-                            AiScopeChip(
-                                label = stringResource(R.string.ai_scope_relax_tag),
-                                selected = false,
-                                onClick = { draftTag = null },
-                            )
-                        }
-                        if (draftRange != SummaryRange.ALL) {
-                            AiScopeChip(
-                                label = stringResource(R.string.ai_scope_relax_time),
-                                selected = false,
-                                onClick = { draftRange = SummaryRange.ALL },
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-            } else {
-                Text(
-                    text = stringResource(R.string.ai_scope_preview, previewCount) +
-                        if (hasPinned) {
-                            stringResource(
-                                R.string.ai_chat_context_pinned,
-                                uiState.pinnedNoteIds.size,
-                            )
-                        } else {
-                            ""
-                        },
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                )
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-            }
-            TextButton(
-                onClick = {
-                    onConfirmScope(draftRange, draftTag)
-                    onDismiss()
-                },
-                enabled = !isEmptyScope,
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.ai_scope_confirm),
-                textColor = Color.White,
-                backgroundColor = palette.primary,
-            )
-        }
-    }
-}
-
-/**
- * 标签范围 chips：全部标签 + 各标签（计数为当前所选时间范围内的真实篇数）；
- * 该范围内 0 篇的标签禁用，避免选出 0 篇范围。
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AiTagScopeChips(
-    tags: List<TagScopeOption>,
-    selectedTag: String?,
-    countsInRange: Map<String?, Int>,
-    onSelectTag: (String?) -> Unit,
-) {
-    val tokens = LocalDensityTokens.current
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
-        verticalArrangement = Arrangement.spacedBy(tokens.spaceS),
-    ) {
-        AiScopeChip(
-            label = stringResource(R.string.ai_chat_tag_all) +
-                (countsInRange[null]?.let { " · $it" } ?: ""),
-            selected = selectedTag == null,
-            onClick = { onSelectTag(null) },
-        )
-        tags.take(30).forEach { option ->
-            val count = countsInRange[option.tag] ?: 0
-            AiScopeChip(
-                label = "${option.tag} · $count",
-                selected = option.tag == selectedTag,
-                enabled = count > 0 || option.tag == selectedTag,
-                onClick = { onSelectTag(option.tag) },
-            )
         }
     }
 }
@@ -2158,16 +1839,10 @@ internal fun AiScopeChip(
         maxLines = 1,
         softWrap = false,
         modifier = Modifier
-            .clip(RoundedCornerShape(99.dp))
-            .background(if (selected) palette.primary else SaltTheme.colors.background)
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.primary
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(99.dp),
-            )
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) palette.strong else SaltTheme.colors.subBackground)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
+            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
     )
 }
 
@@ -2230,29 +1905,25 @@ private fun AiBottomInput(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
-            .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceS),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(2.dp, RoundedCornerShape(16.dp), clip = false)
+                .clip(RoundedCornerShape(28.dp))
+                .background(aiCardColor())
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier = Modifier
-                    .size(tokens.touchTargetMin)
-                    .clip(CircleShape)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(999.dp))
                     .clickable(onClick = onAddContext),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(tokens.topCircleButton + 4.dp)
-                        .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
-                        .clip(CircleShape)
-                        .background(aiCardColor())
-                        .border(
-                            width = 1.dp,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.18f),
-                            shape = CircleShape,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = stringResource(R.string.ai_chat_add_context),
@@ -2268,19 +1939,19 @@ private fun AiBottomInput(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.ai_chat_input_hint),
-                        fontSize = 13.sp,
+                        fontSize = 16.5.sp,
                         color = SaltTheme.colors.subText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
                 modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                shape = RoundedCornerShape(tokens.groupCardCorner + 4.dp),
+                shape = RoundedCornerShape(999.dp),
                 minLines = 1,
                 maxLines = 4,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = aiCardColor(),
-                    unfocusedContainerColor = aiCardColor(),
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
@@ -2290,16 +1961,16 @@ private fun AiBottomInput(
             if (isGenerating) {
                 Box(
                     modifier = Modifier
-                        .size(tokens.touchTargetMin)
-                        .clip(CircleShape)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable(onClick = onStop),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(tokens.topCircleButton + 4.dp)
-                            .clip(CircleShape)
-                            .background(palette.primary),
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(palette.strong),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -2314,22 +1985,22 @@ private fun AiBottomInput(
                 val canSend = text.isNotBlank()
                 Box(
                     modifier = Modifier
-                        .size(tokens.touchTargetMin)
-                        .clip(CircleShape)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(999.dp))
                         .clickable(enabled = canSend) { onSend(text) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(tokens.topCircleButton + 4.dp)
-                            .clip(CircleShape)
-                            .background(if (canSend) palette.primary else palette.soft),
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (canSend) palette.strong else SaltTheme.colors.subText.copy(alpha = 0.35f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.Send,
                             contentDescription = stringResource(R.string.ai_chat_send),
-                            tint = if (canSend) Color.White else palette.primary,
+                            tint = if (canSend) palette.onStrong else Color.White,
                             modifier = Modifier.size(tokens.iconGlyph),
                         )
                     }
@@ -2387,9 +2058,9 @@ internal fun ApiKeyDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL + 2.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(
@@ -2623,26 +2294,25 @@ private fun ChatBubble(
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
+    val themeTokens = LocalThemeTokens.current
     val shareTitle = stringResource(R.string.ai_summary)
     if (message.isUser) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .motionEnter(kind = MotionEnterKind.Bubble, durationMs = Motion.Bubble),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(0.86f)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(tokens.groupCardCorner, tokens.groupCardCorner, 4.dp, tokens.groupCardCorner))
-                        .background(palette.primary)
-                        .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
+                        .clip(RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp, themeTokens.bubbleCorner))
+                        .background(themeTokens.bubbleMe)
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Text(
                         text = message.content,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        color = Color.White,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        color = themeTokens.bubbleMeText,
                     )
                 }
                 message.rangeLabel?.let {
@@ -2663,7 +2333,8 @@ private fun ChatBubble(
         // 回答逐字浮现（流式感）：整段到达后按块揭示，约 1.6s 完成；
         // 参考笔记卡与操作行在揭示完成后随后贴上。减弱动效时直接全显。
         val reducedMotion = LocalReducedMotion.current
-        var revealedChars by remember(message.id) {
+        // rememberSaveable：长回答滑出再滑回不重播逐字浮现
+        var revealedChars by rememberSaveable(message.id) {
             mutableStateOf(if (animateReveal && !reducedMotion) 0 else message.content.length)
         }
         LaunchedEffect(message.id, animateReveal) {
@@ -2679,55 +2350,31 @@ private fun ChatBubble(
         }
         val revealDone = revealedChars >= message.content.length
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Bubble),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(tokens.bubbleAvatar - 6.dp)
-                    .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary),
-                        ),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(tokens.iconGlyph - 3.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(tokens.spaceS))
             Column(modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(
-                            elevation = 2.dp,
-                            shape = RoundedCornerShape(4.dp, tokens.groupCardCorner, tokens.groupCardCorner, tokens.groupCardCorner),
-                            clip = false,
-                        )
-                        .clip(RoundedCornerShape(4.dp, tokens.groupCardCorner, tokens.groupCardCorner, tokens.groupCardCorner))
+                        .clip(RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp))
                         .background(
                             if (message.isError) Color(0xFFD34242).copy(alpha = 0.10f)
-                            else aiCardColor(),
+                            else themeTokens.bubbleReply,
                         )
-                        .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Column {
                         MarkdownText(
                             markdown = message.content.take(revealedChars),
                             style = SaltTheme.textStyles.paragraph.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 22.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
                                 color = if (message.isError) Color(0xFFD34242) else SaltTheme.colors.text,
                             ),
                             modifier = Modifier.fillMaxWidth(),
+                            // 长回答里 TextView 不吞触摸，外层 LazyColumn 才能上下滑动
+                            disableLinkMovementMethod = true,
                         )
                         // 参考笔记：只展示本次发送实际纳入上下文并记录下来的笔记，
                         // 历史旧消息无引用数据时整段不显示。
@@ -2748,15 +2395,8 @@ private fun ChatBubble(
                                 maxLines = 1,
                             )
                             Spacer(modifier = Modifier.height(tokens.spaceS))
-                            message.references.take(3).forEachIndexed { index, reference ->
-                                Box(
-                                    modifier = Modifier.motionEnter(
-                                        index = index,
-                                        kind = MotionEnterKind.Pop,
-                                        durationMs = Motion.Standard,
-                                        delayMs = 120L,
-                                    )
-                                ) {
+                            message.references.take(3).forEach { reference ->
+                                Box {
                                     AiReferenceNoteCard(
                                         reference = reference,
                                         onClick = { onOpenNote(reference.noteId) },
@@ -2826,15 +2466,16 @@ private fun ChatBubble(
                             followUps.forEach { followUp ->
                                 Text(
                                     text = followUp,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
                                     color = palette.primary,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(99.dp))
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(palette.soft)
                                         .clickable { onFollowUp(followUp) }
-                                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
                                 )
                             }
                         }
@@ -2852,11 +2493,10 @@ internal fun AiReferenceNoteCard(reference: NoteReference, onClick: () -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(aiCardColor())
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(16.dp),
     ) {
         Text(
             text = reference.title.ifBlank { stringResource(R.string.ai_chat_untitled_note) },
@@ -2902,16 +2542,10 @@ private fun AiChatActionPill(
     val palette = LocalAppPalette.current
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (highlighted) palette.soft else aiCardColor())
-            .border(
-                width = 1.dp,
-                color = if (highlighted) palette.primary.copy(alpha = 0.35f)
-                else SaltTheme.colors.subText.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(99.dp),
-            )
             .clickable(onClick = onClick)
-            .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS - 1.dp),
+            .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -2937,41 +2571,20 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start,
     ) {
-        Box(
-            modifier = Modifier
-                .breathing(scaleTo = 1.08f, periodMs = 900)
-                .size(tokens.bubbleAvatar - 6.dp)
-                .clip(RoundedCornerShape(tokens.iconBoxCorner - 2.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(lerp(palette.primary, Color.Black, 0.28f), palette.primary),
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(tokens.iconGlyph - 3.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(tokens.spaceS))
         Row(
             modifier = Modifier
                 .shadow(
-                    elevation = 2.dp,
-                    shape = RoundedCornerShape(4.dp, tokens.groupCardCorner, tokens.groupCardCorner, tokens.groupCardCorner),
+                    elevation = 1.dp,
+                    shape = RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp),
                     clip = false,
                 )
-                .clip(RoundedCornerShape(4.dp, tokens.groupCardCorner, tokens.groupCardCorner, tokens.groupCardCorner))
+                .clip(RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp))
                 .background(aiCardColor())
-                .padding(horizontal = tokens.rowPaddingH, vertical = tokens.sectionGap),
+                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp, 16.dp, 16.dp, 16.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CircularProgressIndicator(
@@ -2982,7 +2595,7 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
             Spacer(modifier = Modifier.width(tokens.sectionGap))
             Text(
                 text = stringResource(R.string.ai_chat_thinking),
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2990,10 +2603,10 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
             Spacer(modifier = Modifier.width(tokens.spaceM))
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(palette.soft)
                     .clickable(onClick = onStop)
-                    .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS - 2.dp),
+                    .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -3021,7 +2634,6 @@ private fun ChatThinkingRow(onStop: () -> Unit) {
 @Composable
 private fun AiAddContextDialog(
     uiState: AiSummaryUiState,
-    onSelectTag: (String?) -> Unit,
     onTogglePinned: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -3035,9 +2647,9 @@ private fun AiAddContextDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(tokens.groupCardCorner + 4.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL + 2.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(
@@ -3055,27 +2667,6 @@ private fun AiAddContextDialog(
                 }
             }
             Spacer(modifier = Modifier.height(tokens.rowPaddingH))
-            Text(
-                text = stringResource(R.string.ai_chat_tag_scope),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-            )
-            Spacer(modifier = Modifier.height(tokens.spaceS))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 132.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                AiTagScopeChips(
-                    tags = uiState.availableTags,
-                    selectedTag = uiState.selectedTag,
-                    countsInRange = uiState.scopeCounts[uiState.range].orEmpty(),
-                    onSelectTag = onSelectTag,
-                )
-            }
-            Spacer(modifier = Modifier.height(tokens.spaceL))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.ai_chat_recent_notes),
@@ -3107,7 +2698,7 @@ private fun AiAddContextDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (pinned) palette.soft else SaltTheme.colors.background)
                             .clickable { onTogglePinned(note.noteId) }
                             .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
@@ -3264,11 +2855,11 @@ private fun AiChatHistoryDrawer(
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(99.dp),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier.fillMaxWidth(),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = aiCardColor(),
-                    unfocusedContainerColor = aiCardColor(),
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
@@ -3278,10 +2869,10 @@ private fun AiChatHistoryDrawer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(palette.primary)
-                    .clickable(onClick = onNewChat)
-                    .padding(vertical = tokens.spaceM),
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.strong)
+                    .clickable(onClick = onNewChat),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -3291,7 +2882,7 @@ private fun AiChatHistoryDrawer(
                     tint = Color.White,
                     modifier = Modifier.size(tokens.iconGlyph - 3.dp),
                 )
-                Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceS))
                 Text(
                     text = stringResource(R.string.ai_chat_new),
                     fontSize = 14.sp,
@@ -3340,7 +2931,7 @@ private fun AiChatHistoryDrawer(
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable(onClick = onClearAll)
                         .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                 )
@@ -3375,7 +2966,7 @@ internal fun AiHistorySessionRow(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Color(0xFFD34242).copy(alpha = 0.14f))
                     .padding(end = 18.dp),
                 contentAlignment = Alignment.CenterEnd,
@@ -3393,8 +2984,7 @@ internal fun AiHistorySessionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(3.dp, RoundedCornerShape(22.dp), clip = false)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(if (active) aiPeach2() else aiCardColor())
                 .clickable(onClick = onSelect)
                 .padding(horizontal = 16.dp, vertical = 15.dp),
@@ -3442,7 +3032,7 @@ internal fun AiHistorySessionRow(
             Text(
                 text = aiRelativeTime(session.updatedAt),
                 fontSize = 12.sp,
-                color = Color(0xFFB3AA9E),
+                color = SaltTheme.colors.subText,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.align(Alignment.Top),
@@ -3473,7 +3063,7 @@ private fun TagActionFeedback(
                 fillColor = palette.primary,
                 height = 6.dp,
             )
-            Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceS))
             Text(
                 text = stringResource(R.string.ai_tag_progress, state.done, state.total),
                 style = SaltTheme.textStyles.sub,
@@ -3502,7 +3092,7 @@ private fun TagActionFeedback(
         )
     }
     state.message?.let { msg ->
-        Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceS))
         Text(
             text = msg,
             style = SaltTheme.textStyles.sub,
@@ -3529,13 +3119,13 @@ private fun TagActionFeedback(
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
         )
-        Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.height(tokens.spaceS))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 320.dp)
                 .verticalScroll(rememberScrollState())
-                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(SaltTheme.colors.background)
                 .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
         ) {
@@ -3560,7 +3150,7 @@ private fun TagActionFeedback(
                     color = SaltTheme.colors.subText,
                 )
                 if (index != state.changes.lastIndex) {
-                    Spacer(modifier = Modifier.height(tokens.spaceS - 1.dp))
+                    Spacer(modifier = Modifier.height(tokens.spaceS))
                 }
             }
         }
@@ -3580,7 +3170,7 @@ private fun TagActionFeedback(
                     // 应用完成/可恢复提示升起
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Merge)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(palette.soft)
                     .padding(vertical = tokens.rowIconGap),
                 contentAlignment = Alignment.Center,

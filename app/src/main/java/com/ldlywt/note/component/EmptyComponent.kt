@@ -17,11 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.gentleFloat
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.moriafly.salt.ui.SaltTheme
 
 @Composable
 fun EmptyComponent(
@@ -35,7 +33,6 @@ fun EmptyComponent(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard),
         ) {
             // 空状态插画轻浮（克制循环）
             Image(
@@ -46,7 +43,7 @@ fun EmptyComponent(
             Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge.copy(color = Color.Gray.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Normal, fontSize = 14.sp)
             )
         }
     }

@@ -6,10 +6,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +38,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BubbleChart
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -51,9 +53,9 @@ import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +82,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.component.DesignMono
+import com.ldlywt.note.component.DesignRow
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
@@ -88,10 +92,8 @@ import com.ldlywt.note.ui.page.home.clickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.dialogEnterTransition
 import com.ldlywt.note.ui.motion.dialogExitTransition
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -186,7 +188,7 @@ fun TagListPage(
 
     // 计算各字母组头在 LazyColumn 中的 item 下标，供索引条滚动定位
     val groupHeaderIndex = remember(commonTags, allYears.size, emptyTagCount, letterGroups) {
-        var index = 0
+        var index = 1 // AI 标签整理入口行
         if (commonTags.isNotEmpty()) index++
         if (allYears.isNotEmpty()) index++
         if (emptyTagCount > 0) index++
@@ -209,7 +211,8 @@ fun TagListPage(
             actions = {
                 Text(
                     text = stringResource(R.string.tag_page_total, tagList.size),
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
+                    fontFamily = DesignMono,
                     color = SaltTheme.colors.subText,
                     maxLines = 1,
                     softWrap = false
@@ -231,7 +234,7 @@ fun TagListPage(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(tokens.spaceM),
                 contentPadding = PaddingValues(
-                    top = tokens.spaceS - 2.dp,
+                    top = tokens.spaceS,
                     start = tokens.spaceL,
                     end = if (isSearching) tokens.spaceL else 38.dp,
                     bottom = tokens.space2Xl
@@ -256,10 +259,31 @@ fun TagListPage(
                     return@LazyColumn
                 }
 
+                // 0. AI 标签整理唯一入口（重新设计；薪火/Key 门控与 AI 页一致）
+                item {
+                    DesignRow(
+                        icon = Icons.Outlined.AutoAwesome,
+                        title = stringResource(R.string.ai_v3_quick_tag),
+                        subtitle = stringResource(R.string.ai_v3_quick_tag_desc),
+                        endText = stringResource(R.string.ai_hub_tag_badge, tagList.size),
+                        highlighted = true,
+                        onClick = {
+                            scope.launch {
+                                when {
+                                    !SharedPreferencesUtils.proActivated.first() ->
+                                        navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+                                    !SharedPreferencesUtils.aiChannelReadyNow() ->
+                                        navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+                                    else -> navController.navigate(Screen.AiTagOrganize) { launchSingleTop = true }
+                                }
+                            }
+                        },
+                    )
+                }
                 // 1. 常用区 chip 云
                 if (commonTags.isNotEmpty()) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceM)) {
                             TagSectionTitle(
                                 title = stringResource(R.string.tag_page_common),
                                 count = commonTags.size
@@ -325,7 +349,6 @@ fun TagListPage(
                         )
                     }
                     item(key = "group-$letter") {
-                        // 三视图切换 / 排序变化时 chip 流重排（新组合错峰 pop，只动可见区）
                         key(viewMode, sortMode) {
                         TagCollection(
                             tags = tags,
@@ -457,46 +480,21 @@ private fun tagInitials(name: String): String = buildString {
 // ---------- 通用样式 ----------
 
 @Composable
-private fun tagCardColor(): Color {
-    val palette = LocalAppPalette.current
-    return if (palette.isDark) SaltTheme.colors.subBackground else Color.White
-}
+private fun tagCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 统一白卡：圆角 20 + 柔和阴影（深色走主题 subBackground）。 */
+/** 统一白卡：分组卡 28dp 圆角、无描边（落在浅灰底上靠底色分层）。 */
 @Composable
 private fun Modifier.tagCard(): Modifier {
-    val tokens = LocalDensityTokens.current
     return this
-        .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-        .clip(RoundedCornerShape(tokens.groupCardCorner))
+        .clip(RoundedCornerShape(28.dp))
         .background(tagCardColor())
 }
 
 /** 语义分色（明暗适配），强调色本身仍跟随主题 primary。 */
-@Composable
-private fun semanticColor(light: Color, dark: Color): Color =
-    if (LocalAppPalette.current.isDark) dark else light
 
-/**
- * 标签圆点色：一组固定语义色（明暗适配），按标签名哈希稳定取色，
- * 与抽屉 chip 的 tagDotColor 同一色组，同一标签两处同色。
- */
+/** 标签圆点色：只用主题色，不给每个标签上彩。 */
 @Composable
-private fun tagDotColor(tag: String): Color {
-    val isDark = LocalAppPalette.current.isDark
-    val colors = if (isDark) {
-        listOf(
-            Color(0xFF5AB0E6), Color(0xFF3CC9D1), Color(0xFFA986FF), Color(0xFFF29BC0),
-            Color(0xFFF2C14E), Color(0xFF6FA8FF), Color(0xFFE08A8A), Color(0xFF4CCB93),
-        )
-    } else {
-        listOf(
-            Color(0xFF1E7FB8), Color(0xFF0E8E96), Color(0xFF7B4FD6), Color(0xFFD64B7D),
-            Color(0xFFB97A0F), Color(0xFF2F6FDE), Color(0xFFA85D5D), Color(0xFF0B8A5B),
-        )
-    }
-    return colors[(tag.hashCode() and Int.MAX_VALUE) % colors.size]
-}
+private fun tagDotColor(tag: String): Color = LocalAppPalette.current.primary
 
 /** 区块标题：标题 + 个数小字。 */
 @Composable
@@ -505,16 +503,17 @@ private fun TagSectionTitle(title: String, count: Int, modifier: Modifier = Modi
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = SaltTheme.colors.text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = SaltTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
-        Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = count.toString(),
-            fontSize = 12.sp,
+            fontSize = 11.sp,
+            fontFamily = DesignMono,
             color = SaltTheme.colors.subText,
             maxLines = 1,
             softWrap = false
@@ -550,30 +549,23 @@ private fun TagChipCloud(
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
-    val gold = semanticColor(light = Color(0xFFB97A0F), dark = Color(0xFFF2C14E))
+    val gold = palette.primary
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
         verticalArrangement = Arrangement.spacedBy(tokens.spaceS)
     ) {
-        tags.forEachIndexed { chipIndex, tag ->
+        tags.forEach { tag ->
             val isEmpty = tag.count <= 0
             val rank = rankByTag[tag.tag]
             Row(
                 modifier = Modifier
-                    .motionEnter(
-                        index = chipIndex,
-                        kind = MotionEnterKind.Pop,
-                        durationMs = Motion.AlphaIndex,
-                        enabled = chipIndex < Motion.StaggerMax,
-                    )
-                    .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(tagCardColor())
                     .combinedClickable(
                         onClick = { onTagClick(tag) },
                         onLongClick = { onTagLongClick(tag) }
                     )
-                    .padding(horizontal = tokens.rowIconGap, vertical = tokens.spaceS - 1.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (rank != null) {
@@ -585,7 +577,7 @@ private fun TagChipCloud(
                         maxLines = 1,
                         softWrap = false
                     )
-                    Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
+                    Spacer(modifier = Modifier.width(tokens.spaceS))
                 }
                 Box(
                     modifier = Modifier
@@ -596,7 +588,7 @@ private fun TagChipCloud(
                             else tagDotColor(tag.tag)
                         )
                 )
-                Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceS))
                 if (tag.isCollected) {
                     Icon(
                         imageVector = Icons.Rounded.PushPin,
@@ -604,18 +596,18 @@ private fun TagChipCloud(
                         tint = palette.primary,
                         modifier = Modifier.size(12.dp)
                     )
-                    Spacer(modifier = Modifier.width(tokens.spaceXs - 1.dp))
+                    Spacer(modifier = Modifier.width(tokens.spaceXs))
                 }
                 Text(
                     text = tag.tag.removePrefix("#"),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Normal,
                     color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 170.dp)
                 )
-                Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
+                Spacer(modifier = Modifier.width(tokens.spaceS))
                 Text(
                     text = tag.count.toString(),
                     fontSize = 11.sp,
@@ -639,27 +631,20 @@ private fun TagGrid(
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-        tags.chunked(3).forEachIndexed { rowIndex, rowTags ->
+        tags.chunked(3).forEach { rowTags ->
             Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                rowTags.forEachIndexed { colIndex, tag ->
+                rowTags.forEach { tag ->
                     val isEmpty = tag.count <= 0
                     Column(
                         modifier = Modifier
-                            .motionEnter(
-                                index = rowIndex * 3 + colIndex,
-                                kind = MotionEnterKind.Pop,
-                                durationMs = Motion.AlphaIndex,
-                                enabled = rowIndex * 3 + colIndex < Motion.StaggerMax,
-                            )
                             .weight(1f)
-                            .shadow(elevation = 1.dp, shape = RoundedCornerShape(tokens.groupCardCorner - 6.dp), clip = false)
-                            .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
+                            .clip(RoundedCornerShape(24.dp))
                             .background(tagCardColor())
                             .combinedClickable(
                                 onClick = { onTagClick(tag) },
                                 onLongClick = { onTagLongClick(tag) }
                             )
-                            .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceS + 1.dp)
+                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -689,7 +674,7 @@ private fun TagGrid(
                                 softWrap = false
                             )
                         }
-                        Spacer(modifier = Modifier.height(tokens.spaceXs + 1.dp))
+                        Spacer(modifier = Modifier.height(tokens.spaceS))
                         Text(
                             text = tag.tag.removePrefix("#"),
                             fontSize = 13.sp,
@@ -722,14 +707,7 @@ private fun TagCompactList(
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceXs)
     ) {
         tags.forEachIndexed { index, tag ->
-            Box(
-                modifier = Modifier.motionEnter(
-                    index = index,
-                    kind = MotionEnterKind.Left,
-                    durationMs = Motion.AlphaIndex,
-                    enabled = index < Motion.StaggerMax,
-                )
-            ) {
+            Box {
             TagCompactRow(
                 tag = tag,
                 showDivider = index != tags.lastIndex,
@@ -757,21 +735,26 @@ private fun TagCompactRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(vertical = tokens.spaceS),
+                .padding(vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.4f)
-                        else tagDotColor(tag.tag)
-                    )
-            )
-            Spacer(modifier = Modifier.width(tokens.sectionGap))
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Label,
+                    contentDescription = null,
+                    tint = if (isEmpty) SaltTheme.colors.subText.copy(alpha = 0.5f)
+                    else SaltTheme.colors.subText,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(tokens.spaceM))
             Text(
-                text = tag.tag.removePrefix("#"),
+                text = "#" + tag.tag.removePrefix("#"),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (isEmpty) SaltTheme.colors.subText else SaltTheme.colors.text,
@@ -807,18 +790,24 @@ private fun TagCompactRow(
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.10f))
-                    .padding(horizontal = tokens.spaceS, vertical = 2.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(SaltTheme.colors.background)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = SaltTheme.colors.subText,
+                modifier = Modifier.size(16.dp),
             )
         }
         if (showDivider) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = tokens.spaceL + 2.dp)
-                    .height(0.5.dp)
-                    .background(SaltTheme.colors.subText.copy(alpha = 0.08f))
+                    .padding(start = 48.dp)
+                    .height(1.dp)
+                    .background(SaltTheme.colors.stroke)
             )
         }
     }
@@ -917,16 +906,16 @@ private fun LetterIndexRail(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .shadow(6.dp, CircleShape, clip = false)
-                        .clip(CircleShape)
-                        .background(palette.primary),
+                        .shadow(8.dp, RoundedCornerShape(999.dp), clip = false)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(palette.strong),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = letter,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = SaltTheme.colors.text,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -938,13 +927,8 @@ private fun LetterIndexRail(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .clip(RoundedCornerShape(50))
-                .background(tagCardColor().copy(alpha = 0.85f))
-                .border(
-                    width = 0.5.dp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(50)
-                )
+                .clip(RoundedCornerShape(12.dp))
+                .background(tagCardColor().copy(alpha = 0.92f))
                 .onSizeChanged { railHeightPx = it.height }
                 .pointerInput(letters) {
                     detectTapGestures(
@@ -965,7 +949,7 @@ private fun LetterIndexRail(
                         },
                     )
                 }
-                .padding(vertical = tokens.spaceS - 2.dp),
+                .padding(vertical = tokens.spaceS),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             letters.forEach { letter ->
@@ -978,7 +962,8 @@ private fun LetterIndexRail(
                 Text(
                     text = letter,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = DesignMono,
                     color = if (active) palette.primary else SaltTheme.colors.subText,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -1009,36 +994,30 @@ private fun TagViewSwitcher(
     )
     Row(
         modifier = Modifier
-            .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
-            .clip(CircleShape)
-            .background(tagCardColor())
-            .padding(tokens.spaceXs - 1.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(LocalAppPalette.current.soft)
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { (mode, icon, labelRes) ->
             val selected = mode == viewMode
             val switchBg by animateColorAsState(
-                targetValue = if (selected) palette.soft else Color.Transparent,
+                targetValue = if (selected) SaltTheme.colors.subBackground else Color.Transparent,
                 animationSpec = tween(Motion.Standard, easing = Motion.StandardEasing),
                 label = "tagViewSwitchBg",
             )
             Row(
                 modifier = Modifier
-                    .motionEnter(
-                        kind = MotionEnterKind.Pop,
-                        durationMs = Motion.Chip,
-                        enabled = selected,
-                    )
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(switchBg)
                     .combinedClickable { onViewChange(mode) }
-                    .padding(horizontal = tokens.spaceS + 1.dp, vertical = tokens.spaceXs + 1.dp),
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = stringResource(labelRes),
-                    tint = if (selected) palette.primary else SaltTheme.colors.subText,
+                    tint = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
                     modifier = Modifier.size(15.dp)
                 )
                 if (selected) {
@@ -1046,8 +1025,8 @@ private fun TagViewSwitcher(
                     Text(
                         text = stringResource(labelRes),
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
+                        fontWeight = FontWeight.Bold,
+                        color = SaltTheme.colors.text,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -1064,7 +1043,7 @@ private fun YearChipsRow(
     onYearClick: (String) -> Unit
 ) {
     val tokens = LocalDensityTokens.current
-    val accent = semanticColor(light = Color(0xFF1E7FB8), dark = Color(0xFF5AB0E6))
+    val accent = SaltTheme.colors.subText
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = Icons.Outlined.CalendarMonth,
@@ -1072,16 +1051,17 @@ private fun YearChipsRow(
             tint = accent,
             modifier = Modifier.size(tokens.iconGlyph - 4.dp)
         )
-        Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = stringResource(R.string.tag_page_years),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = SaltTheme.colors.text,
+            fontSize = 11.sp,
+            fontFamily = DesignMono,
+            letterSpacing = 1.6.sp,
+            color = SaltTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
-        Spacer(modifier = Modifier.width(tokens.sectionGap))
+        Spacer(modifier = Modifier.width(tokens.spaceM))
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -1091,17 +1071,17 @@ private fun YearChipsRow(
             years.forEach { year ->
                 Row(
                     modifier = Modifier
-                        .shadow(elevation = 1.dp, shape = CircleShape, clip = false)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(6.dp))
                         .background(tagCardColor())
                         .clickable(showRipple = false) { onYearClick(year) }
-                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
+                        .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = year,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        fontFamily = DesignMono,
+                        fontWeight = FontWeight.Bold,
                         color = SaltTheme.colors.text,
                         maxLines = 1,
                         softWrap = false
@@ -1117,7 +1097,7 @@ private fun YearChipsRow(
 @Composable
 private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
     val tokens = LocalDensityTokens.current
-    val accent = semanticColor(light = Color(0xFFA85D5D), dark = Color(0xFFD98E8E))
+    val accent = SaltTheme.colors.subText
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1131,18 +1111,18 @@ private fun EmptyTagCleanupRow(emptyCount: Int, onClick: () -> Unit) {
             tint = accent,
             modifier = Modifier.size(tokens.iconGlyph - 4.dp)
         )
-        Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = stringResource(R.string.tag_page_empty, emptyCount),
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             color = SaltTheme.colors.subText,
             maxLines = 1,
             softWrap = false
         )
-        Spacer(modifier = Modifier.width(tokens.spaceS - 2.dp))
+        Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = stringResource(R.string.ai_task_simplify),
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = accent,
             maxLines = 1,
@@ -1174,30 +1154,27 @@ private fun TagSearchBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS - 2.dp),
+            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp), clip = false)
-                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                                .clip(RoundedCornerShape(12.dp))
                 .background(tagCardColor())
-                .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceS),
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(tokens.iconBoxSmall - 6.dp)
-                    .clip(CircleShape)
-                    .background(palette.soft),
+                    .size(24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(tokens.iconGlyph - 4.dp)
+                    tint = SaltTheme.colors.subText,
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Spacer(modifier = Modifier.width(tokens.spaceS))
@@ -1232,7 +1209,7 @@ private fun TagSearchBar(
                     tint = SaltTheme.colors.subText,
                     modifier = Modifier
                         .size(tokens.iconGlyph)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(8.dp))
                         .combinedClickable { onQueryChange("") }
                         .padding(2.dp)
                 )
@@ -1241,20 +1218,19 @@ private fun TagSearchBar(
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Row(
             modifier = Modifier
-                .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp), clip = false)
-                .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+                                .clip(RoundedCornerShape(12.dp))
                 .background(tagCardColor())
                 .combinedClickable(onClick = onSortClick)
-                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM + 1.dp),
+                .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.Sort,
                 contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(tokens.iconGlyph - 2.dp)
+                tint = SaltTheme.colors.subText,
+                modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(tokens.spaceXs + 1.dp))
+            Spacer(modifier = Modifier.width(tokens.spaceS))
             Text(
                 text = stringResource(
                     when (sortMode) {
@@ -1263,7 +1239,7 @@ private fun TagSearchBar(
                         TagPageSort.RECENT -> R.string.tag_sort_recent
                     }
                 ),
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -1286,16 +1262,15 @@ private fun TagSearchEmpty(query: String) {
     ) {
         Box(
             modifier = Modifier
-                .size(tokens.emptyIconBox - 8.dp)
-                .clip(CircleShape)
-                .background(palette.soft),
+                .size(64.dp)
+                .clip(RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.SearchOff,
                 contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(tokens.pickerDot)
+                tint = SaltTheme.colors.subText,
+                modifier = Modifier.size(28.dp)
             )
         }
         Spacer(modifier = Modifier.height(tokens.spaceM))

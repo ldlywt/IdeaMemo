@@ -1,8 +1,9 @@
 package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -42,8 +45,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -84,9 +85,7 @@ import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.NoteListSkeleton
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.MotionFeedbackCenter
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -153,6 +152,21 @@ fun AllNotePage(
             noteState.notes.filter { it.note.parentNoteId == null }
         }
     }
+    // 列表标签筛选（重新设计 chip 横排）：全部 + 高频标签，真实数据现算
+    var filterTag by rememberSaveable { mutableStateOf<String?>(null) }
+    val filterTags = remember(displayNotes) {
+        displayNotes.flatMap { bean ->
+            bean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
+                .map { it.tag.trim().removePrefix("#") }
+        }.groupingBy { it }.eachCount().entries
+            .sortedByDescending { it.value }.take(8).map { it.key }
+    }
+    val filteredNotes = remember(displayNotes, filterTag) {
+        val tag = filterTag ?: return@remember displayNotes
+        displayNotes.filter { bean ->
+            bean.tagList.any { it.tag.trim().removePrefix("#") == tag }
+        }
+    }
     // 每条原笔记的评论条数，供卡片底部显示
     val commentCountMap = remember(noteState.notes) {
         noteState.notes
@@ -213,15 +227,15 @@ fun AllNotePage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(56.dp)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.selected_count, selectedIds.size),
                     style = SaltTheme.textStyles.main.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
                     ),
                     modifier = Modifier.weight(1f),
                 )
@@ -258,12 +272,35 @@ fun AllNotePage(
                 }
             }
         }
+        // 搜索只在顶栏右上角，列表内容区不加搜索胶囊（底部导航设计稿）
+        if (filterTags.isNotEmpty() && !selectionMode) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    com.ldlywt.note.component.DesignTagChip(
+                        text = stringResource(R.string.search_filter_all),
+                        selected = filterTag == null,
+                        onClick = { filterTag = null },
+                    )
+                }
+                items(filterTags, key = { it }) { tag ->
+                    com.ldlywt.note.component.DesignTagChip(
+                        text = "#$tag",
+                        selected = filterTag == tag,
+                        onClick = { filterTag = if (filterTag == tag) null else tag },
+                    )
+                }
+            }
+        }
         Box(modifier = Modifier.weight(1f)) {
             Column(modifier = Modifier.fillMaxSize()) {
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
                                 val galleryNotes = remember(noteState.notes, showCommentCard) {
-                                    displayNotes.filter { note ->
+                                    filteredNotes.filter { note ->
                                         note.note.attachments.any { it.type == Attachment.Type.IMAGE }
                                     }
                                 }
@@ -278,27 +315,23 @@ fun AllNotePage(
                                             .padding(horizontal = 10.dp)
                                     ) {
                                         items(galleryNotes, key = { it.note.noteId }) { noteBean ->
-                                            // 瀑布流只淡入不位移，防错位跳动
-                                            Box(
-                                                modifier = Modifier
-                                                    .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Card)
-                                            ) {
+                                            Box {
                                             GalleryItem(noteBean) {
                                                 navController.navigate(Screen.MemoPreview(noteBean.note.noteId))
                                             }
                                             }
                                         }
                                         item {
-                                            Spacer(modifier = Modifier.height(112.dp))
+                                            Spacer(modifier = Modifier.height(24.dp))
                                         }
                                     }
                                 }
-                            } else if (displayNotes.isEmpty() && showInitialSkeleton) {
+                            } else if (filteredNotes.isEmpty() && showInitialSkeleton) {
                                 NoteListSkeleton(
                                     modifier = Modifier.fillMaxSize(),
                                     baseColor = palette.track.copy(alpha = 0.65f),
                                     highlightColor = palette.soft,
-                                    cardColor = if (palette.isDark) Color(0xFF202020) else Color(0xFFF5F5F5),
+                                    cardColor = SaltTheme.colors.subBackground,
                                 )
                             } else {
                                 // 下拉刷新：指示器跟手旋转、松手回弹；已配同步则真拉取
@@ -331,20 +364,19 @@ fun AllNotePage(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     items(
-                                        count = displayNotes.size,
-                                        key = { index -> displayNotes[index].note.noteId }
+                                        count = filteredNotes.size,
+                                        key = { index -> filteredNotes[index].note.noteId }
                                     ) { index ->
-                                        val noteBean = displayNotes[index]
-                                        // 删除滑出塌陷 + 下方弹簧补位 350ms；筛选重排位移同规格
+                                        val noteBean = filteredNotes[index]
+                                        // 上下滑动无入场/淡出动效；只保留删除、筛选重排时的位置补位
                                         Box(
                                             modifier = Modifier.animateItem(
-                                                fadeInSpec = tween(Motion.Card, easing = Motion.StandardEasing),
+                                                fadeInSpec = null,
                                                 placementSpec = Motion.cardSpring(),
-                                                fadeOutSpec = tween(Motion.Delete, easing = Motion.ExitEasing),
+                                                fadeOutSpec = null,
                                             )
                                         ) {
                                         NoteCard(
-                                            enterIndex = if (index < Motion.StaggerMax) index else -1,
                                             noteShowBean = noteBean,
                                             navHostController = navController,
                                             commentCount = commentCountMap[noteBean.note.noteId] ?: 0,
@@ -365,7 +397,7 @@ fun AllNotePage(
                                         }
                                     }
                                     item {
-                                        Spacer(modifier = Modifier.height(112.dp))
+                                        Spacer(modifier = Modifier.height(24.dp))
                                     }
                                 }
                                 }
@@ -412,8 +444,8 @@ fun AllNotePage(
 }
 
 /**
- * 自定义菜单项（设计稿 ⋮ 分组菜单行）：34dp 图标底托 + 标题（+ 可选副标题），
- * 行高下限 46dp、圆角 14dp；danger 为红色（批量删除）。
+ * 自定义菜单项（⋮ 分组菜单行，飞书规格）：行高44dp、字14/20、图标20、圆角8；
+ * 带副标题时按内容撑高；danger 为红色（批量删除）。
  * 公开供首页分组菜单 / AI 页等复用。
  */
 @Composable
@@ -429,33 +461,31 @@ fun MoreMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(SaltTheme.colors.background),
+            modifier = Modifier.size(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (danger) dangerColor else SaltTheme.colors.text,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
                 color = if (danger) dangerColor else SaltTheme.colors.text,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
             )
             if (subtitle != null) {
@@ -486,11 +516,11 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
     val tokens = LocalDensityTokens.current
     Card(
         modifier = Modifier
-            .padding(6.dp)
+            .padding(4.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(tokens.noteCardCorner),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
@@ -501,7 +531,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 300.dp)
+                        .heightIn(max = 240.dp)
                         .clip(RoundedCornerShape(topStart = tokens.noteCardCorner, topEnd = tokens.noteCardCorner))
                 )
             }
@@ -509,11 +539,11 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                 text = noteBean.note.content,
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    lineHeight = 22.sp
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(13.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
     }
@@ -551,13 +581,14 @@ fun ModernDateRangePicker(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = SaltTheme.colors.background,
+        containerColor = SaltTheme.colors.subBackground,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         dragHandle = { SaltDragHandle() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = tokens.space3Xl)
+                .padding(bottom = tokens.spaceXl)
         ) {
             // 顶部只保留标题与「确定」，不再放「取消」文字按钮；
             // 关闭统一由点击遮罩或下滑弹框完成。
@@ -586,25 +617,25 @@ fun ModernDateRangePicker(
                 )
             }
 
-            Spacer(modifier = Modifier.height(tokens.spaceL))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = tokens.spaceL)
-                    .clip(RoundedCornerShape(tokens.iconBoxCorner))
-                    .background(SaltTheme.colors.subBackground)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.soft)
                     .padding(tokens.spaceXs)
             ) {
                 val tabModifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { selectingStartDate = !selectingStartDate }
                     .padding(vertical = tokens.spaceS)
 
                 Box(
                     modifier = tabModifier.then(
-                        if (selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (selectingStartDate) Modifier.background(SaltTheme.colors.subBackground) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -619,7 +650,7 @@ fun ModernDateRangePicker(
 
                 Box(
                     modifier = tabModifier.then(
-                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.background) else Modifier
+                        if (!selectingStartDate) Modifier.background(SaltTheme.colors.subBackground) else Modifier
                     ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -633,7 +664,7 @@ fun ModernDateRangePicker(
                 }
             }
 
-            Spacer(modifier = Modifier.height(tokens.space2Xl))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             if (selectingStartDate) {
                 WheelDatePicker(

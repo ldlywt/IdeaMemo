@@ -1,7 +1,6 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,8 +31,8 @@ fun SearchMatchIndicator(
     keyword: String,
     modifier: Modifier = Modifier,
     markerColor: Color = Color.Unspecified,
-    markerHeight: Dp = 12.dp,
-    markerWidth: Dp = 4.dp,
+    markerHeight: Dp = 8.dp,
+    markerWidth: Dp = 5.dp,
 ) {
     // 计算关键词每次出现的位置（相对全文的比例）
     val ratios = remember(text, keyword) {
@@ -52,12 +51,12 @@ fun SearchMatchIndicator(
         }
     }
 
-    // 仅命中 2 次及以上才显示，避免短文章标记条占满整屏
-    if (ratios.size < 2) return
+    // 有命中就显示（issue #76 反馈标记不明显）：单次命中也标出位置
+    if (ratios.isEmpty()) return
 
     val accent = if (markerColor == Color.Unspecified) LocalAppPalette.current.strong else markerColor
 
-    Canvas(modifier = modifier.fillMaxSize()) {
+    Canvas(modifier = modifier) {
         val w = markerWidth.toPx()
         val h = markerHeight.toPx()
         val radius = CornerRadius(w / 2f, w / 2f)
@@ -65,7 +64,7 @@ fun SearchMatchIndicator(
 
         // 浅色轨道，模拟滚动条
         drawRoundRect(
-            color = accent.copy(alpha = 0.15f),
+            color = accent.copy(alpha = 0.28f),
             topLeft = Offset(size.width - w, 0f),
             size = Size(w, totalHeight),
             cornerRadius = radius,

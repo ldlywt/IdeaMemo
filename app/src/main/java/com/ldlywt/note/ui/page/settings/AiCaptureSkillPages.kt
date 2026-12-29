@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -124,11 +128,11 @@ fun TriageSuggestionRow(
     if (hidden) return
     val result = suggestion ?: return
 
-    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
         if (doneText != null) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(99.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(palette.soft)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -157,34 +161,60 @@ fun TriageSuggestionRow(
             return@Column
         }
 
-        AiSuggestionCard {
+        // 紧凑版：不复用 AiDesignCard(20dp内边距)/56dp大按钮，聊天流里只占一小块
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(aiCardColor())
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.ai_skill_triage_title),
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.weight(1f),
                 )
-                if (result.fromLocalRules) {
+                val hint = when {
+                    result.confidence < 0.6f ->
+                        stringResource(R.string.ai_skill_triage_low_conf)
+                    result.fromLocalRules ->
+                        stringResource(R.string.ai_skill_triage_local)
+                    else -> null
+                }
+                if (hint != null) {
                     Text(
-                        text = stringResource(R.string.ai_skill_triage_local),
-                        fontSize = 11.5.sp,
+                        text = hint,
+                        fontSize = 11.sp,
                         color = SaltTheme.colors.subText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SaltTheme.colors.background)
+                        .clickable {
+                            AiSkillStore.dismissTriageToday(
+                                result.type, LocalDate.now().toString(),
+                            )
+                            hidden = true
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.close),
+                        tint = SaltTheme.colors.subText,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
-                AiSkillCloseButton {
-                    AiSkillStore.dismissTriageToday(result.type, LocalDate.now().toString())
-                    hidden = true
-                }
-            }
-            if (result.confidence < 0.6f) {
-                Text(
-                    text = stringResource(R.string.ai_skill_triage_low_conf),
-                    fontSize = 12.sp,
-                    color = SaltTheme.colors.subText,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
             }
             val dueLabel = result.dueAt?.let {
                 stringResource(
@@ -197,9 +227,29 @@ fun TriageSuggestionRow(
                 if (dueLabel != null) add(dueLabel)
                 result.tags.forEach { add(displaySkillTag(it)) }
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            AiSkillChips(labels = chipLabels, selected = selected) { index ->
-                selected = if (index in selected) selected - index else selected + index
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                chipLabels.forEachIndexed { index, label ->
+                    val on = index in selected
+                    Text(
+                        text = label,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (on) palette.onStrong else SaltTheme.colors.text,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (on) palette.strong else palette.track)
+                            .clickable {
+                                selected =
+                                    if (index in selected) selected - index else selected + index
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             }
             val candidate = result.mergeCandidateId?.let { id ->
                 allNotes.firstOrNull { it.note.noteId == id }
@@ -208,19 +258,22 @@ fun TriageSuggestionRow(
                 Text(
                     text = stringResource(R.string.ai_skill_triage_duplicate) + "：" +
                         candidate.note.content.replace("\n", " ").take(40),
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
                     color = SaltTheme.colors.subText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .padding(top = 10.dp)
+                        .padding(top = 8.dp)
                         .clickable { onOpenNote(candidate.note.noteId) },
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AiDesignPrimaryButton(
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TriageCompactButton(
                     text = stringResource(R.string.ai_skill_triage_accept),
                     modifier = Modifier.weight(1f),
+                    primary = true,
                     enabled = selected.isNotEmpty(),
                 ) {
                     val before = bean.note.content
@@ -263,9 +316,9 @@ fun TriageSuggestionRow(
                     doneText = doneLabel
                 }
                 if (candidate != null) {
-                    AiDesignGhostButton(
+                    TriageCompactButton(
                         text = stringResource(R.string.ai_skill_triage_merge),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.25f),
                     ) {
                         val original = bean.note
                         memosViewModel.insertChatNote(
@@ -284,15 +337,51 @@ fun TriageSuggestionRow(
                         }
                     }
                 }
-                AiDesignGhostButton(
+                TriageCompactButton(
                     text = stringResource(R.string.ai_skill_triage_ignore),
-                    modifier = Modifier.weight(0.7f),
+                    modifier = Modifier.weight(0.75f),
                 ) {
                     AiSkillStore.dismissTriageToday(result.type, LocalDate.now().toString())
                     hidden = true
                 }
             }
         }
+    }
+}
+
+/** 分诊紧凑按钮：38dp 高、13sp，避免聊天流里三颗大胶囊占屏。 */
+@Composable
+private fun TriageCompactButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    primary && enabled -> palette.strong
+                    primary -> palette.strong.copy(alpha = 0.45f)
+                    else -> SaltTheme.colors.background
+                },
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (primary) palette.onStrong else SaltTheme.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -349,7 +438,7 @@ fun AiImageCardPage(navController: NavHostController, noteId: Long) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(SaltTheme.colors.subBackground),
             )
             if (images.size > 1) {
@@ -363,7 +452,7 @@ fun AiImageCardPage(navController: NavHostController, noteId: Long) {
                             fontWeight = FontWeight.Bold,
                             color = if (index == imageIndex) palette.onStrong else palette.primary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(if (index == imageIndex) palette.primary else palette.soft)
                                 .clickable {
                                     imageIndex = index

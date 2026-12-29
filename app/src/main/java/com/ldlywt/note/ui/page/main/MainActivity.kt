@@ -174,9 +174,9 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun BiometricLockScreen(unlocked: Boolean) {
         val dark = isSystemInDarkTheme()
-        val bg = if (dark) Color(0xFF161311) else Color(0xFFFFFBF5)
-        val fg = if (dark) Color(0xFFF5EDE3) else Color(0xFF2B2118)
-        val accent = Color(0xFFE2761F)
+        val bg = if (dark) Color(0xFF17181A) else Color(0xFFF1F1F3)
+        val fg = if (dark) Color(0xFFF2F2F3) else Color(0xFF111113)
+        val accent = if (dark) Color(0xFFF2F2F3) else Color(0xFF111113)
         Box(
             modifier = Modifier.fillMaxSize().background(bg),
             contentAlignment = Alignment.Center,

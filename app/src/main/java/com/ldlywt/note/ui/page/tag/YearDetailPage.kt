@@ -75,6 +75,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
                 containerColor = SaltTheme.colors.background,
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                 dragHandle = { SaltDragHandle() }
             ) {
                 TextButton(
@@ -103,7 +104,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                             color = SaltTheme.colors.text,
                             fontSize = 13.sp,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(SaltTheme.colors.subBackground)
                                 .clickable {
                                     val filteredList = yearList.filter { it.note.createTime.toMM() == monthList[index] }
@@ -116,7 +117,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(tokens.space3Xl + 8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceXl))
             }
         }
     }

@@ -103,6 +103,10 @@ sealed class Screen {
     @Serializable
     object AiTagOrganize : Screen()
 
+    /** 年度总结报告：8 页横滑，本地真实统计，AI 栏目首个入口。 */
+    @Serializable
+    object AiAnnualReport : Screen()
+
     /** 写给过去一年自己的一封信：信封动画生成页，展开信纸可滑动/分享。 */
     @Serializable
     object AiYearLetter : Screen()
@@ -165,11 +169,7 @@ sealed class Screen {
         val sessionId: Long? = null,
         val initialPrompt: String? = null,
         val newChat: Boolean = false,
-        /** 快捷提问自带的时间范围（SummaryRange.name）；非空表示开新对话并用此范围。 */
-        val rangeName: String? = null,
-        /** 快捷提问自带的标签范围；null = 全部标签（不叠加历史会话标签）。 */
-        val tag: String? = null,
-        /** 洞察深聊引用的笔记 id；pinnedOnly 时只参考这些笔记。 */
+        /** 洞察深聊引用的笔记 id；pinnedOnly 时只参考这些笔记。参考范围由提问意图解析，不走路由参数。 */
         val pinnedNoteIds: List<Long> = emptyList(),
         val pinnedOnly: Boolean = false,
         /** 提问梳理入口：空状态展示预设问题 chips（月度回顾/待办梳理等）。 */

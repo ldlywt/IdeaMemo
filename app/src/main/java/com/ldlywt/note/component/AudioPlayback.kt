@@ -145,17 +145,17 @@ fun AudioPlayerCard(
     val palette = LocalAppPalette.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 6.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(SaltTheme.colors.background)
             .clickable { AudioPlayback.toggle(attachment.path) }
-            .padding(horizontal = tokens.spaceM, vertical = tokens.sectionGap),
+            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(palette.primary),
+                .size(44.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.strong),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -167,13 +167,14 @@ fun AudioPlayerCard(
                 modifier = Modifier.size(tokens.iconGlyph + 2.dp)
             )
         }
-        Spacer(modifier = Modifier.width(tokens.sectionGap))
+        Spacer(modifier = Modifier.width(tokens.spaceM))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.voice_note),
                     color = SaltTheme.colors.text,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     maxLines = 1
                 )
                 Spacer(modifier = Modifier.weight(1f))
@@ -184,10 +185,10 @@ fun AudioPlayerCard(
                         formatDuration(duration)
                     },
                     color = SaltTheme.colors.subText,
-                    fontSize = 11.sp
+                    fontSize = 12.sp,
                 )
             }
-            Spacer(modifier = Modifier.height(tokens.spaceS - 2.dp))
+            Spacer(modifier = Modifier.height(tokens.spaceS))
             // 波形条：高度按文件路径确定性生成（同一录音每次一致），已播放部分主题色实色
             val barHeights = remember(attachment.path) {
                 val random = Random(attachment.path.hashCode())
@@ -210,8 +211,7 @@ fun AudioPlayerCard(
                             .background(
                                 when {
                                     played -> palette.primary
-                                    isCurrent -> palette.primary.copy(alpha = 0.18f)
-                                    else -> palette.primary.copy(alpha = 0.35f)
+                                    else -> SaltTheme.colors.subText.copy(alpha = 0.3f)
                                 }
                             )
                     )

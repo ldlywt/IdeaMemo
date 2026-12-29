@@ -109,7 +109,7 @@ fun NoteActionMenu(
         }
     }
 
-    // 菜单宽度 210dp + 右侧 padding 8dp，高度按内容自适应；锚点为「...」按钮的屏幕坐标。
+    // 飞书菜单规格：宽184dp/行高44dp/字14/20/图标20/左右16，右侧 padding 8dp，高度按内容自适应；锚点为「...」按钮的屏幕坐标。
     val density = androidx.compose.ui.platform.LocalDensity.current
     val positionProvider = object : PopupPositionProvider {
         override fun calculatePosition(
@@ -118,7 +118,7 @@ fun NoteActionMenu(
             layoutDirection: LayoutDirection,
             popupContentSize: IntSize
         ): IntOffset {
-            val menuWidthPx = with(density) { 218.dp.toPx() }.toInt()
+            val menuWidthPx = with(density) { 192.dp.toPx() }.toInt()
             val margin = with(density) { 8.dp.toPx() }.toInt()
             // 水平：右边缘对齐按钮右边缘，超出屏幕则贴右/贴左
             var x = anchorX + 28 - menuWidthPx
@@ -142,16 +142,16 @@ fun NoteActionMenu(
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Card(
-            shape = RoundedCornerShape(tokens.groupCardCorner - 4.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             modifier = Modifier
                 // 弹窗统一弹簧升起 320ms（pop 过冲）
                 .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .padding(end = tokens.spaceS)
-                .width(210.dp)
+                .width(184.dp)
         ) {
-            Column(modifier = Modifier.padding(vertical = tokens.spaceS - 2.dp)) {
+            Column(modifier = Modifier.padding(vertical = 4.dp)) {
                 if (NoteSheetAction.Share in actions) {
                     MenuRow(
                         icon = Icons.Outlined.Share,
@@ -259,26 +259,29 @@ fun NoteActionMenu(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceXs)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                         .height(1.dp)
                         .background(SaltTheme.colors.stroke)
                 )
-                Column(modifier = Modifier.padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceS - 2.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     Text(
                         text = stringResource(R.string.note_word_count, note.content.length),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
                         color = SaltTheme.colors.subText
                     )
                     Text(
                         text = stringResource(R.string.note_created_at, note.createTime.toTime()),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
                         color = SaltTheme.colors.subText
                     )
                     if (note.updateTime - note.createTime > 1000) {
                         Text(
                             text = stringResource(R.string.note_last_edited, note.updateTime.toTime()),
-                            fontSize = 11.sp,
-                            color = SaltTheme.colors.subText
+                            fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        color = SaltTheme.colors.subText
                         )
                     }
                 }
@@ -315,20 +318,22 @@ private fun MenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .height(44.dp)
             .motionClickable(onClick = onClick)
-            .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.rowIconGap),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(tokens.iconGlyph)
+            modifier = Modifier.size(20.dp)
         )
-        Spacer(modifier = Modifier.width(tokens.spaceL))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
             fontWeight = FontWeight.Normal,
             color = tint
         )
