@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -386,9 +387,9 @@ private fun HomeGroupedMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.track)
-                    .padding(3.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.soft)
+                    .padding(4.dp),
             ) {
                 MenuViewSegment(
                     text = stringResource(R.string.home_tab_list),
@@ -407,7 +408,7 @@ private fun HomeGroupedMenu(
                     onSelectView(true)
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
 
             MenuGroupTitle(stringResource(R.string.home_menu_group_organize))
             MoreMenuItem(
@@ -448,10 +449,11 @@ private fun HomeGroupedMenu(
 private fun MenuGroupTitle(text: String) {
     Text(
         text = text,
-        fontSize = 11.5.sp,
-        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        fontFamily = com.ldlywt.note.component.DesignMono,
+        letterSpacing = 1.6.sp,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
     )
 }
 
@@ -466,16 +468,16 @@ private fun MenuViewSegment(
     Box(
         modifier = modifier
             .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) SaltTheme.colors.subBackground else Color.Transparent)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) palette.strong else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (selected) palette.primary else SaltTheme.colors.subText,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) palette.onStrong else SaltTheme.colors.subText,
         )
     }
 }
@@ -597,15 +599,15 @@ private fun ChatHomeTab(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
-                        .background(palette.soft),
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.EditNote,
                         contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier.size(32.dp),
+                        tint = SaltTheme.colors.subText,
+                        modifier = Modifier.size(28.dp),
                     )
                 }
                 Spacer(Modifier.height(density.rowPaddingH))
@@ -648,21 +650,21 @@ private fun ChatHomeTab(
                             )
                     ) {
                         if (showTime) {
-                            Box(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = density.chatTimeGap),
-                                contentAlignment = Alignment.Center,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                Box(Modifier.weight(1f).height(1.dp).background(SaltTheme.colors.stroke))
                                 Text(
                                     text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
                                     color = SaltTheme.colors.subText,
-                                    fontSize = 12.5.sp,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(palette.track)
-                                        .padding(horizontal = 12.dp, vertical = 3.dp),
+                                    fontSize = 11.sp,
+                                    fontFamily = com.ldlywt.note.component.DesignMono,
+                                    modifier = Modifier.padding(horizontal = 12.dp),
                                 )
+                                Box(Modifier.weight(1f).height(1.dp).background(SaltTheme.colors.stroke))
                             }
                         }
                         ChatBubble(
@@ -710,7 +712,7 @@ private fun ChatHomeTab(
     }
 }
 
-/** 右侧气泡（设计稿）：无头像、最大宽 90%、圆角 20/20/6/20，主题色浅底，#标签高亮可点，图片/语音在气泡内；点气泡进详情编辑。 */
+/** 聊天卡片流（重新设计）：全宽白卡 16dp 圆角 + 描边，不是气泡流；#标签高亮可点，图片/语音在卡内，点卡进详情。 */
 @Composable
 private fun ChatBubble(
     bean: NoteShowBean,
@@ -726,22 +728,14 @@ private fun ChatBubble(
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
     val hasText = !note.noteTitle.isNullOrBlank() || note.content.isNotBlank()
 
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         BoxWithConstraints {
-            val bubbleMaxWidth = maxWidth * 0.90f
             Column(
                 modifier = Modifier
-                    .widthIn(max = bubbleMaxWidth)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = density.bubbleCorner, topEnd = density.bubbleCorner,
-                            bottomEnd = 6.dp, bottomStart = density.bubbleCorner,
-                        )
-                    )
-                    .background(palette.soft)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SaltTheme.colors.subBackground)
+                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
                     .clickable(onClick = onClick)
                     .padding(horizontal = density.bubblePaddingH, vertical = density.bubblePaddingV),
             ) {
@@ -754,19 +748,20 @@ private fun ChatBubble(
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(SaltTheme.colors.background.copy(alpha = 0.65f))
-                            .padding(horizontal = density.spaceS, vertical = density.spaceS - 2.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(SaltTheme.colors.background)
+                            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
+                            .padding(horizontal = density.spaceM, vertical = density.spaceS),
                     )
-                    Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
+                    Spacer(Modifier.height(density.noteCardBlockGap))
                 }
                 if (!note.noteTitle.isNullOrBlank()) {
                     Text(
                         text = note.noteTitle!!,
                         color = SaltTheme.colors.text,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         lineHeight = 22.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     )
                     if (note.content.isNotBlank()) Spacer(Modifier.height(density.spaceXs))
                 }
@@ -776,7 +771,7 @@ private fun ChatBubble(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
                             fontSize = 15.sp,
-                            lineHeight = 22.sp,
+                            lineHeight = 25.sp,
                             color = SaltTheme.colors.text,
                         ),
                         linkColor = palette.primary,
@@ -785,15 +780,15 @@ private fun ChatBubble(
                     )
                 }
                 if (images.isNotEmpty()) {
-                    if (hasText) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
+                    if (hasText) Spacer(Modifier.height(density.noteCardBlockGap))
                     // 复用卡片图片区（单图限高/多图网格/+N，点击看大图）
                     Box(modifier = Modifier.widthIn(min = 180.dp)) {
                         ImageCard(note, navController)
                     }
                 }
                 if (audios.isNotEmpty()) {
-                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(density.spaceS - 2.dp)) {
+                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap))
+                    Column(verticalArrangement = Arrangement.spacedBy(density.spaceS)) {
                         audios.forEach { attachment ->
                             AudioPlayerCard(
                                 attachment = attachment,
@@ -817,7 +812,7 @@ private fun AiTagGeneratingRow() {
         modifier = Modifier
             .fillMaxWidth()
             .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Standard)
-            .padding(top = density.spaceS - 2.dp),
+            .padding(top = density.spaceS),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -826,7 +821,7 @@ private fun AiTagGeneratingRow() {
             color = palette.primary,
             strokeWidth = 1.5.dp,
         )
-        Spacer(Modifier.width(density.spaceS - 2.dp))
+        Spacer(Modifier.width(density.spaceS))
         Text(
             text = stringResource(R.string.chat_ai_tag_generating),
             color = SaltTheme.colors.subText,
@@ -849,14 +844,14 @@ private fun AiTagChipRow(
         modifier = Modifier
             .fillMaxWidth()
             .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 260L)
-            .padding(top = density.spaceS - 2.dp),
-        horizontalArrangement = Arrangement.End,
+            .padding(top = density.spaceS),
+        horizontalArrangement = Arrangement.Start,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .background(palette.soft)
-                .padding(start = density.sectionGap, end = density.spaceXs, top = density.spaceXs, bottom = density.spaceXs),
+                .padding(start = 10.dp, end = density.spaceXs, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -869,8 +864,8 @@ private fun AiTagChipRow(
             Text(
                 text = if (tag.startsWith("#")) tag else "#$tag",
                 color = palette.primary,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -880,7 +875,7 @@ private fun AiTagChipRow(
             Box(
                 modifier = Modifier
                     .size(22.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onDelete),
                 contentAlignment = Alignment.Center,
             ) {

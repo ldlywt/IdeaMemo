@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -45,7 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -346,7 +345,7 @@ fun HomeInputDock(
         label = "dockPlusRotation",
     )
     val sendBackground by androidx.compose.animation.animateColorAsState(
-        targetValue = if (canSend) palette.primary
+        targetValue = if (canSend) palette.strong
         else SaltTheme.colors.subText.copy(alpha = 0.22f),
         animationSpec = tween(180, easing = Motion.StandardEasing),
         label = "dockSendBackground",
@@ -364,8 +363,8 @@ fun HomeInputDock(
                 )
             )
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp)
-            .padding(top = 6.dp, bottom = 12.dp)
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 16.dp)
     ) {
         // ---- 附件区：全部与坞同宽，距坞 9dp，展开 220ms 高度 + 淡入 ----
         AnimatedVisibility(
@@ -378,19 +377,19 @@ fun HomeInputDock(
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(
-                            elevation = 10.dp,
-                            shape = RoundedCornerShape(22.dp),
+                            elevation = 2.dp,
+                            shape = RoundedCornerShape(16.dp),
                             ambientColor = Color.Black.copy(alpha = 0.10f),
                             spotColor = Color.Black.copy(alpha = 0.08f)
                         )
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(SaltTheme.colors.subBackground)
                         .border(
                             width = 1.dp,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(22.dp)
+                            color = SaltTheme.colors.stroke,
+                            shape = RoundedCornerShape(16.dp)
                         )
-                        .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     DockPlusTile(
@@ -432,7 +431,7 @@ fun HomeInputDock(
                         },
                     )
                 }
-                Spacer(Modifier.size(9.dp))
+                Spacer(Modifier.size(8.dp))
             }
         }
 
@@ -452,24 +451,24 @@ fun HomeInputDock(
                         Text(
                             text = "#${tag.tag.removePrefix("#")}",
                             color = palette.primary,
-                            fontSize = 13.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             modifier = Modifier
                                 .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(SaltTheme.colors.subBackground)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(palette.soft)
                                 .border(
                                     width = 1.dp,
-                                    color = palette.primary.copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(999.dp)
+                                    color = Color.Transparent,
+                                    shape = RoundedCornerShape(6.dp)
                                 )
                                 .clickable { applyTagSuggestion(tag.tag) }
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
                 }
-                Spacer(Modifier.size(9.dp))
+                Spacer(Modifier.size(8.dp))
             }
         }
 
@@ -482,9 +481,9 @@ fun HomeInputDock(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(palette.soft)
-                        .padding(start = 15.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
+                        .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -516,7 +515,7 @@ fun HomeInputDock(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable {
                                 scope.launch {
                                     SharedPreferencesUtils.updateChatAiTagReminderDismissed(true)
@@ -532,7 +531,7 @@ fun HomeInputDock(
                         )
                     }
                 }
-                Spacer(Modifier.size(9.dp))
+                Spacer(Modifier.size(8.dp))
             }
         }
 
@@ -545,9 +544,9 @@ fun HomeInputDock(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(palette.soft)
-                        .padding(start = 15.dp, end = 8.dp, top = 11.dp, bottom = 11.dp),
+                        .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -561,7 +560,7 @@ fun HomeInputDock(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(8.dp))
                             .clickable { onClearParentNote() },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -573,7 +572,7 @@ fun HomeInputDock(
                         )
                     }
                 }
-                Spacer(Modifier.size(9.dp))
+                Spacer(Modifier.size(8.dp))
             }
         }
 
@@ -586,18 +585,18 @@ fun HomeInputDock(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(SaltTheme.colors.subBackground)
                         .border(
                             width = 1.dp,
-                            color = SaltTheme.colors.subText.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(18.dp)
+                            color = SaltTheme.colors.stroke,
+                            shape = RoundedCornerShape(12.dp)
                         )
-                        .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 10.dp)
+                        .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
                 ) {
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         itemsIndexed(pendingAttachments.toList(), key = { _, it -> it.path }) { index, attachment ->
@@ -626,7 +625,7 @@ fun HomeInputDock(
                     }
                     if (pendingImageCount > 0) {
                         Row(
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -645,7 +644,7 @@ fun HomeInputDock(
                         }
                     }
                 }
-                Spacer(Modifier.size(9.dp))
+                Spacer(Modifier.size(8.dp))
             }
         }
 
@@ -656,36 +655,36 @@ fun HomeInputDock(
                 onCancel = { recordState.cancel() },
                 onFinish = { recordState.finish() },
             )
-            Spacer(Modifier.size(9.dp))
+            Spacer(Modifier.size(8.dp))
         }
 
         // ---- 输入坞本体：悬浮胶囊，高 54dp 起（多行长高），全圆角 ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 54.dp)
+                .heightIn(min = 58.dp)
                 .shadow(
-                    elevation = 12.dp,
-                    shape = RoundedCornerShape(27.dp),
+                    elevation = 2.dp,
+                    shape = RoundedCornerShape(16.dp),
                     ambientColor = Color.Black.copy(alpha = 0.14f),
                     spotColor = Color.Black.copy(alpha = 0.10f)
                 )
-                .clip(RoundedCornerShape(27.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(SaltTheme.colors.subBackground)
                 .border(
                     width = 1.dp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(27.dp)
+                    color = SaltTheme.colors.stroke,
+                    shape = RoundedCornerShape(16.dp)
                 )
-                .padding(6.dp),
+                .padding(8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             // 左「+」添加：42dp 圆，轨道底；面板展开时转 45° 变 ×、底色转主题浅底
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .background(if (panelOpen) palette.soft else palette.track)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (panelOpen) palette.soft else Color.Transparent)
                     .motionClickable {
                         panelOpen = !panelOpen
                         if (panelOpen) keyboardController?.hide()
@@ -721,11 +720,11 @@ fun HomeInputDock(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 42.dp, max = 120.dp)
-                    .padding(horizontal = 6.dp, vertical = 10.dp)
+                    .padding(horizontal = 4.dp, vertical = 10.dp)
                     .focusRequester(focusRequester)
                     .onFocusChanged { if (it.isFocused) panelOpen = false },
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 15.5.sp,
+                    fontSize = 15.sp,
                     lineHeight = 21.sp,
                     color = SaltTheme.colors.text,
                 ),
@@ -739,7 +738,7 @@ fun HomeInputDock(
                                 else R.string.home_dock_hint
                             ),
                             color = SaltTheme.colors.subText,
-                            fontSize = 15.5.sp,
+                            fontSize = 15.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -752,7 +751,7 @@ fun HomeInputDock(
             Box(
                 modifier = Modifier
                     .size(width = 40.dp, height = 42.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(8.dp))
                     .motionClickable {
                         panelOpen = false
                         keyboardController?.hide()
@@ -773,7 +772,7 @@ fun HomeInputDock(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(sendBackground)
                     .motionClickable { send() },
                 contentAlignment = Alignment.Center,
@@ -802,25 +801,25 @@ private fun DockPlusTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Panel)
-            .clip(RoundedCornerShape(17.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(17.dp))
-                .background(palette.soft),
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = palette.primary,
-                modifier = Modifier.size(24.dp),
+                tint = SaltTheme.colors.subText,
+                modifier = Modifier.size(22.dp),
             )
         }
         Spacer(Modifier.size(8.dp))
-        Text(text = label, color = SaltTheme.colors.text, fontSize = 13.sp)
+        Text(text = label, color = SaltTheme.colors.text, fontSize = 12.sp)
     }
 }

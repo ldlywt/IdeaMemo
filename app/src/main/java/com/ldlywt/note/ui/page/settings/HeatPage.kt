@@ -65,7 +65,7 @@ enum class Level {
 private fun Level.color(): Color {
     val palette = LocalAppPalette.current
     return when (this) {
-        Level.Zero -> if (palette.isDark) Color(0xFF2E3330) else Color(0xFFEBEDF0)
+        Level.Zero -> palette.track
         Level.One -> palette.heat[0]
         Level.Two -> palette.heat[1]
         Level.Three -> palette.heat[2]
@@ -99,7 +99,7 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
         HeatMapCalendar(
             modifier = Modifier.padding(vertical = tokens.sectionGap),
             state = state,
-            contentPadding = PaddingValues(end = tokens.spaceS - 2.dp),
+            contentPadding = PaddingValues(end = tokens.spaceS),
             dayContent = { day, week ->
                 val inRange = activeRange == null || day.date in activeRange
                 val level = if (inRange) (noteViewModel.levelMemosMap[day.date] ?: Level.Zero) else Level.Zero

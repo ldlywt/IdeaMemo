@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -153,6 +156,21 @@ fun AllNotePage(
             noteState.notes.filter { it.note.parentNoteId == null }
         }
     }
+    // 列表标签筛选（重新设计 chip 横排）：全部 + 高频标签，真实数据现算
+    var filterTag by rememberSaveable { mutableStateOf<String?>(null) }
+    val filterTags = remember(displayNotes) {
+        displayNotes.flatMap { bean ->
+            bean.tagList.filter { it.tag.isNotBlank() && !it.isCityTag }
+                .map { it.tag.trim().removePrefix("#") }
+        }.groupingBy { it }.eachCount().entries
+            .sortedByDescending { it.value }.take(8).map { it.key }
+    }
+    val filteredNotes = remember(displayNotes, filterTag) {
+        val tag = filterTag ?: return@remember displayNotes
+        displayNotes.filter { bean ->
+            bean.tagList.any { it.tag.trim().removePrefix("#") == tag }
+        }
+    }
     // 每条原笔记的评论条数，供卡片底部显示
     val commentCountMap = remember(noteState.notes) {
         noteState.notes
@@ -213,15 +231,15 @@ fun AllNotePage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(56.dp)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.selected_count, selectedIds.size),
                     style = SaltTheme.textStyles.main.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
                     ),
                     modifier = Modifier.weight(1f),
                 )
@@ -258,12 +276,34 @@ fun AllNotePage(
                 }
             }
         }
+        if (filterTags.isNotEmpty() && !selectionMode) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    com.ldlywt.note.component.DesignTagChip(
+                        text = stringResource(R.string.search_filter_all),
+                        selected = filterTag == null,
+                        onClick = { filterTag = null },
+                    )
+                }
+                items(filterTags, key = { it }) { tag ->
+                    com.ldlywt.note.component.DesignTagChip(
+                        text = "#$tag",
+                        selected = filterTag == tag,
+                        onClick = { filterTag = if (filterTag == tag) null else tag },
+                    )
+                }
+            }
+        }
         Box(modifier = Modifier.weight(1f)) {
             Column(modifier = Modifier.fillMaxSize()) {
                         Box(modifier = Modifier.weight(1f)) {
                             if (isGalleryMode) {
                                 val galleryNotes = remember(noteState.notes, showCommentCard) {
-                                    displayNotes.filter { note ->
+                                    filteredNotes.filter { note ->
                                         note.note.attachments.any { it.type == Attachment.Type.IMAGE }
                                     }
                                 }
@@ -293,12 +333,12 @@ fun AllNotePage(
                                         }
                                     }
                                 }
-                            } else if (displayNotes.isEmpty() && showInitialSkeleton) {
+                            } else if (filteredNotes.isEmpty() && showInitialSkeleton) {
                                 NoteListSkeleton(
                                     modifier = Modifier.fillMaxSize(),
                                     baseColor = palette.track.copy(alpha = 0.65f),
                                     highlightColor = palette.soft,
-                                    cardColor = if (palette.isDark) Color(0xFF202020) else Color(0xFFF5F5F5),
+                                    cardColor = SaltTheme.colors.subBackground,
                                 )
                             } else {
                                 // 下拉刷新：指示器跟手旋转、松手回弹；已配同步则真拉取
@@ -331,10 +371,10 @@ fun AllNotePage(
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     items(
-                                        count = displayNotes.size,
-                                        key = { index -> displayNotes[index].note.noteId }
+                                        count = filteredNotes.size,
+                                        key = { index -> filteredNotes[index].note.noteId }
                                     ) { index ->
-                                        val noteBean = displayNotes[index]
+                                        val noteBean = filteredNotes[index]
                                         // 删除滑出塌陷 + 下方弹簧补位 350ms；筛选重排位移同规格
                                         Box(
                                             modifier = Modifier.animateItem(
@@ -412,8 +452,8 @@ fun AllNotePage(
 }
 
 /**
- * 自定义菜单项（设计稿 ⋮ 分组菜单行）：34dp 图标底托 + 标题（+ 可选副标题），
- * 行高下限 46dp、圆角 14dp；danger 为红色（批量删除）。
+ * 自定义菜单项（⋮ 分组菜单行）：36dp 描边图标位（不上彩底）+ 标题（+ 可选副标题），
+ * 行高下限 48dp、圆角 12dp；danger 为红色（批量删除）。
  * 公开供首页分组菜单 / AI 页等复用。
  */
 @Composable
@@ -429,24 +469,24 @@ fun MoreMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(SaltTheme.colors.background),
+                .size(36.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (danger) dangerColor else SaltTheme.colors.text,
-                modifier = Modifier.size(18.dp)
+                tint = if (danger) dangerColor else SaltTheme.colors.subText,
+                modifier = Modifier.size(19.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -454,7 +494,7 @@ fun MoreMenuItem(
             Text(
                 text = text,
                 color = if (danger) dangerColor else SaltTheme.colors.text,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
             )
@@ -486,11 +526,12 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
     val tokens = LocalDensityTokens.current
     Card(
         modifier = Modifier
-            .padding(6.dp)
+            .padding(4.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(tokens.noteCardCorner),
         colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.subBackground),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, SaltTheme.colors.stroke)
     ) {
         Column {
             val firstImage = noteBean.note.attachments.firstOrNull { it.type == Attachment.Type.IMAGE }
@@ -513,7 +554,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(13.dp)
+                modifier = Modifier.padding(12.dp)
             )
         }
     }
