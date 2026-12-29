@@ -1797,16 +1797,16 @@ private fun AiChatEmptyState(
     ) {
         Box(
             modifier = Modifier
-                .size(tokens.listRowMinHeight)
-                .clip(RoundedCornerShape(16.dp))
-.background(palette.strong),
+                .size(64.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(SaltTheme.colors.subBackground),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
-                tint = palette.onStrong,
-                modifier = Modifier.size(tokens.pickerDot),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(28.dp),
             )
         }
         Spacer(modifier = Modifier.height(tokens.spaceL))
@@ -3184,10 +3184,10 @@ private fun AiChatHistoryDrawer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.primary)
-                    .clickable(onClick = onNewChat)
-                    .padding(vertical = tokens.spaceM),
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.strong)
+                    .clickable(onClick = onNewChat),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -205,11 +205,11 @@ private fun LevelBox(
             .graphicsLayer { scaleX = selectedScale; scaleY = selectedScale }
             .size(daySize) // Must set a size on the day.
             .padding(2.dp)
-            .clip(RoundedCornerShape(3.5.dp))
+            .clip(RoundedCornerShape(5.dp))
             .background(color = animatedColor)
             .then(
                 if (isToday || selected) {
-                    Modifier.border(1.5.dp, todayBorder, RoundedCornerShape(3.5.dp))
+                    Modifier.border(1.5.dp, todayBorder, RoundedCornerShape(5.dp))
                 } else {
                     Modifier
                 }

@@ -75,14 +75,9 @@ fun MonthHeader(daysOfWeek: List<DayOfWeek>) {
                 textAlign = TextAlign.Center,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
-                color = if (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY) {
-                    palette.primary.copy(alpha = 0.75f)
-                } else {
-                    SaltTheme.colors.subText
-                },
+                color = SaltTheme.colors.subText,
                 text = dayOfWeek.displayText(),
-                fontWeight = FontWeight.Bold,
-                fontFamily = DesignMono,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }
@@ -104,7 +99,7 @@ fun Day(
     val isToday = day.date == today
     val isCurrentMonth = day.position == DayPosition.MonthDate
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(999.dp)
     // 选中日放大一圈 + 底色 280ms 过渡；切月份只淡入不重播点亮
     val containerColor by animateColorAsState(
         targetValue = when {
@@ -135,7 +130,7 @@ fun Day(
                 if (isToday && !isSelected) {
                     Modifier.border(
                         width = 1.dp,
-                        color = accent.copy(alpha = 0.45f),
+                        color = SaltTheme.colors.subText.copy(alpha = 0.4f),
                         shape = shape,
                     )
                 } else {

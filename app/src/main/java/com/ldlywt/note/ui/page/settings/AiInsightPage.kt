@@ -641,20 +641,13 @@ private fun InsightScene(
     }
 }
 
-/** 设计主按钮：橙色胶囊，16.5sp 粗体白字，橙色投影。 */
+/** 主按钮：黑色胶囊，16sp 半粗白字，无彩色投影。 */
 @Composable
 private fun InsightPrimaryButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                12.dp,
-                RoundedCornerShape(6.dp),
-                clip = false,
-                ambientColor = InsightDesign.orange.copy(alpha = 0.35f),
-                spotColor = InsightDesign.orange.copy(alpha = 0.35f),
-            )
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(LocalAppPalette.current.strong)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp),
@@ -662,9 +655,9 @@ private fun InsightPrimaryButton(text: String, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
-            fontSize = 16.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalAppPalette.current.onStrong,
             maxLines = 1,
             softWrap = false,
         )
@@ -1787,9 +1780,8 @@ private fun InsightActionBar(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(palette.card)
-                .border(1.dp, palette.line, RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xFFE9EAED))
                 .clickable(onClick = onAgain)
                 .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.Center,
@@ -1814,8 +1806,7 @@ private fun InsightActionBar(
         Row(
             modifier = Modifier
                 .weight(1.35f)
-                .shadow(1.dp, RoundedCornerShape(14.dp), clip = false)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(999.dp))
                 .background(LocalAppPalette.current.strong)
                 .clickable(onClick = onShare)
                 .padding(vertical = 16.dp),

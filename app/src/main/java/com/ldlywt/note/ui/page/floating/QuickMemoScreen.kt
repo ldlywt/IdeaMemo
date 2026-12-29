@@ -142,7 +142,7 @@ fun QuickMemoScreen(
                     indication = null,
                     onClick = {}
                 )
-                .background(SaltTheme.colors.background, RoundedCornerShape(tokens.groupCardCorner))
+                .background(SaltTheme.colors.subBackground, RoundedCornerShape(tokens.groupCardCorner))
                 .padding(horizontal = tokens.spaceL, vertical = tokens.sectionGap)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,17 +175,17 @@ fun QuickMemoScreen(
                     Text(
                         text = stringResource(R.string.quick_memo_hint),
                         color = SaltTheme.colors.subText,
-                        fontSize = 15.sp
+                        fontSize = 16.sp
                     )
                 },
                 textStyle = SaltTheme.textStyles.paragraph.copy(
                     fontSize = 16.sp,
                     color = SaltTheme.colors.text
                 ),
-                shape = RoundedCornerShape(tokens.iconBoxCorner),
+                shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SaltTheme.colors.subBackground,
-                    unfocusedContainerColor = SaltTheme.colors.subBackground,
+                    focusedContainerColor = SaltTheme.colors.background,
+                    unfocusedContainerColor = SaltTheme.colors.background,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = SaltTheme.colors.highlight,

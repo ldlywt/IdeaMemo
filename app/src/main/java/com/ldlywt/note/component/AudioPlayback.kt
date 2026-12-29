@@ -4,7 +4,6 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -146,17 +145,16 @@ fun AudioPlayerCard(
     val palette = LocalAppPalette.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(SaltTheme.colors.background)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
             .clickable { AudioPlayback.toggle(attachment.path) }
-            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceM),
+            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(44.dp)
+                .clip(RoundedCornerShape(999.dp))
                 .background(palette.strong),
             contentAlignment = Alignment.Center
         ) {
@@ -175,7 +173,7 @@ fun AudioPlayerCard(
                 Text(
                     text = stringResource(R.string.voice_note),
                     color = SaltTheme.colors.text,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     maxLines = 1
                 )
@@ -187,8 +185,7 @@ fun AudioPlayerCard(
                         formatDuration(duration)
                     },
                     color = SaltTheme.colors.subText,
-                    fontSize = 11.sp,
-                    fontFamily = DesignMono
+                    fontSize = 12.sp,
                 )
             }
             Spacer(modifier = Modifier.height(tokens.spaceS))
@@ -214,8 +211,7 @@ fun AudioPlayerCard(
                             .background(
                                 when {
                                     played -> palette.primary
-                                    isCurrent -> palette.soft
-                                    else -> palette.track
+                                    else -> SaltTheme.colors.subText.copy(alpha = 0.3f)
                                 }
                             )
                     )

@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -240,8 +239,8 @@ private fun CalendarTopBar(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(palette.soft)
+                .clip(RoundedCornerShape(999.dp))
+                .background(SaltTheme.colors.subBackground)
                 .clickable(onClick = onToday)
                 .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
             verticalAlignment = Alignment.CenterVertically,
@@ -249,16 +248,16 @@ private fun CalendarTopBar(
             Icon(
                 imageVector = Icons.Rounded.CalendarToday,
                 contentDescription = null,
-                tint = palette.primary,
-                modifier = Modifier.size(15.dp),
+                tint = SaltTheme.colors.text,
+                modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(tokens.spaceS))
             Text(
                 text = stringResource(R.string.calendar_today),
                 style = SaltTheme.textStyles.main.copy(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.primary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
                 ),
             )
         }
@@ -288,11 +287,9 @@ private fun CalendarCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs)
-            .shadow(elevation = 1.dp, shape = RoundedCornerShape(16.dp), clip = false)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(SaltTheme.colors.subBackground)
-            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
-            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceL),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
     ) {
         Row(
             modifier = Modifier
@@ -312,15 +309,13 @@ private fun CalendarCard(
                 Text(
                     text = stringResource(R.string.calendar_month_recorded_days, monthRecordedDays),
                     style = SaltTheme.textStyles.main.copy(
-                        fontSize = 11.sp,
-                        fontFamily = DesignMono,
-                        fontWeight = FontWeight.Bold,
-                        color = palette.primary,
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText,
                     ),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(palette.soft)
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(SaltTheme.colors.background)
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))

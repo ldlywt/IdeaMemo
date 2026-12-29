@@ -5,7 +5,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -309,7 +308,7 @@ private fun WalkNoteCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(420.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable { navHostController.navigate(Screen.MemoPreview(note.noteId)) }
             .padding(tokens.spaceL),
@@ -365,10 +364,10 @@ private fun WalkNoteCard(
                         Text(
                             text = TopicUtils.displayTag(tag),
                             fontSize = 12.sp,
-                            color = LocalAppPalette.current.primary,
+                            color = SaltTheme.colors.text,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(LocalAppPalette.current.soft)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(SaltTheme.colors.background)
                                 .padding(horizontal = 9.dp, vertical = 3.dp)
                                 .clickable { navHostController.navigate(Screen.TagDetail(tag)) },
                         )
@@ -379,7 +378,7 @@ private fun WalkNoteCard(
                             fontSize = 12.sp,
                             color = SaltTheme.colors.subText,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(SaltTheme.colors.background)
                                 .padding(horizontal = 9.dp, vertical = 3.dp),
                         )
@@ -390,7 +389,7 @@ private fun WalkNoteCard(
                             fontSize = 12.sp,
                             color = SaltTheme.colors.subText,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(SaltTheme.colors.background)
                                 .padding(horizontal = 9.dp, vertical = 3.dp),
                         )
@@ -413,10 +412,10 @@ private fun WalkNoteCard(
                 text = stringResource(R.string.walk_write_thought),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = LocalAppPalette.current.primary,
+                color = SaltTheme.colors.text,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(LocalAppPalette.current.soft)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.background)
                     .clickable(onClick = onWriteThought)
                     .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
             )
@@ -483,7 +482,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(SaltTheme.colors.subBackground)
             .padding(tokens.spaceL),
     ) {
@@ -528,10 +527,10 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
             Text(
                 text = deltaText,
                 fontSize = 11.sp,
-                color = LocalAppPalette.current.primary,
+                color = SaltTheme.colors.text,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(LocalAppPalette.current.soft)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.background)
                     .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceS)
                     .padding(bottom = 2.dp),
             )
@@ -582,7 +581,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                     text = "$percent%",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = LocalAppPalette.current.primary,
+                    color = SaltTheme.colors.text,
                 )
                 Spacer(Modifier.width(tokens.spaceS))
                 Column(modifier = Modifier.weight(1f)) {
@@ -604,7 +603,7 @@ private fun WalkMonthCard(stats: WalkStats, today: LocalDate) {
                             text = TopicUtils.displayTag(tag),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = LocalAppPalette.current.primary,
+                            color = SaltTheme.colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -648,7 +647,7 @@ private fun WalkHeatmapCard(stats: WalkStats) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(SaltTheme.colors.subBackground)
             .padding(vertical = tokens.rowPaddingH),
     ) {
@@ -687,7 +686,7 @@ private fun WalkMindCloudCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(SaltTheme.colors.subBackground)
             .padding(tokens.spaceL),
     ) {

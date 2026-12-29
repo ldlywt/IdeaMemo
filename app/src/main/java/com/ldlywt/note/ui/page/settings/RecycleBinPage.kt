@@ -1,7 +1,6 @@
 package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,8 +94,7 @@ fun RecycleBinPage(navController: NavHostController) {
                     Box(
                         modifier = Modifier
                             .size(64.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp)),
+                            .clip(RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -194,7 +192,7 @@ private fun RecycleBinHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(cardColor())
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically
@@ -202,8 +200,8 @@ private fun RecycleBinHeader(
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(palette.soft),
+                .clip(RoundedCornerShape(8.dp))
+                .background(SaltTheme.colors.background),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -283,7 +281,7 @@ private fun RecycleBinItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(tokens.groupCardCorner - 4.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(cardColor())
             .padding(tokens.rowPaddingH)
     ) {

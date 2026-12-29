@@ -47,7 +47,7 @@ fun EmptyComponent(
             Spacer(modifier = Modifier.height(tokens.spaceM))
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Normal, fontSize = 14.sp)
             )
         }
     }
