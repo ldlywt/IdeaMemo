@@ -3,6 +3,7 @@ package com.ldlywt.note.ui.page.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.ai.skill.AiSkillStore
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -65,7 +66,11 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
         notes: List<NoteShowBean>,
     ): List<NoteShowBean> = notes.filter { note ->
         fun String.matches(): Boolean = contains(searchKey.trim(), true)
-        note.note.content.matches() || note.note.attachments.any { it.description.matches() } || note.tagList.any { it.tag.matches() }
+        // 03 截图识卡：OCR 全文进搜索索引，截图里的文字也能搜到
+        val ocr = AiSkillStore.ocrTexts()[note.note.noteId].orEmpty()
+        note.note.content.matches() || ocr.matches() ||
+            note.note.attachments.any { it.description.matches() } ||
+            note.tagList.any { it.tag.matches() }
     }
 
     fun onSearch(str: String) {

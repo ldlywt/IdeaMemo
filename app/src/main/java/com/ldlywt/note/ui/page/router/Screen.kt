@@ -119,6 +119,10 @@ sealed class Screen {
     @Serializable
     object AiInsight : Screen()
 
+    /** 04 语义找一找页：本地混合召回 + 带引用回答。 */
+    @Serializable
+    object AiSemanticSearch : Screen()
+
     /** 03 截图识卡页：图片卡手动识别，逐项确认，OCR 全文进搜索索引。 */
     @Serializable
     data class AiImageCard(val noteId: Long) : Screen()

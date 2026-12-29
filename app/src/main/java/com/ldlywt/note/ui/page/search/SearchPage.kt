@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +57,11 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
@@ -76,6 +81,8 @@ fun SearchPage(
     searchViewModel: SearchViewModel = hiltViewModel()
 ) {
     val tokens = LocalDensityTokens.current
+    val palette = LocalAppPalette.current
+    val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     // 进入搜索页即展开，直接显示光标、键盘与搜索历史
     var searchBarExpanded by rememberSaveable { mutableStateOf(true) }
@@ -172,6 +179,37 @@ fun SearchPage(
                     .fillMaxSize()
                     .padding()
             ) {
+                item {
+                    // 04 语义找一找入口：与关键词搜索并存；薪火内，无 Key 本地召回明示
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
+                            .clip(RoundedCornerShape(99.dp))
+                            .background(palette.soft)
+                            .clickable {
+                                scope.launch {
+                                    if (SharedPreferencesUtils.proActivated.first()) {
+                                        navController.navigate(Screen.AiSemanticSearch) {
+                                            launchSingleTop = true
+                                        }
+                                    } else {
+                                        navController.navigate(Screen.DonatePage) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS + 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.ai_skill_search_ask_entry),
+                            color = palette.primary,
+                            fontSize = 13.5.sp,
+                        )
+                    }
+                }
                 item {
                     SearchFilterChips(
                         selected = searchFilter,

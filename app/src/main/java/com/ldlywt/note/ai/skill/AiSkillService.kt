@@ -312,4 +312,170 @@ object AiSkillService {
         scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
+    // ---------- 04 语义找一找 ----------
+
+    data class AnswerSegment(val text: String, val citationIds: List<Long>)
+    data class SemanticAnswer(
+        val segments: List<AnswerSegment>,
+        val notFound: Boolean,
+        val closestIds: List<Long>,
+    )
+
+    /**
+     * 带引用回答：只许用召回卡内容，每段至少一个引用；
+     * 引用 id 校验剔除编造，全部无效则降级为没找到 + 最接近 3 张。
+     */
+    suspend fun semanticAnswer(question: String, recalled: List<NoteShowBean>): SemanticAnswer {
+        val allowed = recalled.map { it.note.noteId }.toSet()
+        val instruction = """
+            你是「找一找」助手。只许用下面提供的笔记卡片回答问题，禁止用通用知识补位。
+            只输出 JSON：{"segments":[{"text":"一段结论","citation_ids":[卡片id]}],"not_found":false}
+            每段结论至少挂一个真实存在的 citation id；笔记不足以回答时 not_found=true 且 segments 为空。
+        """.trimIndent()
+        val context = "问题：$question\n\n召回的笔记卡片：\n" + notesContext(recalled)
+        val reply = runText(AiSkillId.SEMANTIC_RECALL, instruction, context) { extractJson(it) != null }
+        val obj = extractJson(reply) ?: error("回答格式不合格，请重试")
+        val segments = (obj["segments"] as? JsonArray)?.mapNotNull { item ->
+            val seg = item as? JsonObject ?: return@mapNotNull null
+            val text = seg.str("text")
+            val citations = validCitations(seg.longList("citation_ids"), allowed)
+            if (text.isBlank() || citations.isEmpty()) null else AnswerSegment(text, citations)
+        } ?: emptyList()
+        val notFound = segments.isEmpty() ||
+            obj["not_found"]?.jsonPrimitive?.contentOrNull == "true"
+        return SemanticAnswer(
+            segments = if (notFound) emptyList() else segments,
+            notFound = notFound,
+            closestIds = recalled.take(3).map { it.note.noteId },
+        )
+    }
+
+    /**
+     * 可选向量重排：用户单独开启后才调用智谱 Embedding-3，
+     * 只重排本地召回候选，向量按内容签名缓存存本机。失败抛错由 UI 明示并保留本地顺序。
+     */
+    suspend fun vectorRerank(
+        question: String,
+        candidates: List<NoteShowBean>,
+    ): List<NoteShowBean> {
+        if (candidates.size <= 1) return candidates
+        val cache = AiSkillStore.embeddingCache()
+        fun sig(text: String): String =
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        val texts = listOf(question) + candidates.map {
+            LocalRetrieval.noteText(it).take(1200)
+        }
+        val sigs = texts.map { sig(it) }
+        val missing = sigs.indices.filter { sigs[it] !in cache }
+        val vectors = cache.toMutableMap()
+        if (missing.isNotEmpty()) {
+            val embedded = repo.embedTexts(missing.map { texts[it] })
+            missing.forEachIndexed { i, index ->
+                val vector = embedded.getOrNull(i).orEmpty()
+                if (vector.isNotEmpty()) {
+                    vectors[sigs[index]] = vector
+                    AiSkillStore.saveEmbedding(sigs[index], vector)
+                }
+            }
+        }
+        val queryVector = vectors[sigs[0]] ?: return candidates
+        return candidates.sortedByDescending { bean ->
+            val text = LocalRetrieval.noteText(bean).take(1200)
+            vectors[sig(text)]?.let { LocalRetrieval.cosine(queryVector, it) } ?: -1.0
+        }
+    }
+
+    // ---------- 05 相关笔记 ----------
+
+    data class RelatedLabel(val relation: String, val reason: String)
+
+    /** 本地关系推断兜底：同标签/时间先后/否定词/高相似。 */
+    fun localRelatedLabel(
+        target: NoteShowBean,
+        candidate: NoteShowBean,
+        sharedTags: List<String>,
+        score: Double,
+    ): RelatedLabel {
+        val targetText = target.note.content
+        val candidateText = candidate.note.content
+        val negation = listOf("不", "没", "别", "反对", "取消", "放弃", "相反")
+        val contrast = negation.any { it in targetText } != negation.any { it in candidateText } &&
+            sharedTags.isNotEmpty()
+        return when {
+            contrast -> RelatedLabel("opposite", "")
+            score >= 26.0 -> RelatedLabel("same_thing", "")
+            candidate.note.createTime > target.note.createTime && sharedTags.isNotEmpty() ->
+                RelatedLabel("follow_up", "")
+            else -> RelatedLabel("same_topic", "")
+        }
+    }
+
+    /**
+     * AI 关系标注（有 Key 时）：候选片段发送预览即详情页可见列表；
+     * 结果缓存 7 天，同一卡不重复计费。失败回退本地推断。
+     */
+    suspend fun relatedLabels(
+        target: NoteShowBean,
+        candidates: List<LocalRetrieval.Scored>,
+    ): Map<Long, RelatedLabel> {
+        val local = candidates.associate { scored ->
+            scored.bean.note.noteId to localRelatedLabel(
+                target, scored.bean, scored.sharedTags, scored.score,
+            )
+        }
+        if (!channelReady() || candidates.isEmpty()) return local
+        val cache = AiSkillStore.relatedLabelCache()
+        val now = System.currentTimeMillis()
+        val result = local.toMutableMap()
+        val uncached = candidates.filter { scored ->
+            val key = relatedCacheKey(target, scored.bean)
+            val cached = cache[key]?.split("|")
+            val at = cached?.getOrNull(2)?.toLongOrNull() ?: 0L
+            if (cached != null && cached.size >= 3 && now - at < 7 * 86_400_000L) {
+                result[scored.bean.note.noteId] = RelatedLabel(cached[0], cached[1])
+                false
+            } else {
+                true
+            }
+        }
+        if (uncached.isEmpty()) return result
+        val instruction = """
+            给每张候选卡标注与目标卡的关系，只输出 JSON：
+            {"related":[{"card_id":123,"relation":"same_topic|follow_up|opposite|same_thing","reason":"一句话理由"}]}
+            宁缺毋滥：相关性不足的卡不要出现在结果里，不许凑数。
+        """.trimIndent()
+        val context = "目标卡：\n" + notesContext(listOf(target)) +
+            "\n\n候选卡：\n" + notesContext(uncached.map { it.bean }, maxCharsPerNote = 300)
+        return try {
+            val reply = runText(AiSkillId.RELATED_NOTES, instruction, context) {
+                extractJson(it) != null
+            }
+            val obj = extractJson(reply) ?: return local
+            val allowed = uncached.map { it.bean.note.noteId }.toSet()
+            (obj["related"] as? JsonArray)?.forEach { item ->
+                val entry = item as? JsonObject ?: return@forEach
+                val id = entry["card_id"]?.jsonPrimitive?.longOrNull ?: return@forEach
+                if (id !in allowed) return@forEach
+                val relation = entry.str("relation").takeIf {
+                    it in listOf("same_topic", "follow_up", "opposite", "same_thing")
+                } ?: "same_topic"
+                val reason = entry.str("reason").take(80)
+                result[id] = RelatedLabel(relation, reason)
+                val candidate = uncached.first { it.bean.note.noteId == id }.bean
+                AiSkillStore.saveRelatedLabel(
+                    relatedCacheKey(target, candidate),
+                    "$relation|${reason.replace("|", " ")}|$now",
+                )
+            }
+            result
+        } catch (e: Exception) {
+            local
+        }
+    }
+
+    private fun relatedCacheKey(target: NoteShowBean, candidate: NoteShowBean): String =
+        "${target.note.noteId}:${candidate.note.noteId}:" +
+            "${target.note.updateTime}:${candidate.note.updateTime}"
+
 }

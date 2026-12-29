@@ -83,6 +83,7 @@ import com.ldlywt.note.component.NoteActionMenu
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.settings.RelatedNotesSection
 import com.ldlywt.note.ui.page.settings.rememberAiSkillNavigator
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.Motion
@@ -124,6 +125,7 @@ fun MemoPreviewPage(memoId: Long) {
     val commentList by remember(memoId) { memosViewModel.getCommentsByParentId(memoId) }.collectAsState(initial = emptyList())
     val navController = LocalRootNavController.current
     val openAiSkill = rememberAiSkillNavigator(navController)
+    val allNotes = com.ldlywt.note.ui.page.LocalMemosState.current.notes
     val autoLinkEnabled by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val palette = LocalAppPalette.current
     var draft by remember { mutableStateOf(TextFieldValue("")) }
@@ -340,6 +342,14 @@ fun MemoPreviewPage(memoId: Long) {
                         FollowupItem(comment = comment, isLast = comment == commentList.last())
                     }
                 }
+            }
+            // 05 相关笔记：详情底部，关系标注 + 建立关联/不相关，无相关隐藏
+            item {
+                RelatedNotesSection(
+                    bean = currentMemo,
+                    allNotes = allNotes,
+                    onOpenNote = { id -> navController.navigate(Screen.MemoPreview(id)) },
+                )
             }
         }
 

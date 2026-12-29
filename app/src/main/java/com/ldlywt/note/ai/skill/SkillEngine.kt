@@ -338,6 +338,15 @@ object AiSkillStore {
         write("related_dismissed", set.toList().takeLast(400))
     }
 
+    // 相关笔记关系标注缓存（7 天内复用，避免重复计费）：key -> "relation|reason|at"
+    fun relatedLabelCache(): Map<String, String> = read("related_label_cache", emptyMap())
+    fun saveRelatedLabel(key: String, value: String) {
+        val map = relatedLabelCache().toMutableMap()
+        map[key] = value
+        while (map.size > 300) map.remove(map.keys.first())
+        write("related_label_cache", map)
+    }
+
     // 每日回声排期状态
     fun echoState(): EchoState = read("echo_state", EchoState())
     fun saveEchoState(state: EchoState) = write("echo_state", state)
