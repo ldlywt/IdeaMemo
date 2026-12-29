@@ -4,7 +4,6 @@ import android.app.Activity
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -349,7 +348,7 @@ fun MainScreen(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SaltTheme.colors.background)
+                .themeBackground()
                 .displayCutoutPadding()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {

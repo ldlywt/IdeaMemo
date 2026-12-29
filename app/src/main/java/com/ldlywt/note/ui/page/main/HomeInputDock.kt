@@ -89,6 +89,7 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.input.InputAudio
 import com.ldlywt.note.ui.page.input.InputImage
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.TopicUtils
@@ -639,13 +640,13 @@ fun HomeInputDock(
             Spacer(Modifier.size(8.dp))
         }
 
-        // ---- 输入坞本体：Muse 灰胶囊，高 60dp 起（多行长高、圆角收至 28）----
+        // ---- 输入坞本体：主题输入底（A 浅橙/B 灰/C 便签黄/D 深灰/E 深蓝），高 60dp 起 ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 60.dp)
-                .clip(RoundedCornerShape(30.dp))
-                .background(palette.soft)
+                .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner.coerceAtMost(30.dp)))
+                .background(LocalThemeTokens.current.inputBackground)
                 .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -737,7 +738,7 @@ fun HomeInputDock(
                 )
             }
 
-            // 右「↑」发送：44dp 黑色圆（黑只做发送键），永不隐藏/移位
+            // 右「↑」发送：44dp 主题 strong 圆（A 深橙/B 墨黑/C 青绿/D 提亮橙/E 青蓝），永不隐藏/移位
             Box(
                 modifier = Modifier
                     .size(44.dp)

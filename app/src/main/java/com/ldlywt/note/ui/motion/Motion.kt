@@ -349,6 +349,7 @@ fun AnimatedCountText(
     color: Color,
     fontSize: TextUnit = 28.sp,
     fontWeight: FontWeight = FontWeight.Bold,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
     format: (Int) -> String = { "%,d".format(it) },
 ) {
     val reduced = LocalReducedMotion.current
@@ -364,6 +365,9 @@ fun AnimatedCountText(
         color = color,
         fontSize = fontSize,
         fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        maxLines = 1,
+        softWrap = false,
     )
 }
 

@@ -41,12 +41,15 @@ import com.ldlywt.note.R
 import com.ldlywt.note.component.LineIcon
 import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.ui.motion.motionClickable
+import com.ldlywt.note.component.themeBackground
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 底部导航（设计稿）：聊天 / 列表 / AI / 数据同步四个图标横贯底栏、没有文字。
- * 灰色胶囊在图标之间滑动（420ms、轻微过冲），选中图标变黑、线条加粗，
+ * 主题选中胶囊（A 浅橙 / B 灰 / C 便签黄 / D 深橙 / E 深蓝）在图标之间滑动
+ * （420ms、轻微过冲），选中图标变主题主色、线条加粗，
  * 气泡与星光填实；图标自身弹跳（scale .78 → 1.16 → 1），AI 星光旋转缩放，
  * 同步箭头转 180°，同步进行中持续旋转。
  */
@@ -59,6 +62,7 @@ fun HomeBottomNav(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalAppPalette.current
+    val themeTokens = LocalThemeTokens.current
     val items = listOf(
         LineIconKind.Chat to R.string.home_tab_chat,
         LineIconKind.List to R.string.home_tab_list,
@@ -68,7 +72,7 @@ fun HomeBottomNav(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .background(SaltTheme.colors.background)
+            .themeBackground()
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
@@ -90,15 +94,15 @@ fun HomeBottomNav(
             )
             BottomNavMemory.lastTab = selectedTab
         }
-        // 灰色胶囊：跟随选中图标滑动
+        // 主题选中胶囊：跟随选中图标滑动（圆角随主题，科技收紧）
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .offset(x = pillAnimatable.value)
                 .width(pillWidth)
                 .height(44.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(palette.soft),
+                .clip(RoundedCornerShape(themeTokens.buttonCorner))
+                .background(themeTokens.selectedPill),
         )
         Row(modifier = Modifier.fillMaxWidth()) {
             items.forEachIndexed { index, (kind, labelRes) ->
@@ -128,7 +132,7 @@ private fun BottomNavItem(
 ) {
     val palette = LocalAppPalette.current
     val color by animateColorAsState(
-        targetValue = if (selected) SaltTheme.colors.text
+        targetValue = if (selected) palette.primary
         else SaltTheme.colors.subText.copy(alpha = 0.55f),
         animationSpec = tween(250),
         label = "bottomNavColor",
@@ -177,7 +181,7 @@ private fun BottomNavItem(
     Box(
         modifier = modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .semantics {
                 contentDescription = label
                 role = Role.Tab

@@ -50,8 +50,8 @@ import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.DesignPrimaryButton
-import com.ldlywt.note.component.DesignRadius
 import com.ldlywt.note.component.DesignSerif
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.Constant
 import com.ldlywt.note.ui.theme.LocalDensityTokens
@@ -127,7 +127,7 @@ fun WelcomePage(onAgree: () -> Unit) {
             modifier = Modifier
                 .flipYEnter(durationMs = 500, delayMs = 320)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(DesignRadius.Group))
+                .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
                 .background(SaltTheme.colors.subBackground)
                 .padding(20.dp)
         ) {
@@ -142,7 +142,7 @@ fun WelcomePage(onAgree: () -> Unit) {
                     val selected = index == selectedTag
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(DesignRadius.Tag))
+                            .clip(RoundedCornerShape(LocalThemeTokens.current.tagCorner))
                             .background(if (selected) palette.strong else SaltTheme.colors.background)
                             .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 520L)
                             .motionClickable(haptic = true) { selectedTag = index }
@@ -161,7 +161,7 @@ fun WelcomePage(onAgree: () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(DesignRadius.Row))
+                    .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
                     .background(SaltTheme.colors.background)
                     .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
             ) {

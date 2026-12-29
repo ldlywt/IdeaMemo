@@ -34,12 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
-import com.ldlywt.note.component.DesignMono
-import com.ldlywt.note.component.DesignRadius
+import com.ldlywt.note.component.themeNumberFont
 import com.ldlywt.note.component.LineIcon
 import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /** 侧边栏强调色：跟随用户选择的全 App 主题主色，禁止写死。 */
@@ -65,7 +65,7 @@ internal fun DrawerCard(
     var column = modifier.fillMaxWidth()
     if (surface) {
         column = column
-            .clip(RoundedCornerShape(DesignRadius.Group))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(drawerCardColor())
             .padding(vertical = 8.dp)
     }
@@ -107,7 +107,7 @@ internal fun DrawerProfileCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(DesignRadius.Group))
+                .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
                 .background(palette.strong)
                 .clickable(onClick = onOpenPro)
                 .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
@@ -117,6 +117,7 @@ internal fun DrawerProfileCard(
                 kind = LineIconKind.Flame,
                 color = palette.onStrong,
                 filled = true,
+                backdrop = false,
                 modifier = Modifier.size(30.dp),
             )
             Spacer(Modifier.width(density.spaceM))
@@ -213,6 +214,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             fontSize = 18.sp,
+            fontFamily = themeNumberFont(),
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
         )
@@ -227,7 +229,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
     }
 }
 
-/** 侧边栏列表项：统一线条图标 + 右侧计数；选中态浅灰底。 */
+/** 侧边栏列表项：主题图标 + 右侧计数；选中态主题浅底。 */
 internal data class DrawerNavItem(
     val label: String,
     val icon: LineIconKind,
@@ -253,7 +255,7 @@ private fun DrawerNavRow(item: DrawerNavItem) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(DesignRadius.Row))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
             .background(if (item.selected) LocalAppPalette.current.soft else Color.Transparent)
             .clickable(onClick = item.onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -359,7 +361,7 @@ internal fun DrawerSyncCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(DesignRadius.Card))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.cardCorner))
             .background(drawerCardColor())
             .clickable(onClick = onClick)
             .padding(20.dp),

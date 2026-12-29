@@ -88,8 +88,9 @@ import kotlinx.coroutines.launch
  */
 
 /**
- * 薪火页配色（Muse 原版）：不再整页灰调/红调切换，开启与否都是
- * 浅灰底 + 白卡 + 黑字，火焰只做一个小标记；开启态靠状态文字区分。
+ * 薪火页配色随五套主题：A 暖橙 / B 墨黑 / C 青绿 / D 提亮橙 / E 青蓝，
+ * 不再写死灰/黑。未开启强调色用 muted 弱化，已开启用 strong 点亮，
+ * 状态仍靠文字区分；底/卡/字全部取当前主题令牌。
  */
 private data class KindlingColors(
     val bg: Color,
@@ -105,37 +106,34 @@ private data class KindlingColors(
     val heroGradient: List<Color>,
 )
 
-/** 未开启：Muse 原版浅灰底白卡。 */
-private val KindlingGrayColors = KindlingColors(
-    bg = Color(0xFFF1F1F3),
-    card = Color(0xFFFFFFFF),
-    text = Color(0xFF111113),
-    sub = Color(0xFF6E6E73),
-    gold = Color(0xFF111113),
-    orange = Color(0xFF111113),
-    coral = Color(0xFF111113),
-    red = Color(0xFF111113),
-    gray = Color(0xFF8A8A8E),
-    onAccent = Color.White,
-    heroGradient = listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF1F1F3)),
-)
+private fun kindlingFrom(
+    tokens: com.ldlywt.note.ui.theme.AppThemeTokens,
+    activated: Boolean,
+): KindlingColors {
+    val accent = if (activated) tokens.palette.strong else tokens.palette.muted
+    return KindlingColors(
+        bg = tokens.base.background,
+        card = tokens.base.surface,
+        text = tokens.base.text,
+        sub = tokens.base.subText,
+        gold = accent,
+        orange = tokens.palette.primary,
+        coral = accent,
+        red = tokens.palette.strong,
+        gray = tokens.base.subText,
+        onAccent = tokens.palette.onStrong,
+        heroGradient = listOf(tokens.base.surface, tokens.base.surface, tokens.palette.soft),
+    )
+}
 
-/** 已开启：同 Muse 原版，仅火焰标记保留一点暖色。 */
-private val KindlingRedColors = KindlingColors(
-    bg = Color(0xFFF1F1F3),
-    card = Color(0xFFFFFFFF),
-    text = Color(0xFF111113),
-    sub = Color(0xFF6E6E73),
-    gold = Color(0xFF111113),
-    orange = Color(0xFF111113),
-    coral = Color(0xFF111113),
-    red = Color(0xFF111113),
-    gray = Color(0xFF8A8A8E),
-    onAccent = Color.White,
-    heroGradient = listOf(Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFF1F1F3)),
-)
-
-private val LocalKindling = staticCompositionLocalOf { KindlingGrayColors }
+private val LocalKindling = staticCompositionLocalOf {
+    kindlingFrom(
+        com.ldlywt.note.ui.theme.themeTokensFor(
+            com.ldlywt.note.ui.theme.AppTheme.WARM_ORANGE, dark = false
+        ),
+        activated = false,
+    )
+}
 
 // 页面内沿用 Warm* 命名，实际取当前格调（灰 / 红）的颜色。
 private val WarmBg: Color @Composable get() = LocalKindling.current.bg
@@ -257,7 +255,7 @@ private fun CampfireHero(activated: Boolean) {
             Icon(
                 imageVector = Icons.Outlined.Whatshot,
                 contentDescription = null,
-                tint = WarmText,
+                tint = WarmOrange,
                 modifier = Modifier.size(34.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -289,7 +287,7 @@ private fun CampfireHero(activated: Boolean) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xFFF1F1F3))
+                    .background(LocalAppPalette.current.soft)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -683,7 +681,7 @@ fun ShareRecommendPage(navController: NavHostController) {
 private fun SupportScaffold(
     title: String,
     onBack: () -> Unit,
-    // 整页格调开关：false 灰色 / true 薪火红，首页与三子页一致。
+    // 整页格调开关：false 强调弱化 / true 主题 strong 点亮，首页与三子页一致。
     activated: Boolean = false,
     // 阅读型子页（Pro/篝火/分享）居中阅读排版，但整体紧凑：一屏多显示。
     roomy: Boolean = false,
@@ -691,7 +689,9 @@ private fun SupportScaffold(
 ) {
     val tokens = LocalDensityTokens.current
     CompositionLocalProvider(
-        LocalKindling provides if (activated) KindlingRedColors else KindlingGrayColors
+        LocalKindling provides kindlingFrom(
+            com.ldlywt.note.ui.theme.LocalThemeTokens.current, activated
+        )
     ) {
     // 顶栏（状态栏+标题栏）置顶固定，不跟随内容滑动；仅下方内容区滚动。
     Column(

@@ -173,7 +173,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
                         slogan = slogan,
                         basis = basisText,
                         body = letter.text,
-                        accent = Color(0xFF4A90D9),
+                        accent = palette.primary,
                     )
                     val dir = File(context.cacheDir, "shared_images").apply { mkdirs() }
                     val file = File(dir, "IdeaMemo-letter-${System.currentTimeMillis()}.png")
@@ -235,8 +235,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
                 LetterPhase.IDLE -> EnvelopeScene(
                     opening = false,
                     openProgress = 0f,
-                    accent = Color(0xFF4A90D9),
-                    soft = Color(0xFFB7D8F8),
+                    accent = palette.primary,
+                    soft = com.ldlywt.note.ui.theme.LocalThemeTokens.current.bubbleMe,
                     title = stringResource(R.string.ai_letter_idle_desc),
                     subtitle = "",
                     still = true,
@@ -244,8 +244,8 @@ private fun AiYearLetterContent(navController: NavHostController) {
                 LetterPhase.LOADING, LetterPhase.OPENING -> EnvelopeScene(
                     opening = phase == LetterPhase.OPENING,
                     openProgress = openProgress.value,
-                    accent = Color(0xFF4A90D9),
-                    soft = Color(0xFFB7D8F8),
+                    accent = palette.primary,
+                    soft = com.ldlywt.note.ui.theme.LocalThemeTokens.current.bubbleMe,
                     title = stringResource(R.string.ai_year_letter_loading),
                     subtitle = "",
                 )

@@ -113,7 +113,7 @@ internal object AiDesign {
     val spark: Color @Composable get() = LocalAppPalette.current.primary
     val letterBorder: Color @Composable get() = SaltTheme.colors.stroke
     val letterSub: Color @Composable get() = SaltTheme.colors.subText
-    val green = Color(0xFF4A90D9)
+    val green: Color @Composable get() = LocalAppPalette.current.primary
 }
 
 @Composable
@@ -479,18 +479,22 @@ internal fun AiChatEntryCard(
     }
 }
 
-/** 迷你信封：白封身 + 浅蓝封口三角 + 蓝邮戳圆（白卡 + 浅蓝，不用深色衬托）。 */
+/** 迷你信封：卡面封身 + 主题气泡色封口三角 + 主题主色邮戳圆。 */
 @Composable
 internal fun AiMiniEnvelope() {
+    val lineColor = AiDesign.line
+    val flapColor = com.ldlywt.note.ui.theme.LocalThemeTokens.current.bubbleMe
+    val stampColor = LocalAppPalette.current.primary
+    val bodyColor = SaltTheme.colors.subBackground
     Canvas(modifier = Modifier.size(width = 52.dp, height = 38.dp)) {
         val w = size.width
         val h = size.height
         drawRoundRect(
-            color = Color.White,
+            color = bodyColor,
             cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx()),
         )
         drawRoundRect(
-            color = AiDesign.line,
+            color = lineColor,
             cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx()),
             style = Stroke(width = 1.6.dp.toPx()),
         )
@@ -500,9 +504,9 @@ internal fun AiMiniEnvelope() {
             lineTo(w / 2f, 22.dp.toPx())
             close()
         }
-        drawPath(flap, color = Color(0xFFB7D8F8))
+        drawPath(flap, color = flapColor)
         drawCircle(
-            color = Color(0xFF4A90D9),
+            color = stampColor,
             radius = 5.5.dp.toPx(),
             center = Offset(w - 10.5.dp.toPx(), h - 10.5.dp.toPx()),
         )

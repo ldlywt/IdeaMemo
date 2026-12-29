@@ -147,12 +147,13 @@ fun SettingsPage(
 @Composable
 private fun settingsCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 条目图标：统一线条图标集，黑色描边、无彩色底（底部导航设计稿）。 */
+/** 条目图标：统一线条图标集，底衬/线宽随主题（A 浅橙底 / B 无底细线 / C 便签双色 / D 深橙底 / E 青蓝描边）。 */
 @Composable
 private fun SettingsRowIcon(
     icon: LineIconKind? = null,
     painter: Painter? = null,
 ) {
+    val tokens = LocalThemeTokens.current
     Box(
         modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
@@ -161,14 +162,31 @@ private fun SettingsRowIcon(
             icon != null -> LineIcon(
                 kind = icon,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(25.dp)
+                modifier = Modifier.size(26.dp)
             )
-            painter != null -> Icon(
-                painter = painter,
-                contentDescription = null,
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(25.dp)
-            )
+            painter != null -> Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(tokens.iconBackdropCorner))
+                    .background(tokens.iconBackdrop)
+                    .border(
+                        width = if (tokens.iconStyle ==
+                            com.ldlywt.note.ui.theme.ThemeIconStyle.TECH_OUTLINE
+                        ) 1.dp else 0.dp,
+                        color = if (tokens.iconStyle ==
+                            com.ldlywt.note.ui.theme.ThemeIconStyle.TECH_OUTLINE
+                        ) tokens.iconAccent.copy(alpha = 0.75f) else Color.Transparent,
+                        shape = RoundedCornerShape(tokens.iconBackdropCorner),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painter,
+                    contentDescription = null,
+                    tint = SaltTheme.colors.text,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
         }
     }
 }

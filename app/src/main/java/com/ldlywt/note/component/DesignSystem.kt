@@ -40,16 +40,6 @@ import com.moriafly.salt.ui.SaltTheme
  * 圆角分档随主题（科技收紧、便签略收），胶囊形只留给输入框、搜索框与
  * 圆润主题的主按钮。间距只用 4/8/12/16/24/32/48，组内 < 组间。
  */
-object DesignRadius {
-    val Tag = 12.dp
-    val Icon = 12.dp
-    val Row = 16.dp
-    val Button = 999.dp
-    val Card = 24.dp
-    val Group = 28.dp
-    val Drawer = 28.dp
-}
-
 object DesignSpace {
     val Xs = 4.dp
     val S = 8.dp
