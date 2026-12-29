@@ -95,20 +95,20 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                 .onGloballyPositioned { layoutCoordinates ->
                     boxWidth.floatValue = layoutCoordinates.size.width.toFloat()
                 }
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 15.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         )
         {
             iconPainter?.let {
                 Image(
                     modifier = Modifier
-                        .size(17.dp)
+                        .size(19.dp)
                         .padding(iconPaddingValues),
                     painter = iconPainter,
                     contentDescription = null,
                     colorFilter = iconColor?.let { ColorFilter.tint(iconColor) }
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(9.dp))
             }
             Column(
                 modifier = Modifier
@@ -127,13 +127,13 @@ fun ItemPopup(  //TODO 根据文字长度自动调整宽度
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(9.dp))
             Text(
                 modifier = Modifier
                     .weight(if (selectedItem.isEmpty()) 0.001f else rightSubWeight),
                 text = selectedItem,
                 color = SaltTheme.colors.subText,
-                fontSize = 12.5.sp,
+                fontSize = 14.sp,
                 textAlign = TextAlign.End
             )
             Icon(
@@ -174,12 +174,12 @@ fun SaltDragHandle() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(width = 24.dp, height = 3.dp)
+                .size(width = 26.dp, height = 3.dp)
                 .background(SaltTheme.colors.subText.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
         )
     }
@@ -200,14 +200,14 @@ fun ConfirmDialog(
         title?.let {
             Text(
                 text = title,
-                modifier = Modifier.padding(horizontal = 14.dp),
-                fontSize = 15.sp,
+                modifier = Modifier.padding(horizontal = 15.dp),
+                fontSize = 16.sp,
                 color = SaltTheme.colors.text,
                 fontWeight = FontWeight.Bold
             )
         }
         ItemOutSpacer()
-        Box(modifier = Modifier.padding(horizontal = 14.dp)) {
+        Box(modifier = Modifier.padding(horizontal = 15.dp)) {
             content()
         }
         ItemOutSpacer()
@@ -216,8 +216,8 @@ fun ConfirmDialog(
                 onDismissRequest()
             },
             modifier = Modifier
-                .padding(horizontal = 14.dp)
-                .heightIn(min = 40.dp),
+                .padding(horizontal = 15.dp)
+                .heightIn(min = 44.dp),
             text = confirmText
         )
         ItemOutSpacer()

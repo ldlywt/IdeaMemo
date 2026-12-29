@@ -149,9 +149,9 @@ fun MainScreen(navController: NavHostController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 11.dp, vertical = 11.dp
+                        horizontal = 12.dp, vertical = 12.dp
                     ),
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(9.dp),
                 ) {
                     // 1. 用户头部卡片：头像 + 应用名 + 已记录笔记数 + 设置入口
                     item {
@@ -203,12 +203,12 @@ fun MainScreen(navController: NavHostController) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 11.dp, end = 11.dp, top = 6.dp),
+                                    .padding(start = 12.dp, end = 12.dp, top = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = stringResource(R.string.drawer_heat_title),
-                                    fontSize = 13.sp,
+                                    fontSize = 14.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SaltTheme.colors.text,
                                     modifier = Modifier.weight(1f),
@@ -335,7 +335,7 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    item { Spacer(Modifier.height(11.dp)) }
+                    item { Spacer(Modifier.height(12.dp)) }
                 }
             }
         }

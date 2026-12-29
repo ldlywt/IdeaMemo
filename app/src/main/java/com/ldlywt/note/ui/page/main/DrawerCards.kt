@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -67,7 +66,7 @@ internal fun DrawerCard(
         column = column
             .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(drawerCardColor())
-            .padding(vertical = 6.dp)
+            .padding(vertical = 7.dp)
     }
     Column(modifier = column, content = content)
 }
@@ -76,13 +75,13 @@ internal fun DrawerCard(
 @Composable
 internal fun DrawerIconBox(kind: LineIconKind) {
     Box(
-        modifier = Modifier.size(23.dp),
+        modifier = Modifier.size(25.dp),
         contentAlignment = Alignment.Center,
     ) {
         LineIcon(
             kind = kind,
             color = SaltTheme.colors.text,
-            modifier = Modifier.size(17.dp),
+            modifier = Modifier.size(19.dp),
         )
     }
 }
@@ -110,23 +109,23 @@ internal fun DrawerProfileCard(
                 .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
                 .background(palette.strong)
                 .clickable(onClick = onOpenPro)
-                .padding(horizontal = 11.dp, vertical = 11.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LineIcon(
                 kind = LineIconKind.Flame,
                 color = palette.onStrong,
                 filled = true,
-                modifier = Modifier.size(21.dp),
+                modifier = Modifier.size(23.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(7.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.xinhuo_plan_title),
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.onStrong,
                 )
@@ -138,7 +137,7 @@ internal fun DrawerProfileCard(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.5.sp,
                     color = palette.onStrong.copy(alpha = 0.72f),
                 )
             }
@@ -149,31 +148,31 @@ internal fun DrawerProfileCard(
                         .wrapContentWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.onStrong.copy(alpha = 0.16f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = null,
                         tint = palette.onStrong,
-                        modifier = Modifier.size(9.dp),
+                        modifier = Modifier.size(10.dp),
                     )
                     Spacer(Modifier.width(density.spaceXs - 1.dp))
                     Text(
                         text = stringResource(R.string.hub_pro_badge),
                         maxLines = 1,
                         softWrap = false,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onStrong,
                     )
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
                 DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
@@ -182,7 +181,7 @@ internal fun DrawerProfileCard(
             // 设置齿轮：灰底圆形按钮，统一线条图标
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(35.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(SaltTheme.colors.background)
                     .clickable(onClick = onOpenSettings),
@@ -191,7 +190,7 @@ internal fun DrawerProfileCard(
                 LineIcon(
                     kind = LineIconKind.Gear,
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -204,14 +203,14 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
     Column(
         modifier = Modifier
             .weight(1f)
-            .padding(horizontal = 2.dp, vertical = 6.dp),
+            .padding(horizontal = 2.dp, vertical = 7.dp),
     ) {
         Text(
             text = value.toString(),
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 13.sp,
+            fontSize = 14.5.sp,
             fontFamily = themeNumberFont(),
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
@@ -221,7 +220,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 10.5.sp,
+            fontSize = 11.5.sp,
             color = SaltTheme.colors.subText,
         )
     }
@@ -251,21 +250,21 @@ private fun DrawerNavRow(item: DrawerNavItem) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 40.dp)
+            .height(44.dp)
             .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
             .background(if (item.selected) LocalAppPalette.current.soft else Color.Transparent)
             .clickable(onClick = item.onClick)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DrawerIconBox(kind = item.icon)
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             text = item.label,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.weight(1f),
-            fontSize = 13.sp,
+            fontSize = 14.5.sp,
             fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
             color = SaltTheme.colors.text,
         )
@@ -275,7 +274,7 @@ private fun DrawerNavRow(item: DrawerNavItem) {
                 text = item.count.toString(),
                 maxLines = 1,
                 softWrap = false,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
@@ -297,7 +296,7 @@ internal fun DrawerGroupTitle(
             .fillMaxWidth()
             .padding(
                 start = 2.dp, end = 2.dp,
-                top = 8.dp, bottom = 3.dp
+                top = 9.dp, bottom = 3.dp
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -305,7 +304,7 @@ internal fun DrawerGroupTitle(
             text = title,
             maxLines = 1,
             softWrap = false,
-            fontSize = 11.5.sp,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.subText,
         )
@@ -315,7 +314,7 @@ internal fun DrawerGroupTitle(
                 text = count.toString(),
                 maxLines = 1,
                 softWrap = false,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier
@@ -326,7 +325,7 @@ internal fun DrawerGroupTitle(
         if (trailingIcon != null && onTrailingClick != null) {
             Box(
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(29.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(SaltTheme.colors.background)
                     .clickable(onClick = onTrailingClick),
@@ -336,7 +335,7 @@ internal fun DrawerGroupTitle(
                     imageVector = trailingIcon,
                     contentDescription = null,
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }
@@ -361,46 +360,46 @@ internal fun DrawerSyncCard(
             .clip(RoundedCornerShape(LocalThemeTokens.current.cardCorner))
             .background(drawerCardColor())
             .clickable(onClick = onClick)
-            .padding(14.dp),
+            .padding(15.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             LineIcon(
                 kind = LineIconKind.Sync,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(19.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(7.dp))
             Text(
                 text = stringResource(R.string.sync_title),
-                fontSize = 13.sp,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = if (syncState is SyncState.NotConfigured) {
                 stringResource(R.string.drawer_sync_desc)
             } else {
                 syncStatusSubtitle(syncState)
             },
-            fontSize = 11.5.sp,
-            lineHeight = 16.sp,
+            fontSize = 12.5.sp,
+            lineHeight = 17.5.sp,
             color = SaltTheme.colors.text,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(9.dp))
         Text(
             text = stringResource(
                 if (syncState is SyncState.NotConfigured) R.string.chat_ai_reminder_enable
                 else R.string.drawer_sync_action_view
             ),
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.onStrong,
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
                 .background(palette.strong)
-                .padding(horizontal = 13.dp, vertical = 7.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }

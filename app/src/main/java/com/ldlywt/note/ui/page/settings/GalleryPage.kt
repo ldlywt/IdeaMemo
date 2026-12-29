@@ -166,20 +166,20 @@ fun GalleryPage(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(horizontal = 13.dp, vertical = 7.dp)
                     .navigationBarsPadding(),
             ) {
                 GalleryCard(palette = palette) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 32.dp),
+                            .padding(vertical = 35.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(53.dp)
                                 .clip(CircleShape)
                                 .background(SaltTheme.colors.background),
                             contentAlignment = Alignment.Center,
@@ -188,19 +188,19 @@ fun GalleryPage(
                                 imageVector = Icons.Outlined.Image,
                                 contentDescription = null,
                                 tint = palette.text,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                         Spacer(modifier = Modifier.height(tokens.spaceM))
                         Text(
                             text = stringResource(R.string.gallery_empty_title),
-                            fontSize = 14.sp,
+                            fontSize = 15.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = palette.text
                         )
                         Text(
                             text = stringResource(R.string.gallery_empty_sub),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.5.sp,
                             color = palette.subText,
                             modifier = Modifier.padding(top = tokens.spaceS),
                             textAlign = TextAlign.Center
@@ -220,26 +220,26 @@ fun GalleryPage(
                 modifier = Modifier
                     .fillMaxSize()
                     .navigationBarsPadding(),
-                contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 20.dp),
+                contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 22.dp),
             ) {
                 item(key = "overview") {
-                    Box(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Box(modifier = Modifier.padding(horizontal = 13.dp)) {
                         GalleryCard(palette = palette) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
+                                    .padding(13.dp),
                                 verticalArrangement = Arrangement.spacedBy(tokens.spaceS),
                             ) {
                                 Text(
                                     text = stringResource(R.string.gallery_overview),
-                                    fontSize = 12.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.subText
                                 )
                                 Text(
                                     text = stringResource(R.string.gallery_photos_count, totalPhotos),
-                                    fontSize = 19.sp,
+                                    fontSize = 21.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = palette.text
                                 )
@@ -249,7 +249,7 @@ fun GalleryPage(
                                         sortedMonths.size,
                                         latestText,
                                     ),
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = palette.subText
                                 )
                             }
@@ -275,7 +275,7 @@ fun GalleryPage(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp)
+                                .padding(horizontal = 13.dp)
                                 .padding(bottom = tokens.galleryGap),
                             horizontalArrangement = Arrangement.spacedBy(tokens.galleryGap),
                         ) {
@@ -318,7 +318,7 @@ private fun GalleryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(palette.card),
         content = content,
     )
@@ -336,13 +336,13 @@ private fun GalleryMonthHeader(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 12.dp)
-            .padding(top = 10.dp, bottom = 6.dp),
+            .padding(horizontal = 13.dp)
+            .padding(top = 11.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = month,
-            fontSize = 13.sp,
+            fontSize = 14.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.subText,
             modifier = Modifier.weight(1f),
@@ -351,7 +351,7 @@ private fun GalleryMonthHeader(
         )
         Text(
             text = stringResource(R.string.gallery_month_count, count),
-            fontSize = 11.5.sp,
+            fontSize = 12.5.sp,
             color = palette.subText,
         )
     }
@@ -379,14 +379,14 @@ private fun GalleryDensityToggle(
                 text = stringResource(
                     if (option == 3) R.string.gallery_columns_3 else R.string.gallery_columns_4
                 ),
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) palette.text else palette.subText,
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(if (selected) palette.card else Color.Transparent)
                     .clickable { onColumnsChange(option) }
-                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                    .padding(horizontal = 11.dp, vertical = 8.dp)
             )
         }
     }
@@ -406,7 +406,7 @@ private fun GalleryPhotoCell(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(13.dp))
             .background(palette.placeholder)
             .clickable { onClick() },
     ) {

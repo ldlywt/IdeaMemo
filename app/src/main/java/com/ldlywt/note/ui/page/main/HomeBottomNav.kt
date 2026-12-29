@@ -77,10 +77,10 @@ fun HomeBottomNav(
             .fillMaxWidth()
             .themeBackground()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 13.dp, vertical = 7.dp),
     ) {
         val itemWidth = maxWidth / items.size
-        val pillWidth = 42.dp
+        val pillWidth = 46.dp
         fun pillOffset(index: Int): Dp =
             itemWidth * index.coerceIn(0, items.lastIndex) + (itemWidth - pillWidth) / 2
 
@@ -103,7 +103,7 @@ fun HomeBottomNav(
                 .align(Alignment.CenterStart)
                 .offset(x = pillAnimatable.value)
                 .width(pillWidth)
-                .height(32.dp)
+                .height(35.dp)
                 .clip(RoundedCornerShape(themeTokens.buttonCorner))
                 .background(themeTokens.selectedPill),
         )
@@ -183,7 +183,7 @@ private fun BottomNavItem(
     }
     Box(
         modifier = modifier
-            .height(32.dp)
+            .height(35.dp)
             .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .semantics {
                 contentDescription = label
@@ -199,7 +199,7 @@ private fun BottomNavItem(
                 color = color,
                 filled = selected,
                 modifier = Modifier
-                    .size(19.dp)
+                    .size(21.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
@@ -211,7 +211,7 @@ private fun BottomNavItem(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 4.dp, y = (-2).dp)
-                        .size(6.dp)
+                        .size(7.dp)
                         .clip(CircleShape)
                         .background(palette.primary)
                         .border(2.dp, SaltTheme.colors.background, CircleShape),

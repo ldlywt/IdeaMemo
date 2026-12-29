@@ -227,8 +227,8 @@ fun AllNotePage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
-                    .padding(horizontal = 12.dp),
+                    .height(44.dp)
+                    .padding(horizontal = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

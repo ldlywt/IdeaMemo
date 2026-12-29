@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.ldlywt.note.component.CompactSwitch
 import com.ldlywt.note.R
 import com.ldlywt.note.ai.skill.AiSkillService
 import com.ldlywt.note.ai.skill.AiSkillStore
@@ -206,7 +206,7 @@ fun AiSemanticSearchPage(navController: NavHostController) {
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    Switch(
+                    CompactSwitch(
                         checked = vectorOn,
                         onCheckedChange = {
                             vectorOn = it

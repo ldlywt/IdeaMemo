@@ -37,12 +37,12 @@ fun EmptyComponent(
             Image(
                 painter = painterResource(id = R.drawable.ic_empty),
                 contentDescription = null,
-                modifier = Modifier.size(98.dp).gentleFloat(), // 插画 140→98dp（约70%）
+                modifier = Modifier.size(108.dp).gentleFloat(), // 插画 140→98dp（约70%）
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Normal, fontSize = 12.5.sp)
+                style = MaterialTheme.typography.bodyLarge.copy(color = SaltTheme.colors.subText, fontWeight = FontWeight.Normal, fontSize = 14.sp)
             )
         }
     }

@@ -41,15 +41,15 @@ import com.moriafly.salt.ui.SaltTheme
 fun MuseCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(37.dp)
                 .shadow(
-                    elevation = 6.dp,
+                    elevation = 7.dp,
                     shape = CircleShape,
                     ambientColor = Color.Black.copy(alpha = 0.08f),
                     spotColor = Color.Black.copy(alpha = 0.05f),
@@ -69,7 +69,7 @@ fun DrawerMenuButton(onClick: () -> Unit) {
             imageVector = Icons.Rounded.Menu,
             contentDescription = "Menu",
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -91,7 +91,7 @@ fun TitleBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(53.dp)
             .padding(horizontal = tokens.pagePaddingH, vertical = 4.dp), // 48-2x4=40，正好容纳圆钮热区外框
     ) {
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
@@ -103,16 +103,16 @@ fun TitleBar(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back),
                         tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             } else {
-                Spacer(Modifier.size(40.dp))
+                Spacer(Modifier.size(44.dp))
             }
         }
         Text(
             text = text,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = SaltTheme.colors.text,
             maxLines = 1,
@@ -120,7 +120,7 @@ fun TitleBar(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(horizontal = 48.dp),
+                .padding(horizontal = 53.dp),
         )
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),

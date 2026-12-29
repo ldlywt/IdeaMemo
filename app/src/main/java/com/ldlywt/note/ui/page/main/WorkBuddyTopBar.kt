@@ -69,8 +69,8 @@ fun WorkBuddyTopBar(
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .height(48.dp)
-            .padding(horizontal = 11.dp, vertical = 4.dp), // 48-2x4=40，正好容纳圆钮热区外框
+            .height(53.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp), // 48-2x4=40，正好容纳圆钮热区外框
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：悬浮白色圆形汉堡键（统一线条图标，柔和投影）
@@ -78,7 +78,7 @@ fun WorkBuddyTopBar(
             LineIcon(
                 kind = LineIconKind.Menu,
                 color = SaltTheme.colors.text,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
 
@@ -96,7 +96,7 @@ fun WorkBuddyTopBar(
         ) { text ->
             Text(
                 text = text,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
                 maxLines = 1,
@@ -112,10 +112,10 @@ fun WorkBuddyTopBar(
                 LineIcon(
                     kind = LineIconKind.Search,
                     color = SaltTheme.colors.text,
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(7.dp))
         }
         if (showMore) {
             Box {
@@ -123,14 +123,14 @@ fun WorkBuddyTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         MoreDotsIcon(
                             color = SaltTheme.colors.text,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         if (showMoreDot) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 5.dp, y = (-5).dp)
-                                    .size(6.dp)
+                                    .offset(x = 6.dp, y = (-5).dp)
+                                    .size(7.dp)
                                     .clip(CircleShape)
                                     .background(palette.primary)
                                     .border(2.dp, SaltTheme.colors.subBackground, CircleShape)
@@ -143,9 +143,9 @@ fun WorkBuddyTopBar(
         }
         // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
         if (!showActions && !showMore) {
-            Spacer(Modifier.width(40.dp))
+            Spacer(Modifier.width(44.dp))
         } else if (showMore && !showActions) {
-            Spacer(Modifier.width(46.dp))
+            Spacer(Modifier.width(51.dp))
         }
     }
 }
@@ -158,15 +158,15 @@ private fun TopCircleButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(37.dp)
                 .shadow(
-                    elevation = 6.dp,
+                    elevation = 7.dp,
                     shape = CircleShape,
                     ambientColor = Color.Black.copy(alpha = 0.08f),
                     spotColor = Color.Black.copy(alpha = 0.05f),

@@ -51,23 +51,23 @@ fun RYDialog(
                 // 弹窗统一弹簧升起 320ms（scale 0.72→1 过冲 + 淡入），遮罩由 Dialog 淡入
                 .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Sheet)
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp)
+                .padding(horizontal = 15.dp, vertical = 12.dp)
         ) {
             icon?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(9.dp))
             }
             title?.let {
                 it()
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(7.dp))
             }
             text?.let {
                 it()
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(7.dp))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 dismissButton?.let {
                     Box(Modifier.weight(1f)) { it() }
@@ -93,8 +93,8 @@ fun ConfirmDialog(
         title = {
             Text(
                 text = title,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
+                fontSize = 16.sp,
+                lineHeight = 23.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text
             )
@@ -102,22 +102,22 @@ fun ConfirmDialog(
         text = {
             Text(
                 text = content,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
+                fontSize = 14.5.sp,
+                lineHeight = 21.sp,
                 color = SaltTheme.colors.subText
             )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirmRequest,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 text = confirmText ?: stringResource(R.string.ok)
             )
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                 text = dismissText ?: stringResource(R.string.cancel),
                 textColor = SaltTheme.colors.subText,
                 backgroundColor = SaltTheme.colors.subBackground

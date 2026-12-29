@@ -87,7 +87,7 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
 
     Column(
         modifier = Modifier
-            .padding(horizontal = 10.dp)
+            .padding(horizontal = 11.dp)
             .fillMaxWidth()
     ) {
         val state = rememberHeatMapCalendarState(
@@ -97,7 +97,7 @@ fun HeatContent(activeRange: ClosedRange<LocalDate>? = null) {
             firstDayOfWeek = firstDayOfWeekFromLocale(),
         )
         HeatMapCalendar(
-            modifier = Modifier.padding(vertical = 10.dp),
+            modifier = Modifier.padding(vertical = 11.dp),
             state = state,
             contentPadding = PaddingValues(end = tokens.spaceS),
             dayContent = { day, week ->
@@ -133,15 +133,15 @@ private fun CalendarInfo(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = stringResource(R.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.5.sp))
+        Text(text = stringResource(R.string.drawer_heat_less), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 11.5.sp))
         Level.values().forEach { level ->
             LevelBox(level.color())
         }
-        Text(text = stringResource(R.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 10.5.sp))
+        Text(text = stringResource(R.string.drawer_heat_more), maxLines = 1, softWrap = false, style = SaltTheme.textStyles.sub.copy(fontSize = 11.5.sp))
     }
 }
 
-private val daySize = 12.5.dp
+private val daySize = 14.dp
 
 @Composable
 private fun Day(
@@ -204,12 +204,12 @@ private fun LevelBox(
             .then(if (isToday) Modifier.breathing(scaleTo = 1.15f, periodMs = 1600) else Modifier)
             .graphicsLayer { scaleX = selectedScale; scaleY = selectedScale }
             .size(daySize) // Must set a size on the day.
-            .padding(1.5.dp)
+            .padding(2.dp)
             .clip(RoundedCornerShape(4.dp))
             .background(color = animatedColor)
             .then(
                 if (isToday || selected) {
-                    Modifier.border(1.5.dp, todayBorder, RoundedCornerShape(4.dp))
+                    Modifier.border(2.dp, todayBorder, RoundedCornerShape(4.dp))
                 } else {
                     Modifier
                 }
@@ -258,7 +258,7 @@ private fun MonthHeader(
                 .fillMaxWidth()
                 .padding(bottom = 1.dp, start = 2.dp),
         ) {
-            Text(text = title, fontSize = 10.5.sp, color = SaltTheme.colors.subText)
+            Text(text = title, fontSize = 11.5.sp, color = SaltTheme.colors.subText)
         }
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.ldlywt.note.component.CompactSwitch
 import com.ldlywt.note.R
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.component.DesignMono
@@ -380,7 +380,7 @@ private fun S3PathStyleRow(
             )
         }
         Spacer(modifier = Modifier.width(tokens.spaceS))
-        Switch(
+        CompactSwitch(
             checked = checked,
             onCheckedChange = { onChange(it) },
             colors = SwitchDefaults.colors(

@@ -142,7 +142,7 @@ fun NoteActionMenu(
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true)
     ) {
         Card(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(11.dp),
             colors = CardDefaults.cardColors(containerColor = SaltTheme.colors.popup),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             modifier = Modifier
@@ -259,28 +259,28 @@ fun NoteActionMenu(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 3.dp)
+                        .padding(horizontal = 13.dp, vertical = 3.dp)
                         .height(1.dp)
                         .background(SaltTheme.colors.stroke)
                 )
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 13.dp, vertical = 3.dp)) {
                     Text(
                         text = stringResource(R.string.note_word_count, note.content.length),
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.5.sp,
                         color = SaltTheme.colors.subText
                     )
                     Text(
                         text = stringResource(R.string.note_created_at, note.createTime.toTime()),
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.5.sp,
                         color = SaltTheme.colors.subText
                     )
                     if (note.updateTime - note.createTime > 1000) {
                         Text(
                             text = stringResource(R.string.note_last_edited, note.updateTime.toTime()),
-                            fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                        lineHeight = 16.5.sp,
                         color = SaltTheme.colors.subText
                         )
                     }

@@ -52,7 +52,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.ldlywt.note.component.CompactSwitch
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.backup.S3BackupManager
@@ -90,6 +90,7 @@ import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.ChoseFolderContract
@@ -444,7 +445,7 @@ fun DataManagerPage(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 28.dp),
+            contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 31.dp),
             verticalArrangement = Arrangement.spacedBy(tokens.sectionGap)
         ) {
             item {
@@ -733,7 +734,7 @@ fun DataManagerPage(
             title = {
                 SaltText(
                     text = R.string.s3_restore.str,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -772,7 +773,7 @@ fun DataManagerPage(
             title = {
                 SaltText(
                     text = R.string.s3_manage.str,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -830,7 +831,7 @@ fun DataManagerPage(
             title = {
                 SaltText(
                     text = R.string.s3_clear_cloud.str,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -880,7 +881,7 @@ fun DataManagerPage(
             title = {
                 SaltText(
                     text = stringResource(R.string.data_help_title),
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -919,14 +920,14 @@ private fun s3AccentColor(): Color = SaltTheme.colors.subText
 @Composable
 private fun DataRowIcon(icon: ImageVector, accent: Color) {
     Box(
-        modifier = Modifier.size(20.dp),
+        modifier = Modifier.size(22.dp),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -949,10 +950,10 @@ private fun DataSectionLabel(title: String) {
     val tokens = LocalDensityTokens.current
     Text(
         text = title,
-        fontSize = 13.sp,
+        fontSize = 12.5.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp)
     )
 }
 
@@ -962,10 +963,10 @@ private fun DataGroupCard(modifier: Modifier = Modifier, content: @Composable Co
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = tokens.pagePaddingH)
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(dataCardColor())
-            .padding(vertical = tokens.spaceS),
+            .padding(vertical = 4.dp),
         content = content
     )
 }
@@ -1006,36 +1007,36 @@ private fun DataOverviewCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = tokens.spaceL)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = tokens.pagePaddingH)
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(SaltTheme.colors.subBackground)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = R.string.data_overview_title.str,
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = SaltTheme.colors.text,
                     modifier = Modifier.weight(1f)
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(7.dp))
                         .background(SaltTheme.colors.background)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Shield,
                         contentDescription = null,
                         tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(10.dp)
+                        modifier = Modifier.size(11.dp)
                     )
                     Spacer(modifier = Modifier.width(tokens.spaceXs))
                     Text(
                         text = R.string.data_overview_badge.str,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SaltTheme.colors.subText
                     )
                 }
@@ -1069,12 +1070,12 @@ private fun DataOverviewCard(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
                     tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(11.dp)
+                    modifier = Modifier.size(12.dp)
                 )
                 Spacer(modifier = Modifier.width(tokens.spaceS))
                 Text(
                     text = lastBackupText(lastBackupTime, lastBackupService),
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = SaltTheme.colors.subText
                 )
             }
@@ -1090,7 +1091,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = value,
-                fontSize = 20.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = onStrong
             )
@@ -1098,7 +1099,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
                 Spacer(modifier = Modifier.width(tokens.spaceXs))
                 Text(
                     text = unit,
-                    fontSize = 13.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.subText,
                     modifier = Modifier.padding(bottom = tokens.spaceXs)
@@ -1108,7 +1109,7 @@ private fun OverviewStat(value: String, unit: String, label: String, modifier: M
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             color = SaltTheme.colors.subText
         )
     }
@@ -1119,7 +1120,7 @@ private fun OverviewDivider() {
     Box(
         modifier = Modifier
             .width(1.dp)
-            .height(31.dp)
+            .height(34.dp)
             .background(SaltTheme.colors.stroke)
     )
 }
@@ -1184,7 +1185,7 @@ private fun DataRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 62.dp)
                 .clickable { onClick() }
                 .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
@@ -1194,7 +1195,7 @@ private fun DataRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -1202,8 +1203,8 @@ private fun DataRow(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = desc,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 13.sp,
+                        lineHeight = 16.5.sp,
                         color = SaltTheme.colors.subText
                     )
                 }
@@ -1211,7 +1212,7 @@ private fun DataRow(
             if (!trailingText.isNullOrBlank()) {
                 Text(
                     text = trailingText,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SaltTheme.colors.subText
                 )
                 Spacer(modifier = Modifier.width(tokens.spaceXs))
@@ -1220,7 +1221,7 @@ private fun DataRow(
                 imageVector = Icons.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = SaltTheme.colors.subText.copy(alpha = 0.6f),
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
         if (showDivider) DataRowDivider()
@@ -1244,7 +1245,7 @@ private fun DataRowSwitch(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = 62.dp)
                 .clickable { onChange(!enabled) }
                 .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
             verticalAlignment = Alignment.CenterVertically
@@ -1254,7 +1255,7 @@ private fun DataRowSwitch(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 14.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 )
@@ -1262,13 +1263,13 @@ private fun DataRowSwitch(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = desc,
-                        fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 13.sp,
+                        lineHeight = 16.5.sp,
                         color = SaltTheme.colors.subText
                     )
                 }
             }
-            Switch(
+            CompactSwitch(
                 checked = enabled,
                 onCheckedChange = { onChange(it) },
                 colors = SwitchDefaults.colors(
@@ -1291,7 +1292,7 @@ private fun WebDavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 62.dp)
             .clickable { onChange() }
             .padding(horizontal = tokens.rowPaddingH, vertical = tokens.spaceM),
         verticalAlignment = Alignment.CenterVertically
@@ -1301,19 +1302,19 @@ private fun WebDavRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = R.string.webdav_auth.str,
-                fontSize = 14.sp,
+                fontSize = 15.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = R.string.webdav_desc.str,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
+                fontSize = 13.sp,
+                lineHeight = 16.5.sp,
                 color = SaltTheme.colors.subText
             )
         }
-        Switch(
+        CompactSwitch(
             checked = enabled,
             onCheckedChange = { onChange() },
             colors = SwitchDefaults.colors(
@@ -1337,14 +1338,14 @@ private fun WebDavStatusLine(serverUrl: String) {
     ) {
         Box(
             modifier = Modifier
-                .size(6.dp)
+                .size(7.dp)
                 .clip(RoundedCornerShape(50))
                 .background(LocalAppPalette.current.primary)
         )
         Spacer(modifier = Modifier.width(tokens.spaceS))
         Text(
             text = serverUrl,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = SaltTheme.colors.subText,
             maxLines = 1
         )
@@ -1369,8 +1370,8 @@ private fun WebDavActionButtons(
             onClick = onBackup,
             modifier = Modifier
                 .weight(1f)
-                .height(40.dp),
-            shape = RoundedCornerShape(10.dp),
+                .height(44.dp),
+            shape = RoundedCornerShape(11.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.strong,
                 contentColor = palette.onStrong
@@ -1379,17 +1380,17 @@ private fun WebDavActionButtons(
             Icon(
                 imageVector = Icons.Outlined.CloudUpload,
                 contentDescription = null,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
             Spacer(modifier = Modifier.width(tokens.spaceS))
-            Text(text = R.string.webdav_backup.str, fontSize = 14.sp)
+            Text(text = R.string.webdav_backup.str, fontSize = 15.5.sp)
         }
         OutlinedButton(
             onClick = onRestore,
             modifier = Modifier
                 .weight(1f)
-                .height(40.dp),
-            shape = RoundedCornerShape(8.dp),
+                .height(44.dp),
+            shape = RoundedCornerShape(9.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = palette.primary
             )
@@ -1397,10 +1398,10 @@ private fun WebDavActionButtons(
             Icon(
                 imageVector = Icons.Outlined.CloudDownload,
                 contentDescription = null,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
             Spacer(modifier = Modifier.width(tokens.spaceS))
-            Text(text = R.string.webdav_restore.str, fontSize = 14.sp)
+            Text(text = R.string.webdav_restore.str, fontSize = 15.5.sp)
         }
     }
 }
@@ -1420,7 +1421,7 @@ fun ChoseFolderDialog(
         title = {
             SaltText(
                 text = stringResource(R.string.choose_folder),
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )
@@ -1465,7 +1466,7 @@ fun WebRestoreBottomSheet(
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             containerColor = SaltTheme.colors.background,
-            shape = RoundedCornerShape(topStart = 11.dp, topEnd = 11.dp),
+            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
@@ -1584,7 +1585,7 @@ fun S3DailyLimitDialog(
         title = {
             SaltText(
                 text = R.string.s3_daily_limit.str,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text
             )

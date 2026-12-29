@@ -327,7 +327,7 @@ fun MemoInputPage(
                     .statusBarsPadding()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 6.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -341,14 +341,14 @@ fun MemoInputPage(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.back),
                             tint = SaltTheme.colors.text,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
                         Text(
                             text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
-                            fontSize = 15.sp,
-                            lineHeight = 19.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SaltTheme.colors.text,
                             maxLines = 1,
@@ -373,7 +373,7 @@ fun MemoInputPage(
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (canSubmit) palette.strong else SaltTheme.colors.subBackground)
                             .clickable(enabled = canSubmit) { submit() }
-                            .padding(horizontal = 13.dp),
+                            .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         AnimatedContent(
@@ -386,7 +386,7 @@ fun MemoInputPage(
                                     imageVector = Icons.Rounded.Check,
                                     contentDescription = stringResource(R.string.edit_done),
                                     tint = palette.onStrong,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             } else {
                                 Text(
@@ -441,7 +441,7 @@ fun MemoInputPage(
                                             TextRange(tagFragment.first + insert.length)
                                         )
                                     }
-                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = "#${tag.tag.removePrefix("#")}",
@@ -457,7 +457,7 @@ fun MemoInputPage(
                 }
                 // 单行工具栏（约 44dp 贴键盘上方）：格式 + 插入全部横滑，字数固定行尾
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     LazyRow(
@@ -515,7 +515,7 @@ fun MemoInputPage(
                                 Modifier
                                     .padding(horizontal = 6.dp)
                                     .width(1.dp)
-                                    .height(16.dp)
+                                    .height(18.dp)
                                     .background(SaltTheme.colors.stroke)
                             )
                         }
@@ -543,7 +543,7 @@ fun MemoInputPage(
                         fontSize = 12.sp,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.padding(end = 10.dp)
+                        modifier = Modifier.padding(end = 11.dp)
                     )
                 }
                 }
@@ -555,8 +555,8 @@ fun MemoInputPage(
                 .padding(innerPadding)
                 .fillMaxHeight()
                 .background(SaltTheme.colors.background)
-                .padding(horizontal = 16.dp)
-                .padding(top = 10.dp, bottom = 6.dp)
+                .padding(horizontal = 18.dp)
+                .padding(top = 11.dp, bottom = 7.dp)
         ) {
             // 元信息行：日期小字 + Markdown 标识
             val metaDate = remember(memo?.note?.createTime) {
@@ -598,7 +598,7 @@ fun MemoInputPage(
                 onValueChange = { title = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 7.dp),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
                     fontSize = DocumentTypography.titleSize,
                     lineHeight = DocumentTypography.titleLineHeight,
@@ -674,11 +674,11 @@ fun MemoInputPage(
                         columns = GridCells.Fixed(2),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 280.dp)
+                            .heightIn(max = 308.dp)
                             .padding(bottom = tokens.spaceS),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         gridItemsIndexed(images, key = { _, it -> it.path }) { index, resource ->
                             val isDragging = draggingPath == resource.path
@@ -744,7 +744,7 @@ fun MemoInputPage(
                                         )
                                     }
                                     .aspectRatio(4f / 3f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .clickable {
                                         navController.navigate(
                                             Screen.PictureDisplay(
@@ -775,7 +775,7 @@ fun MemoInputPage(
                                         imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.delete),
                                         tint = Color.White,
-                                        modifier = Modifier.size(12.dp)
+                                        modifier = Modifier.size(13.dp)
                                     )
                                 }
                             }
@@ -785,11 +785,11 @@ fun MemoInputPage(
                             Box(
                                 modifier = Modifier
                                     .aspectRatio(4f / 3f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(15.dp))
                                     .drawBehind {
                                         drawRoundRect(
                                             color = dashColor,
-                                            cornerRadius = CornerRadius(14.dp.toPx()),
+                                            cornerRadius = CornerRadius(15.dp.toPx()),
                                             style = Stroke(
                                                 width = 1.5.dp.toPx(),
                                                 pathEffect = PathEffect.dashPathEffect(
@@ -869,7 +869,7 @@ private fun FormatTextButton(
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = 15.5.sp,
             fontWeight = fontWeight,
             fontStyle = fontStyle,
             color = SaltTheme.colors.text,
@@ -887,7 +887,7 @@ private fun FormatIconButton(icon: ImageVector, description: String, onClick: ()
             imageVector = icon,
             contentDescription = description,
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
