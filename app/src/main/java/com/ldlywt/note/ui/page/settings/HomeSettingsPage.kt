@@ -681,7 +681,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
     val tagSortPopupMenuState = rememberPopupState()
     val settingsViewModel = hiltViewModel<SettingsViewModel>()
     val biometricAuthState by settingsViewModel.biometricAuthState.collectAsState()
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
+    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.ORANGE)
     val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
     val themeMode by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
     val fontScale by SettingsPreferences.fontScale.collectAsState(100)

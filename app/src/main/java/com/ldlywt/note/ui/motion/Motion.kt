@@ -75,7 +75,7 @@ import kotlinx.coroutines.delay
  *
  * 四档时长：微反馈 120 / 常规过渡 280 / 页面·共享元素 420 / 仪式 ≤2.8s；
  * 中间规格（220/260/300/320/350/380/400/450/460/500/600/800/900）全部收在这里，
- * 任何页面不许自创时长。错峰每张 35ms、最多 8 张，之后同批出现。
+ * 任何页面不许自创时长。错峰每张 55ms、最多 8 张，之后同批出现。
  * 曲线：标准 FastOutSlowIn、退场 LinearOutSlowIn、弹性 spring ζ=0.72；
  * 设计稿演示曲线 cubic-bezier(.22,1,.36,1) 与回弹 cubic-bezier(.34,1.56,.64,1)
  * 分别对应 [Motion.EaseOut] 与弹簧过冲。
@@ -108,12 +108,12 @@ object Motion {
     const val InsightReveal = 2400
     const val LetterReveal = 2800
 
-    /** 错峰间隔与上限：每张差 35ms，最多错 8 张。 */
-    const val StaggerMs = 35
+    /** 错峰间隔与上限：每张差 55ms，最多错 8 张。 */
+    const val StaggerMs = 55
     const val StaggerMax = 8
 
     /** 按压缩放。 */
-    const val PressScale = 0.96f
+    const val PressScale = 0.97f
 
     /** 设计稿演示曲线 cubic-bezier(.22,1,.36,1)。 */
     val EaseOut = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
