@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -360,9 +359,8 @@ fun HomeInputDock(
                     1f to SaltTheme.colors.background,
                 )
             )
-            .navigationBarsPadding()
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 16.dp)
+            .padding(top = 8.dp, bottom = 8.dp)
     ) {
         // ---- 附件区：全部与坞同宽，距坞 9dp，展开 220ms 高度 + 淡入 ----
         AnimatedVisibility(

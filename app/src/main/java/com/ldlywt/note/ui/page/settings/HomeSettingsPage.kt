@@ -29,19 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Comment
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Label
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.Translate
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
@@ -82,6 +71,8 @@ import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.DefaultTagDialog
 import com.ldlywt.note.component.DesignMono
+import com.ldlywt.note.component.LineIcon
+import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -145,61 +136,29 @@ fun SettingsPage(
 }
 
 // ---------------------------------------------------------------------------
-// 设置页设计语言（与数据管理页一致）：白卡柔和阴影、圆角方形浅底分色图标、
-// 标题与说明融合为一行（15sp SemiBold + 12sp 弱化说明）、组内分隔线、chevron 弱化、开关走
+// 设置页设计语言（底部导航设计稿）：白卡、统一线条图标无彩底、
+// 每项只保留一个标题（行高 56，右侧当前值 / chevron / 开关）、组内分隔线、开关走
 // 主题色，深色模式走主题。尺寸全部走 LocalDensityTokens（单一中间档，
 // 36dp 图标块 / 56dp 行高下限，按 2K 大屏调，无密度切换）。
 // ---------------------------------------------------------------------------
 
-/** 语义分色：湖蓝（深色模式下提亮）。 */
-@Composable
-private fun settingsBlue(): Color = SaltTheme.colors.subText
-
-/** 语义分色：紫罗兰（深色模式下提亮）。 */
-@Composable
-private fun settingsViolet(): Color = SaltTheme.colors.subText
-
-/** 语义分色：青绿（深色模式下提亮）。 */
-@Composable
-private fun settingsTeal(): Color = SaltTheme.colors.subText
-
-/** 语义分色：玫红（深色模式下提亮）。 */
-@Composable
-private fun settingsRose(): Color = SaltTheme.colors.subText
-
-/** 语义分色：琥珀（深色模式下提亮）。 */
-@Composable
-private fun settingsAmber(): Color = SaltTheme.colors.subText
-
-/** 语义分色：靛蓝（深色模式下提亮）。 */
-@Composable
-private fun settingsIndigo(): Color = SaltTheme.colors.subText
-
-/** 语义分色：砖红（深色模式下提亮）。 */
-@Composable
-private fun settingsRed(): Color =
-    if (LocalAppPalette.current.isDark) Color(0xFFF08A80) else Color(0xFFC0392B)
-
 @Composable
 private fun settingsCardColor(): Color = SaltTheme.colors.subBackground
 
-/** 条目图标：28dp 黑色线条图标，无彩色底（Muse 原版设置行）。 */
+/** 条目图标：统一线条图标集，黑色描边、无彩色底（底部导航设计稿）。 */
 @Composable
 private fun SettingsRowIcon(
-    accent: Color,
-    icon: ImageVector? = null,
+    icon: LineIconKind? = null,
     painter: Painter? = null,
 ) {
-    val density = LocalDensityTokens.current
     Box(
         modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center
     ) {
         when {
-            icon != null -> Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = SaltTheme.colors.text,
+            icon != null -> LineIcon(
+                kind = icon,
+                color = SaltTheme.colors.text,
                 modifier = Modifier.size(25.dp)
             )
             painter != null -> Icon(
@@ -252,43 +211,27 @@ private fun SettingsGroupCard(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** 行内标题与说明融合为一行：标题加粗 + 弱化短说明，超长省略，永不换行。 */
+/** 行内只保留一个标题（设计稿：去掉小标题），右侧留当前值 / 箭头 / 开关。 */
 @Composable
-private fun SettingsRowTexts(title: String, desc: String?, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = title,
-            maxLines = 1,
-            softWrap = false,
-            fontSize = 16.5.sp,
-            fontWeight = FontWeight.Normal,
-            color = SaltTheme.colors.text,
-            modifier = Modifier.alignByBaseline(),
-        )
-        if (!desc.isNullOrBlank()) {
-            Text(
-                text = " · $desc",
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 12.sp,
-                color = SaltTheme.colors.subText,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .alignByBaseline(),
-            )
-        }
-    }
+private fun SettingsRowTexts(title: String, modifier: Modifier = Modifier) {
+    Text(
+        text = title,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        fontSize = 16.5.sp,
+        fontWeight = FontWeight.Normal,
+        color = SaltTheme.colors.text,
+        modifier = modifier,
+    )
 }
 
-/** 普通条目行：分色图标 + 标题/副标题 + 可选尾随值 + 弱化 chevron。 */
+/** 普通条目行：线条图标 + 单标题 + 可选尾随值 + 弱化 chevron。 */
 @Composable
 private fun SettingsRow(
     title: String,
-    desc: String?,
-    accent: Color,
     onClick: () -> Unit,
-    icon: ImageVector? = null,
+    icon: LineIconKind? = null,
     painter: Painter? = null,
     trailingText: String? = null,
     showDivider: Boolean = false,
@@ -298,14 +241,14 @@ private fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = 56.dp)
                 .clickable { onClick() }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsRowIcon(accent = accent, icon = icon, painter = painter)
+            SettingsRowIcon(icon = icon, painter = painter)
             Spacer(modifier = Modifier.width(density.rowIconGap))
-            SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
+            SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
             if (!trailingText.isNullOrBlank()) {
                 Text(
                     text = trailingText,
@@ -331,11 +274,10 @@ private fun SettingsRow(
 @Composable
 private fun SettingsSwitchRow(
     title: String,
-    desc: String?,
-    accent: Color,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
-    icon: ImageVector? = null,
+    icon: LineIconKind? = null,
+    trailingText: String? = null,
     painter: Painter? = null,
     showDivider: Boolean = false,
 ) {
@@ -345,14 +287,24 @@ private fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
+                .heightIn(min = 56.dp)
                 .motionClickable(haptic = true) { onChange(!checked) }
                 .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SettingsRowIcon(accent = accent, icon = icon, painter = painter)
+            SettingsRowIcon(icon = icon, painter = painter)
             Spacer(modifier = Modifier.width(density.rowIconGap))
-            SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
+            SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
+            if (!trailingText.isNullOrBlank()) {
+                Text(
+                    text = trailingText,
+                    maxLines = 1,
+                    softWrap = false,
+                    fontSize = 13.sp,
+                    color = SaltTheme.colors.subText
+                )
+                Spacer(modifier = Modifier.width(density.spaceS))
+            }
             Switch(
                 checked = checked,
                 onCheckedChange = { onChange(it) },
@@ -375,11 +327,9 @@ private fun SettingsSwitchRow(
 private fun SettingsPopupRow(
     state: PopupState,
     title: String,
-    desc: String?,
     selectedItem: String,
-    accent: Color,
     popupWidth: Int = 160,
-    icon: ImageVector? = null,
+    icon: LineIconKind? = null,
     painter: Painter? = null,
     showDivider: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
@@ -392,7 +342,7 @@ private fun SettingsPopupRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 64.dp)
+                    .heightIn(min = 56.dp)
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { offset ->
@@ -404,9 +354,9 @@ private fun SettingsPopupRow(
                     .padding(horizontal = density.rowPaddingH, vertical = density.rowPaddingV),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SettingsRowIcon(accent = accent, icon = icon, painter = painter)
+                SettingsRowIcon(icon = icon, painter = painter)
                 Spacer(modifier = Modifier.width(density.rowIconGap))
-                SettingsRowTexts(title = title, desc = desc, modifier = Modifier.weight(1f))
+                SettingsRowTexts(title = title, modifier = Modifier.weight(1f))
                 if (selectedItem.isNotBlank()) {
                     Text(
                         text = selectedItem,
@@ -466,14 +416,10 @@ private fun AccentColorPicker(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsRowIcon(
-                    accent = palette.primary,
-                    painter = painterResource(id = R.drawable.color),
-                )
+                SettingsRowIcon(icon = LineIconKind.Palette)
                 Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(
                     title = stringResource(R.string.accent_color_title),
-                    desc = stringResource(R.string.accent_color_sub),
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -542,7 +488,6 @@ private fun StyleThemePicker(
     onSelect: (StyleTheme) -> Unit,
     showDivider: Boolean = false,
 ) {
-    val accent = settingsViolet()
     val density = LocalDensityTokens.current
     Column {
         Column(
@@ -554,14 +499,10 @@ private fun StyleThemePicker(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsRowIcon(
-                    accent = accent,
-                    painter = painterResource(id = R.drawable.app_theme),
-                )
+                SettingsRowIcon(icon = LineIconKind.Layers)
                 Spacer(modifier = Modifier.width(density.rowIconGap))
                 SettingsRowTexts(
                     title = stringResource(R.string.style_theme_title),
-                    desc = null,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -747,10 +688,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         )
                         SettingsPopupRow(
                             state = themeModePopupMenuState,
-                            painter = painterResource(id = R.drawable.app_theme),
-                            accent = settingsIndigo(),
+                            icon = LineIconKind.Appearance,
                             title = stringResource(R.string.theme_mode_switcher_text),
-                            desc = null,
                             selectedItem = stringResource(id = themeMode.resId),
                             popupWidth = 140,
                             showDivider = true,
@@ -778,10 +717,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
                     SettingsPopupRow(
                         state = fontScalePopupMenuState,
-                        icon = Icons.Outlined.FormatSize,
-                        accent = settingsTeal(),
+                        icon = LineIconKind.Font,
                         title = stringResource(R.string.font_scale),
-                        desc = null,
                         selectedItem = fontScaleLabel(fontScale),
                         popupWidth = 160,
                     ) {
@@ -823,10 +760,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
                     SettingsPopupRow(
                         state = languagePopupMenuState,
-                        icon = Icons.Outlined.Translate,
-                        accent = settingsBlue(),
+                        icon = LineIconKind.Language,
                         title = stringResource(R.string.language_switcher_text),
-                        desc = null,
                         selectedItem = currentLanguageName,
                         popupWidth = 160,
                         showDivider = true,
@@ -847,10 +782,8 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
                     SettingsPopupRow(
                         state = tagSortPopupMenuState,
-                        icon = Icons.Outlined.Label,
-                        accent = settingsAmber(),
+                        icon = LineIconKind.Tag,
                         title = stringResource(R.string.tag_sort),
-                        desc = stringResource(R.string.tag_sort_sub),
                         selectedItem = stringResource(
                             if (tagSortMode == TagSortMode.PINYIN) R.string.tag_sort_pinyin
                             else R.string.tag_sort_recent
@@ -885,9 +818,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = stringResource(R.string.auto_link_switcher_text),
-                        desc = stringResource(R.string.auto_link_switcher_sub),
-                        icon = Icons.Outlined.Link,
-                        accent = settingsTeal(),
+                        icon = LineIconKind.Link,
                         showDivider = true,
                     )
 
@@ -899,9 +830,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = stringResource(R.string.show_comment_card),
-                        desc = stringResource(R.string.show_comment_card_sub),
-                        icon = Icons.Outlined.Comment,
-                        accent = settingsRose(),
+                        icon = LineIconKind.Chat,
                     )
                 }
             }
@@ -934,22 +863,16 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = stringResource(R.string.floating_ball),
-                        desc = stringResource(R.string.floating_ball_sub),
-                        icon = Icons.Outlined.TouchApp,
-                        accent = settingsViolet(),
+                        icon = LineIconKind.Ball,
                         showDivider = true,
                     )
 
                     SettingsRow(
                         onClick = { showDefaultTagDialog = true },
                         title = stringResource(R.string.default_tag),
-                        desc = if (defaultTag.isBlank()) {
-                            stringResource(R.string.default_tag_sub)
-                        } else {
-                            TopicUtils.displayTag(defaultTag)
-                        },
-                        icon = Icons.Outlined.Label,
-                        accent = settingsAmber(),
+                        trailingText = if (defaultTag.isBlank()) null
+                        else TopicUtils.displayTag(defaultTag),
+                        icon = LineIconKind.Tag,
                     )
                 }
             }
@@ -959,13 +882,11 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                 SettingsGroupCard {
                     SettingsSwitchRow(
                         checked = biometricAuthState,
-                        icon = Icons.Outlined.Fingerprint,
-                        accent = settingsIndigo(),
+                        icon = LineIconKind.Fingerprint,
                         onChange = {
                             settingsViewModel.showBiometricPrompt(context as MainActivity)
                         },
                         title = R.string.biometric.str,
-                        desc = stringResource(R.string.settings_biometric_sub),
                         showDivider = true,
                     )
                     SettingsRow(
@@ -973,9 +894,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.DataManager)
                         },
                         title = R.string.local_data_manager.str,
-                        desc = stringResource(R.string.settings_data_manager_sub),
-                        painter = painterResource(id = R.drawable.ic_database),
-                        accent = settingsBlue(),
+                        icon = LineIconKind.Database,
                         showDivider = true,
                     )
 
@@ -984,9 +903,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.RecycleBin)
                         },
                         title = R.string.recycle_bin.str,
-                        desc = stringResource(R.string.settings_recycle_bin_sub),
-                        icon = Icons.Outlined.DeleteOutline,
-                        accent = settingsRed(),
+                        icon = LineIconKind.Trash,
                         showDivider = true,
                     )
 
@@ -1009,18 +926,15 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             }
                         },
                         title = R.string.tag_fix.str,
-                        desc = stringResource(R.string.settings_tag_fix_sub),
-                        icon = Icons.Outlined.Label,
-                        accent = settingsAmber(),
+                        icon = LineIconKind.Tag,
                         showDivider = true,
                     )
 
                     SettingsSwitchRow(
                         title = R.string.lan_share.str,
-                        desc = if (isHttpServerRunning) "http://$serverIp:8080" else R.string.lan_share_sub.str,
+                        trailingText = if (isHttpServerRunning) "http://$serverIp:8080" else null,
                         checked = isHttpServerRunning,
-                        icon = Icons.Outlined.Wifi,
-                        accent = settingsTeal(),
+                        icon = LineIconKind.Wifi,
                         onChange = {
                             if (it) {
                                 HttpServer.start(noteState.notes)
@@ -1045,9 +959,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             )
                         },
                         title = R.string.new_version.str,
-                        desc = stringResource(R.string.settings_new_version_sub),
-                        icon = Icons.Outlined.Download,
-                        accent = settingsBlue(),
+                        icon = LineIconKind.Download,
                         showDivider = true,
                     )
                     SettingsRow(
@@ -1055,9 +967,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             context.openUrl("https://xhslink.com/m/6eJ9xE368Ja")
                         },
                         title = R.string.xiaohongshu.str,
-                        desc = stringResource(R.string.settings_xiaohongshu_sub),
                         painter = painterResource(id = R.drawable.ic_xiaohongshu),
-                        accent = settingsRose(),
                         showDivider = true,
                     )
                     SettingsRow(
@@ -1065,9 +975,7 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             navController.navigate(Screen.MoreInfo) { launchSingleTop = true }
                         },
                         title = stringResource(id = R.string.other),
-                        desc = stringResource(R.string.settings_more_sub),
-                        icon = Icons.Outlined.Info,
-                        accent = SaltTheme.colors.subText,
+                        icon = LineIconKind.Info,
                     )
                 }
             }

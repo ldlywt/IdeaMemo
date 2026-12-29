@@ -1,7 +1,6 @@
 package com.ldlywt.note.ui.page.main
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +19,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.Whatshot
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +36,8 @@ import com.ldlywt.note.R
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.DesignRadius
+import com.ldlywt.note.component.LineIcon
+import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -48,18 +46,7 @@ import com.moriafly.salt.ui.SaltTheme
 internal val DrawerBrandColor: Color
     @Composable get() = LocalAppPalette.current.primary
 
-/** 旧名别名：ExplorePage 等既有引用保持不变。 */
-internal val DrawerBrandGreen: Color
-    @Composable get() = DrawerBrandColor
-
-// Muse 原版：抽屉图标一律黑色线条，不给每个入口上彩（字段名保留兼容调用方）。
-internal val DrawerAccentLakeBlue: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentTeal: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentGold: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentPurple: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentBlue: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentGrayRed: Color @Composable get() = SaltTheme.colors.text
-internal val DrawerAccentPink: Color @Composable get() = SaltTheme.colors.text
+// 抽屉图标统一走 LineIcon 线条集（黑色描边、无彩底），不再有分色强调色。
 
 /** 抽屉内卡片底：抽屉本身白底，卡片用浅灰 #F1F1F3 分层。 */
 @Composable
@@ -85,28 +72,24 @@ internal fun DrawerCard(
     Column(modifier = column, content = content)
 }
 
-/** 统一图标位：32dp 纯黑色线条图标，无框无彩底。 */
+/** 统一图标位：32dp 黑色线条图标（统一图标集），无框无彩底。 */
 @Composable
-internal fun DrawerIconBox(icon: ImageVector, accent: Color, emphasized: Boolean = false) {
-    val density = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
+internal fun DrawerIconBox(kind: LineIconKind) {
     Box(
         modifier = Modifier.size(32.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = SaltTheme.colors.text,
+        LineIcon(
+            kind = kind,
+            color = SaltTheme.colors.text,
             modifier = Modifier.size(24.dp),
         )
     }
 }
 
 /**
- * 头部卡片：火焰渐变标记 + 薪火计划 + PRO 金色徽章（仅已激活显示）
- * + 三项小统计（笔记数 · 标签数 · 连续记录天数）+ 设置齿轮。
- * 整卡点击进 Pro 页、齿轮进设置的逻辑与改版前一致。
+ * 侧边栏最顶部：薪火计划卡（左上角、最显眼）——黑底白字整卡可点进薪火页，
+ * 已开启显示 PRO 徽章；下方一行三项小统计 + 设置齿轮。
  */
 @Composable
 internal fun DrawerProfileCard(
@@ -120,48 +103,58 @@ internal fun DrawerProfileCard(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(DesignRadius.Group))
-            .background(drawerCardColor())
-            .clickable(onClick = onOpenPro)
-            .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 薪火计划火焰标记：火焰只做小标记，黑色线条
-            Icon(
-                imageVector = Icons.Outlined.Whatshot,
-                contentDescription = null,
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(28.dp),
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(DesignRadius.Group))
+                .background(palette.strong)
+                .clickable(onClick = onOpenPro)
+                .padding(horizontal = density.drawerHeaderPadding, vertical = density.drawerHeaderPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LineIcon(
+                kind = LineIconKind.Flame,
+                color = palette.onStrong,
+                filled = true,
+                modifier = Modifier.size(30.dp),
             )
             Spacer(Modifier.width(density.spaceM))
-            // 标题占剩余宽度可省略，PRO 徽章固定不压缩，避免竖排挤压
-            Text(
-                text = stringResource(R.string.xinhuo_plan_title),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = SaltTheme.colors.text,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.xinhuo_plan_title),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onStrong,
+                )
+                Text(
+                    text = stringResource(
+                        if (proActivated) R.string.drawer_xinhuo_active_sub
+                        else R.string.drawer_xinhuo_sub
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 12.5.sp,
+                    color = palette.onStrong.copy(alpha = 0.72f),
+                )
+            }
             if (proActivated) {
-                Spacer(Modifier.width(density.spaceS))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .wrapContentWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(SaltTheme.colors.subBackground)
+                        .background(palette.onStrong.copy(alpha = 0.16f))
                         .padding(horizontal = density.spaceS, vertical = 3.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = null,
-                        tint = SaltTheme.colors.text,
+                        tint = palette.onStrong,
                         modifier = Modifier.size(11.dp),
                     )
                     Spacer(Modifier.width(density.spaceXs - 1.dp))
@@ -171,44 +164,36 @@ internal fun DrawerProfileCard(
                         softWrap = false,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = SaltTheme.colors.text,
-                    )
-                }
-            }
-            Spacer(Modifier.width(density.spaceS))
-            // 设置齿轮：浅底圆形按钮，视觉随密度收一档，点按热区保持 44dp
-            Box(
-                modifier = Modifier
-                    .size(density.touchTargetMin)
-                    .clip(RoundedCornerShape(DesignRadius.Icon))
-                    .clickable(onClick = onOpenSettings),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(SaltTheme.colors.subBackground),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.nav_settings),
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(22.dp),
+                        color = palette.onStrong,
                     )
                 }
             }
         }
         Spacer(Modifier.height(density.blockSpacer))
-        // 三项小统计整行三列：数字粗体 + 标签小字，不再一句话折行
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(density.spaceS),
-        ) {
-            DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
-            DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
-            DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(density.spaceS),
+            ) {
+                DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes))
+                DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags))
+                DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak))
+            }
+            // 设置齿轮：灰底圆形按钮，统一线条图标
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.background)
+                    .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center,
+            ) {
+                LineIcon(
+                    kind = LineIconKind.Gear,
+                    color = SaltTheme.colors.text,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
@@ -242,11 +227,10 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String) {
     }
 }
 
-/** 侧边栏列表项：语义分色图标 + 右侧计数胶囊；选中态为主题色浅底。 */
+/** 侧边栏列表项：统一线条图标 + 右侧计数；选中态浅灰底。 */
 internal data class DrawerNavItem(
     val label: String,
-    val icon: ImageVector,
-    val accent: Color,
+    val icon: LineIconKind,
     val count: Int? = null,
     val selected: Boolean = false,
     val onClick: () -> Unit,
@@ -264,9 +248,7 @@ internal fun DrawerNavGroup(items: List<DrawerNavItem>) {
 
 @Composable
 private fun DrawerNavRow(item: DrawerNavItem) {
-    val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    val primary = palette.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -277,11 +259,7 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DrawerIconBox(
-            icon = item.icon,
-            accent = if (item.selected) primary else item.accent,
-            emphasized = item.selected,
-        )
+        DrawerIconBox(kind = item.icon)
         Spacer(Modifier.width(density.spaceL))
         Text(
             text = item.label,
@@ -387,10 +365,9 @@ internal fun DrawerSyncCard(
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.CloudUpload,
-                contentDescription = null,
-                tint = SaltTheme.colors.text,
+            LineIcon(
+                kind = LineIconKind.Sync,
+                color = SaltTheme.colors.text,
                 modifier = Modifier.size(24.dp),
             )
             Spacer(Modifier.width(8.dp))

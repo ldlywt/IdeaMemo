@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DoneAll
@@ -276,36 +275,7 @@ fun AllNotePage(
                 }
             }
         }
-        // 列表页灰色搜索胶囊（Muse 原版 searchpill，全 APP 唯一搜索入口之一，与顶栏搜索同去向）
-        if (!selectionMode) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .heightIn(min = 52.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.soft)
-                    .clickable {
-                        navController.navigate(Screen.Search) { launchSingleTop = true }
-                    }
-                    .padding(horizontal = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = null,
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(21.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.search_hint),
-                    color = SaltTheme.colors.subText,
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                )
-            }
-        }
+        // 搜索只在顶栏右上角，列表内容区不加搜索胶囊（底部导航设计稿）
         if (filterTags.isNotEmpty() && !selectionMode) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -359,7 +329,7 @@ fun AllNotePage(
                                             }
                                         }
                                         item {
-                                            Spacer(modifier = Modifier.height(112.dp))
+                                            Spacer(modifier = Modifier.height(24.dp))
                                         }
                                     }
                                 }
@@ -435,7 +405,7 @@ fun AllNotePage(
                                         }
                                     }
                                     item {
-                                        Spacer(modifier = Modifier.height(112.dp))
+                                        Spacer(modifier = Modifier.height(24.dp))
                                     }
                                 }
                                 }

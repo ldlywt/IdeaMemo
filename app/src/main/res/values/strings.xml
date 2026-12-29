@@ -220,6 +220,7 @@
     <string name="pro_features_title">Kindling Plan Features</string>
     <string name="home_tab_statistics">Insights</string>
     <string name="home_tab_ai">AI</string>
+    <string name="home_tab_sync">Data Sync</string>
     <string name="home_tab_chat">Chat</string>
     <string name="home_tab_list">List</string>
     <string name="home_dock_hint">Jot down a thought…</string>
@@ -601,6 +602,8 @@
     <string name="drawer_stat_notes">Notes</string>
     <string name="drawer_stat_tags">Tags</string>
     <string name="drawer_stat_streak">Day streak</string>
+    <string name="drawer_xinhuo_sub">AI assistant · Data sync</string>
+    <string name="drawer_xinhuo_active_sub">Kindling active · All benefits on</string>
     <string name="drawer_heat_title">Activity heatmap</string>
     <string name="drawer_heat_range">Last 12 months</string>
     <string name="drawer_heat_less">Less</string>

@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,6 +61,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -76,6 +82,7 @@ import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.ui.page.SortTime
+import com.ldlywt.note.ui.page.data.SyncSettingsPage
 import com.ldlywt.note.ui.page.data.SyncViewModel
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.MoreMenuItem
@@ -108,12 +115,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 首页整体重构（设计稿 A 单行顶栏 + 统一输入坞）：
- * 顶栏提升到三 tab 之上共用一条，输入坞聊天/列表共用、AI tab 不显示，
- * 只有中间内容换——聊天 = 气泡流，列表 = 卡片/瀑布，AI = 功能入口页。
- * 同步状态收进 ⋮ 分组菜单（视图 / 整理 / 数据）与抽屉同步卡，顶栏只留
- * 菜单 / 三 tab 分段 / 搜索 / ⋮；未同步时 ⋮ 带小点。
- * 薪火门控：未开启点 AI tab / 同步入口都跳薪火计划页。
+ * 首页整体重构（底部导航设计稿）：聊天 / 列表 / AI / 数据同步四个图标在底栏，
+ * 无文字、灰胶囊滑动选中；顶栏只留左汉堡 + 居中标题，搜索与 ⋮ 只在列表页
+ * 右上角（列表内容区不加搜索胶囊）。输入坞在底栏上方，聊天/列表共用，
+ * AI / 数据同步不显示；数据同步为内嵌同步设置页。
+ * 薪火门控：未开启点 AI / 数据同步都跳薪火计划页。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -162,37 +168,30 @@ fun MaskHomePage(
         )
     ) { mutableStateListOf<Attachment>() }
 
-    // 首页 AI 是薪火计划权益：未开启时点 AI tab 不进 AI 页，改跳薪火计划页。
-    // DataStore 异步读取，用 first() 取真实值，避免 collectAsState 初始 false 误判已开启用户。
+    // 首页 AI 与数据同步都是薪火计划权益：未开启时点底栏图标不进对应页，
+    // 改跳薪火计划页。DataStore 异步读取，用 first() 取真实值，
+    // 避免 collectAsState 初始 false 误判已开启用户。
     fun selectTab(tab: Int, onAiAllowed: () -> Unit = {}) {
-        if (tab != 2) {
+        if (tab != 2 && tab != 3) {
             onSelectedTabChange(tab)
             return
         }
         scope.launch {
             if (SharedPreferencesUtils.proActivated.first()) {
                 onAiAllowed()
-                onSelectedTabChange(2)
+                onSelectedTabChange(tab)
             } else {
                 navController.navigate(Screen.DonatePage) { launchSingleTop = true }
             }
         }
     }
 
-    // 桌面端数据同步是薪火计划权益：未开启时点同步入口改跳薪火计划页。
-    fun openSync() {
-        scope.launch {
-            if (SharedPreferencesUtils.proActivated.first()) {
-                navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
-            } else {
-                navController.navigate(Screen.DonatePage) { launchSingleTop = true }
-            }
-        }
-    }
+    // ⋮ 菜单 / 抽屉的同步入口统一落到底栏数据同步页（薪火门控同上）
+    fun openSync() = selectTab(3)
 
-    // 状态恢复后若停在 AI tab 但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回聊天 tab
+    // 状态恢复后若停在 AI / 数据同步但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回聊天
     LaunchedEffect(selectedTab) {
-        if (selectedTab == 2 && !SharedPreferencesUtils.proActivated.first()) {
+        if ((selectedTab == 2 || selectedTab == 3) && !SharedPreferencesUtils.proActivated.first()) {
             onSelectedTabChange(0)
             navController.navigate(Screen.DonatePage) { launchSingleTop = true }
         }
@@ -221,17 +220,19 @@ fun MaskHomePage(
             .imePadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 统一顶栏：三 tab 同一条，去浮岛；搜索 / ⋮ 只有列表 tab 保留
+            // 统一顶栏：左汉堡 + 居中标题；搜索 / ⋮ 只在列表页右上角
             WorkBuddyTopBar(
-                selectedTab = selectedTab,
+                title = stringResource(
+                    when (selectedTab) {
+                        1 -> R.string.home_tab_list
+                        2 -> R.string.home_tab_ai
+                        3 -> R.string.home_tab_sync
+                        else -> R.string.home_tab_chat
+                    }
+                ),
                 onOpenDrawer = onOpenDrawer,
-                onSelectTab = { selectTab(it) },
                 showActions = selectedTab == 1,
-                onXinhuo = if (selectedTab == 0) {
-                    { navController.navigate(Screen.DonatePage) { launchSingleTop = true } }
-                } else null,
                 onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
-                showMoreDot = syncState !is SyncState.Idle,
                 moreMenu = { expanded, onDismissRequest ->
                     HomeGroupedMenu(
                         expanded = expanded,
@@ -284,6 +285,10 @@ fun MaskHomePage(
                                 dockFocusSignal++
                             },
                         )
+                        3 -> SyncSettingsPage(
+                            navController = navController,
+                            embedded = true,
+                        )
                         2 -> AiSummaryPage(
                             navController = navController,
                             onOpenDrawer = onOpenDrawer,
@@ -302,45 +307,59 @@ fun MaskHomePage(
                     }
                 }
             }
-        }
 
-        // 统一输入坞：悬浮在内容之上，聊天/列表共用一条，AI tab 不显示（功能入口页）；
-        // 批量选择时收起让位选择工具栏。草稿与附件状态在首页层保留，切回聊天/列表不丢
-        if (selectedTab != 2 && (!selectionActive || selectedTab != 1)) {
-            HomeInputDock(
-                selectedTab = selectedTab,
-                textState = dockTextState,
-                pendingAttachments = dockPendingAttachments,
-                shareDraft = externalShareDraft,
-                onShareDraftConsumed = onExternalShareDraftConsumed,
-                focusRequestSignal = dockFocusSignal,
-                onFocusRequestConsumed = { dockFocusSignal = 0 },
-                parentNote = parentNote,
-                onClearParentNote = { parentNote = null },
-                onAutoTagPending = { noteId ->
-                    if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
-                },
-                onNoteSent = { noteId ->
-                    if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
-                },
-                onOpenAiSettings = {
-                    selectTab(2) { openAiSettingsRequest++ }
-                },
-                onSendToAi = { question, onConsumed ->
-                    scope.launch {
-                        if (SharedPreferencesUtils.aiChannelReadyNow()) {
-                            onConsumed()
-                            navController.navigate(Screen.AiChat(initialPrompt = question)) {
-                                launchSingleTop = true
+            // 统一输入坞：底栏上方一条，聊天/列表共用，AI / 数据同步不显示；
+            // 批量选择时收起让位选择工具栏。草稿与附件状态在首页层保留，切回聊天/列表不丢
+            if (selectedTab != 2 && selectedTab != 3 && (!selectionActive || selectedTab != 1)) {
+                HomeInputDock(
+                    selectedTab = selectedTab,
+                    textState = dockTextState,
+                    pendingAttachments = dockPendingAttachments,
+                    shareDraft = externalShareDraft,
+                    onShareDraftConsumed = onExternalShareDraftConsumed,
+                    focusRequestSignal = dockFocusSignal,
+                    onFocusRequestConsumed = { dockFocusSignal = 0 },
+                    parentNote = parentNote,
+                    onClearParentNote = { parentNote = null },
+                    onAutoTagPending = { noteId ->
+                        if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
+                    },
+                    onNoteSent = { noteId ->
+                        if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
+                    },
+                    onOpenAiSettings = {
+                        selectTab(2) { openAiSettingsRequest++ }
+                    },
+                    onSendToAi = { question, onConsumed ->
+                        scope.launch {
+                            if (SharedPreferencesUtils.aiChannelReadyNow()) {
+                                onConsumed()
+                                navController.navigate(Screen.AiChat(initialPrompt = question)) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                // 未配 Key 先跳配置页，草稿保留在坞里
+                                navController.navigate(Screen.AiSettings) { launchSingleTop = true }
                             }
-                        } else {
-                            // 未配 Key 先跳配置页，草稿保留在坞里
-                            navController.navigate(Screen.AiSettings) { launchSingleTop = true }
                         }
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                    },
+                )
+            }
+
+            // 底部导航：四图标无文字；键盘弹起时收起，给输入坞让位
+            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            AnimatedVisibility(
+                visible = !imeVisible,
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                HomeBottomNav(
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectTab(it) },
+                    syncing = syncState is SyncState.Syncing,
+                    showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict,
+                )
+            }
         }
     }
 }
@@ -593,7 +612,7 @@ private fun ChatHomeTab(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = density.space3Xl)
-                    .padding(bottom = 110.dp),
+                    .padding(bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -628,8 +647,8 @@ private fun ChatHomeTab(
                     start = density.chatListPaddingH,
                     end = density.chatListPaddingH,
                     top = density.chatListPaddingV,
-                    // 底部留出统一输入坞高度，最新气泡不被坞遮住
-                    bottom = 112.dp,
+                    // 底部留白，最新气泡不贴输入坞
+                    bottom = 16.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(density.chatListGap),
             ) {

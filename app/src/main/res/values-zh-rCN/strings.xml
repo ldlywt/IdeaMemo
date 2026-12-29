@@ -218,6 +218,7 @@
     <string name="pro_features_title">薪火计划功能</string>
     <string name="home_tab_statistics">洞察</string>
     <string name="home_tab_ai">AI</string>
+    <string name="home_tab_sync">数据同步</string>
     <string name="home_tab_chat">聊天</string>
     <string name="home_tab_list">列表</string>
     <string name="home_dock_hint">记下想法…</string>
@@ -599,6 +600,8 @@
     <string name="drawer_stat_notes">篇笔记</string>
     <string name="drawer_stat_tags">个标签</string>
     <string name="drawer_stat_streak">连续记录天</string>
+    <string name="drawer_xinhuo_sub">AI 助手 · 数据同步</string>
+    <string name="drawer_xinhuo_active_sub">已开启 · 全部权益可用</string>
     <string name="drawer_heat_title">记录热力图</string>
     <string name="drawer_heat_range">近12个月</string>
     <string name="drawer_heat_less">少</string>

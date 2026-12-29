@@ -20,15 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -45,8 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -57,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.data.SyncConflictDialog
@@ -244,15 +234,14 @@ fun MainScreen(navController: NavHostController) {
                             DrawerNavGroup(
                                 items = buildList {
                                     listOf(
-                                        DrawerPageItem(stringResource(R.string.nav_home), Icons.Outlined.Home, DrawerBrandColor, noteCount, 0),
-                                        DrawerPageItem(stringResource(R.string.nav_tag), Icons.AutoMirrored.Outlined.Label, DrawerAccentLakeBlue, tagCount, 1),
-                                        DrawerPageItem(stringResource(R.string.nav_calendar), Icons.Outlined.Event, DrawerAccentTeal, null, 2),
-                                    ).forEach { (label, icon, accent, count, page) ->
+                                        DrawerPageItem(stringResource(R.string.nav_home), LineIconKind.Note, noteCount, 0),
+                                        DrawerPageItem(stringResource(R.string.nav_tag), LineIconKind.Tag, tagCount, 1),
+                                        DrawerPageItem(stringResource(R.string.nav_calendar), LineIconKind.Calendar, null, 2),
+                                    ).forEach { (label, icon, count, page) ->
                                         add(
                                             DrawerNavItem(
                                                 label = label,
                                                 icon = icon,
-                                                accent = accent,
                                                 count = count,
                                                 selected = pagerState.currentPage == page,
                                                 onClick = {
@@ -280,8 +269,7 @@ fun MainScreen(navController: NavHostController) {
                                     add(
                                         DrawerNavItem(
                                             label = stringResource(R.string.tab_review),
-                                            icon = Icons.Outlined.Explore,
-                                            accent = DrawerAccentPurple,
+                                            icon = LineIconKind.Wander,
                                             selected = pagerState.currentPage == 3,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -296,8 +284,7 @@ fun MainScreen(navController: NavHostController) {
                                     add(
                                         DrawerNavItem(
                                             label = stringResource(R.string.nav_favorite),
-                                            icon = Icons.Outlined.Star,
-                                            accent = DrawerAccentGold,
+                                            icon = LineIconKind.Star,
                                             count = collectedCount,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -309,15 +296,14 @@ fun MainScreen(navController: NavHostController) {
                                         )
                                     )
                                     listOf(
-                                        DrawerToolItem(R.string.home_tab_statistics, Icons.Outlined.BarChart, DrawerAccentBlue, Screen.Statistics),
-                                        DrawerToolItem(R.string.recycle_bin, Icons.Outlined.DeleteOutline, DrawerAccentGrayRed, Screen.RecycleBin),
-                                        DrawerToolItem(R.string.gallery, Icons.Outlined.Photo, DrawerAccentPink, Screen.Gallery),
-                                    ).forEach { (titleRes, icon, accent, screen) ->
+                                        DrawerToolItem(R.string.home_tab_statistics, LineIconKind.Insight, Screen.Statistics),
+                                        DrawerToolItem(R.string.recycle_bin, LineIconKind.Trash, Screen.RecycleBin),
+                                        DrawerToolItem(R.string.gallery, LineIconKind.Photo, Screen.Gallery),
+                                    ).forEach { (titleRes, icon, screen) ->
                                         add(
                                             DrawerNavItem(
                                                 label = titleRes.str,
                                                 icon = icon,
-                                                accent = accent,
                                                 onClick = {
                                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                                     scope.launch {
@@ -384,16 +370,14 @@ fun MainScreen(navController: NavHostController) {
 
 private data class DrawerPageItem(
     val label: String,
-    val icon: ImageVector,
-    val accent: Color,
+    val icon: LineIconKind,
     val count: Int?,
     val page: Int,
 )
 
 private data class DrawerToolItem(
     @androidx.annotation.StringRes val titleRes: Int,
-    val icon: ImageVector,
-    val accent: Color,
+    val icon: LineIconKind,
     val screen: Screen,
 )
 

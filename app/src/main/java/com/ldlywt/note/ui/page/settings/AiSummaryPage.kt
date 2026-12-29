@@ -332,15 +332,14 @@ private fun AiSummaryContent(
 
     RYScaffold(
         navController = null,
-        // 统一顶栏：左菜单 + 聊天/列表/AI 分段；搜索 / ⋮ 只有列表 tab 保留，AI 页不显示；
+        // 统一顶栏：左汉堡 + 居中标题「AI」+ 右 ⋮（历史 / 设置）；
         // 首页内嵌时由首页层提供同一条顶栏，本页不重复渲染
         customTopBar = if (!showTopBar) null else ({
             WorkBuddyTopBar(
+                title = stringResource(R.string.home_tab_ai),
                 showActions = false,
-                onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
-                selectedTab = 2,
+                showMore = true,
                 onOpenDrawer = onOpenDrawer,
-                onSelectTab = onSelectTab,
                 moreMenu = { expanded, onDismissRequest ->
                     PopupMenu(
                         expanded = expanded,
