@@ -119,7 +119,6 @@
     <string name="local_data_manager">Data</string>
     <string name="data_backup">Data Backup</string>
     <string name="data_restore">Data Restore</string>
-    <string name="use_device_theme">System</string>
     <string name="confirm">Confirm</string>
     <string name="choose">Chose</string>
     <string name="other">Other</string>
@@ -146,25 +145,20 @@
     <string name="android_12_and_above_only">Only supports Android 12 and above</string>
 
     <string name="user_interface">Theme And Style</string>
-    <string name="accent_color_title">Theme Color</string>
-    <string name="style_theme_title">Style Theme</string>
-    <string name="style_theme_default">Default</string>
-    <string name="style_theme_night_glow">Night Glow</string>
-    <string name="style_theme_deep_sea">Deep Sea</string>
-    <string name="style_theme_soft_mist">Soft Mist</string>
+    <string name="app_theme_title">Theme</string>
+    <string name="app_theme_warm_orange">Warm Orange</string>
+    <string name="app_theme_warm_orange_desc">Rounded orange icons · default</string>
+    <string name="app_theme_ink_minimal">Ink Minimal</string>
+    <string name="app_theme_ink_minimal_desc">Black, white and grey · thin line icons</string>
+    <string name="app_theme_sticky_duo">Sticky Duo</string>
+    <string name="app_theme_sticky_duo_desc">Sticky-note yellow with teal</string>
+    <string name="app_theme_dark">Dark</string>
+    <string name="app_theme_dark_desc">Layered dark grey with bright orange</string>
+    <string name="app_theme_blue_tech">Blue Tech</string>
+    <string name="app_theme_blue_tech_desc">Deep blue dots · cyan outlines · mono numbers</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_capture">Quick Capture</string>
-    <string name="accent_color_sub">Tap to switch</string>
-    <string name="accent_green">Forest Green</string>
-    <string name="accent_blue">Ocean Blue</string>
-    <string name="accent_orange">Muse Original</string>
-    <string name="accent_purple">Royal Purple</string>
-    <string name="accent_rose">Rose Pink</string>
-    <string name="accent_teal">Teal</string>
-    <string name="theme_mode_switcher_text">Theme</string>
-    <string name="light_mode">Light</string>
-    <string name="dark_mode">Dark</string>
     <string name="follow_system">System</string>
 
     <string name="safe">Safe And Data</string>

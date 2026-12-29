@@ -144,6 +144,7 @@ import com.ldlywt.note.ui.motion.MotionProgressBar
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.toast
@@ -2577,6 +2578,7 @@ private fun ChatBubble(
 ) {
     val tokens = LocalDensityTokens.current
     val palette = LocalAppPalette.current
+    val themeTokens = LocalThemeTokens.current
     val shareTitle = stringResource(R.string.ai_summary)
     if (message.isUser) {
         Row(
@@ -2588,15 +2590,15 @@ private fun ChatBubble(
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.fillMaxWidth(0.86f)) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp))
-                        .background(com.ldlywt.note.ui.theme.MuseBubble.me(palette.isDark))
+                        .clip(RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp, themeTokens.bubbleCorner))
+                        .background(themeTokens.bubbleMe)
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Text(
                         text = message.content,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
-                        color = com.ldlywt.note.ui.theme.MuseBubble.meText(palette.isDark),
+                        color = themeTokens.bubbleMeText,
                     )
                 }
                 message.rangeLabel?.let {
@@ -2642,10 +2644,10 @@ private fun ChatBubble(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp, 24.dp, 24.dp, 8.dp))
+                        .clip(RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp))
                         .background(
                             if (message.isError) Color(0xFFD34242).copy(alpha = 0.10f)
-                            else com.ldlywt.note.ui.theme.MuseBubble.reply(palette.isDark),
+                            else themeTokens.bubbleReply,
                         )
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {

@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import com.ldlywt.note.R
 import com.ldlywt.note.ui.page.main.MainActivity
-import com.ldlywt.note.ui.theme.AccentColor
-import com.ldlywt.note.ui.theme.paletteFor
+import com.ldlywt.note.ui.theme.AppTheme
+import com.ldlywt.note.ui.theme.themeTokensFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.str
 import kotlinx.coroutines.CoroutineScope
@@ -60,15 +60,14 @@ class FloatingBallService : Service() {
         ballSize = (dp(56) * BALL_SCALE).toInt()
         addBall()
         serviceScope.launch {
-            SettingsPreferences.accentColor.collect { accent ->
-                applyBallColor(accent)
+            SettingsPreferences.appTheme.collect { theme ->
+                applyBallColor(theme)
             }
         }
     }
 
-    private fun applyBallColor(accent: AccentColor) {
-        val dark = SettingsPreferences.isSystemDarkNow(this)
-        ballBackground?.setColor(paletteFor(accent, dark).strong.toArgb())
+    private fun applyBallColor(theme: AppTheme) {
+        ballBackground?.setColor(themeTokensFor(theme).palette.strong.toArgb())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -110,7 +109,7 @@ class FloatingBallService : Service() {
             setPadding(padding, padding, padding, padding)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(paletteFor(AccentColor.GREEN, false).strong.toArgb())
+                setColor(themeTokensFor(AppTheme.WARM_ORANGE).palette.strong.toArgb())
                 setStroke((1.5f * density * BALL_SCALE).toInt().coerceAtLeast(1), 0x40FFFFFF)
             }.also { ballBackground = it }
         }

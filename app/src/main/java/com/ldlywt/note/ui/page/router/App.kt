@@ -80,13 +80,11 @@ import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
-import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.ldlywt.note.ui.theme.LocalStyleTheme
-import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.baseColorsFor
-import com.ldlywt.note.ui.theme.paletteFor
-import com.ldlywt.note.ui.theme.styleColorsFor
+import com.ldlywt.note.ui.theme.LocalAppTheme
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.ui.theme.themeTokensFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
 import kotlinx.coroutines.launch
@@ -111,22 +109,14 @@ fun NavHostController.debouncedPopBackStack() {
 @Composable
 fun App() {
     val navController = rememberNavController()
-    val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.ORANGE)
-    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
+    val appTheme by SettingsPreferences.appTheme.collectAsState(AppTheme.WARM_ORANGE)
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
-    val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
 
-    // 风格主题自带固定背景与深浅设定；DEFAULT 走原有「深浅模式 + 强调色」管线
-    val styleColors = styleColorsFor(styleTheme)
-    val darkTheme = styleColors?.palette?.isDark ?: when (themeModeState) {
-        SettingsPreferences.ThemeMode.SYSTEM -> systemDark
-        SettingsPreferences.ThemeMode.DARK -> true
-        else -> false
-    }
-
-    val targetPalette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    // 五套整包主题：一套令牌同时定配色/图标/圆角/气泡/胶囊，见 AppTheme.kt
+    val tokens = themeTokensFor(appTheme)
+    val darkTheme = tokens.isDark
+    val targetPalette = tokens.palette
     // 设置/主题：全局颜色 300ms 平滑过渡，换主题像换衣服不像刷新
     val colorSpec = tween<androidx.compose.ui.graphics.Color>(
         Motion.Search, easing = Motion.StandardEasing
@@ -142,29 +132,15 @@ fun App() {
         },
         onStrong = animateColorAsState(targetPalette.onStrong, colorSpec, label = "paletteOnStrong").value,
     )
-    val colors = if (styleColors != null) {
-        SaltColors(
-            highlight = palette.primary,
-            text = styleColors.text,
-            subText = styleColors.subText,
-            background = styleColors.background,
-            subBackground = styleColors.subBackground,
-            popup = styleColors.popup,
-            stroke = styleColors.stroke,
-        )
-    } else {
-        // 设计令牌基础色：A 纸上火光 / B 冷灰工作台 / C 夜信笺，随强调色与深浅切换
-        val base = baseColorsFor(accentColor, darkTheme)
-        SaltColors(
-            highlight = palette.primary,
-            text = base.text,
-            subText = base.subText,
-            background = base.background,
-            subBackground = base.surface,
-            popup = base.popup,
-            stroke = base.stroke,
-        )
-    }
+    val colors = SaltColors(
+        highlight = palette.primary,
+        text = tokens.base.text,
+        subText = tokens.base.subText,
+        background = tokens.base.background,
+        subBackground = tokens.base.surface,
+        popup = tokens.base.popup,
+        stroke = tokens.base.stroke,
+    )
 
     val animatedColors = SaltColors(
         highlight = animateColorAsState(colors.highlight, colorSpec, label = "saltHighlight").value,
@@ -186,7 +162,8 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity,
         LocalAppPalette provides palette,
-        LocalStyleTheme provides styleTheme,
+        LocalAppTheme provides appTheme,
+        LocalThemeTokens provides tokens,
     ) {
         SaltTheme(
             colors = animatedColors,

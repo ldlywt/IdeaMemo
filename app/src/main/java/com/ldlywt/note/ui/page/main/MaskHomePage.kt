@@ -95,7 +95,7 @@ import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.motion.tabEnterTransition
 import com.ldlywt.note.ui.motion.tabExitTransition
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.ldlywt.note.ui.theme.MuseBubble
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -746,8 +746,9 @@ private fun ChatBubble(
     val hasText = !note.noteTitle.isNullOrBlank() || note.content.isNotBlank()
 
     val textOnly = images.isEmpty() && audios.isEmpty() && bean.parentNote == null
-    val bubbleColor = if (textOnly) MuseBubble.me(palette.isDark) else SaltTheme.colors.subBackground
-    val bubbleText = if (textOnly) MuseBubble.meText(palette.isDark) else SaltTheme.colors.text
+    val themeTokens = LocalThemeTokens.current
+    val bubbleColor = if (textOnly) themeTokens.bubbleMe else SaltTheme.colors.subBackground
+    val bubbleText = if (textOnly) themeTokens.bubbleMeText else SaltTheme.colors.text
     Box(modifier = Modifier.fillMaxWidth()) {
         BoxWithConstraints {
             Column(
@@ -755,8 +756,8 @@ private fun ChatBubble(
                     .align(if (textOnly) Alignment.CenterEnd else Alignment.CenterStart)
                     .widthIn(max = maxWidth * if (textOnly) 0.82f else 0.92f)
                     .clip(
-                        if (textOnly) RoundedCornerShape(24.dp, 24.dp, 8.dp, 24.dp)
-                        else RoundedCornerShape(24.dp, 24.dp, 24.dp, 8.dp)
+                        if (textOnly) RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp, themeTokens.bubbleCorner)
+                        else RoundedCornerShape(themeTokens.cardCorner, themeTokens.cardCorner, themeTokens.cardCorner, 8.dp)
                     )
                     .background(bubbleColor)
                     .clickable(onClick = onClick)
