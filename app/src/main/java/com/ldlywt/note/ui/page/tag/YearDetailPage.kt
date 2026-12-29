@@ -75,6 +75,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
                 containerColor = SaltTheme.colors.background,
+                shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                 dragHandle = { SaltDragHandle() }
             ) {
                 TextButton(
@@ -116,7 +117,7 @@ fun YearDetailPage(year: String, navController: NavHostController) {
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(tokens.space3Xl + 8.dp))
+                Spacer(modifier = Modifier.height(tokens.spaceXl))
             }
         }
     }

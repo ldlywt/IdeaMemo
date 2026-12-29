@@ -400,7 +400,7 @@ private fun HomeGroupedMenu(
     PopupMenu(
         expanded = expanded,
         onDismissRequest = { onDismissRequest(); showSort = false },
-        modifier = Modifier.width(256.dp),
+        modifier = Modifier.width(224.dp),
         offset = DpOffset((-8).dp, 8.dp)
     ) {
         if (showSort) {
@@ -421,7 +421,7 @@ private fun HomeGroupedMenu(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(palette.soft)
                     .padding(4.dp),
             ) {
@@ -442,7 +442,7 @@ private fun HomeGroupedMenu(
                     onSelectView(true)
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
 
             MenuGroupTitle(stringResource(R.string.home_menu_group_organize))
             MoreMenuItem(
@@ -483,10 +483,11 @@ private fun HomeGroupedMenu(
 private fun MenuGroupTitle(text: String) {
     Text(
         text = text,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
         fontWeight = FontWeight.SemiBold,
         color = SaltTheme.colors.subText,
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
     )
 }
 
@@ -500,15 +501,16 @@ private fun MenuViewSegment(
     val palette = LocalAppPalette.current
     Box(
         modifier = modifier
-            .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .heightIn(min = 32.dp)
+            .clip(RoundedCornerShape(6.dp))
             .background(if (selected) SaltTheme.colors.subBackground else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
         )
@@ -774,7 +776,7 @@ private fun ChatBubble(
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(SaltTheme.colors.background)
                             .padding(horizontal = density.spaceM, vertical = density.spaceS),
                     )
@@ -784,7 +786,7 @@ private fun ChatBubble(
                     Text(
                         text = note.noteTitle!!,
                         color = bubbleText,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -795,8 +797,8 @@ private fun ChatBubble(
                     MarkdownText(
                         markdown = note.content,
                         style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp,
                             color = bubbleText,
                         ),
                         linkColor = bubbleText,

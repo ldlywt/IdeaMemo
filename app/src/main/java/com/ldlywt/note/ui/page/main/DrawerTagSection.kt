@@ -279,6 +279,7 @@ private fun TagActionsMenu(
     PopupMenu(
         expanded = expanded,
         onDismissRequest = { onExpandChange(false) },
+        modifier = Modifier.width(184.dp),
     ) {
         PopupMenuItem(
             onClick = { onExpandChange(false); onPin?.invoke() },

@@ -91,7 +91,7 @@ fun NoteCard(
     val note = noteShowBean.note
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    // 卡片总高封顶约 470dp：有图时图片区最高 240dp，正文收紧限行
+    // 飞书卡片规格：圆角16/内边距16x12/标题16/24/正文14/22/辅助12；有图正文收紧限行
     // （有标题 3 行 / 无标题 4 行）；无图保持原 8 行。展开后不限行（用户主动操作）。
     val hasImage = note.attachments.any { it.type == Attachment.Type.IMAGE }
     val collapsedMaxLines = when {
@@ -146,8 +146,8 @@ fun NoteCard(
                 Text(
                     text = note.noteTitle!!,
                     style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 16.5.sp,
-                        lineHeight = 23.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SaltTheme.colors.text
                     ),
@@ -163,8 +163,8 @@ fun NoteCard(
                     markdown = note.content,
                     maxLines = if (isExpanded) collapsedMaxLines else Int.MAX_VALUE,
                     style = SaltTheme.textStyles.paragraph.copy(
-                        fontSize = 14.5.sp,
-                        lineHeight = 23.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
                         color = SaltTheme.colors.text
                     ), onTagClick = {
                         if (from == NoteCardFrom.COMMON && isCanNavigate) {
@@ -207,12 +207,12 @@ fun NoteCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SaltTheme.colors.background, RoundedCornerShape(16.dp))
+                        .background(SaltTheme.colors.background, RoundedCornerShape(12.dp))
 //                        .border(1.dp, SaltTheme.colors.subText.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
 //                        .clickable {
 //                            navHostController.navigate(route = Screen.InputDetail(noteShowBean.parentNote.noteId))
 //                        }
-                        .padding(density.spaceM)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = noteShowBean.parentNote.content,
@@ -220,7 +220,7 @@ fun NoteCard(
                         overflow = TextOverflow.Ellipsis,
                         style = SaltTheme.textStyles.paragraph.copy(
                             fontSize = 13.sp,
-                            lineHeight = 19.sp,
+                            lineHeight = 20.sp,
                             color = SaltTheme.colors.subText
                         )
                     )
@@ -287,7 +287,7 @@ fun NoteCard(
                         imageVector = Icons.Outlined.Comment,
                         contentDescription = stringResource(R.string.comment_count, commentCount),
                         tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(density.iconGlyph - 4.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(density.spaceXs - 1.dp))
                     Text(
@@ -304,7 +304,7 @@ fun NoteCard(
                         imageVector = Icons.Filled.Star,
                         contentDescription = stringResource(R.string.note_collect),
                         tint = palette.primary,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 if (selectionMode) {
@@ -313,14 +313,14 @@ fun NoteCard(
                         imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (selected) palette.primary else SaltTheme.colors.subText,
-                        modifier = Modifier.size(density.iconGlyph + 2.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 } else {
                     Spacer(modifier = Modifier.width(density.spaceS))
                     // 卡片内「...」按钮：点击弹出带图标的浮动菜单
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(24.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .onGloballyPositioned { coords ->
                                 // 取按钮右下角在屏幕中的坐标作为菜单锚点
@@ -340,7 +340,7 @@ fun NoteCard(
                             imageVector = Icons.Rounded.MoreHoriz,
                             contentDescription = stringResource(R.string.more),
                             tint = SaltTheme.colors.subText,
-                            modifier = Modifier.size(density.iconGlyph)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -384,9 +384,9 @@ private fun NoteTagChip(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(SaltTheme.colors.background)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 6.dp, vertical = 2.dp)
     )
 }
 

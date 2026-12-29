@@ -1465,6 +1465,7 @@ fun WebRestoreBottomSheet(
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             containerColor = SaltTheme.colors.background,
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             dragHandle = { SaltDragHandle() }
         ) {
             LazyColumn(Modifier.fillMaxWidth()) {
@@ -1482,7 +1483,7 @@ fun WebRestoreBottomSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(tokens.space3Xl))
+            Spacer(Modifier.height(tokens.spaceXl))
         }
     }
 }

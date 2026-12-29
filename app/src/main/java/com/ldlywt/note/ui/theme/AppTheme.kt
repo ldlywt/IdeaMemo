@@ -113,11 +113,11 @@ data class AppThemeTokens(
     val bubbleReply: Color,
     val inputBackground: Color,
     /** 圆角分档：分组卡 / 笔记与功能卡 / 列表行 / 标签 / 气泡 / 主按钮。 */
-    val groupCorner: Dp = 28.dp,
-    val cardCorner: Dp = 24.dp,
-    val rowCorner: Dp = 16.dp,
-    val tagCorner: Dp = 12.dp,
-    val bubbleCorner: Dp = 24.dp,
+    val groupCorner: Dp = 16.dp,
+    val cardCorner: Dp = 16.dp,
+    val rowCorner: Dp = 12.dp,
+    val tagCorner: Dp = 8.dp,
+    val bubbleCorner: Dp = 16.dp,
     val buttonCorner: Dp = 999.dp,
     /** 选中胶囊底（底栏滑动胶囊 / 分段选中底的浅色形态）。 */
     val selectedPill: Color,

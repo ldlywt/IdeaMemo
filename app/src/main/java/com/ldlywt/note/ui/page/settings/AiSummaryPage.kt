@@ -342,7 +342,7 @@ private fun AiSummaryContent(
                     PopupMenu(
                         expanded = expanded,
                         onDismissRequest = onDismissRequest,
-                        modifier = Modifier.width(200.dp),
+                        modifier = Modifier.width(184.dp),
                         offset = DpOffset((-8).dp, 8.dp)
                     ) {
                         MoreMenuItem(
@@ -711,9 +711,9 @@ private fun AiSettingsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             AiSettingsContent(
                 insightFrequency = insightFrequency,
@@ -1417,7 +1417,7 @@ private fun AiChatTopBar(
             PopupMenu(
                 expanded = moreExpanded,
                 onDismissRequest = { moreExpanded = false },
-                modifier = Modifier.width(230.dp),
+                modifier = Modifier.width(200.dp),
                 offset = DpOffset((-8).dp, 8.dp),
             ) {
                 MoreMenuItem(
@@ -2058,9 +2058,9 @@ internal fun ApiKeyDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(
@@ -2647,9 +2647,9 @@ private fun AiAddContextDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(aiCardColor())
-                .padding(tokens.spaceL),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionHeader(

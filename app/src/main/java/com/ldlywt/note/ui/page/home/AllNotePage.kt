@@ -444,8 +444,8 @@ fun AllNotePage(
 }
 
 /**
- * 自定义菜单项（⋮ 分组菜单行）：36dp 描边图标位（不上彩底）+ 标题（+ 可选副标题），
- * 行高下限 48dp、圆角 12dp；danger 为红色（批量删除）。
+ * 自定义菜单项（⋮ 分组菜单行，飞书规格）：行高44dp、字14/20、图标20、圆角8；
+ * 带副标题时按内容撑高；danger 为红色（批量删除）。
  * 公开供首页分组菜单 / AI 页等复用。
  */
 @Composable
@@ -461,29 +461,30 @@ fun MoreMenuItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(24.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (danger) dangerColor else SaltTheme.colors.text,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
                 color = if (danger) dangerColor else SaltTheme.colors.text,
-                fontSize = 15.5.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 1,
             )
@@ -530,7 +531,7 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 300.dp)
+                        .heightIn(max = 240.dp)
                         .clip(RoundedCornerShape(topStart = tokens.noteCardCorner, topEnd = tokens.noteCardCorner))
                 )
             }
@@ -538,11 +539,11 @@ fun GalleryItem(noteBean: NoteShowBean, onClick: () -> Unit) {
                 text = noteBean.note.content,
                 style = SaltTheme.textStyles.main.copy(
                     fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    lineHeight = 22.sp
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
     }
@@ -581,12 +582,13 @@ fun ModernDateRangePicker(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = SaltTheme.colors.subBackground,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         dragHandle = { SaltDragHandle() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = tokens.space3Xl)
+                .padding(bottom = tokens.spaceXl)
         ) {
             // 顶部只保留标题与「确定」，不再放「取消」文字按钮；
             // 关闭统一由点击遮罩或下滑弹框完成。
@@ -615,19 +617,19 @@ fun ModernDateRangePicker(
                 )
             }
 
-            Spacer(modifier = Modifier.height(tokens.spaceL))
+            Spacer(modifier = Modifier.height(tokens.spaceM))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = tokens.spaceL)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(palette.soft)
                     .padding(tokens.spaceXs)
             ) {
                 val tabModifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { selectingStartDate = !selectingStartDate }
                     .padding(vertical = tokens.spaceS)
 
@@ -662,7 +664,7 @@ fun ModernDateRangePicker(
                 }
             }
 
-            Spacer(modifier = Modifier.height(tokens.space2Xl))
+            Spacer(modifier = Modifier.height(tokens.spaceL))
 
             if (selectingStartDate) {
                 WheelDatePicker(
