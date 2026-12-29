@@ -95,6 +95,7 @@ import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.moriafly.salt.ui.SaltTheme
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -140,30 +141,19 @@ private data class InsightPalette(
 )
 
 @Composable
-private fun insightPalette(): InsightPalette =
-    if (LocalAppPalette.current.isDark) {
-        InsightPalette(
-            bg = Color(0xFF1E150E),
-            ink = Color(0xFFF3E7D7),
-            ink2 = Color(0xFFD8C6AE),
-            muted = Color(0xFFA68F74),
-            line = Color(0xFF3A2B1C),
-            card = Color(0xFF2B2015),
-            soft = Color(0xFF3D2817),
-            pale = Color(0xFF33241A),
-        )
-    } else {
-        InsightPalette(
-            bg = InsightDesign.bg,
-            ink = InsightDesign.ink,
-            ink2 = InsightDesign.ink2,
-            muted = InsightDesign.muted,
-            line = InsightDesign.line,
-            card = Color.White,
-            soft = InsightDesign.orangeSoft,
-            pale = InsightDesign.orangePale,
-        )
-    }
+private fun insightPalette(): InsightPalette {
+    val appPalette = LocalAppPalette.current
+    return InsightPalette(
+        bg = SaltTheme.colors.background,
+        ink = SaltTheme.colors.text,
+        ink2 = SaltTheme.colors.text,
+        muted = SaltTheme.colors.subText,
+        line = SaltTheme.colors.stroke,
+        card = SaltTheme.colors.subBackground,
+        soft = appPalette.soft,
+        pale = appPalette.soft,
+    )
+}
 
 private enum class InsightPhase { SEALED, GENERATING, OPENING, REPORT, ERROR }
 
@@ -416,15 +406,15 @@ private fun InsightTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .shadow(3.dp, CircleShape, clip = false)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(8.dp))
                 .background(palette.card)
+                .border(1.dp, palette.line, RoundedCornerShape(8.dp))
                 .clickable { navController.debouncedPopBackStack() },
             contentAlignment = Alignment.Center,
         ) {
@@ -435,24 +425,23 @@ private fun InsightTopBar(
                 modifier = Modifier.size(20.dp),
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.ai_random_insight_title),
-                fontSize = 23.sp,
-                lineHeight = 27.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Bold,
                 color = palette.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 color = palette.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 3.dp),
             )
         }
     }
@@ -494,13 +483,13 @@ private fun InsightScene(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(if (selected) InsightDesign.dark else palette.card)
                         .then(
                             if (selected) {
                                 Modifier
                             } else {
-                                Modifier.border(1.5.dp, palette.line, RoundedCornerShape(99.dp))
+                                Modifier.border(1.5.dp, palette.line, RoundedCornerShape(6.dp))
                             },
                         )
                         .clickable(enabled = phase == InsightPhase.SEALED ||
@@ -660,15 +649,15 @@ private fun InsightPrimaryButton(text: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .shadow(
                 12.dp,
-                RoundedCornerShape(99.dp),
+                RoundedCornerShape(6.dp),
                 clip = false,
                 ambientColor = InsightDesign.orange.copy(alpha = 0.35f),
                 spotColor = InsightDesign.orange.copy(alpha = 0.35f),
             )
-            .clip(RoundedCornerShape(99.dp))
-            .background(InsightDesign.orange)
+            .clip(RoundedCornerShape(14.dp))
+            .background(LocalAppPalette.current.strong)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -764,9 +753,8 @@ private fun InsightSpinner() {
 /** 生成中笔记标签碎片：真实高频标签从四角飞入信封，2.9s 循环（设计 .frag）。 */
 @Composable
 private fun InsightFragments(fragments: List<String>, scale: Float) {
-    val dotColors = listOf(
-        Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFF0D9488), Color(0xFFD97706),
-    )
+    val appPalette = LocalAppPalette.current
+    val dotColors = listOf(appPalette.primary, appPalette.muted, appPalette.primary, appPalette.muted)
     // 起点对齐方式 + 飞入位移（设计 f1..f4，px≈dp）
     val slots = listOf(
         Triple(Alignment.TopStart, 118f, 104f),
@@ -806,10 +794,11 @@ private fun InsightFragments(fragments: List<String>, scale: Float) {
                         scaleY = s
                         alpha = chipAlpha
                     }
-                    .shadow(8.dp, RoundedCornerShape(10.dp), clip = false)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                    .shadow(1.dp, RoundedCornerShape(6.dp), clip = false)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(SaltTheme.colors.subBackground)
+                    .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -823,7 +812,7 @@ private fun InsightFragments(fragments: List<String>, scale: Float) {
                     text = label,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = InsightDesign.ink2,
+                    color = SaltTheme.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 120.dp),
@@ -976,7 +965,7 @@ private fun InsightEnvelope(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(Color(0xFFF0DFC8)),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -984,7 +973,7 @@ private fun InsightEnvelope(
                     modifier = Modifier
                         .fillMaxWidth(0.62f)
                         .height(8.dp)
-                        .clip(RoundedCornerShape(99.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(Color(0xFFF0DFC8)),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -1360,7 +1349,7 @@ private fun InsightReport(
     Column(
         modifier = modifier
             .verticalScroll(scrollState)
-            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 118.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             InsightMetaChip(
@@ -1394,7 +1383,7 @@ private fun InsightReport(
             modifier = Modifier
                 .padding(top = 16.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(
                     Brush.linearGradient(
                         listOf(InsightDesign.dark2, Color(0xFF241710)),
@@ -1430,7 +1419,7 @@ private fun InsightReport(
                 )
                 Text(
                     text = insightAnnotated(report.core, Color(0xFFFFC98F)),
-                    fontSize = 15.5.sp,
+                    fontSize = 15.sp,
                     lineHeight = 29.sp,
                     color = Color(0xFFF7E9D7),
                     modifier = Modifier.padding(top = 10.dp),
@@ -1513,10 +1502,11 @@ private fun InsightReport(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(4.dp, RoundedCornerShape(20.dp), clip = false)
-                    .clip(RoundedCornerShape(20.dp))
+                    .shadow(1.dp, RoundedCornerShape(16.dp), clip = false)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.line, RoundedCornerShape(16.dp))
                     .background(palette.card)
-                    .padding(horizontal = 18.dp, vertical = 17.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -1564,9 +1554,9 @@ private fun InsightReport(
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(palette.pale)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = "「${pattern.quote}」",
@@ -1598,8 +1588,9 @@ private fun InsightReport(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(palette.card)
+                .border(1.dp, palette.line, RoundedCornerShape(16.dp))
                 .drawBehind {
                     drawRoundRect(
                         color = Color(0xFFE4C49A),
@@ -1612,7 +1603,7 @@ private fun InsightReport(
                         ),
                     )
                 }
-                .padding(18.dp),
+                .padding(16.dp),
         ) {
             Text(
                 text = insightAnnotated(report.blindSpot, palette.ink),
@@ -1703,9 +1694,9 @@ private fun InsightReport(
 private fun InsightMetaChip(text: String, background: Color, color: Color) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(background)
-            .padding(horizontal = 11.dp, vertical = 5.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
     ) {
         Text(
             text = text,
@@ -1732,8 +1723,8 @@ private fun InsightSectionHead(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(palette.soft),
+                .clip(RoundedCornerShape(8.dp))
+                .border(1.dp, palette.line, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -1790,18 +1781,17 @@ private fun InsightActionBar(
                 ),
             )
             .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
-                .shadow(6.dp, RoundedCornerShape(99.dp), clip = false)
-                .clip(RoundedCornerShape(99.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(palette.card)
-                .border(1.5.dp, palette.line, RoundedCornerShape(99.dp))
+                .border(1.dp, palette.line, RoundedCornerShape(12.dp))
                 .clickable(onClick = onAgain)
-                .padding(vertical = 15.dp),
+                .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1814,7 +1804,7 @@ private fun InsightActionBar(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.ai_random_insight_again),
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.ink,
                 maxLines = 1,
@@ -1824,30 +1814,24 @@ private fun InsightActionBar(
         Row(
             modifier = Modifier
                 .weight(1.35f)
-                .shadow(
-                    12.dp,
-                    RoundedCornerShape(99.dp),
-                    clip = false,
-                    ambientColor = InsightDesign.orange.copy(alpha = 0.35f),
-                    spotColor = InsightDesign.orange.copy(alpha = 0.35f),
-                )
-                .clip(RoundedCornerShape(99.dp))
-                .background(InsightDesign.orange)
+                .shadow(1.dp, RoundedCornerShape(14.dp), clip = false)
+                .clip(RoundedCornerShape(14.dp))
+                .background(LocalAppPalette.current.strong)
                 .clickable(onClick = onShare)
-                .padding(vertical = 15.dp),
+                .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Share,
                 contentDescription = null,
-                tint = Color.White,
+                tint = LocalAppPalette.current.onStrong,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.ai_insight_share),
-                fontSize = 15.5.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,

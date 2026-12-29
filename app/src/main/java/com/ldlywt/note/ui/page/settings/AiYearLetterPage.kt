@@ -19,6 +19,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
@@ -85,6 +85,7 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.component.DesignSerif
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.YearLetter
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
@@ -273,7 +274,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         ) {
             when (phase) {
                 LetterPhase.IDLE -> AiDesignPrimaryButton(
@@ -286,7 +287,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
                         enabled = !sharing,
                         onClick = ::shareLetter,
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     AiDesignGhostButton(
                         text = stringResource(
                             if (state.yearLetterSaved) R.string.ai_year_letter_saved
@@ -302,14 +303,14 @@ private fun AiYearLetterContent(navController: NavHostController) {
                     Text(
                         text = stringResource(R.string.ai_year_letter_again),
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = AiDesign.orange,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
-                            .clip(RoundedCornerShape(99.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable(onClick = viewModel::generateYearLetter)
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
                 LetterPhase.ERROR -> AiDesignPrimaryButton(
@@ -387,13 +388,6 @@ private fun EnvelopeScene(
                 .rotate(if (still || opening) 0f else sway),
             contentAlignment = Alignment.Center,
         ) {
-            // 光晕
-            Box(
-                modifier = Modifier
-                    .size(210.dp)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(soft, Color.Transparent))),
-            )
             // 升起的信纸（在信封口上方）
             if (paperProgress > 0f) {
                 Column(
@@ -402,20 +396,21 @@ private fun EnvelopeScene(
                         .height((120 + 150 * paperProgress).dp)
                         .offset(y = (-30 - 46 * paperProgress).dp)
                         .alpha(paperProgress)
-                        .shadow(10.dp, RoundedCornerShape(8.dp))
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFFFBF2))
-                        .padding(18.dp),
+                        .shadow(2.dp, RoundedCornerShape(12.dp), clip = false)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SaltTheme.colors.subBackground)
+                        .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(12.dp))
+                        .padding(16.dp),
                 ) {
                     repeat(6) { i ->
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(if (i == 5) 0.55f else 1f)
                                 .height(7.dp)
-                                .clip(RoundedCornerShape(99.dp))
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(accent.copy(alpha = 0.22f)),
                         )
-                        Spacer(modifier = Modifier.height(13.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
                 }
             }
@@ -505,9 +500,9 @@ private fun EnvelopeScene(
                             scaleY = s
                             alpha = 1f - flapProgress
                         }
-                        .shadow(6.dp, CircleShape)
+                        .shadow(1.dp, CircleShape, clip = false)
                         .clip(CircleShape)
-                        .background(Brush.radialGradient(listOf(lerp(accent, Color.White, 0.25f), accent))),
+                        .background(accent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -522,7 +517,7 @@ private fun EnvelopeScene(
         Spacer(modifier = Modifier.height(28.dp))
         Text(
             text = title + if (!opening && !still) "·".repeat(dots) else "",
-            fontSize = 14.5.sp,
+            fontSize = 15.sp,
             lineHeight = 24.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
@@ -547,7 +542,7 @@ private fun LetterPaper(
     basis: String,
 ) {
     val isDark = LocalAppPalette.current.isDark
-    val ink = if (isDark) Color(0xFFE8DCC8) else Color(0xFF4D4438)
+    val ink = SaltTheme.colors.text
     val dateText = remember {
         java.text.SimpleDateFormat("yyyy 年 M 月 d 日", java.util.Locale.getDefault())
             .format(System.currentTimeMillis())
@@ -556,41 +551,25 @@ private fun LetterPaper(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 18.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    14.dp,
-                    RoundedCornerShape(
-                        topStart = 8.dp, topEnd = 8.dp,
-                        bottomStart = 26.dp, bottomEnd = 26.dp,
-                    ),
-                    clip = false,
-                )
-                .clip(
-                    RoundedCornerShape(
-                        topStart = 8.dp, topEnd = 8.dp,
-                        bottomStart = 26.dp, bottomEnd = 26.dp,
-                    ),
-                )
-                .background(
-                    if (isDark) {
-                        Brush.verticalGradient(listOf(Color(0xFF33291C), Color(0xFF2A2115)))
-                    } else {
-                        Brush.verticalGradient(listOf(Color(0xFFFFFDF8), Color(0xFFFDF6EA)))
-                    },
-                )
-                .padding(horizontal = 22.dp, vertical = 26.dp),
+                .shadow(2.dp, RoundedCornerShape(16.dp), clip = false)
+                .clip(RoundedCornerShape(16.dp))
+                .background(SaltTheme.colors.subBackground)
+                .border(1.dp, SaltTheme.colors.stroke, RoundedCornerShape(16.dp))
+                .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
             Text(
                 text = stringResource(R.string.ai_letter_dear),
-                fontSize = 16.sp,
+                fontSize = 17.sp,
+                fontFamily = DesignSerif,
                 fontWeight = FontWeight.Bold,
                 color = ink,
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             cleanLetterText(letter.text)
                 .split(Regex("""\n\s*\n"""))
                 .map { it.trim() }
@@ -606,14 +585,16 @@ private fun LetterPaper(
                         ),
                         text = paragraph,
                         fontSize = 15.sp,
-                        lineHeight = 30.sp,
+                        fontFamily = DesignSerif,
+                        lineHeight = 29.sp,
                         color = ink,
                     )
                 }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.ai_letter_sign) + "\n" + dateText,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
+                fontFamily = DesignSerif,
                 lineHeight = 20.sp,
                 color = AiDesign.letterSub,
                 textAlign = TextAlign.End,
