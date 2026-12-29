@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -18,7 +17,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -321,89 +319,99 @@ fun MemoInputPage(
         modifier = Modifier.imePadding(),
         containerColor = SaltTheme.colors.background,
         topBar = {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(SaltTheme.colors.background)
                     .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .shadow(8.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground)
-                        .motionClickable { requestBack() },
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(tokens.spaceM))
-                Text(
-                    text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.text,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.weight(1f)
-                )
-                val canSubmit = text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank()
-                Box(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .shadow(8.dp, RoundedCornerShape(999.dp))
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(SaltTheme.colors.subBackground)
-                        .clickable(enabled = canSubmit) { submit() }
-                        .padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedContent(
-                        targetState = savedMorph,
-                        transitionSpec = { dialogEnterTransition() togetherWith dialogExitTransition() },
-                        label = "saveMorph",
-                    ) { saved ->
-                        if (saved) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.edit_done),
-                                tint = SaltTheme.colors.text,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.edit_done),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (canSubmit) SaltTheme.colors.text else SaltTheme.colors.subText,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .motionClickable { requestBack() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            tint = SaltTheme.colors.text,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        Text(
+                            text = stringResource(if (isNew) R.string.edit_new_note else R.string.edit_note),
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SaltTheme.colors.text,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isDirty) R.string.edit_state_unsaved else R.string.edit_state_saved
+                            ),
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            color = if (isDirty) palette.primary else SaltTheme.colors.subText,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                    val canSubmit = text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank()
+                    Box(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (canSubmit) palette.strong else SaltTheme.colors.subBackground)
+                            .clickable(enabled = canSubmit) { submit() }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnimatedContent(
+                            targetState = savedMorph,
+                            transitionSpec = { dialogEnterTransition() togetherWith dialogExitTransition() },
+                            label = "saveMorph",
+                        ) { saved ->
+                            if (saved) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = stringResource(R.string.edit_done),
+                                    tint = palette.onStrong,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.edit_done),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (canSubmit) palette.onStrong else SaltTheme.colors.subText,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
+                HorizontalDivider(color = SaltTheme.colors.stroke, thickness = 1.dp)
             }
         },
         bottomBar = {
             Column(
                 modifier = Modifier
                     .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Standard)
+                    .fillMaxWidth()
+                    .background(SaltTheme.colors.background)
                     .navigationBarsPadding()
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                    .shadow(6.dp, RoundedCornerShape(22.dp))
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(SaltTheme.colors.subBackground)
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
+                HorizontalDivider(color = SaltTheme.colors.stroke, thickness = 1.dp)
                 if (recordState.isRecording) {
                     RecordingBar(
                         elapsedMs = recordState.elapsedMs,
@@ -412,44 +420,49 @@ fun MemoInputPage(
                         onFinish = { recordState.finish() }
                     )
                 } else {
-                    if (tagSuggestions.isNotEmpty() && tagFragment != null) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
-                            horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
-                        ) {
-                            itemsIndexed(tagSuggestions, key = { _, it -> it.tag }) { index, tag ->
-                                Box(
-                                    modifier = Modifier
-                                        .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(SaltTheme.colors.background)
-                                        .clickable {
-                                            val insert = "${tag.tag} "
-                                            text = text.copy(
-                                                text.text.replaceRange(
-                                                    tagFragment.first, text.selection.start, insert
-                                                ),
-                                                TextRange(tagFragment.first + insert.length)
-                                            )
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = "#${tag.tag.removePrefix("#")}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = SaltTheme.colors.text,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
+                if (tagSuggestions.isNotEmpty() && tagFragment != null) {
+                    LazyRow(
+                        contentPadding = PaddingValues(vertical = tokens.spaceS),
+                        horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)
+                    ) {
+                        itemsIndexed(tagSuggestions, key = { _, it -> it.tag }) { index, tag ->
+                            Box(
+                                modifier = Modifier
+                                    .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(SaltTheme.colors.background)
+                                    .clickable {
+                                        val insert = "${tag.tag} "
+                                        text = text.copy(
+                                            text.text.replaceRange(
+                                                tagFragment.first, text.selection.start, insert
+                                            ),
+                                            TextRange(tagFragment.first + insert.length)
+                                        )
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = "#${tag.tag.removePrefix("#")}",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = SaltTheme.colors.text,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
-                    // 格式工具行：点按应用格式，底层写 Markdown 符号
+                }
+                // 单行工具栏（约 48dp 贴键盘上方）：格式 + 插入全部横滑，字数固定行尾
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         item {
@@ -496,57 +509,42 @@ fun MemoInputPage(
                                 stringResource(R.string.format_divider)
                             ) { text = insertDivider(text) }
                         }
+                        item {
+                            Box(
+                                Modifier
+                                    .padding(horizontal = 6.dp)
+                                    .width(1.dp)
+                                    .height(20.dp)
+                                    .background(SaltTheme.colors.stroke)
+                            )
+                        }
+                        item {
+                            FormatIconButton(Icons.Outlined.Tag, R.string.tag.str) {
+                                text = text.copy(
+                                    text.text.replaceRange(text.selection.min, text.selection.max, "#"),
+                                    TextRange(text.selection.min + 1)
+                                )
+                            }
+                        }
+                        item {
+                            FormatIconButton(Icons.Outlined.Image, R.string.add_image.str) { pickImages() }
+                        }
+                        item {
+                            FormatIconButton(Icons.Outlined.PhotoCamera, R.string.take_photo.str) { launchCamera() }
+                        }
+                        item {
+                            FormatIconButton(Icons.Outlined.Mic, R.string.record_audio.str) { recordState.start() }
+                        }
                     }
-                    // 插入行：标签 / 图片 / 拍照 / 语音 + 字数（只出现一次）
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(modifier = Modifier.size(40.dp), onClick = {
-                            text = text.copy(
-                                text.text.replaceRange(text.selection.min, text.selection.max, "#"),
-                                TextRange(text.selection.min + 1)
-                            )
-                        }) {
-                            Icon(
-                                Icons.Outlined.Tag,
-                                contentDescription = R.string.tag.str,
-                                tint = SaltTheme.colors.text
-                            )
-                        }
-                        IconButton(modifier = Modifier.size(40.dp), onClick = { pickImages() }) {
-                            Icon(
-                                Icons.Outlined.Image,
-                                contentDescription = R.string.add_image.str,
-                                tint = SaltTheme.colors.text
-                            )
-                        }
-                        IconButton(modifier = Modifier.size(40.dp), onClick = { launchCamera() }) {
-                            Icon(
-                                Icons.Outlined.PhotoCamera,
-                                contentDescription = R.string.take_photo.str,
-                                tint = SaltTheme.colors.text
-                            )
-                        }
-                        IconButton(modifier = Modifier.size(40.dp), onClick = { recordState.start() }) {
-                            Icon(
-                                Icons.Outlined.Mic,
-                                contentDescription = R.string.record_audio.str,
-                                tint = SaltTheme.colors.text
-                            )
-                        }
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = stringResource(R.string.stats_chars_unit, text.text.length),
-                            color = SaltTheme.colors.subText,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(end = tokens.spaceM)
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.stats_chars_unit, text.text.length),
+                        color = SaltTheme.colors.subText,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
+                }
                 }
             }
         },
@@ -556,10 +554,8 @@ fun MemoInputPage(
                 .padding(innerPadding)
                 .fillMaxHeight()
                 .background(SaltTheme.colors.background)
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(SaltTheme.colors.subBackground)
-                .padding(horizontal = 4.dp, vertical = 10.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 8.dp)
         ) {
             // 元信息行：日期小字 + Markdown 标识
             val metaDate = remember(memo?.note?.createTime) {
@@ -568,7 +564,7 @@ fun MemoInputPage(
                     .withZone(ZoneId.systemDefault()).format(instant)
             }
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+                modifier = Modifier.padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -582,7 +578,7 @@ fun MemoInputPage(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(SaltTheme.colors.background)
+                        .background(SaltTheme.colors.subBackground)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -600,10 +596,10 @@ fun MemoInputPage(
                 onValueChange = { title = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .padding(vertical = 8.dp),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 24.sp,
-                    lineHeight = 32.sp,
+                    fontSize = 22.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text
                 ),
@@ -613,7 +609,7 @@ fun MemoInputPage(
                     if (title.isEmpty()) {
                         Text(
                             text = stringResource(R.string.title_hint),
-                            fontSize = 24.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f),
                             maxLines = 1,
@@ -630,11 +626,11 @@ fun MemoInputPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(vertical = 6.dp)
                     .focusRequester(focusRequester),
                 textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 17.5.sp,
-                    lineHeight = 31.sp,
+                    fontSize = 17.sp,
+                    lineHeight = 30.sp,
                     color = SaltTheme.colors.text
                 ),
                 cursorBrush = SolidColor(palette.primary),
@@ -643,8 +639,8 @@ fun MemoInputPage(
                     if (text.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.edit_body_hint),
-                            fontSize = 17.5.sp,
-                            lineHeight = 31.sp,
+                            fontSize = 17.sp,
+                            lineHeight = 30.sp,
                             color = SaltTheme.colors.subText.copy(alpha = 0.6f)
                         )
                     }
@@ -656,7 +652,7 @@ fun MemoInputPage(
                 val audios = attachments.filter { it.type == Attachment.Type.AUDIO }
                 val images = attachments.filter { it.type != Attachment.Type.AUDIO }
                 audios.forEach { resource ->
-                    Box(modifier = Modifier.padding(horizontal = tokens.spaceL, vertical = tokens.spaceXs)) {
+                    Box(modifier = Modifier.padding(vertical = tokens.spaceXs)) {
                         InputAudio(attachment = resource, isEdit = true, delete = {
                             memoInputViewModel.deleteResource(it)
                         })
@@ -1011,7 +1007,7 @@ private class MarkdownVisualTransformation(
                     hide(lineStart, lineStart + heading.value.length)
                     val level = heading.groupValues[1].length
                     val size = when (level) {
-                        1 -> 27.sp; 2 -> 24.sp; 3 -> 21.sp; else -> 19.sp
+                        1 -> 24.sp; 2 -> 21.sp; 3 -> 19.sp; else -> 18.sp
                     }
                     styles += Triple(
                         lineStart + heading.value.length, lineEnd,

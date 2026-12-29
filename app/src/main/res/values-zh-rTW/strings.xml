@@ -832,6 +832,8 @@
     <string name="edit_note">編輯筆記</string>
     <string name="edit_new_note">新建筆記</string>
     <string name="edit_done">完成</string>
+    <string name="edit_state_unsaved">有未儲存的修改</string>
+    <string name="edit_state_saved">已儲存</string>
     <string name="edit_body_hint">寫點什麼…</string>
     <string name="edit_discard_title">放棄修改？</string>
     <string name="edit_discard_message">有未儲存的修改，確定放棄嗎？</string>

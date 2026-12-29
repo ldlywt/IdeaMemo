@@ -867,6 +867,8 @@
     <string name="edit_note">编辑笔记</string>
     <string name="edit_new_note">新建笔记</string>
     <string name="edit_done">完成</string>
+    <string name="edit_state_unsaved">有未保存的修改</string>
+    <string name="edit_state_saved">已保存</string>
     <string name="edit_body_hint">写点什么…</string>
     <string name="edit_discard_title">放弃修改？</string>
     <string name="edit_discard_message">有未保存的修改，确定放弃吗？</string>
