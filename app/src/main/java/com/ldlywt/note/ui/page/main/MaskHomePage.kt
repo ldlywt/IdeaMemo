@@ -227,6 +227,9 @@ fun MaskHomePage(
                 onOpenDrawer = onOpenDrawer,
                 onSelectTab = { selectTab(it) },
                 showActions = selectedTab == 1,
+                onXinhuo = if (selectedTab == 0) {
+                    { navController.navigate(Screen.DonatePage) { launchSingleTop = true } }
+                } else null,
                 onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
                 showMoreDot = syncState !is SyncState.Idle,
                 moreMenu = { expanded, onDismissRequest ->

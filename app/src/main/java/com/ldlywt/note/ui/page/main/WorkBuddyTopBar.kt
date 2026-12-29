@@ -50,11 +50,10 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 首页统一顶栏（全 APP 重新设计单行顶栏）：左菜单 + 三 tab 软底轨道（12dp 圆角、
- * 主题色滑块 8dp 圆角弹性滑动）；只有列表 tab 右侧保留搜索 / ⋮，
- * 聊天与 AI tab 右侧留空呼吸。
- * 同步状态不再常驻顶栏，移入 ⋮ 分组菜单与抽屉同步卡；
- * 未同步（未配置/失败/冲突）时 ⋮ 右上角带主题色小点提醒。
+ * 首页统一顶栏（Muse 原版零件）：左悬浮白色圆形菜单键 + 中间灰胶囊三 tab
+ * （选中为白色 pill + 黑字，黑色只做选中态）；只有列表 tab 右侧保留
+ * 白色圆形搜索 / ⋮，聊天 tab 右侧为白色「薪火」胶囊，AI tab 右侧留空。
+ * 同步状态收进 ⋮ 菜单与抽屉；未同步时 ⋮ 右上角带小点提醒。
  * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入。
  */
 @Composable
@@ -63,6 +62,7 @@ fun WorkBuddyTopBar(
     onOpenDrawer: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onSearch: (() -> Unit)? = null,
+    onXinhuo: (() -> Unit)? = null,
     showActions: Boolean = true,
     showMoreDot: Boolean = false,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
@@ -75,28 +75,28 @@ fun WorkBuddyTopBar(
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .height(56.dp)
-            .padding(horizontal = 16.dp),
+            .height(68.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 左：侧边栏菜单（无底色圆圈，40dp 热区 / 23dp 图标）
-        TopPlainButton(onClick = onOpenDrawer) {
+        // 左：悬浮白色圆形菜单键（Muse 原版 circle-btn，柔和投影）
+        TopCircleButton(onClick = onOpenDrawer) {
             Icon(
                 imageVector = Icons.Rounded.Menu,
                 contentDescription = stringResource(R.string.more),
                 tint = SaltTheme.colors.text,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
 
-        Spacer(Modifier.width(8.dp))
-        // 中：「聊天 / 列表 / AI」软底轨道 + 主题色滑块（设计稿 tabs）
+        Spacer(Modifier.width(12.dp))
+        // 中：「聊天 / 列表 / AI」灰胶囊轨道 + 白色选中 pill
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val segmentWidth = (maxWidth - density.tabContainerPadding * 2) / 3
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(palette.soft)
                     .padding(density.tabContainerPadding),
             ) {
@@ -120,13 +120,13 @@ fun WorkBuddyTopBar(
                         .width(segmentWidth)
                         .height(36.dp)
                         .shadow(
-                            elevation = 1.dp,
-                            shape = RoundedCornerShape(8.dp),
-                            ambientColor = Color.Black.copy(alpha = 0.10f),
-                            spotColor = Color.Black.copy(alpha = 0.08f)
+                            elevation = 4.dp,
+                            shape = RoundedCornerShape(999.dp),
+                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                            spotColor = Color.Black.copy(alpha = 0.05f)
                         )
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(palette.strong)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SaltTheme.colors.subBackground)
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SegmentTab(
@@ -151,21 +151,47 @@ fun WorkBuddyTopBar(
             }
         }
 
-        // 右：搜索 + ⋮ 仅列表 tab 显示；聊天/AI 右侧留空（设计稿呼吸感）
+        Spacer(Modifier.width(12.dp))
+        // 右：搜索 + ⋮ 仅列表 tab 显示（白色圆形按钮）；聊天 tab 为「薪火」白胶囊
         if (showActions && onSearch != null) {
-            TopPlainButton(onClick = onSearch) {
+            TopCircleButton(onClick = onSearch) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = stringResource(R.string.search_hint),
                     tint = SaltTheme.colors.text,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+        } else if (!showActions && onXinhuo != null) {
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = RoundedCornerShape(999.dp),
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.05f),
+                    )
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.subBackground)
+                    .motionClickable(onClick = onXinhuo)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(R.string.hub_pro_badge),
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
+                    maxLines = 1,
                 )
             }
         }
 
-        // 右：更多 ⋮ + 页面弹框；未同步时右上角主题色小点
+        // 右：更多 ⋮ + 页面弹框（仅列表）；未同步时右上角小点
         if (showActions) Box {
-            TopPlainButton(onClick = { moreExpanded = true }) {
+            TopCircleButton(onClick = { moreExpanded = true }) {
                 Box(contentAlignment = Alignment.Center) {
                     MoreDotsIcon(
                         color = SaltTheme.colors.text,
@@ -179,7 +205,7 @@ fun WorkBuddyTopBar(
                                 .size(8.dp)
                                 .clip(CircleShape)
                                 .background(palette.primary)
-                                .border(2.dp, SaltTheme.colors.background, CircleShape)
+                                .border(2.dp, SaltTheme.colors.subBackground, CircleShape)
                         )
                     }
                 }
@@ -189,16 +215,23 @@ fun WorkBuddyTopBar(
     }
 }
 
-/** 顶栏平面图标按钮：44dp 热区、8dp 圆角、无底色（设计稿 iconbtn）。 */
+/** 顶栏悬浮白色圆形按钮：48dp、白底、柔和投影（Muse 原版 circle-btn）。 */
 @Composable
-private fun TopPlainButton(
+private fun TopCircleButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(48.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.05f),
+            )
+            .clip(CircleShape)
+            .background(SaltTheme.colors.subBackground)
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -206,7 +239,7 @@ private fun TopPlainButton(
     }
 }
 
-/** 分段控件单个选项：选中主题色加粗，未选中次级文字色；滑块由上层绘制。 */
+/** 分段控件单个选项：选中黑字半粗（白 pill 之上），未选中辅助灰；pill 由上层绘制。 */
 @Composable
 private fun SegmentTab(
     text: String,
@@ -216,14 +249,14 @@ private fun SegmentTab(
 ) {
     val palette = LocalAppPalette.current
     val textColor by animateColorAsState(
-        targetValue = if (selected) palette.onStrong else SaltTheme.colors.subText,
+        targetValue = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
         animationSpec = tween(Motion.Tab, easing = Motion.StandardEasing),
         label = "tabTextColor",
     )
     Box(
         modifier = modifier
             .height(36.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(999.dp))
             .motionClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -232,8 +265,8 @@ private fun SegmentTab(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 14.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = textColor
         )
     }

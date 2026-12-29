@@ -1,29 +1,30 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,31 +33,43 @@ import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 
 /**
- * 主页/侧边栏一级页统一使用的菜单按钮：44dp 热区、8dp 圆角、无底色。
+ * 悬浮白色圆形按钮（Muse 原版 circle-btn）：48dp、白底、柔和投影。
+ * 菜单 / 返回 / 更多等顶栏动作统一用它，浮在浅灰底之上。
  */
 @Composable
-fun DrawerMenuButton(onClick: () -> Unit) {
-    val tokens = LocalDensityTokens.current
+fun MuseCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .padding(start = 2.dp)
-            .size(44.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .size(48.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape,
+                ambientColor = Color.Black.copy(alpha = 0.08f),
+                spotColor = Color.Black.copy(alpha = 0.05f),
+            )
+            .clip(CircleShape)
+            .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** 主页/侧边栏一级页菜单按钮：悬浮白色圆形。 */
+@Composable
+fun DrawerMenuButton(onClick: () -> Unit) {
+    MuseCircleButton(onClick = onClick) {
         Icon(
             imageVector = Icons.Rounded.Menu,
             contentDescription = "Menu",
             tint = SaltTheme.colors.text,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
 /**
- * 全 App 统一的二级页顶部栏（重新设计）：返回 + 17sp 标题 + 至多一个动作。
- * 传入 menuOnClick 时左侧改为全部笔记页的 3 横线菜单按钮（用于侧边栏一级页）。
+ * 全 App 统一的二级页顶部栏（Muse 原版）：左悬浮白圆返回 + 居中 17sp 标题 + 右动作。
+ * 传入 menuOnClick 时左侧改为菜单按钮（侧边栏一级页）。
  * 签名兼容原 Salt UI TitleBar，便于各页面统一替换。
  */
 @Composable
@@ -68,29 +81,28 @@ fun TitleBar(
     menuOnClick: (() -> Unit)? = null,
 ) {
     val tokens = LocalDensityTokens.current
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
+            .height(68.dp)
             .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (menuOnClick != null) {
-            DrawerMenuButton(onClick = menuOnClick)
-        } else if (showBackBtn) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = SaltTheme.colors.text,
-                )
+        Box(modifier = Modifier.align(Alignment.CenterStart)) {
+            if (menuOnClick != null) {
+                DrawerMenuButton(onClick = menuOnClick)
+            } else if (showBackBtn) {
+                MuseCircleButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = SaltTheme.colors.text,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            } else {
+                Spacer(Modifier.size(48.dp))
             }
-        } else {
-            Spacer(Modifier.size(44.dp))
         }
-        Spacer(Modifier.width(tokens.spaceXs))
         Text(
             text = text,
             fontSize = 17.sp,
@@ -98,8 +110,14 @@ fun TitleBar(
             color = SaltTheme.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 64.dp),
         )
-        actions()
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { actions() }
     }
 }
