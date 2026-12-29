@@ -77,10 +77,10 @@ fun HomeBottomNav(
             .fillMaxWidth()
             .themeBackground()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         val itemWidth = maxWidth / items.size
-        val pillWidth = 60.dp
+        val pillWidth = 42.dp
         fun pillOffset(index: Int): Dp =
             itemWidth * index.coerceIn(0, items.lastIndex) + (itemWidth - pillWidth) / 2
 
@@ -103,7 +103,7 @@ fun HomeBottomNav(
                 .align(Alignment.CenterStart)
                 .offset(x = pillAnimatable.value)
                 .width(pillWidth)
-                .height(44.dp)
+                .height(32.dp)
                 .clip(RoundedCornerShape(themeTokens.buttonCorner))
                 .background(themeTokens.selectedPill),
         )
@@ -183,7 +183,7 @@ private fun BottomNavItem(
     }
     Box(
         modifier = modifier
-            .height(44.dp)
+            .height(32.dp)
             .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .semantics {
                 contentDescription = label
@@ -199,7 +199,7 @@ private fun BottomNavItem(
                 color = color,
                 filled = selected,
                 modifier = Modifier
-                    .size(27.dp)
+                    .size(19.dp)
                     .graphicsLayer {
                         scaleX = scale.value
                         scaleY = scale.value
@@ -210,8 +210,8 @@ private fun BottomNavItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-3).dp)
-                        .size(8.dp)
+                        .offset(x = 4.dp, y = (-2).dp)
+                        .size(6.dp)
                         .clip(CircleShape)
                         .background(palette.primary)
                         .border(2.dp, SaltTheme.colors.background, CircleShape),

@@ -206,7 +206,7 @@ private fun TagPillChip(
                     onClick = onClick,
                     onLongClick = if (hasMenu) { { menuExpanded = true } } else null,
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -229,7 +229,7 @@ private fun TagPillChip(
                 text = label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                fontSize = 13.sp,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (highlighted) DrawerBrandColor else SaltTheme.colors.text,
             )
