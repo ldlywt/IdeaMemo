@@ -19,7 +19,7 @@ enum class StyleTheme(
     val swatch: Color,
     val swatchBackground: Color,
 ) {
-    DEFAULT(R.string.style_theme_default, Color(0xFF0ECF66), Color(0xFFF7F9FA)),
+    DEFAULT(R.string.style_theme_default, Color(0xFF111113), Color(0xFFF1F1F3)),
     NIGHT_GLOW(R.string.style_theme_night_glow, Color(0xFFD6F94C), Color(0xFF0B0E09)),
     DEEP_SEA(R.string.style_theme_deep_sea, Color(0xFF58A6FF), Color(0xFF0A1226)),
     SOFT_MIST(R.string.style_theme_soft_mist, Color(0xFF6D5AE6), Color(0xFFE8E2F4)),

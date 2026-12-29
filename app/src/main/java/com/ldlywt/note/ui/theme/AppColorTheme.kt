@@ -16,7 +16,7 @@ enum class AccentColor(
 ) {
     GREEN(R.string.accent_green, Color(0xFF0B8A5B)),
     BLUE(R.string.accent_blue, Color(0xFF1E6FD9)),
-    ORANGE(R.string.accent_orange, Color(0xFFE85D1F)),
+    ORANGE(R.string.accent_orange, Color(0xFF111113)),
     PURPLE(R.string.accent_purple, Color(0xFF7B4FD6)),
     ROSE(R.string.accent_rose, Color(0xFFD64B7D)),
     TEAL(R.string.accent_teal, Color(0xFF0E8E96)),
@@ -77,22 +77,25 @@ fun paletteFor(accent: AccentColor, dark: Boolean): AppPalette = when (accent) {
         isDark = false,
     )
 
-    // 设计稿 A「纸上火光」/ C「夜信笺」：主色 #E85D1F、软底 #FFE7D3；深色主色 #FF8A3D、软底 #3A2415
+    // Muse 原版（默认）：浅灰底白卡、浅蓝气泡、灰胶囊；黑色只做选中态与发送键。
+    // primary/strong=墨黑（选中/发送/主按钮），soft/track=回复气泡与输入框灰，
+    // muted=辅助灰；热力图为气泡浅蓝同色系加深的单色阶。枚举名 ORANGE 保留兼容已存偏好。
     AccentColor.ORANGE -> if (dark) AppPalette(
-        primary = Color(0xFFFF8A3D),
-        strong = Color(0xFFE85D1F),
-        muted = Color(0xFFFF8A3D),
-        soft = Color(0xFF3A2415),
-        track = Color(0xFF33291F),
-        heat = listOf(Color(0xFF3A2415), Color(0xFF7A3A12), Color(0xFFC75112), Color(0xFFFF8A3D)),
+        primary = Color(0xFFF2F2F3),
+        strong = Color(0xFFF2F2F3),
+        muted = Color(0xFFA8A8AE),
+        soft = Color(0xFF2A2B2E),
+        track = Color(0xFF2A2B2E),
+        heat = listOf(Color(0xFF1E3A57), Color(0xFF25568F), Color(0xFF3B7FDF), Color(0xFF93BCE8)),
         isDark = true,
+        onStrong = Color(0xFF111113),
     ) else AppPalette(
-        primary = Color(0xFFE85D1F),
-        strong = Color(0xFFE85D1F),
-        muted = Color(0xFFF08434),
-        soft = Color(0xFFFFE7D3),
-        track = Color(0xFFF0E2D2),
-        heat = listOf(Color(0xFFFFD2A6), Color(0xFFFFA963), Color(0xFFF08434), Color(0xFFE85D1F)),
+        primary = Color(0xFF111113),
+        strong = Color(0xFF111113),
+        muted = Color(0xFF6E6E73),
+        soft = Color(0xFFE9EAED),
+        track = Color(0xFFE9EAED),
+        heat = listOf(Color(0xFFC9DCF2), Color(0xFF93BCE8), Color(0xFF4A90D9), Color(0xFF1663B8)),
         isDark = false,
     )
 
@@ -154,9 +157,8 @@ fun paletteFor(accent: AccentColor, dark: Boolean): AppPalette = when (accent) {
 val LocalAppPalette = staticCompositionLocalOf { paletteFor(AccentColor.ORANGE, dark = false) }
 
 /**
- * 基础色令牌（背景/卡片/文字/次文字/描边），与强调色配套：
- * 橙 = A 纸上火光（深色 C 夜信笺），蓝 = B 冷灰工作台，其余强调色用中性纸面，
- * 避免暖底配冷强调。颜色只在这里定义，页面不写死。
+ * 基础色令牌（背景/卡片/文字/次文字/描边）：Muse 原版浅灰底 + 白卡。
+ * 颜色只在这里定义，页面不写死。
  */
 data class AppBaseColors(
     val background: Color,
@@ -168,24 +170,28 @@ data class AppBaseColors(
 )
 
 fun baseColorsFor(accent: AccentColor, dark: Boolean): AppBaseColors = when {
-    dark && accent == AccentColor.ORANGE -> AppBaseColors(
-        background = Color(0xFF171310), surface = Color(0xFF221C17), popup = Color(0xFF241D17),
-        text = Color(0xFFF3E8D8), subText = Color(0xFFA08B74), stroke = Color(0xFF33291F),
-    )
+    // Muse 原版深色对应：深灰底（不用纯黑）+ 灰卡，选中/发送反转为白底黑字
     dark -> AppBaseColors(
-        background = Color(0xFF14161A), surface = Color(0xFF1E2126), popup = Color(0xFF23262D),
-        text = Color(0xFFEDEFF2), subText = Color(0xFF9AA3AE), stroke = Color(0xFF2C3038),
+        background = Color(0xFF17181A), surface = Color(0xFF232428), popup = Color(0xFF2A2B2E),
+        text = Color(0xFFF2F2F3), subText = Color(0xFFA8A8AE), stroke = Color(0xFF333438),
     )
-    accent == AccentColor.ORANGE -> AppBaseColors(
-        background = Color(0xFFFFF8F0), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF221712), subText = Color(0xFF8A7663), stroke = Color(0xFFF0E2D2),
-    )
-    accent == AccentColor.BLUE -> AppBaseColors(
-        background = Color(0xFFF1F4F8), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF16212E), subText = Color(0xFF71808F), stroke = Color(0xFFDDE5EE),
-    )
+    // Muse 原版浅色：页面底 #F1F1F3 / 白卡 / 墨黑字 / 辅助灰 / 发丝线。
+    // 其它强调色也共用这套中性底，只换选中色，避免彩色底。
     else -> AppBaseColors(
-        background = Color(0xFFF7F8F7), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
-        text = Color(0xFF1C211E), subText = Color(0xFF77807A), stroke = Color(0xFFE3E8E4),
+        background = Color(0xFFF1F1F3), surface = Color(0xFFFFFFFF), popup = Color(0xFFFFFFFF),
+        text = Color(0xFF111113), subText = Color(0xFF8A8A8E), stroke = Color(0xFFE6E6E9),
     )
+}
+
+/**
+ * Muse 原版气泡色（设计稿 ideamemo-museyuan-ban-feng-ge）：
+ * 我发的 = 浅蓝 #B7D8F8 + 深蓝字 #0B2A4A；回复 = 浅灰 #E9EAED；
+ * 输入框/搜索框与回复同灰。深色下蓝气泡加深、灰气泡转深灰，关系不变。
+ */
+object MuseBubble {
+    fun me(dark: Boolean): Color = if (dark) Color(0xFF2E5F8F) else Color(0xFFB7D8F8)
+    fun meText(dark: Boolean): Color = if (dark) Color(0xFFEAF3FD) else Color(0xFF0B2A4A)
+    fun reply(dark: Boolean): Color = if (dark) Color(0xFF2A2B2E) else Color(0xFFE9EAED)
+    /** 灰胶囊输入框 / 搜索框底。 */
+    fun input(dark: Boolean): Color = reply(dark)
 }
