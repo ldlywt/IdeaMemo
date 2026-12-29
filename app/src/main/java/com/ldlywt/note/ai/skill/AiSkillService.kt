@@ -11,6 +11,7 @@ import com.ldlywt.note.utils.SharedPreferencesUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -477,5 +478,221 @@ object AiSkillService {
     private fun relatedCacheKey(target: NoteShowBean, candidate: NoteShowBean): String =
         "${target.note.noteId}:${candidate.note.noteId}:" +
             "${target.note.updateTime}:${candidate.note.updateTime}"
+
+    // ---------- 07 每日回声 ----------
+
+    data class EchoPick(val bean: NoteShowBean, val reason: String, val question: String)
+
+    /**
+     * 本地排期选 3 张：那年今日 / 间隔复习 / 近 14 天主题相关；
+     * 7 天内呈现过的不重复；「少推这类」标签权重影响排序。每张标注入选原因。
+     */
+    fun echoPicks(notes: List<NoteShowBean>): List<EchoPick> {
+        val state = AiSkillStore.echoState()
+        val today = java.time.LocalDate.now()
+        val recentShown = state.shownByDate.entries
+            .filter { (date, _) ->
+                runCatching { java.time.LocalDate.parse(date) }.getOrNull()
+                    ?.let { java.time.temporal.ChronoUnit.DAYS.between(it, today) in 1..7 }
+                    ?: false
+            }
+            .flatMap { it.value }.toSet()
+        val pool = notes.filter {
+            !it.note.isDeleted && it.note.content.isNotBlank() &&
+                it.note.noteId !in recentShown && it.note.parentNoteId == null
+        }
+        if (pool.isEmpty()) return emptyList()
+        val now = System.currentTimeMillis()
+        fun weight(bean: NoteShowBean): Int = bean.tagList.sumOf {
+            state.tagWeights[normalizeTagBase(it.tag)] ?: 0
+        }
+        val picks = mutableListOf<Pair<NoteShowBean, String>>()
+        fun add(bean: NoteShowBean?, reason: String) {
+            if (bean != null && picks.none { it.first.note.noteId == bean.note.noteId }) {
+                picks.add(bean to reason)
+            }
+        }
+        // 那年今日：同月同日、至少 30 天前
+        add(
+            pool.filter { bean ->
+                val date = java.time.Instant.ofEpochMilli(bean.note.createTime)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                date.month == today.month && date.dayOfMonth == today.dayOfMonth &&
+                    java.time.temporal.ChronoUnit.DAYS.between(date, today) >= 30
+            }.maxByOrNull { it.note.createTime + weight(it) * 86_400_000L },
+            "on_this_day",
+        )
+        // 近主题：近 14 天高频标签，7–180 天前的同标签卡
+        val recentTags = notes.filter { now - it.note.createTime <= 14L * 86_400_000 }
+            .flatMap { it.tagList }.map { normalizeTagBase(it.tag) }
+            .filter { it.isNotBlank() }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.take(3).map { it.key }.toSet()
+        add(
+            pool.filter { bean ->
+                val age = now - bean.note.createTime
+                age in 7L * 86_400_000..180L * 86_400_000 &&
+                    bean.tagList.any { normalizeTagBase(it.tag) in recentTags }
+            }.maxByOrNull { it.note.createTime + weight(it) * 86_400_000L },
+            "recent_theme",
+        )
+        // 间隔复习：30 天以上，收藏/长文优先
+        add(
+            pool.filter { now - it.note.createTime >= 30L * 86_400_000 }
+                .maxByOrNull { bean ->
+                    (if (bean.note.isCollected) 10_000 else 0) +
+                        bean.note.content.length.coerceAtMost(2000) + weight(bean) * 500
+                },
+            "review",
+        )
+        // 不足 3 张用最老的未呈现卡补齐（仍标注复习）
+        pool.sortedBy { it.note.createTime }.forEach { bean ->
+            if (picks.size < 3) add(bean, "review")
+        }
+        return picks.take(3).map { (bean, reason) ->
+            EchoPick(bean, reason, "")
+        }
+    }
+
+    /** 一卡一问：有 Key 走模型扣原话，无 Key/失败用本地模板（UI 传模板文案）。 */
+    suspend fun echoQuestions(
+        picks: List<EchoPick>,
+        templateQuestions: List<String>,
+    ): List<EchoPick> {
+        if (picks.isEmpty()) return picks
+        val fallback = picks.mapIndexed { index, pick ->
+            pick.copy(question = templateQuestions.getOrElse(index) { templateQuestions.firstOrNull().orEmpty() })
+        }
+        if (!channelReady()) return fallback
+        val instruction = """
+            为每张旧卡提一个问题，只输出 JSON：{"picks":[{"card_id":123,"question":"问题"}]}
+            问题必须扣住卡片原话与时间差，一张卡一个问题；禁止鸡汤与泛泛而谈，不追问。
+        """.trimIndent()
+        return try {
+            val reply = runText(
+                AiSkillId.DAILY_ECHO, instruction,
+                "旧卡：\n" + notesContext(picks.map { it.bean }, maxCharsPerNote = 400),
+            ) { extractJson(it) != null }
+            val obj = extractJson(reply) ?: return fallback
+            val byId = (obj["picks"] as? JsonArray)?.mapNotNull { item ->
+                val entry = item as? JsonObject ?: return@mapNotNull null
+                val id = entry["card_id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                id to entry.str("question")
+            }?.toMap().orEmpty()
+            fallback.map { pick ->
+                val question = byId[pick.bean.note.noteId]
+                if (question.isNullOrBlank()) pick else pick.copy(question = question)
+            }
+        } catch (e: Exception) {
+            fallback
+        }
+    }
+
+    // ---------- 08 Skill 工坊 ----------
+
+    /** 内置 6 个模板（决策复盘/周报/读书卡/会议纪要/分享文案/待办清单）。 */
+    fun builtInSkills(): List<CustomSkill> = listOf(
+        CustomSkill(
+            id = "builtin-decision", name = "决策复盘", scope = "tag", scopeTag = "决策",
+            instruction = "复盘这些决策记录：当时依据、结果、偏差与下次可复用的判断标准。引用原卡 id。",
+            output = "new_card", builtIn = true,
+        ),
+        CustomSkill(
+            id = "builtin-weekly", name = "本周小结", scope = "week",
+            instruction = "把本周记录整理成小结：完成的事、推进中的事、情绪与精力观察、下周最重要的一件事。",
+            output = "new_card", builtIn = true,
+        ),
+        CustomSkill(
+            id = "builtin-reading", name = "读书卡提炼", scope = "month",
+            instruction = "提炼读书笔记中的金句与观点，每条保留出处卡 id，并留出「我的批注」空位。",
+            output = "new_card", builtIn = true,
+        ),
+        CustomSkill(
+            id = "builtin-meeting", name = "会议纪要", scope = "week",
+            instruction = "整理成会议纪要：结论、待办（负责人/时间若有）、未决问题。没有的信息不要编造。",
+            output = "checklist", builtIn = true,
+        ),
+        CustomSkill(
+            id = "builtin-share", name = "分享文案", scope = "week",
+            instruction = "基于这些记录写一段可直接发布的分享文案，口语化、克制，不夸大，不编造数据。",
+            output = "share_text", builtIn = true,
+        ),
+        CustomSkill(
+            id = "builtin-todo", name = "待办清单", scope = "month",
+            instruction = "抽取所有未完成待办，去重合并，按紧急程度排序，输出 Markdown 清单并标注来源卡 id。",
+            output = "checklist", builtIn = true,
+        ),
+    )
+
+    fun allSkills(): List<CustomSkill> = AiSkillStore.customSkills() + builtInSkills()
+
+    fun skillById(id: String): CustomSkill? = allSkills().firstOrNull { it.id == id }
+
+    /** 按 Skill 声明范围选卡（上限 60 张，超出取最近）。 */
+    fun skillScopeNotes(skill: CustomSkill, notes: List<NoteShowBean>): List<NoteShowBean> {
+        val now = System.currentTimeMillis()
+        val filtered = when (skill.scope) {
+            "week" -> notes.filter { now - it.note.createTime <= 7L * 86_400_000 }
+            "month" -> notes.filter { now - it.note.createTime <= 30L * 86_400_000 }
+            "tag" -> notes.filter { bean ->
+                bean.tagList.any {
+                    normalizeTagBase(it.tag) == normalizeTagBase(skill.scopeTag)
+                }
+            }
+            else -> notes
+        }
+        return filtered.filter { it.note.content.isNotBlank() }
+            .sortedByDescending { it.note.createTime }.take(60)
+    }
+
+    /**
+     * 运行自定义 Skill：用户指令 + 平台护栏拼接，护栏不可覆盖；
+     * 只读范围，结果先预览后落卡（UI 负责确认）。
+     */
+    suspend fun runCustomSkill(
+        skill: CustomSkill,
+        scopeNotes: List<NoteShowBean>,
+    ): String {
+        val outputHint = when (skill.output) {
+            "checklist" -> "输出 Markdown 清单（- [ ] 开头）。"
+            "share_text" -> "输出可直接发布的文案正文，不要解释。"
+            else -> "输出一篇可存为笔记的正文，可用简短 Markdown 分点。"
+        }
+        val instruction = "用户 Skill「${skill.name}」指令：${skill.instruction}\n$outputHint" +
+            "\n引用笔记时标注 [id]；只依据提供的笔记，不编造。"
+        return runText(
+            AiSkillId.SKILL_STUDIO, instruction,
+            "范围内的笔记：\n" + notesContext(scopeNotes, maxCharsPerNote = 500),
+        )
+    }
+
+    /** 导出为 JSON（分享给他人导入复现）。 */
+    fun exportSkill(skill: CustomSkill): String =
+        Json { prettyPrint = true; encodeDefaults = true }
+            .encodeToString(CustomSkill.serializer(), skill.copy(builtIn = false))
+
+    /**
+     * 导入校验：字段白名单（范围/输出枚举）、长度上限、强制非内置新 id；
+     * 越权声明（未知范围/输出）直接拒绝并说明。
+     */
+    fun parseImportedSkill(raw: String): CustomSkill {
+        val obj = extractJson(raw) ?: error("不是合法的 JSON")
+        val name = obj.str("name")
+        val instruction = obj.str("instruction")
+        val scope = obj.str("scope").ifBlank { "week" }
+        val output = obj.str("output").ifBlank { "new_card" }
+        require(name.isNotBlank() && name.length <= 40) { "名称为空或过长" }
+        require(instruction.isNotBlank() && instruction.length <= 2000) { "指令为空或过长" }
+        require(scope in listOf("all", "week", "month", "tag")) { "范围声明不合法：$scope" }
+        require(output in listOf("new_card", "checklist", "share_text")) { "输出声明不合法：$output" }
+        return CustomSkill(
+            id = "custom-" + System.currentTimeMillis(),
+            name = name,
+            instruction = instruction,
+            scope = scope,
+            scopeTag = normalizeTagBase(obj.str("scopeTag")).take(20),
+            output = output,
+            builtIn = false,
+        )
+    }
 
 }

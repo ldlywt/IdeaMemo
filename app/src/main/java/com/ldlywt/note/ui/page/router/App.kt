@@ -51,7 +51,11 @@ import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
 import com.ldlywt.note.ui.page.settings.AiImageCardPage
+import com.ldlywt.note.ui.page.settings.AiDailyEchoPage
 import com.ldlywt.note.ui.page.settings.AiSemanticSearchPage
+import com.ldlywt.note.ui.page.settings.AiSkillEditPage
+import com.ldlywt.note.ui.page.settings.AiSkillRunPage
+import com.ldlywt.note.ui.page.settings.AiSkillStudioPage
 import com.ldlywt.note.ui.page.settings.AiInsightPage
 import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
@@ -324,6 +328,24 @@ fun NavHostContainer(
 
         composable<Screen.AiInsight> {
             AiInsightPage(navController = navController)
+        }
+
+        composable<Screen.AiDailyEcho> {
+            AiDailyEchoPage(navController = navController)
+        }
+
+        composable<Screen.AiSkillStudio> {
+            AiSkillStudioPage(navController = navController)
+        }
+
+        composable<Screen.AiSkillEdit> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiSkillEdit>()
+            AiSkillEditPage(navController = navController, skillId = args.skillId)
+        }
+
+        composable<Screen.AiSkillRun> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiSkillRun>()
+            AiSkillRunPage(navController = navController, skillId = args.skillId)
         }
 
         composable<Screen.AiSemanticSearch> {

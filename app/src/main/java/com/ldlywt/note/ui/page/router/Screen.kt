@@ -119,6 +119,22 @@ sealed class Screen {
     @Serializable
     object AiInsight : Screen()
 
+    /** 07 每日回声页：本地排期 3 卡 + 一卡一问。 */
+    @Serializable
+    object AiDailyEcho : Screen()
+
+    /** 08 Skill 工坊列表页。 */
+    @Serializable
+    object AiSkillStudio : Screen()
+
+    /** Skill 编辑页：skillId 为空新建，内置模板编辑存副本。 */
+    @Serializable
+    data class AiSkillEdit(val skillId: String) : Screen()
+
+    /** Skill 运行页：发送预览 → 结果预览 → 落卡。 */
+    @Serializable
+    data class AiSkillRun(val skillId: String) : Screen()
+
     /** 04 语义找一找页：本地混合召回 + 带引用回答。 */
     @Serializable
     object AiSemanticSearch : Screen()
