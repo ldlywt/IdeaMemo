@@ -35,7 +35,7 @@ English | [简体中文](README-CN.md)
 | 📝 **WYSIWYG Markdown** | Rendered editing with no syntax noise, stored as plain `.md`, with a format toolbar and tag suggestions |
 | 🤖 **AI that reviews with you** | AI Insights, a letter to your past-year self, monthly reviews, todo sorting, auto-tagging; free Zhipu GLM key or your own DeepSeek key, stored only on-device |
 | 🔒 **Your data stays yours** | No account, local-first, biometric lock; back up to your own WebDAV / S3 |
-| 🎨 **Made to look good** | 4 style themes × 6 accent colors, dark mode, 3 languages, adjustable font size |
+| 🎨 **Made to look good** | Light-gray canvas, white cards, 5 accent colors, dark mode, 3 languages |
 
 <div align="center">
 <img src="screenshots/promo/en/1.jpg" width="32%" alt="Capture in a tap" />
@@ -45,26 +45,24 @@ English | [简体中文](README-CN.md)
 
 ## 📋 Features
 
-**Capture** — Chat-style home (Chat / List / AI tabs, message bubbles with a bottom composer; images attach above the composer and send together with text) · Card notes (optional titles, text + images) · Voice notes · Rendered Markdown editing · Floating quick-note ball · Receive system shares · Note comments · Multi-select & recycle bin
+**Capture** — Chat-style home (bottom icon nav: Chat / List / AI / Sync; message bubbles with a bottom composer that tucks away while scrolling; images attach above the composer and send together with text) · Card notes (optional titles, text + images) · Voice notes · Rendered Markdown editing · Floating quick-note ball · Receive system shares · Note comments · Multi-select & recycle bin
 
 **Organize & look back** — #Tag system (default tags, pinyin sorting, duplicate tags auto-merged) · Full-text search · Gallery waterfall · Calendar + heatmap · Random stroll & look-back · Insights page (record profile, narrative cards, trends, 26-week heatmap, tag word cloud, composition, time-of-day distribution, personal records)
 
-**AI assistant (Kindling Plan)** — AI hub (chat list, weekly summary, Q&A sorting) · AI Insights (dark-brown envelope opens into a deep report over the last 30 / 90 / 180 / 365 days) · A letter to your past-year self (envelope animation, shareable as a long image) · Old-note reunion · Monthly review · Todo sorting · Tag organizing & auto-tagging · Free Zhipu GLM key or your own DeepSeek key, stored only on-device; unconfigured users are guided to AI setup first
+**AI assistant (Kindling Plan)** — 2026 Annual Report (8-page year-in-notes) · AI hub (chat list, weekly summary, Q&A sorting) · AI Insights (dark-brown envelope opens into a deep report over the last 30 / 90 / 180 / 365 days) · A letter to your past-year self (envelope animation, shareable as a long image) · Old-note reunion · Monthly review · Todo sorting · Tag organizing & auto-tagging · Quick-note triage · Screenshot-to-card · Semantic search · Related notes · Daily echo · Skill workshop · Theme threads · Memory profile · Free Zhipu GLM key or your own DeepSeek key, stored only on-device; unconfigured users are guided to AI setup first
 
 **Data ownership** — WebDAV backup/restore · S3 incremental sync (AWS S3 / R2 / MinIO / OSS / COS) · Phone–desktop data sync (Kindling Plan benefit) · Local ZIP backup · Export Markdown / TXT / HTML · Import from Flomo and more · LAN sharing · Share as image (including advanced share posters)
 
-## 🚧 In development (dev branch, not yet released)
+## ✨ New in 4.2.0
 
-Major updates landed on 2026-12-28, currently in device testing:
+4.2.0 is now released:
 
-- 💬 **Chat-style home**: Chat / List / AI tabs with message bubbles and a bottom composer; images attach above the composer and send together with text, the `+` panel keeps only Album / Camera / Voice, and untagged notes can get an AI-generated tag on send.
-- 🤖 **AI hub**: the AI tab is now an entry page instead of an inline chat — AI chat (separate conversation list), weekly summary, Q&A sorting, AI Insights, a letter to your past-year self, old-note reunion, monthly review, todo sorting and tag organizing; without a key you are guided to AI setup first.
-- ✉️ **Letter & AI Insights**: an envelope animates while generating, then opens and unfolds into letter paper you can scroll and share as a long image with IdeaMemo branding; Insights opens a dark-brown envelope into a deep report (core insight, monthly timeline, recurring patterns, blind spots, a reflection question) shareable as plain text via the system share sheet.
-- 🔑 **Free AI channel**: Zhipu GLM with a free key as the main channel, plus bring-your-own DeepSeek key; keys stay on-device only.
-- 🔥 **Kindling Plan**: Donation Support / Co-creator Plan (¥29.9, thank-you wall listing and data-migration help) / Share Support — any of the three unlocks all benefits (AI features, advanced share posters, desktop data sync); the whole page is gray before unlocking and turns kindling-red after.
-- 📊 **Statistics redesigned as Insights**: record profile, three narrative cards, record trends, a 26-week heatmap, tag word cloud, record composition, time-of-day distribution and personal records, switchable by month / year / all time.
-- ✨ **Motion & density pass**: 36 animation touches across the app (tab capsule, staggered cards, shared-element detail transitions, drawer / editor / image viewer / voice waveform / sync, with reduced-motion fallback) and a single intermediate density tuned for 2K large screens.
-- 🛠️ **Fixes & slimming**: duplicate same-name tags auto-merge on launch, image-viewer zoom/pan jank fixed, drawer jitter fixed, settings rows merged into one-line copy; unused dependencies and extra language resources removed, APK expected to shrink by roughly 1.1–1.6 MB.
+- 🎨 **New look**: light-gray canvas with white cards, minimal line icons, a text-free four-icon bottom nav (Chat / List / AI / Sync) and 5 accent colors (warm orange by default); theme and dark-mode switches apply instantly.
+- 💬 **Chat-style home**: message bubbles with a unified composer; long notes collapse to 12 lines with a "Read more" button, and the top bar / tag row / composer tuck away while scrolling so content gets the screen.
+- 🤖 **AI hub + 8 new AI features**: annual report, letter to your past-year self, AI Insights, quick-note triage, screenshot-to-card, semantic search, related notes, daily echo, Skill workshop, theme threads and a memory profile — all part of the Kindling Plan, powered by a free Zhipu GLM key or your own DeepSeek key, stored only on-device.
+- 🔥 **Kindling Plan**: Donation Support / Co-creator Plan (¥29.9, thank-you wall and data-migration help) / Share Support — any of the three unlocks all benefits; the page is gray before unlocking and turns kindling-red after.
+- 📊 **Insights**: record profile, narrative cards, trends, a 26-week heatmap, tag word cloud, composition, time-of-day distribution and personal records.
+- 🔄 **Phone–desktop sync**: the same WebDAV / S3 account keeps phone and desktop in sync — pull on launch, push on exit, conflicts keep both copies.
 
 ## 🛠️ Build from source
 
