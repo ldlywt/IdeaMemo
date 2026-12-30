@@ -808,7 +808,7 @@ private fun ChatBubble(
                         onTagClick = onTagClick,
                         autoLink = autoLink,
                     )
-                    if (note.content.length > 260 ||
+                    if (note.content.length > 190 ||
                         note.content.count { it == '\n' } >= 12
                     ) {
                         Spacer(Modifier.height(density.spaceXs))

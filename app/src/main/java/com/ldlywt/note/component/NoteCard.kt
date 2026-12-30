@@ -190,7 +190,7 @@ fun NoteCard(
                 }
             }
             // 添加展开/收起按钮（有图限行更紧，阈值相应放宽，避免正文被截断却无入口）
-            if (note.content.length > (maxCollapsedLines?.times(25)
+            if (note.content.length > (maxCollapsedLines?.times(20)
                     ?: if (hasImage) 120 else 200) ||
                 note.content.count { it == '\n' } >= collapsedMaxLines
             ) {
