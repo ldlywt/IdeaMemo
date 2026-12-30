@@ -80,6 +80,9 @@ fun NoteCard(
     onSelectedChange: ((Boolean) -> Unit)? = null,
     autoLink: Boolean = true,
     commentCount: Int = 0,
+    // 首页列表传 12：正文最多显示 12 行，超过用「全文/收起」展开；
+    // null 时沿用原规格（无图 8 行 / 有图 3-4 行）。
+    maxCollapsedLines: Int? = null,
 ) {
 
     var openBottomSheet by rememberSaveable { mutableStateOf(false) }
@@ -94,7 +97,7 @@ fun NoteCard(
     // 飞书卡片规格：圆角16/内边距16x12/标题16/24/正文14/22/辅助12；有图正文收紧限行
     // （有标题 3 行 / 无标题 4 行）；无图保持原 8 行。展开后不限行（用户主动操作）。
     val hasImage = note.attachments.any { it.type == Attachment.Type.IMAGE }
-    val collapsedMaxLines = when {
+    val collapsedMaxLines = maxCollapsedLines ?: when {
         !hasImage -> 8
         note.noteTitle.isNullOrBlank() -> 4
         else -> 3
@@ -187,7 +190,8 @@ fun NoteCard(
                 }
             }
             // 添加展开/收起按钮（有图限行更紧，阈值相应放宽，避免正文被截断却无入口）
-            if (note.content.length > (if (hasImage) 120 else 200) ||
+            if (note.content.length > (maxCollapsedLines?.times(25)
+                    ?: if (hasImage) 120 else 200) ||
                 note.content.count { it == '\n' } >= collapsedMaxLines
             ) {
                 Spacer(modifier = Modifier.height(density.noteCardSmallGap))

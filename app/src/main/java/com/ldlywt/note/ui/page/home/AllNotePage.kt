@@ -392,7 +392,8 @@ fun AllNotePage(
                                                     selectedIds.remove(noteBean.note.noteId)
                                                 }
                                             },
-                                            autoLink = autoLink
+                                            autoLink = autoLink,
+                                            maxCollapsedLines = 12
                                         )
                                         }
                                     }

@@ -749,6 +749,8 @@ private fun ChatBubble(
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
     val hasText = !note.noteTitle.isNullOrBlank() || note.content.isNotBlank()
 
+    // 正文最多 12 行，超过显示「全文/收起」（与列表卡片一致）
+    var isExpanded by rememberSaveable(note.noteId) { mutableStateOf(false) }
     val textOnly = images.isEmpty() && audios.isEmpty() && bean.parentNote == null
     val themeTokens = LocalThemeTokens.current
     val bubbleColor = if (textOnly) themeTokens.bubbleMe else SaltTheme.colors.subBackground
@@ -796,6 +798,7 @@ private fun ChatBubble(
                     // 正文 Markdown 渲染，#标签由 MarkdownText 高亮并可点击跳标签页
                     MarkdownText(
                         markdown = note.content,
+                        maxLines = if (isExpanded) Int.MAX_VALUE else 12,
                         style = SaltTheme.textStyles.paragraph.copy(
                             fontSize = 15.sp,
                             lineHeight = 22.sp,
@@ -805,6 +808,22 @@ private fun ChatBubble(
                         onTagClick = onTagClick,
                         autoLink = autoLink,
                     )
+                    if (note.content.length > 260 ||
+                        note.content.count { it == '\n' } >= 12
+                    ) {
+                        Spacer(Modifier.height(density.spaceXs))
+                        Text(
+                            text = stringResource(
+                                if (isExpanded) R.string.collapse else R.string.read_more
+                            ),
+                            modifier = Modifier
+                                .clickable { isExpanded = !isExpanded }
+                                .padding(vertical = 2.dp),
+                            color = bubbleText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
                 if (images.isNotEmpty()) {
                     if (hasText) Spacer(Modifier.height(density.noteCardBlockGap))
