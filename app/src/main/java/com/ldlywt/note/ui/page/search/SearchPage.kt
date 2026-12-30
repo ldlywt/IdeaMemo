@@ -1,8 +1,6 @@
 package com.ldlywt.note.ui.page.search
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,20 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,14 +37,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,37 +57,37 @@ import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.component.NoteCard
-import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.component.NoteCardFrom
+import com.ldlywt.note.ui.motion.Motion
+import com.ldlywt.note.ui.motion.motionClickable
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
-import com.ldlywt.note.utils.SharedPreferencesUtils
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
+import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** 搜索历史最多展示的行数。 */
 private const val HISTORY_MAX_ROWS = 4
 
-@SuppressLint("StateFlowValueCalledInComposition")
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 搜索页：与全 App 一致的 Muse 风格顶栏——浅灰底、白色圆形返回键、
+ * 灰色胶囊搜索框。不用 M3 SearchBar 展开态（展开后整块主题软色铺满
+ * 顶部、与其它页面不一致）。
+ */
 @Composable
 fun SearchPage(
     navController: NavHostController,
     searchViewModel: SearchViewModel = hiltViewModel()
 ) {
     val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
+    val themeTokens = LocalThemeTokens.current
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
-    // 进入搜索页即展开，直接显示光标、键盘与搜索历史
-    var searchBarExpanded by rememberSaveable { mutableStateOf(true) }
     val searchQuery by searchViewModel.query.collectAsState()
     val searchHistory by searchViewModel.searchHistory.collectAsState()
     val focusRequester = remember { FocusRequester() }
@@ -108,162 +109,175 @@ fun SearchPage(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(SaltTheme.colors.background)) {
-        SearchBar(
-            inputField = {
-                SearchBarDefaults.InputField(
-                    query = searchQuery,
-                    onQueryChange = {
-                        searchViewModel.onQuery(it)
-                        // 输入内容时展开搜索面板，用于展示搜索历史
-                        if (!searchBarExpanded) searchBarExpanded = true
-                    },
-                    onSearch = {
-                        searchBarExpanded = true
-                        searchViewModel.onSearch(it)
-                        keyboardController?.hide()
-                    },
-                    expanded = searchBarExpanded,
-                    onExpandedChange = { },
-                    placeholder = {
-                        Text(
-                            text = stringResource(id = R.string.search_notes_hint),
-                            fontSize = 16.sp,
-                            color = SaltTheme.colors.subText
-                        )
-                    },
-                    leadingIcon = {
-                        IconButton(onClick = { navController.debouncedPopBackStack() }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(id = R.string.back),
-                                tint = SaltTheme.colors.text
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(SaltTheme.colors.background)
+            .statusBarsPadding()
+    ) {
+        // 顶栏：白色圆形返回键 + 灰胶囊搜索框（同首页顶栏高度与间距）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .shadow(2.dp, CircleShape, clip = false)
+                    .clip(CircleShape)
+                    .background(SaltTheme.colors.subBackground)
+                    .clickable { navController.debouncedPopBackStack() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(id = R.string.back),
+                    tint = SaltTheme.colors.text,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(themeTokens.inputBackground)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchViewModel.onQuery(it) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester),
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = SaltTheme.colors.text,
+                        fontSize = 16.sp,
+                    ),
+                    cursorBrush = SolidColor(themeTokens.palette.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            searchViewModel.onSearch(searchQuery)
+                            keyboardController?.hide()
+                        }
+                    ),
+                    decorationBox = { inner ->
+                        if (searchQuery.isEmpty()) {
+                            Text(
+                                text = stringResource(id = R.string.search_notes_hint),
+                                fontSize = 16.sp,
+                                color = SaltTheme.colors.subText,
                             )
                         }
+                        inner()
                     },
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = {
-                                searchViewModel.clearSearchQuery()
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Clear,
-                                    contentDescription = "",
-                                    tint = SaltTheme.colors.text
-                                )
-                            }
-                        }
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedTextColor = SaltTheme.colors.text,
-                        unfocusedTextColor = SaltTheme.colors.text,
-                        cursorColor = palette.primary,
-                        focusedContainerColor = palette.soft,
-                        unfocusedContainerColor = palette.soft
-                    )
                 )
-            },
-            modifier = Modifier
-                // 搜索框展开占满一行 300ms（M3 SearchBar 展开动画 + 上浮淡入）
-                .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Search)
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .focusRequester(focusRequester),
-            expanded = searchBarExpanded,
-            onExpandedChange = { if (!it) navController.debouncedPopBackStack() },
-            shape = RoundedCornerShape(999.dp),
-            colors = SearchBarDefaults.colors(
-                containerColor = palette.soft,
-                dividerColor = Color.Transparent
-            )
-        ) {
-            LazyColumn(
-                Modifier
-                    .background(SaltTheme.colors.background)
-                    .fillMaxSize()
-                    .padding()
-            ) {
-                item {
-                    // 04 语义找一找入口：与关键词搜索并存；薪火内，无 Key 本地召回明示
-                    Row(
+                if (searchQuery.isNotEmpty()) {
+                    Icon(
+                        imageVector = Icons.Rounded.Clear,
+                        contentDescription = stringResource(id = R.string.clear),
+                        tint = SaltTheme.colors.subText,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(SaltTheme.colors.subBackground)
-                            .clickable {
-                                scope.launch {
-                                    if (SharedPreferencesUtils.proActivated.first()) {
-                                        navController.navigate(Screen.AiSemanticSearch) {
-                                            launchSingleTop = true
-                                        }
-                                    } else {
-                                        navController.navigate(Screen.DonatePage) {
-                                            launchSingleTop = true
-                                        }
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .clickable { searchViewModel.clearSearchQuery() },
+                    )
+                }
+            }
+        }
+
+        LazyColumn(
+            Modifier
+                .background(SaltTheme.colors.background)
+                .fillMaxSize()
+        ) {
+            item {
+                // 04 语义找一找入口：与关键词搜索并存；薪火内，无 Key 本地召回明示
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(SaltTheme.colors.subBackground)
+                        .clickable {
+                            scope.launch {
+                                if (SharedPreferencesUtils.proActivated.first()) {
+                                    navController.navigate(Screen.AiSemanticSearch) {
+                                        launchSingleTop = true
+                                    }
+                                } else {
+                                    navController.navigate(Screen.DonatePage) {
+                                        launchSingleTop = true
                                     }
                                 }
                             }
-                            .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.ai_skill_search_ask_entry),
-                            color = SaltTheme.colors.text,
-                            fontSize = 14.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        )
-                    }
-                }
-                item {
-                    SearchFilterChips(
-                        selected = searchFilter,
-                        onSelect = { searchFilter = it },
+                        }
+                        .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.ai_skill_search_ask_entry),
+                        color = SaltTheme.colors.text,
+                        fontSize = 14.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                     )
                 }
-                if (searchQuery.isBlank()) {
-                    item {
-                        SearchHistorySection(
-                            history = searchHistory,
-                            onSearch = { keyword ->
-                                searchViewModel.onQuery(keyword)
-                                searchViewModel.onSearch(keyword)
-                                keyboardController?.hide()
-                            },
-                            onRemove = searchViewModel::removeSearchHistory,
-                            onClear = searchViewModel::clearSearchHistory
+            }
+            item {
+                SearchFilterChips(
+                    selected = searchFilter,
+                    onSelect = { searchFilter = it },
+                )
+            }
+            if (searchQuery.isBlank()) {
+                item {
+                    SearchHistorySection(
+                        history = searchHistory,
+                        onSearch = { keyword ->
+                            searchViewModel.onQuery(keyword)
+                            searchViewModel.onSearch(keyword)
+                            keyboardController?.hide()
+                        },
+                        onRemove = searchViewModel::removeSearchHistory,
+                        onClear = searchViewModel::clearSearchHistory
+                    )
+                }
+            } else {
+                item {
+                    Text(
+                        text = stringResource(id = R.string.search_result_count, visibleList.size),
+                        fontSize = 13.5.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        color = SaltTheme.colors.subText,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                    )
+                }
+                items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
+                    Box(
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = null,
+                            placementSpec = Motion.cardSpring(),
+                            fadeOutSpec = null,
                         )
-                    }
-                } else {
-                    item {
-                        Text(
-                            text = stringResource(id = R.string.search_result_count, visibleList.size),
-                            fontSize = 13.5.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            color = SaltTheme.colors.subText,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        )
-                    }
-                    items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
-                        Box(
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = null,
-                                placementSpec = Motion.cardSpring(),
-                                fadeOutSpec = null,
-                            )
-                        ) {
+                    ) {
                         NoteCard(
                             noteShowBean = visibleList[index],
                             navHostController = navController,
                             from = NoteCardFrom.SEARCH,
                             highlightText = searchQuery.trim() // 传入搜索关键词以实现高亮
                         )
-                        }
                     }
                 }
-                item {
-                    Spacer(modifier = Modifier.height(60.dp))
-                }
+            }
+            item {
+                Spacer(modifier = Modifier.height(60.dp))
             }
         }
     }

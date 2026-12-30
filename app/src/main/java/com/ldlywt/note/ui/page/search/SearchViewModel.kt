@@ -31,12 +31,14 @@ class SearchViewModel @Inject constructor(private val tagNoteRepo: TagNoteRepo) 
     init {
 
         viewModelScope.launch(Dispatchers.IO) {
-            notes = tagNoteRepo.queryAllNoteShowBeanList()
-            // 笔记加载完成前用户已输入/点了搜索历史时，结果先为空；
-            // 加载完按当前关键词补算一次，不用用户重新输入
-            val pendingQuery = _query.value
-            if (pendingQuery.isNotBlank()) {
-                dataFlow.value = getSearchResults(pendingQuery, notes)
+            // 持续订阅笔记流（已排除回收站）：删除/编辑/撤销后自动刷新结果，
+            // 不再是进页面时的一次性快照——否则删完卡片还留在搜索页。
+            tagNoteRepo.queryAllMemosFlow("UPDATE_TIME_DESC").collect { latest ->
+                notes = latest
+                val pendingQuery = _query.value
+                if (pendingQuery.isNotBlank()) {
+                    dataFlow.value = getSearchResults(pendingQuery, notes)
+                }
             }
         }
         viewModelScope.launch {
