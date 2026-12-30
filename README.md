@@ -22,7 +22,7 @@ English | [简体中文](README-CN.md)
 
 **[🇨🇳 Mainland China direct](https://idememo-apk-download.app.workbuddy.host/?sharecode=JQEC5BSCZ6&shareId=365f6655f3f2419db78709661ac8eabf)** · [🌐 Website](https://ldlywt.github.io/)
 
-<img src="screenshots/promo/en/overview.jpg" alt="IdeaMemo feature overview" width="100%" />
+<img src="screenshots/promo/en/overview-v420.jpg" alt="IdeaMemo feature overview" width="100%" />
 
 </div>
 
@@ -38,9 +38,9 @@ English | [简体中文](README-CN.md)
 | 🎨 **Made to look good** | Light-gray canvas, white cards, 5 accent colors, dark mode, 3 languages |
 
 <div align="center">
-<img src="screenshots/promo/en/1.jpg" width="32%" alt="Capture in a tap" />
-<img src="screenshots/promo/en/3.jpg" width="32%" alt="AI assistant" />
-<img src="screenshots/promo/en/5.jpg" width="32%" alt="Your data stays yours" />
+<img src="screenshots/promo/en/1-v420.jpg" width="32%" alt="Capture in a tap" />
+<img src="screenshots/promo/en/3-v420.jpg" width="32%" alt="AI assistant" />
+<img src="screenshots/promo/en/5-v420.jpg" width="32%" alt="Your data stays yours" />
 </div>
 
 ## 📋 Features
