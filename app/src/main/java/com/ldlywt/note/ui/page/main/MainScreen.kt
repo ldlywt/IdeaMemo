@@ -258,7 +258,7 @@ fun MainScreen(navController: NavHostController) {
                                     add(
                                         DrawerNavItem(
                                             label = stringResource(R.string.nav_settings),
-                                            icon = LineIconKind.Gear,
+                                            icon = null,
                                             selected = pagerState.currentPage == 5,
                                             onClick = {
                                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)

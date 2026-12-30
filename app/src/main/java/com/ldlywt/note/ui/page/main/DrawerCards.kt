@@ -221,7 +221,7 @@ private fun RowScope.DrawerHeaderStat(value: Int, label: String, color: Color) {
 /** 侧边栏列表项：主题图标 + 右侧计数；选中态主题浅底。 */
 internal data class DrawerNavItem(
     val label: String,
-    val icon: LineIconKind,
+    val icon: LineIconKind?,
     val count: Int? = null,
     val selected: Boolean = false,
     val onClick: () -> Unit,
@@ -249,7 +249,12 @@ private fun DrawerNavRow(item: DrawerNavItem) {
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DrawerIconBox(kind = item.icon)
+        // 无图标项保留同宽占位，文字与下面带图标的行对齐
+        if (item.icon != null) {
+            DrawerIconBox(kind = item.icon)
+        } else {
+            Spacer(Modifier.size(28.dp))
+        }
         Spacer(Modifier.width(12.dp))
         Text(
             text = item.label,
