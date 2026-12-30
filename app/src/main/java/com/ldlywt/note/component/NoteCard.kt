@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -160,6 +161,8 @@ fun NoteCard(
                 Spacer(modifier = Modifier.height(density.noteCardSmallGap))
             }
             Box(modifier = Modifier.fillMaxWidth()) {
+              // key(isExpanded)：展开/收起时重建底层 TextView，只改 maxLines 真机收起不生效
+              key(isExpanded) {
                 MarkdownText(
                     modifier = if (from == NoteCardFrom.SEARCH && highlightText.isNotBlank())
                         Modifier.padding(end = 14.dp) else Modifier,
@@ -177,6 +180,7 @@ fun NoteCard(
                     highlightText = highlightText,
                     autoLink = autoLink
                 )
+              }
                 // 搜索长文时，在正文右侧绘制关键词命中位置标记
                 if (from == NoteCardFrom.SEARCH && highlightText.isNotBlank()) {
                     SearchMatchIndicator(
@@ -199,7 +203,7 @@ fun NoteCard(
                     text = if (isExpanded) stringResource(R.string.read_more) else stringResource(R.string.collapse),
                     modifier = Modifier
                         .clickable { isExpanded = !isExpanded }
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
                     color = SaltTheme.colors.text,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold

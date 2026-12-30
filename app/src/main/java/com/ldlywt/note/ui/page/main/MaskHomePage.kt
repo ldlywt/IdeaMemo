@@ -52,6 +52,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -731,7 +732,7 @@ private fun ChatHomeTab(
 }
 
 /**
- * 聊天气泡（Muse 原版）：纯文字笔记 = 右对齐浅蓝气泡（max 82%、圆角 24/尾 8）；
+ * 聊天气泡（Muse 原版）：纯文字笔记 = 右对齐浅蓝气泡（max 92%、圆角 24/尾 8）；
  * 带图/语音/引用 = 左对齐白色笔记卡（max 92%）。#标签可点，点气泡进详情。
  */
 @Composable
@@ -760,7 +761,7 @@ private fun ChatBubble(
             Column(
                 modifier = Modifier
                     .align(if (textOnly) Alignment.CenterEnd else Alignment.CenterStart)
-                    .widthIn(max = maxWidth * if (textOnly) 0.82f else 0.92f)
+                    .widthIn(max = maxWidth * 0.92f)
                     .clip(
                         if (textOnly) RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp, themeTokens.bubbleCorner)
                         else RoundedCornerShape(themeTokens.cardCorner, themeTokens.cardCorner, themeTokens.cardCorner, 8.dp)
@@ -796,18 +797,22 @@ private fun ChatBubble(
                 }
                 if (note.content.isNotBlank()) {
                     // 正文 Markdown 渲染，#标签由 MarkdownText 高亮并可点击跳标签页
-                    MarkdownText(
-                        markdown = note.content,
-                        maxLines = if (isExpanded) Int.MAX_VALUE else 12,
-                        style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = bubbleText,
-                        ),
-                        linkColor = bubbleText,
-                        onTagClick = onTagClick,
-                        autoLink = autoLink,
-                    )
+                    // key(isExpanded)：展开/收起时重建底层 TextView，
+                    // 否则只改 maxLines 真机上收起不生效
+                    key(isExpanded) {
+                        MarkdownText(
+                            markdown = note.content,
+                            maxLines = if (isExpanded) Int.MAX_VALUE else 12,
+                            style = SaltTheme.textStyles.paragraph.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                color = bubbleText,
+                            ),
+                            linkColor = bubbleText,
+                            onTagClick = onTagClick,
+                            autoLink = autoLink,
+                        )
+                    }
                     if (note.content.length > 190 ||
                         note.content.count { it == '\n' } >= 12
                     ) {
@@ -818,7 +823,7 @@ private fun ChatBubble(
                             ),
                             modifier = Modifier
                                 .clickable { isExpanded = !isExpanded }
-                                .padding(vertical = 2.dp),
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
                             color = bubbleText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
