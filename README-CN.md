@@ -22,7 +22,7 @@
 
 **[🇨🇳 中国大陆直达](https://idememo-apk-download.app.workbuddy.host/?sharecode=JQEC5BSCZ6&shareId=365f6655f3f2419db78709661ac8eabf)** · [🌐 官网](https://ldlywt.github.io/)
 
-<img src="screenshots/promo/overview.jpg" alt="IdeaMemo 功能总览" width="100%" />
+<img src="screenshots/promo/overview-v420.jpg" alt="IdeaMemo 功能总览" width="100%" />
 
 </div>
 
@@ -38,9 +38,9 @@
 | 🎨 **好看好用** | 浅灰底白卡、5 种主题色、深色模式、三语切换 |
 
 <div align="center">
-<img src="screenshots/promo/1.jpg" width="32%" alt="灵感随手记" />
-<img src="screenshots/promo/3.jpg" width="32%" alt="AI 助手" />
-<img src="screenshots/promo/5.jpg" width="32%" alt="数据在自己手里" />
+<img src="screenshots/promo/1-v420.jpg" width="32%" alt="灵感随手记" />
+<img src="screenshots/promo/3-v420.jpg" width="32%" alt="AI 助手" />
+<img src="screenshots/promo/5-v420.jpg" width="32%" alt="数据在自己手里" />
 </div>
 
 ## 📋 功能一览
