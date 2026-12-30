@@ -1,6 +1,12 @@
 package com.ldlywt.note.ui.page.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -53,6 +59,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +100,7 @@ import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.TextButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -110,6 +119,9 @@ fun AllNotePage(
     onBatchDeleteConsumed: () -> Unit = {},
     onSelectionModeChange: (Boolean) -> Unit = {},
     onCommentClick: (NoteShowBean) -> Unit = {},
+    // 滚动让位：首页层持有收起状态，本页上报是否离开顶部，标签行随之收起/恢复
+    chromeCollapsed: Boolean = false,
+    onChromeCollapsedChange: (Boolean) -> Unit = {},
 ) {
     val tokens = LocalDensityTokens.current
     val palette = com.ldlywt.note.ui.theme.LocalAppPalette.current
@@ -215,6 +227,27 @@ fun AllNotePage(
     // 批量选择时通知首页收起统一输入坞
     LaunchedEffect(selectionMode) { onSelectionModeChange(selectionMode) }
 
+    // 滚动让位上报：列表/瀑布任一离开顶部即通知首页收起标签行与输入坞，
+    // 滚回顶部恢复。带迟滞（离开 >48px 才收、回到 <8px 才展），
+    // 避免收起后内容区变高导致临界点反复横跳。
+    val chromeCollapsedState = rememberUpdatedState(chromeCollapsed)
+    val chromeCallback = rememberUpdatedState(onChromeCollapsedChange)
+    LaunchedEffect(isGalleryMode) {
+        snapshotFlow {
+            if (isGalleryMode) {
+                galleryState.firstVisibleItemIndex to galleryState.firstVisibleItemScrollOffset
+            } else {
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }
+        }.distinctUntilChanged().collect { (index, offset) ->
+            val collapsed = chromeCollapsedState.value
+            if (!collapsed && (index > 0 || offset > 48)) {
+                chromeCallback.value(true)
+            } else if (collapsed && index == 0 && offset < 8) {
+                chromeCallback.value(false)
+            }
+        }
+    }
 
     // 只渲染中间内容：顶栏与输入坞由首页层统一提供，三 tab 共用
     Column(
@@ -273,7 +306,15 @@ fun AllNotePage(
             }
         }
         // 搜索只在顶栏右上角，列表内容区不加搜索胶囊（底部导航设计稿）
-        if (filterTags.isNotEmpty() && !selectionMode) {
+        // 滚动让位：向下滚动时标签行整行收起给内容区让高，滚回顶部恢复；
+        // chip 尺寸不变。批量选择时同样不显示。
+        AnimatedVisibility(
+            visible = filterTags.isNotEmpty() && !selectionMode && !chromeCollapsed,
+            enter = expandVertically(tween(Motion.Panel, easing = Motion.EaseOut)) +
+                fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
+            exit = shrinkVertically(tween(Motion.Panel, easing = Motion.EaseOut)) +
+                fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
+        ) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

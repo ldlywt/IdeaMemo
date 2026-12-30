@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,17 +61,24 @@ fun WorkBuddyTopBar(
     showActions: Boolean = true,
     showMore: Boolean = showActions,
     showMoreDot: Boolean = false,
+    // 滚动让位：内容滚动时顶栏只收紧上下 padding（按钮 48dp 不变），给内容区让高
+    compact: Boolean = false,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
     val palette = LocalAppPalette.current
+    val barHeight by animateDpAsState(
+        targetValue = if (compact) 56.dp else 68.dp,
+        animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
+        label = "topBarCompactHeight",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
-            .height(68.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .height(barHeight)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：悬浮白色圆形汉堡键（统一线条图标，柔和投影）
