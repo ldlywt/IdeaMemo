@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -104,25 +105,68 @@ private data class KindlingColors(
     val gray: Color,
     val onAccent: Color,
     val heroGradient: List<Color>,
+    val bgGradient: List<Color>,
+    val heroText: Color,
+    val heroSub: Color,
+    val iconBg: Color,
+    val entryIconBg: Color,
+    val entryIconTint: Color,
+    val divider: Color,
 )
 
 private fun kindlingFrom(
     tokens: com.ldlywt.note.ui.theme.AppThemeTokens,
     activated: Boolean,
 ): KindlingColors {
-    val accent = if (activated) tokens.palette.strong else tokens.palette.muted
+    if (!activated) {
+        // 未开启：灰调，跟随当前主题令牌，强调色弱化
+        return KindlingColors(
+            bg = tokens.base.background,
+            card = tokens.base.surface,
+            text = tokens.base.text,
+            sub = tokens.base.subText,
+            gold = tokens.palette.muted,
+            orange = tokens.palette.primary,
+            coral = tokens.palette.muted,
+            red = tokens.palette.strong,
+            gray = tokens.base.subText,
+            onAccent = tokens.palette.onStrong,
+            heroGradient = listOf(tokens.base.surface, tokens.base.surface, tokens.palette.soft),
+            bgGradient = listOf(tokens.base.background, tokens.base.background),
+            heroText = tokens.base.text,
+            heroSub = tokens.base.subText,
+            iconBg = tokens.palette.soft,
+            entryIconBg = tokens.palette.soft,
+            entryIconTint = tokens.base.text,
+            divider = tokens.base.subText.copy(alpha = 0.12f),
+        )
+    }
+    // 已开启：整页薪火红。浅色面浅红渐变底 + 火焰红 Hero；
+    // 深色面深红棕底，Hero 同样火焰红，白卡换暖深卡。
+    val dark = tokens.isDark
     return KindlingColors(
-        bg = tokens.base.background,
-        card = tokens.base.surface,
-        text = tokens.base.text,
-        sub = tokens.base.subText,
-        gold = accent,
-        orange = tokens.palette.primary,
-        coral = accent,
-        red = tokens.palette.strong,
-        gray = tokens.base.subText,
-        onAccent = tokens.palette.onStrong,
-        heroGradient = listOf(tokens.base.surface, tokens.base.surface, tokens.palette.soft),
+        bg = if (dark) Color(0xFF1D0F0C) else Color(0xFFFFF3EC),
+        card = if (dark) Color(0xFF2B1A14) else Color.White,
+        text = if (dark) Color(0xFFF7E8E0) else Color(0xFF2B1410),
+        sub = if (dark) Color(0xFFC4A294) else Color(0xFF9A7A6E),
+        gold = Color(0xFFD63A16),
+        orange = Color(0xFFE8491D),
+        coral = Color(0xFFD63A16),
+        red = Color(0xFFD63A16),
+        gray = if (dark) Color(0xFFB08A7A) else Color(0xFFB08A7A),
+        onAccent = Color.White,
+        heroGradient = listOf(Color(0xFFE8491D), Color(0xFFC22E12)),
+        bgGradient = if (dark) {
+            listOf(Color(0xFF2A130D), Color(0xFF1D0F0C), Color(0xFF1D0F0C))
+        } else {
+            listOf(Color(0xFFFDE8E0), Color(0xFFFFF3EC), Color(0xFFFFF8F3))
+        },
+        heroText = Color.White,
+        heroSub = Color(0xFFFFD9CC),
+        iconBg = if (dark) Color(0xFF3D1E14) else Color(0xFFFDE8E0),
+        entryIconBg = Color(0xFFD63A16),
+        entryIconTint = Color.White,
+        divider = if (dark) Color(0xFF3A241B) else Color(0xFFF7E3DA),
     )
 }
 
@@ -136,7 +180,6 @@ private val LocalKindling = compositionLocalOf {
 }
 
 // 页面内沿用 Warm* 命名，实际取当前格调（灰 / 红）的颜色。
-private val WarmBg: Color @Composable get() = LocalKindling.current.bg
 private val WarmCard: Color @Composable get() = LocalKindling.current.card
 private val WarmText: Color @Composable get() = LocalKindling.current.text
 private val WarmSub: Color @Composable get() = LocalKindling.current.sub
@@ -146,6 +189,10 @@ private val WarmCoral: Color @Composable get() = LocalKindling.current.coral
 private val WarmRed: Color @Composable get() = LocalKindling.current.red
 private val WarmGray: Color @Composable get() = LocalKindling.current.gray
 private val WarmOnAccent: Color @Composable get() = LocalKindling.current.onAccent
+private val WarmHeroText: Color @Composable get() = LocalKindling.current.heroText
+private val WarmHeroSub: Color @Composable get() = LocalKindling.current.heroSub
+private val WarmIconBg: Color @Composable get() = LocalKindling.current.iconBg
+private val WarmDivider: Color @Composable get() = LocalKindling.current.divider
 
 private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
@@ -229,7 +276,7 @@ private fun CampfireHero(activated: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(WarmCard)
+            .background(Brush.linearGradient(LocalKindling.current.heroGradient))
             .padding(horizontal = 22.dp, vertical = 26.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -237,20 +284,20 @@ private fun CampfireHero(activated: Boolean) {
             Icon(
                 imageVector = Icons.Outlined.Whatshot,
                 contentDescription = null,
-                tint = WarmOrange,
+                tint = if (activated) WarmHeroText else WarmOrange,
                 modifier = Modifier.size(34.dp),
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.support_hero_title_prefix),
-                    color = WarmText,
+                    color = WarmHeroText,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(R.string.support_hero_title_accent),
-                    color = WarmText,
+                    color = WarmHeroText,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -260,7 +307,7 @@ private fun CampfireHero(activated: Boolean) {
                 text = stringResource(
                     if (activated) R.string.kindling_status_on_sub else R.string.support_hero_sub
                 ),
-                color = WarmSub,
+                color = WarmHeroSub,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 textAlign = TextAlign.Center,
@@ -269,14 +316,14 @@ private fun CampfireHero(activated: Boolean) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(LocalAppPalette.current.soft)
+                    .background(if (activated) Color.White.copy(alpha = 0.16f) else LocalAppPalette.current.soft)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Whatshot,
                     contentDescription = null,
-                    tint = WarmText,
+                    tint = WarmHeroText,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -284,7 +331,7 @@ private fun CampfireHero(activated: Boolean) {
                     text = stringResource(
                         if (activated) R.string.kindling_status_on else R.string.kindling_status_off
                     ),
-                    color = WarmText,
+                    color = WarmHeroText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -312,14 +359,17 @@ private fun HubEntryCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(LocalKindling.current.entryIconBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = WarmText,
-                modifier = Modifier.size(25.dp),
+                tint = LocalKindling.current.entryIconTint,
+                modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -672,12 +722,11 @@ private fun SupportScaffold(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmBg),
+            .background(Brush.verticalGradient(LocalKindling.current.bgGradient)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(WarmBg)
                 .statusBarsPadding()
                 .padding(
                     horizontal = 16.dp,
@@ -884,13 +933,16 @@ private fun BenefitRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(WarmIconBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = WarmSub,
+                tint = tint,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -920,7 +972,7 @@ private fun BenefitDivider() {
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .height(1.dp)
-            .background(WarmSub.copy(alpha = 0.12f)),
+            .background(WarmDivider),
     )
 }
 
