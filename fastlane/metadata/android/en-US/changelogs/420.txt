@@ -1,0 +1,5 @@
+- Fresh Muse look: light-gray canvas with white cards, four-icon capsule bottom nav, five accent themes with instant light/dark switching
+- 12-line card folding with "Show full", scroll-aware top/bottom bars and quick-capture button, unified empty-state tray
+- Full-screen document detail/editor with Feishu typography and consistent control sizing
+- 8-page annual recap, scrollable pure-Compose AI answers, AI tags appended to note body
+- Fixes for search highlighting, full-size image preview, flomo import, related-note dedup and sync dedup

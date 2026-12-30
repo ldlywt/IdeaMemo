@@ -185,10 +185,16 @@ jobs:
           generate_release_notes: false
           body: |
             ### 中文
-            - 聊天式首页、AI 入口与洞察 / 一封信，智谱免费通道免 Key 可用
-            - 薪火计划、全局动效与界面细节优化
+            - 全新 Muse 视觉：浅灰底白卡、四图标胶囊底栏、五套主题色与深浅模式即时切换
+            - 首页卡片 12 行折叠「显示全文」、顶底滚动让位与速记按钮、统一空状态托盘图
+            - 详情/编辑全屏文档版与飞书字号体系，控件尺寸与间距统一
+            - 8 页年度总结报告、AI 长回答纯 Compose 可滚动、AI 标签自动写入正文末尾
+            - 修复搜索高亮、图片大图预览、flomo 导入、相关笔记去重与数据同步去重
 
             ### English
-            - Chat-style home, AI hub with insights & year letter, free Zhipu GLM channel (no API key needed)
-            - Ember Plan, refined motion and UI polish
+            - Fresh Muse look: light-gray canvas with white cards, four-icon capsule bottom nav, five accent themes with instant light/dark switching
+            - 12-line card folding with "Show full", scroll-aware top/bottom bars and quick-capture button, unified empty-state tray
+            - Full-screen document detail/editor with Feishu typography and consistent control sizing
+            - 8-page annual recap, scrollable pure-Compose AI answers, AI tags appended to note body
+            - Fixes for search highlighting, full-size image preview, flomo import, related-note dedup and sync dedup
           fail_on_unmatched_files: false
