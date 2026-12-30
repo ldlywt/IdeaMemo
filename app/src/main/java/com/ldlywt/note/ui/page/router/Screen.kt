@@ -103,6 +103,10 @@ sealed class Screen {
     @Serializable
     object AiTagOrganize : Screen()
 
+    /** 年度总结报告：8 页横滑，本地真实统计，AI 栏目首个入口。 */
+    @Serializable
+    object AiAnnualReport : Screen()
+
     /** 写给过去一年自己的一封信：信封动画生成页，展开信纸可滑动/分享。 */
     @Serializable
     object AiYearLetter : Screen()
@@ -119,6 +123,38 @@ sealed class Screen {
     @Serializable
     object AiInsight : Screen()
 
+    /** 09 主题脉络 · 成文页。 */
+    @Serializable
+    object AiThemeThreads : Screen()
+
+    /** 10 记忆档案页：默认关，只存本机。 */
+    @Serializable
+    object AiMemoryProfile : Screen()
+
+    /** 07 每日回声页：本地排期 3 卡 + 一卡一问。 */
+    @Serializable
+    object AiDailyEcho : Screen()
+
+    /** 08 Skill 工坊列表页。 */
+    @Serializable
+    object AiSkillStudio : Screen()
+
+    /** Skill 编辑页：skillId 为空新建，内置模板编辑存副本。 */
+    @Serializable
+    data class AiSkillEdit(val skillId: String) : Screen()
+
+    /** Skill 运行页：发送预览 → 结果预览 → 落卡。 */
+    @Serializable
+    data class AiSkillRun(val skillId: String) : Screen()
+
+    /** 04 语义找一找页：本地混合召回 + 带引用回答。 */
+    @Serializable
+    object AiSemanticSearch : Screen()
+
+    /** 03 截图识卡页：图片卡手动识别，逐项确认，OCR 全文进搜索索引。 */
+    @Serializable
+    data class AiImageCard(val noteId: Long) : Screen()
+
     /** AI 灵感功能结果页：feature 为 AiFeatureKind.name（旧笔记重逢/本月回顾/待办梳理）。 */
     @Serializable
     data class AiFeature(val feature: String) : Screen()
@@ -133,11 +169,7 @@ sealed class Screen {
         val sessionId: Long? = null,
         val initialPrompt: String? = null,
         val newChat: Boolean = false,
-        /** 快捷提问自带的时间范围（SummaryRange.name）；非空表示开新对话并用此范围。 */
-        val rangeName: String? = null,
-        /** 快捷提问自带的标签范围；null = 全部标签（不叠加历史会话标签）。 */
-        val tag: String? = null,
-        /** 洞察深聊引用的笔记 id；pinnedOnly 时只参考这些笔记。 */
+        /** 洞察深聊引用的笔记 id；pinnedOnly 时只参考这些笔记。参考范围由提问意图解析，不走路由参数。 */
         val pinnedNoteIds: List<Long> = emptyList(),
         val pinnedOnly: Boolean = false,
         /** 提问梳理入口：空状态展示预设问题 chips（月度回顾/待办梳理等）。 */

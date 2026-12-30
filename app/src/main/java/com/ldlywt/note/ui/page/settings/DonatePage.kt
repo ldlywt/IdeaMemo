@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,7 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +68,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.component.DesignMono
+import com.ldlywt.note.component.DesignSerif
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
@@ -86,9 +89,9 @@ import kotlinx.coroutines.launch
  */
 
 /**
- * 薪火整页双格调：未开启 = 中性灰（柴火未点燃），开启后 = 薪火红（整页转暖红）。
- * 首页与三个子页共用同一套 [KindlingColors]，由 [SupportScaffold] 按激活状态注入，
- * 页面内所有背景/卡片/文字/图标/按钮都跟随，不再有写死的暖色。
+ * 薪火页配色随当前主题色，
+ * 不再写死灰/黑。未开启强调色用 muted 弱化，已开启用 strong 点亮，
+ * 状态仍靠文字区分；底/卡/字全部取当前主题令牌。
  */
 private data class KindlingColors(
     val bg: Color,
@@ -102,42 +105,81 @@ private data class KindlingColors(
     val gray: Color,
     val onAccent: Color,
     val heroGradient: List<Color>,
+    val bgGradient: List<Color>,
+    val heroText: Color,
+    val heroSub: Color,
+    val iconBg: Color,
+    val entryIconBg: Color,
+    val entryIconTint: Color,
+    val divider: Color,
 )
 
-/** 未开启：整页灰色格调。 */
-private val KindlingGrayColors = KindlingColors(
-    bg = Color(0xFF141414),
-    card = Color(0xFF232323),
-    text = Color(0xFFE8E8E8),
-    sub = Color(0xFFA6A6A6),
-    gold = Color(0xFF9A9A9A),
-    orange = Color(0xFF808080),
-    coral = Color(0xFF8F8F8F),
-    red = Color(0xFF7A7A7A),
-    gray = Color(0xFF8A8A8A),
-    onAccent = Color(0xFF1A1A1A),
-    heroGradient = listOf(Color(0xFF262626), Color(0xFF1C1C1C), Color(0xFF141414)),
-)
+private fun kindlingFrom(
+    tokens: com.ldlywt.note.ui.theme.AppThemeTokens,
+    activated: Boolean,
+): KindlingColors {
+    if (!activated) {
+        // 未开启：灰调，跟随当前主题令牌，强调色弱化
+        return KindlingColors(
+            bg = tokens.base.background,
+            card = tokens.base.surface,
+            text = tokens.base.text,
+            sub = tokens.base.subText,
+            gold = tokens.palette.muted,
+            orange = tokens.palette.primary,
+            coral = tokens.palette.muted,
+            red = tokens.palette.strong,
+            gray = tokens.base.subText,
+            onAccent = tokens.palette.onStrong,
+            heroGradient = listOf(tokens.base.surface, tokens.base.surface, tokens.palette.soft),
+            bgGradient = listOf(tokens.base.background, tokens.base.background),
+            heroText = tokens.base.text,
+            heroSub = tokens.base.subText,
+            iconBg = tokens.palette.soft,
+            entryIconBg = tokens.palette.soft,
+            entryIconTint = tokens.base.text,
+            divider = tokens.base.subText.copy(alpha = 0.12f),
+        )
+    }
+    // 已开启：整页薪火红。浅色面浅红渐变底 + 火焰红 Hero；
+    // 深色面深红棕底，Hero 同样火焰红，白卡换暖深卡。
+    val dark = tokens.isDark
+    return KindlingColors(
+        bg = if (dark) Color(0xFF1D0F0C) else Color(0xFFFFF3EC),
+        card = if (dark) Color(0xFF2B1A14) else Color.White,
+        text = if (dark) Color(0xFFF7E8E0) else Color(0xFF2B1410),
+        sub = if (dark) Color(0xFFC4A294) else Color(0xFF9A7A6E),
+        gold = Color(0xFFD63A16),
+        orange = Color(0xFFE8491D),
+        coral = Color(0xFFD63A16),
+        red = Color(0xFFD63A16),
+        gray = if (dark) Color(0xFFB08A7A) else Color(0xFFB08A7A),
+        onAccent = Color.White,
+        heroGradient = listOf(Color(0xFFE8491D), Color(0xFFC22E12)),
+        bgGradient = if (dark) {
+            listOf(Color(0xFF2A130D), Color(0xFF1D0F0C), Color(0xFF1D0F0C))
+        } else {
+            listOf(Color(0xFFFDE8E0), Color(0xFFFFF3EC), Color(0xFFFFF8F3))
+        },
+        heroText = Color.White,
+        heroSub = Color(0xFFFFD9CC),
+        iconBg = if (dark) Color(0xFF3D1E14) else Color(0xFFFDE8E0),
+        entryIconBg = Color(0xFFD63A16),
+        entryIconTint = Color.White,
+        divider = if (dark) Color(0xFF3A241B) else Color(0xFFF7E3DA),
+    )
+}
 
-/** 已开启：整页薪火红色格调。 */
-private val KindlingRedColors = KindlingColors(
-    bg = Color(0xFF1C0A07),
-    card = Color(0xFF33150E),
-    text = Color(0xFFFFEDE6),
-    sub = Color(0xFFE3BBA8),
-    gold = Color(0xFFF6A821),
-    orange = Color(0xFFFF6B2C),
-    coral = Color(0xFFFF8A5C),
-    red = Color(0xFFFF3B30),
-    gray = Color(0xFFB0897A),
-    onAccent = Color.White,
-    heroGradient = listOf(Color(0xFF4A1208), Color(0xFF2E0D06), Color(0xFF1C0A07)),
-)
-
-private val LocalKindling = staticCompositionLocalOf { KindlingGrayColors }
+private val LocalKindling = compositionLocalOf {
+    kindlingFrom(
+        com.ldlywt.note.ui.theme.themeTokensFor(
+            com.ldlywt.note.ui.theme.AppTheme.WARM_ORANGE, dark = false
+        ),
+        activated = false,
+    )
+}
 
 // 页面内沿用 Warm* 命名，实际取当前格调（灰 / 红）的颜色。
-private val WarmBg: Color @Composable get() = LocalKindling.current.bg
 private val WarmCard: Color @Composable get() = LocalKindling.current.card
 private val WarmText: Color @Composable get() = LocalKindling.current.text
 private val WarmSub: Color @Composable get() = LocalKindling.current.sub
@@ -147,6 +189,10 @@ private val WarmCoral: Color @Composable get() = LocalKindling.current.coral
 private val WarmRed: Color @Composable get() = LocalKindling.current.red
 private val WarmGray: Color @Composable get() = LocalKindling.current.gray
 private val WarmOnAccent: Color @Composable get() = LocalKindling.current.onAccent
+private val WarmHeroText: Color @Composable get() = LocalKindling.current.heroText
+private val WarmHeroSub: Color @Composable get() = LocalKindling.current.heroSub
+private val WarmIconBg: Color @Composable get() = LocalKindling.current.iconBg
+private val WarmDivider: Color @Composable get() = LocalKindling.current.divider
 
 private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
@@ -154,7 +200,6 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
 @Composable
 fun DonatePage(navController: NavHostController) {
-    val context = LocalContext.current
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
@@ -163,28 +208,11 @@ fun DonatePage(navController: NavHostController) {
         activated = proActivated,
     ) {
         CampfireHero(activated = proActivated)
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 首页先告知 Pro 权益：三种方式随便选一种，都能开启全部 Pro。
-        ProBenefitsCard(
-            activated = proActivated,
-            onAiClick = {
-                // AI 在薪火计划内：未开启时留在薪火页提示开启，已开启才进 AI 页
-                if (proActivated) {
-                    navController.navigate(Screen.AiSummary)
-                } else {
-                    toast(context.getString(R.string.pro_ai_hint))
-                }
-            },
-            onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
-            onSyncClick = {
-                if (proActivated) {
-                    navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
-                } else {
-                    toast(context.getString(R.string.pro_sync_hint))
-                }
-            },
-        )
+        // 权益卡只展示，不点击跳转
+        ProBenefitsCard(activated = proActivated)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.hub_pro_benefits_note),
@@ -194,7 +222,7 @@ fun DonatePage(navController: NavHostController) {
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         HubEntryCard(
             icon = Icons.Outlined.AutoAwesome,
@@ -226,11 +254,11 @@ fun DonatePage(navController: NavHostController) {
             color = WarmText,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.hub_footer),
             color = WarmSub,
@@ -247,54 +275,30 @@ private fun CampfireHero(activated: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Brush.verticalGradient(LocalKindling.current.heroGradient))
-            .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(LocalKindling.current.heroGradient))
+            .padding(horizontal = 22.dp, vertical = 26.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.radialGradient(
-                                listOf((if (activated) WarmRed else WarmGray).copy(alpha = if (activated) 0.50f else 0.16f), Color.Transparent)
-                            )
-                        )
-                )
-                Icon(
-                    imageVector = Icons.Outlined.Whatshot,
-                    contentDescription = null,
-                    tint = if (activated) WarmRed else WarmGray,
-                    modifier = Modifier.size(44.dp),
-                )
-                // 火星
-                listOf(-38 to -26, 34 to -34, 46 to 6, -48 to 10, 18 to -44).forEach { (x, y) ->
-                    Box(
-                        modifier = Modifier
-                            .padding(start = (x * 2 / 3 + 32).dp, top = (y * 2 / 3 + 32).dp)
-                            .align(Alignment.TopStart)
-                            .size(3.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background((if (activated) WarmGold else WarmGray).copy(alpha = if (activated) 0.90f else 0.35f))
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
+            Icon(
+                imageVector = Icons.Outlined.Whatshot,
+                contentDescription = null,
+                tint = if (activated) WarmHeroText else WarmOrange,
+                modifier = Modifier.size(34.dp),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.support_hero_title_prefix),
-                    color = WarmText,
-                    fontSize = 21.sp,
+                    color = WarmHeroText,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(R.string.support_hero_title_accent),
-                    color = if (activated) WarmRed else WarmGray,
-                    fontSize = 21.sp,
+                    color = WarmHeroText,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -303,32 +307,31 @@ private fun CampfireHero(activated: Boolean) {
                 text = stringResource(
                     if (activated) R.string.kindling_status_on_sub else R.string.support_hero_sub
                 ),
-                color = WarmSub,
+                color = WarmHeroSub,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background((if (activated) WarmRed else WarmGray).copy(alpha = 0.16f))
-                    .border(1.dp, (if (activated) WarmRed else WarmGray).copy(alpha = 0.55f), RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (activated) Color.White.copy(alpha = 0.16f) else LocalAppPalette.current.soft)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Whatshot,
                     contentDescription = null,
-                    tint = if (activated) WarmRed else WarmGray,
+                    tint = WarmHeroText,
                     modifier = Modifier.size(14.dp),
                 )
-                Spacer(modifier = Modifier.width(5.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = stringResource(
                         if (activated) R.string.kindling_status_on else R.string.kindling_status_off
                     ),
-                    color = if (activated) WarmRed else WarmGray,
+                    color = WarmHeroText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -348,28 +351,28 @@ private fun HubEntryCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(accent.copy(alpha = 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(WarmCard)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.72f)))),
+                .background(LocalKindling.current.entryIconBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = WarmOnAccent,
-                modifier = Modifier.size(22.dp),
+                tint = LocalKindling.current.entryIconTint,
+                modifier = Modifier.size(20.dp),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -410,7 +413,7 @@ fun ProPage(navController: NavHostController) {
         roomy = true,
     ) {
         PaymentSection(enabled = true)
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 现有激活逻辑不变：付款后点此开启 Pro。
         PrimaryActionButton(
@@ -433,14 +436,11 @@ fun ProPage(navController: NavHostController) {
 @Composable
 private fun ProBenefitsCard(
     activated: Boolean = true,
-    onAiClick: () -> Unit,
-    onShareClick: () -> Unit,
-    onSyncClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(WarmCard)
             .padding(vertical = 6.dp),
     ) {
@@ -449,14 +449,13 @@ private fun ProBenefitsCard(
             color = WarmText,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         BenefitRow(
             icon = Icons.Outlined.AutoAwesome,
             title = stringResource(R.string.pro_benefit_ai_title),
             desc = stringResource(R.string.pro_benefit_ai_desc),
             accent = WarmRed,
-            onClick = onAiClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -464,7 +463,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_qa_title),
             desc = stringResource(R.string.pro_benefit_qa_desc),
             accent = WarmRed,
-            onClick = onAiClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -472,7 +470,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_share_title),
             desc = stringResource(R.string.pro_benefit_share_desc),
             accent = WarmRed,
-            onClick = onShareClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -480,7 +477,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_sync_title),
             desc = stringResource(R.string.pro_benefit_sync_desc),
             accent = WarmRed,
-            onClick = onSyncClick,
         )
     }
 }
@@ -503,10 +499,9 @@ fun CampfirePage(navController: NavHostController) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(orange.copy(alpha = 0.16f))
-                .border(1.dp, orange.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -515,7 +510,7 @@ fun CampfirePage(navController: NavHostController) {
                 tint = orange,
                 modifier = Modifier.size(28.dp),
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.campfire_price_label),
@@ -530,20 +525,20 @@ fun CampfirePage(navController: NavHostController) {
                 )
             }
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.campfire_intro),
             color = WarmText,
             fontSize = 13.sp,
             lineHeight = 20.sp,
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 权益：致谢墙 + 数据迁移协助
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(WarmCard)
                 .padding(vertical = 6.dp),
         ) {
@@ -563,18 +558,18 @@ fun CampfirePage(navController: NavHostController) {
                 onClick = {},
             )
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = stringResource(R.string.campfire_pay_note),
             color = WarmText,
             fontSize = 13.sp,
             lineHeight = 20.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
         )
         Spacer(modifier = Modifier.height(8.dp))
         PaymentSection(enabled = true)
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // 共创人同样开启全部 Pro：与任意金额、分享共用现有激活逻辑。
         PrimaryActionButton(
@@ -597,9 +592,9 @@ fun CampfirePage(navController: NavHostController) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(WarmCard)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Text(
                 text = stringResource(R.string.campfire_wall_empty),
@@ -711,7 +706,7 @@ fun ShareRecommendPage(navController: NavHostController) {
 private fun SupportScaffold(
     title: String,
     onBack: () -> Unit,
-    // 整页格调开关：false 灰色 / true 薪火红，首页与三子页一致。
+    // 整页格调开关：false 强调弱化 / true 主题 strong 点亮，首页与三子页一致。
     activated: Boolean = false,
     // 阅读型子页（Pro/篝火/分享）居中阅读排版，但整体紧凑：一屏多显示。
     roomy: Boolean = false,
@@ -719,29 +714,30 @@ private fun SupportScaffold(
 ) {
     val tokens = LocalDensityTokens.current
     CompositionLocalProvider(
-        LocalKindling provides if (activated) KindlingRedColors else KindlingGrayColors
+        LocalKindling provides kindlingFrom(
+            com.ldlywt.note.ui.theme.LocalThemeTokens.current, activated
+        )
     ) {
     // 顶栏（状态栏+标题栏）置顶固定，不跟随内容滑动；仅下方内容区滚动。
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(WarmBg),
+            .background(Brush.verticalGradient(LocalKindling.current.bgGradient)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(WarmBg)
                 .statusBarsPadding()
                 .padding(
-                    horizontal = if (roomy) 16.dp else tokens.spaceM,
-                    vertical = if (roomy) 10.dp else 8.dp,
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(50))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(WarmCard)
                     .clickable(onClick = onBack),
                 contentAlignment = Alignment.Center,
@@ -753,11 +749,11 @@ private fun SupportScaffold(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = title,
                 color = WarmText,
-                fontSize = 19.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
@@ -768,12 +764,12 @@ private fun SupportScaffold(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    horizontal = if (roomy) 18.dp else tokens.pagePaddingH,
-                    vertical = if (roomy) 8.dp else 8.dp,
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
                 ),
         ) {
             content()
-            Spacer(modifier = Modifier.height(if (roomy) 28.dp else 16.dp))
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
     }
@@ -783,9 +779,9 @@ private fun SupportScaffold(
 private fun SectionTitle(text: String, centered: Boolean = false) {
     Text(
         text = text,
-        color = WarmText,
-        fontSize = if (centered) 15.sp else 14.sp,
-        fontWeight = FontWeight.Bold,
+        color = if (centered) WarmText else WarmSub,
+        fontSize = if (centered) 15.sp else 13.5.sp,
+        fontWeight = FontWeight.SemiBold,
         textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = Modifier
             .fillMaxWidth()
@@ -809,11 +805,11 @@ private fun PaymentSection(enabled: Boolean) {
         onClick = { showQr = !showQr },
     )
     if (showQr) {
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(Color.White)
                 .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -838,14 +834,14 @@ private fun PaymentSection(enabled: Boolean) {
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(12.dp))
     SecondaryActionButton(
         text = stringResource(R.string.donate_pay_button),
         icon = Icons.Filled.Favorite,
         enabled = enabled,
         onClick = { DonateUtils.openALiPay(context) },
     )
-    Spacer(modifier = Modifier.height(10.dp))
+    Spacer(modifier = Modifier.height(12.dp))
     SecondaryActionButton(
         text = stringResource(R.string.pay_kofi),
         icon = Icons.Filled.Favorite,
@@ -864,9 +860,9 @@ private fun PrimaryActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (enabled) Brush.horizontalGradient(listOf(WarmRed, WarmOrange)) else SolidColor(WarmCard))
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (enabled) WarmRed else WarmCard)
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -877,11 +873,11 @@ private fun PrimaryActionButton(
             tint = if (enabled) Color.White else WarmSub,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
             color = if (enabled) Color.White else WarmSub,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -897,8 +893,8 @@ private fun SecondaryActionButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(50))
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(24.dp))
             .background(WarmCard)
             .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -910,12 +906,12 @@ private fun SecondaryActionButton(
             tint = if (enabled) WarmText else WarmSub,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
             color = if (enabled) WarmText else WarmSub,
             fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
         )
     }
 }
@@ -926,37 +922,37 @@ private fun BenefitRow(
     title: String,
     desc: String,
     accent: Color? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     val tint = accent ?: WarmGold
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(tint.copy(alpha = 0.18f)),
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(WarmIconBg),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = WarmText,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -974,9 +970,9 @@ private fun BenefitDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
             .height(1.dp)
-            .background(WarmSub.copy(alpha = 0.12f)),
+            .background(WarmDivider),
     )
 }
 
@@ -1007,10 +1003,10 @@ private fun FeatureCard(icon: ImageVector, title: String, sub: String, onClick: 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(SaltTheme.colors.subBackground)
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1019,13 +1015,13 @@ private fun FeatureCard(icon: ImageVector, title: String, sub: String, onClick: 
             tint = LocalAppPalette.current.primary,
             modifier = Modifier.size(24.dp),
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = SaltTheme.colors.text,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(

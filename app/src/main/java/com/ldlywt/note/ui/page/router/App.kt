@@ -47,9 +47,18 @@ import com.ldlywt.note.ui.page.input.MemoInputPage
 import com.ldlywt.note.ui.page.input.MemoPreviewPage
 import com.ldlywt.note.ui.page.main.MainScreen
 import com.ldlywt.note.ui.page.search.SearchPage
+import com.ldlywt.note.ui.page.settings.AiAnnualReportPage
 import com.ldlywt.note.ui.page.settings.AiChatPage
 import com.ldlywt.note.ui.page.settings.AiChatListPage
 import com.ldlywt.note.ui.page.settings.AiFeaturePage
+import com.ldlywt.note.ui.page.settings.AiImageCardPage
+import com.ldlywt.note.ui.page.settings.AiDailyEchoPage
+import com.ldlywt.note.ui.page.settings.AiMemoryProfilePage
+import com.ldlywt.note.ui.page.settings.AiThemeThreadsPage
+import com.ldlywt.note.ui.page.settings.AiSemanticSearchPage
+import com.ldlywt.note.ui.page.settings.AiSkillEditPage
+import com.ldlywt.note.ui.page.settings.AiSkillRunPage
+import com.ldlywt.note.ui.page.settings.AiSkillStudioPage
 import com.ldlywt.note.ui.page.settings.AiInsightPage
 import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
@@ -72,20 +81,18 @@ import com.ldlywt.note.ui.page.tag.LocationDetailPage
 import com.ldlywt.note.ui.page.tag.TagDetailPage
 import com.ldlywt.note.ui.page.tag.TagListPage
 import com.ldlywt.note.ui.page.tag.YearDetailPage
-import com.ldlywt.note.ui.theme.AccentColor
+import com.ldlywt.note.ui.theme.AppColorMode
+import com.ldlywt.note.ui.theme.AppTheme
 import com.ldlywt.note.ui.theme.LocalAppPalette
-import com.ldlywt.note.ui.theme.LocalStyleTheme
-import com.ldlywt.note.ui.theme.StyleTheme
-import com.ldlywt.note.ui.theme.paletteFor
-import com.ldlywt.note.ui.theme.styleColorsFor
+import com.ldlywt.note.ui.theme.LocalAppTheme
+import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.ui.theme.themeTokensFor
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.lunchMain
 import kotlinx.coroutines.launch
 import com.moriafly.salt.ui.SaltColors
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
-import com.moriafly.salt.ui.darkSaltColors
-import com.moriafly.salt.ui.lightSaltColors
 import com.moriafly.salt.ui.saltConfigs
 
 fun NavHostController.debouncedPopBackStack() {
@@ -104,22 +111,20 @@ fun NavHostController.debouncedPopBackStack() {
 @Composable
 fun App() {
     val navController = rememberNavController()
-    val themeModeState by SettingsPreferences.themeMode.collectAsState(SettingsPreferences.ThemeMode.SYSTEM)
-    val accentColor by SettingsPreferences.accentColor.collectAsState(AccentColor.GREEN)
-    val styleTheme by SettingsPreferences.styleTheme.collectAsState(StyleTheme.DEFAULT)
+    val resolved by SettingsPreferences.resolvedTheme.collectAsState(
+        SettingsPreferences.ResolvedTheme(
+            AppTheme.WARM_ORANGE, AppColorMode.SYSTEM, dark = false,
+            themeTokensFor(AppTheme.WARM_ORANGE, dark = false),
+        )
+    )
+    val appTheme = resolved.theme
     val fontScalePercent by SettingsPreferences.fontScale.collectAsState(100)
-    val systemDark by SettingsPreferences.systemDark.collectAsState()
     val currentDensity = LocalDensity.current
 
-    // 风格主题自带固定背景与深浅设定；DEFAULT 走原有「深浅模式 + 强调色」管线
-    val styleColors = styleColorsFor(styleTheme)
-    val darkTheme = styleColors?.palette?.isDark ?: when (themeModeState) {
-        SettingsPreferences.ThemeMode.SYSTEM -> systemDark
-        SettingsPreferences.ThemeMode.DARK -> true
-        else -> false
-    }
-
-    val targetPalette = styleColors?.palette ?: paletteFor(accentColor, darkTheme)
+    // 五个主题色 × 深浅模式：只换颜色令牌，极简图标与圆角不变，见 AppTheme.kt
+    val tokens = resolved.tokens
+    val darkTheme = resolved.dark
+    val targetPalette = tokens.palette
     // 设置/主题：全局颜色 300ms 平滑过渡，换主题像换衣服不像刷新
     val colorSpec = tween<androidx.compose.ui.graphics.Color>(
         Motion.Search, easing = Motion.StandardEasing
@@ -135,21 +140,15 @@ fun App() {
         },
         onStrong = animateColorAsState(targetPalette.onStrong, colorSpec, label = "paletteOnStrong").value,
     )
-    val colors = if (styleColors != null) {
-        SaltColors(
-            highlight = palette.primary,
-            text = styleColors.text,
-            subText = styleColors.subText,
-            background = styleColors.background,
-            subBackground = styleColors.subBackground,
-            popup = styleColors.popup,
-            stroke = styleColors.stroke,
-        )
-    } else if (darkTheme) {
-        darkSaltColors(highlight = palette.primary)
-    } else {
-        lightSaltColors(highlight = palette.primary)
-    }
+    val colors = SaltColors(
+        highlight = palette.primary,
+        text = tokens.base.text,
+        subText = tokens.base.subText,
+        background = tokens.base.background,
+        subBackground = tokens.base.surface,
+        popup = tokens.base.popup,
+        stroke = tokens.base.stroke,
+    )
 
     val animatedColors = SaltColors(
         highlight = animateColorAsState(colors.highlight, colorSpec, label = "saltHighlight").value,
@@ -171,7 +170,8 @@ fun App() {
         LocalRootNavController provides navController,
         LocalDensity provides scaledDensity,
         LocalAppPalette provides palette,
-        LocalStyleTheme provides styleTheme,
+        LocalAppTheme provides appTheme,
+        LocalThemeTokens provides tokens,
     ) {
         SaltTheme(
             colors = animatedColors,
@@ -308,6 +308,10 @@ fun NavHostContainer(
             AiTagOrganizePage(navController = navController)
         }
 
+        composable<Screen.AiAnnualReport> {
+            AiAnnualReportPage(navController = navController)
+        }
+
         composable<Screen.AiYearLetter> {
             AiYearLetterPage(navController = navController)
         }
@@ -324,6 +328,41 @@ fun NavHostContainer(
             AiInsightPage(navController = navController)
         }
 
+        composable<Screen.AiThemeThreads> {
+            AiThemeThreadsPage(navController = navController)
+        }
+
+        composable<Screen.AiMemoryProfile> {
+            AiMemoryProfilePage(navController = navController)
+        }
+
+        composable<Screen.AiDailyEcho> {
+            AiDailyEchoPage(navController = navController)
+        }
+
+        composable<Screen.AiSkillStudio> {
+            AiSkillStudioPage(navController = navController)
+        }
+
+        composable<Screen.AiSkillEdit> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiSkillEdit>()
+            AiSkillEditPage(navController = navController, skillId = args.skillId)
+        }
+
+        composable<Screen.AiSkillRun> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiSkillRun>()
+            AiSkillRunPage(navController = navController, skillId = args.skillId)
+        }
+
+        composable<Screen.AiSemanticSearch> {
+            AiSemanticSearchPage(navController = navController)
+        }
+
+        composable<Screen.AiImageCard> { navBackStackEntry ->
+            val args = navBackStackEntry.toRoute<Screen.AiImageCard>()
+            AiImageCardPage(navController = navController, noteId = args.noteId)
+        }
+
         composable<Screen.AiFeature> { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.AiFeature>()
             AiFeaturePage(navController = navController, feature = args.feature)
@@ -336,8 +375,6 @@ fun NavHostContainer(
                 sessionId = args.sessionId,
                 initialPrompt = args.initialPrompt,
                 newChat = args.newChat,
-                rangeName = args.rangeName,
-                tag = args.tag,
                 pinnedNoteIds = args.pinnedNoteIds,
                 pinnedOnly = args.pinnedOnly,
                 showPresets = args.showPresets,

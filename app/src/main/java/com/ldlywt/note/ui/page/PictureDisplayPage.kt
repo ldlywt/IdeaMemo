@@ -14,9 +14,14 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -57,7 +62,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
@@ -306,7 +313,9 @@ private fun ZoomableImage(
     LaunchedEffect(gestureTick) {
         if (gestureTick == 0L) return@LaunchedEffect
         delay(180)
-        val legalScale = scale.coerceIn(1f, MAX_SCALE)
+        // 只放大了一点点（<1.08）也吸附还原并解锁翻页，
+        // 否则停在 1.0x 出头时翻页被锁、拖动范围又极小，看起来像滑不动
+        val legalScale = if (scale < 1.08f) 1f else scale.coerceIn(1f, MAX_SCALE)
         val legalOffset = if (legalScale <= 1f) Offset.Zero
         else clampOffset(offset, legalScale, containerSize, intrinsic)
         if (legalScale != scale || legalOffset != offset) {
@@ -349,13 +358,15 @@ private fun ZoomableImage(
                     transformOrigin = TransformOrigin(0.5f, 0.5f)
                 }
                 .pointerInput(page, imgUrl) {
-                    // panZoomLock：双指缩放时不串入平移，单指拖动更跟手
-                    detectTransformGestures(panZoomLock = true) { centroid, pan, zoom, _ ->
+                    // 未放大时单指不消费：横滑交给 Pager 翻页、竖滑交给下滑关闭；
+                    // 只有双指缩放、或已放大时单指拖动，才由图片接管。
+                    // 旧 detectTransformGestures 未放大也吞单指横滑，多图点开后左右滑不动。
+                    detectZoomPanGestures(isZoomed = { scale > 1.02f }) { centroid, pan, zoom ->
                         val oldScale = scale
                         // 跟手允许轻微过冲（0.82~5.6），松手弹簧回合法倍率
                         var newScale = (oldScale * zoom).coerceIn(0.82f, MAX_SCALE * 1.12f)
-                        // 缩回接近 1 倍时直接吸附还原并解锁翻页，
-                        // 否则停在 1.0x 时翻页被锁、拖动范围又极小，看起来像滑不动
+                        // 从放大状态缩回接近 1 倍时直接吸附还原并解锁翻页
+                        if (oldScale > 1f && zoom < 1f && newScale < 1.08f) newScale = 1f
                         if (newScale <= 1f) {
                             scale = newScale
                             offset = Offset.Zero
@@ -436,6 +447,60 @@ private fun ZoomableImage(
                     )
                 }
         )
+    }
+}
+
+/**
+ * 图片缩放/拖动手势，与 Pager 翻页、下滑关闭做手势仲裁：
+ * 未放大且单指时完全不消费事件，横滑由 HorizontalPager 翻到上一张/下一张，
+ * 竖滑由下滑关闭接管；双指（缩放）或已放大时的单指拖动才消费并回调。
+ * 超过 touch slop 后才开始消费，避免轻点/双击被误判为拖动。
+ */
+private suspend fun PointerInputScope.detectZoomPanGestures(
+    isZoomed: () -> Boolean,
+    onGesture: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        var pastTouchSlop = false
+        var accumulatedZoom = 1f
+        var accumulatedPan = Offset.Zero
+        do {
+            val event = awaitPointerEvent()
+            val pressedCount = event.changes.count { it.pressed }
+            if (pressedCount < 2 && !isZoomed()) {
+                // 单指且未放大：不消费，重置累积量，等第二根手指落下再重新判定
+                pastTouchSlop = false
+                accumulatedZoom = 1f
+                accumulatedPan = Offset.Zero
+                continue
+            }
+            val zoomChange = event.calculateZoom()
+            val panChange = event.calculatePan()
+            if (!pastTouchSlop) {
+                accumulatedZoom *= zoomChange
+                accumulatedPan += panChange
+                val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                val zoomMotion = abs(1f - accumulatedZoom) * centroidSize
+                if (zoomMotion > viewConfiguration.touchSlop ||
+                    accumulatedPan.getDistance() > viewConfiguration.touchSlop
+                ) {
+                    pastTouchSlop = true
+                }
+            }
+            if (pastTouchSlop) {
+                if (zoomChange != 1f || panChange != Offset.Zero) {
+                    onGesture(
+                        event.calculateCentroid(useCurrent = false),
+                        panChange,
+                        zoomChange,
+                    )
+                }
+                event.changes.forEach { change ->
+                    if (change.positionChanged()) change.consume()
+                }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 

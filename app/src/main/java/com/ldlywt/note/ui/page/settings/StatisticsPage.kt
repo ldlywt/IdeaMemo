@@ -2,7 +2,6 @@ package com.ldlywt.note.ui.page.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -53,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -69,6 +67,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.component.DesignIconTile
+import com.ldlywt.note.component.themeBackground
+import com.ldlywt.note.component.themeNumberFont
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.ui.page.LocalMemosState
@@ -76,11 +77,10 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.motion.AnimatedCountText
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
 import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.TopicUtils
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -190,37 +190,23 @@ private fun rememberStatsPalette(): StatsPalette {
         track = appPalette.track,
         heat = appPalette.heat,
         // 白卡圆角随密度 token；深色走主题次级底
-        surface = if (dark) SaltTheme.colors.subBackground else Color.White,
+        surface = SaltTheme.colors.subBackground,
         pageBg = SaltTheme.colors.background,
-        divider = SaltTheme.colors.subText.copy(alpha = if (dark) 0.14f else 0.10f),
+        divider = SaltTheme.colors.stroke,
         text = SaltTheme.colors.text,
         subText = SaltTheme.colors.subText,
         isDark = dark,
     )
 }
 
-/**
- * 语义分色固定色组（明暗适配，与抽屉/AI 页同源色值）：
- * 湖蓝 / 青 / 金 / 紫 / 粉，用于叙事卡、词云与构成图分色；
- * 主强调仍跟随 LocalAppPalette，不被这组颜色替代。
- */
-private fun statsSemanticColors(isDark: Boolean): List<Color> = if (isDark) {
-    listOf(
-        Color(0xFF5AB0E6),
-        Color(0xFF3CC9D1),
-        Color(0xFFF2C14E),
-        Color(0xFFA986FF),
-        Color(0xFFF29BC0),
-    )
-} else {
-    listOf(
-        Color(0xFF1E7FB8),
-        Color(0xFF0E8E96),
-        Color(0xFFB97A0F),
-        Color(0xFF7B4FD6),
-        Color(0xFFD64B7D),
-    )
-}
+/** 分色只用主题色阶与中性色，不再湖蓝/青/金/紫/粉彩虹分色。 */
+private fun statsSemanticColors(palette: StatsPalette): List<Color> = listOf(
+    palette.brand,
+    palette.muted,
+    palette.heat.getOrElse(2) { palette.muted },
+    palette.subText,
+    palette.heat.getOrElse(1) { palette.soft },
+)
 
 /** 环比下降的语义色（明暗适配）。 */
 private fun statsNegativeColor(isDark: Boolean): Color =
@@ -251,18 +237,18 @@ fun StatisticsPage(navController: NavHostController) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.pageBg)
+            .themeBackground()
             .statusBarsPadding()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = tokens.sectionGap, vertical = tokens.sectionGap),
+                .padding(horizontal = tokens.spaceL, vertical = tokens.spaceS),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
                 onClick = { navController.debouncedPopBackStack() },
-                modifier = Modifier.size(maxOf(tokens.topCircleButton, tokens.touchTargetMin)),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -273,7 +259,7 @@ fun StatisticsPage(navController: NavHostController) {
             Spacer(Modifier.width(tokens.spaceXs))
             Text(
                 text = stringResource(id = R.string.statistics),
-                fontSize = 24.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
                 maxLines = 1,
@@ -289,12 +275,12 @@ fun StatisticsPage(navController: NavHostController) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(tokens.spaceM),
-            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceXs),
+            contentPadding = PaddingValues(horizontal = tokens.spaceL, vertical = tokens.spaceS),
         ) {
-            item { Box(modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { ProfileCard(stats = stats, periodMode = periodMode, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { NarrativeCards(stats = stats, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { TrendSectionCard(stats = stats, periodMode = periodMode, palette = palette) } }
-            item { Box(modifier = Modifier.motionEnter(index = 3, kind = MotionEnterKind.Up, durationMs = Motion.Card)) { Heatmap26Card(stats = stats, palette = palette) } }
+            item { ProfileCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { NarrativeCards(stats = stats, palette = palette) }
+            item { TrendSectionCard(stats = stats, periodMode = periodMode, palette = palette) }
+            item { Heatmap26Card(stats = stats, palette = palette) }
             item {
                 TagCloudCard(
                     stats = stats,
@@ -614,18 +600,6 @@ private fun shareOf(part: Int, total: Int): String =
 private fun formatNumber(value: Int): String =
     NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
 
-/** 画像小指标用紧凑数字（12.3k / 1.2M），避免大字数挤压 32dp 图标块旁的列宽；完整数字在画像句中。 */
-private fun formatCompactNumber(value: Int): String = when {
-    value >= 1_000_000 -> trimCompact(value / 1_000_000f) + "M"
-    value >= 10_000 -> trimCompact(value / 1_000f) + "k"
-    else -> formatNumber(value)
-}
-
-private fun trimCompact(value: Float): String {
-    val text = String.format(Locale.getDefault(), "%.1f", value)
-    return text.removeSuffix(".0").removeSuffix(",0")
-}
-
 private fun formatDelta(value: Int): String = (if (value > 0) "+" else "") + value + "%"
 
 /** 星期全名（1=周一 … 7=周日），按系统语言。 */
@@ -655,32 +629,17 @@ private fun StatCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(tokens.groupCardCorner), clip = false)
-            .clip(RoundedCornerShape(tokens.groupCardCorner))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
             .background(palette.surface)
-            .padding(horizontal = tokens.spaceL + 2.dp, vertical = tokens.spaceL + 2.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         content = content,
     )
 }
 
-/** 圆角方形浅底图标块（36dp）+ 同色线性图标。 */
+/** 统计图标：极简一套无底衬（与设置/底栏同一套规则）。 */
 @Composable
 private fun StatIconChip(icon: ImageVector, accent: Color, palette: StatsPalette) {
-    val tokens = LocalDensityTokens.current
-    Box(
-        modifier = Modifier
-            .size(tokens.iconBox)
-            .clip(RoundedCornerShape(tokens.iconBoxCorner))
-            .background(accent.copy(alpha = if (palette.isDark) 0.18f else 0.10f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(tokens.iconGlyph),
-        )
-    }
+    DesignIconTile(icon = icon, tint = palette.text)
 }
 
 /** 区块标题右侧的浅底小徽章（口径/周期等元信息）。 */
@@ -689,14 +648,13 @@ private fun MetaPill(text: String, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     Text(
         text = text,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Medium,
-        color = palette.brand,
+        fontSize = 12.sp,
+        color = palette.subText,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(palette.soft)
-            .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
+            .clip(RoundedCornerShape(8.dp))
+            .background(SaltTheme.colors.background)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -708,8 +666,8 @@ private fun CardTitleRow(title: String, pillText: String?, palette: StatsPalette
     ) {
         Text(
             text = title,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 16.5.sp,
+            fontWeight = FontWeight.SemiBold,
             color = palette.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -736,35 +694,35 @@ private fun PeriodTabs(
     )
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
             .background(palette.soft)
-            .padding(tokens.spaceXs - 1.dp),
+            .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         modes.forEach { (mode, labelRes) ->
             val active = mode == selected
             val tabBg by animateColorAsState(
-                targetValue = if (active) palette.brand else Color.Transparent,
+                targetValue = if (active) LocalAppPalette.current.strong else Color.Transparent,
                 animationSpec = tween(Motion.Tab, easing = Motion.StandardEasing),
                 label = "statsPeriodBg",
             )
             Box(
                 modifier = Modifier
-                    .heightIn(min = tokens.touchTargetMin - 10.dp)
-                    .clip(RoundedCornerShape(50))
-                    // 选中：主题色实心；未选中：透明透出容器浅底（320ms 过渡）
+                    .heightIn(min = 34.dp)
+                    .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
+                    // 选中：主题色 strong 实心；未选中透出容器浅底
                     .background(tabBg)
                     .motionClickable { onSelect(mode) }
-                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS - 1.dp),
+                    .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(labelRes),
                     maxLines = 1,
                     softWrap = false,
-                    fontSize = 12.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (active) palette.onBrand else palette.subText,
+                    fontSize = 13.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) LocalAppPalette.current.onStrong else palette.subText,
                 )
             }
         }
@@ -808,7 +766,7 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
         deltaValue > 0 -> "↑ "
         else -> "↓ "
     }
-    val semantic = statsSemanticColors(palette.isDark)
+    val semantic = statsSemanticColors(palette)
 
     StatCard(palette) {
         CardTitleRow(
@@ -816,96 +774,97 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
             pillText = stringResource(periodLabelRes(periodMode)),
             palette = palette,
         )
-        Spacer(Modifier.height(tokens.spaceM))
+        Spacer(Modifier.height(tokens.spaceL))
+        // 疏朗版式：大数字独占一行在上（数字 + 口径标签 + 增幅徽章），
+        // 四项数据下移成全宽 2×2，标签写全、数字不断字不截断。
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    // 大数字滚动计数 800ms
-                    AnimatedCountText(
-                        value = stats.noteCount,
-                        color = palette.text,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.Bold,
-                        format = { formatNumber(it) },
-                    )
-                    Spacer(Modifier.width(tokens.spaceS))
-                    Text(
-                        text = stringResource(countLabel),
-                        fontSize = 12.sp,
-                        color = palette.subText,
-                        maxLines = 1,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                }
-                if (badgeText != null) {
-                    Spacer(Modifier.height(tokens.spaceS))
-                    Text(
-                        text = badgeArrow + badgeText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = badgeColor,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .motionEnter(
-                                kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 500L
-                            )
-                            .clip(RoundedCornerShape(50))
-                            .background(badgeColor.copy(alpha = if (palette.isDark) 0.18f else 0.10f))
-                            .padding(horizontal = tokens.sectionGap, vertical = tokens.spaceXs),
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(tokens.toolbarHeight + tokens.spaceL)
-                    .background(palette.divider),
+            AnimatedCountText(
+                value = stats.noteCount,
+                color = palette.text,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = themeNumberFont(),
+                format = { formatNumber(it) },
             )
-            Spacer(Modifier.width(tokens.spaceM))
-            Column(modifier = Modifier.weight(1.15f)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    ProfileMetric(
-                        icon = Icons.Outlined.DateRange,
-                        accent = semantic[2],
-                        value = stats.activeDays.toString(),
-                        label = stringResource(R.string.stats_active_days_label),
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ProfileMetric(
-                        icon = Icons.Outlined.LocalOffer,
-                        accent = semantic[3],
-                        value = stats.tagCount.toString(),
-                        label = stringResource(R.string.stats_tag_total),
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(tokens.spaceM))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    ProfileMetric(
-                        icon = Icons.Outlined.TextFields,
-                        accent = semantic[0],
-                        value = formatCompactNumber(stats.totalChars),
-                        label = stringResource(R.string.insight_period_chars),
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ProfileMetric(
-                        icon = Icons.Outlined.Whatshot,
-                        accent = palette.brand,
-                        value = stats.currentStreak.toString(),
-                        label = stringResource(R.string.insight_current_streak),
-                        palette = palette,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+            Spacer(Modifier.width(tokens.spaceS))
+            Text(
+                text = stringResource(countLabel),
+                fontSize = 13.sp,
+                color = palette.subText,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            if (badgeText != null) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = badgeArrow + badgeText,
+                    fontSize = 12.sp,
+                    fontFamily = themeNumberFont(),
+                    fontWeight = FontWeight.Bold,
+                    color = badgeColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .padding(bottom = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(palette.soft)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
             }
         }
-        Spacer(Modifier.height(tokens.spaceM))
+        Spacer(Modifier.height(tokens.spaceL))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(palette.divider),
+        )
+        Spacer(Modifier.height(tokens.spaceL))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            ProfileMetric(
+                icon = Icons.Outlined.DateRange,
+                accent = semantic[2],
+                value = formatNumber(stats.activeDays),
+                label = stringResource(R.string.stats_active_days_label),
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(tokens.spaceL))
+            ProfileMetric(
+                icon = Icons.Outlined.LocalOffer,
+                accent = semantic[3],
+                value = formatNumber(stats.tagCount),
+                label = stringResource(R.string.stats_tag_total),
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(tokens.spaceL))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            ProfileMetric(
+                icon = Icons.Outlined.TextFields,
+                accent = semantic[0],
+                // 完整数字不断字（如 8,393），不再紧凑缩写挤压列宽
+                value = formatNumber(stats.totalChars),
+                label = stringResource(R.string.insight_period_chars),
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(tokens.spaceL))
+            ProfileMetric(
+                icon = Icons.Outlined.Whatshot,
+                accent = palette.brand,
+                value = formatNumber(stats.currentStreak),
+                label = stringResource(R.string.insight_current_streak),
+                palette = palette,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(tokens.spaceL))
         Text(
             text = if (stats.noteCount == 0) {
                 stringResource(R.string.insight_empty_period)
@@ -918,12 +877,14 @@ private fun ProfileCard(stats: PeriodStats, periodMode: PeriodMode, palette: Sta
                 )
             },
             fontSize = 13.sp,
+            lineHeight = 19.sp,
             color = palette.subText,
         )
         Spacer(Modifier.height(tokens.spaceS))
         Text(
             text = stringResource(R.string.stats_updated_at, stats.updatedAt),
             fontSize = 11.sp,
+            fontFamily = themeNumberFont(),
             color = palette.subText.copy(alpha = 0.75f),
         )
     }
@@ -941,21 +902,24 @@ private fun ProfileMetric(
     val tokens = LocalDensityTokens.current
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         StatIconChip(icon = icon, accent = accent, palette = palette)
-        Spacer(Modifier.width(tokens.spaceS))
+        Spacer(Modifier.width(tokens.spaceM))
         Column {
             Text(
                 text = value,
-                fontSize = 17.sp,
+                fontSize = 20.sp,
+                fontFamily = themeNumberFont(),
                 fontWeight = FontWeight.Bold,
                 color = palette.text,
                 maxLines = 1,
+                softWrap = false,
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = palette.subText,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }
@@ -968,7 +932,7 @@ private fun ProfileMetric(
 @Composable
 private fun NarrativeCards(stats: PeriodStats, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
-    val semantic = statsSemanticColors(palette.isDark)
+    val semantic = statsSemanticColors(palette)
     Column(verticalArrangement = Arrangement.spacedBy(tokens.spaceM)) {
         // 1. 记录节奏：最常记录的时段 + 最活跃的星期
         val peakSlotIndex = stats.slotCounts.indices.maxByOrNull { stats.slotCounts[it] } ?: 3
@@ -1216,15 +1180,11 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                 label = "statBarHeight",
             )
             // 当前周期（今天/本月/本年）主题色渐变实色高亮，其余浅一档
-            val barBrush = when {
-                bar.isFuture -> Brush.verticalGradient(
-                    listOf(palette.track.copy(alpha = 0.5f), palette.track.copy(alpha = 0.5f))
-                )
-                bar.count == 0 -> Brush.verticalGradient(listOf(palette.track, palette.track))
-                bar.isCurrent -> Brush.verticalGradient(listOf(palette.brand, palette.muted))
-                else -> Brush.verticalGradient(
-                    listOf(palette.brand.copy(alpha = 0.48f), palette.brand.copy(alpha = 0.26f))
-                )
+            val barColor = when {
+                bar.isFuture -> palette.track.copy(alpha = 0.5f)
+                bar.count == 0 -> palette.track
+                bar.isCurrent -> palette.brand
+                else -> palette.muted
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -1234,15 +1194,7 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                 // 柱顶数值；未来日期不显示（还没发生，不占位造数）
                 Text(
                     text = if (bar.isFuture) "" else bar.count.toString(),
-                    modifier = Modifier
-                        .motionEnter(
-                            index = barIndex,
-                            kind = MotionEnterKind.Fade,
-                            durationMs = Motion.Standard,
-                            delayMs = 300L,
-                            staggerStepMs = 70,
-                        )
-                        .height(16.dp),
+                    modifier = Modifier.height(16.dp),
                     fontSize = if (stats.bars.size > 8) 9.sp else 11.sp,
                     fontWeight = if (bar.isCurrent) FontWeight.Bold else FontWeight.Medium,
                     color = if (bar.isCurrent) palette.brand else palette.subText,
@@ -1255,13 +1207,13 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                         .height(barHeight)
                         .clip(
                             RoundedCornerShape(
-                                topStart = 8.dp,
-                                topEnd = 8.dp,
+                                topStart = 6.dp,
+                                topEnd = 6.dp,
                                 bottomStart = 3.dp,
                                 bottomEnd = 3.dp,
                             )
                         )
-                        .background(barBrush),
+                        .background(barColor),
                 )
             }
         }
@@ -1310,9 +1262,9 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
                             color = palette.brand,
                             maxLines = 1,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(palette.soft)
-                                .padding(horizontal = tokens.spaceS - 2.dp, vertical = 2.dp),
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
                 }
@@ -1325,14 +1277,8 @@ private fun BarChart(stats: PeriodStats, periodMode: PeriodMode, palette: StatsP
 private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
     val trend = stats.trend
-    // 折线绘制进度 800ms（按点数逐段揭晓）
-    var trendStarted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { trendStarted = true }
-    val trendProgress by animateFloatAsState(
-        targetValue = if (trendStarted) 1f else 0f,
-        animationSpec = tween(Motion.Count, easing = Motion.EaseOut),
-        label = "trendProgress",
-    )
+    // 列表上下滑动不重播折线绘制，整线直接显示
+    val trendProgress = 1f
     val maxCount = (trend.maxOfOrNull { it.count } ?: 0).coerceAtLeast(1)
     Canvas(
         modifier = Modifier
@@ -1372,14 +1318,7 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
             // 面积渐变填充：主题色由上至下淡出
             drawPath(
                 path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        palette.brand.copy(alpha = 0.30f),
-                        palette.brand.copy(alpha = 0.02f),
-                    ),
-                    startY = 0f,
-                    endY = chartHeight,
-                ),
+                color = palette.brand.copy(alpha = 0.10f),
             )
             val visiblePoints = points.take(
                 (points.size * trendProgress).toInt().coerceAtLeast(1)
@@ -1396,7 +1335,6 @@ private fun TrendChart(stats: PeriodStats, palette: StatsPalette) {
             visiblePoints.forEachIndexed { index, point ->
                 if (index == points.lastIndex) {
                     // 末点放大：光晕 + 白圈 + 实心点
-                    drawCircle(color = palette.brand.copy(alpha = 0.16f), radius = 9.dp.toPx(), center = point)
                     drawCircle(color = palette.surface, radius = 5.5.dp.toPx(), center = point)
                     drawCircle(color = palette.brand, radius = 4.dp.toPx(), center = point)
                 } else {
@@ -1486,27 +1424,21 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                 }
                 Spacer(Modifier.height(tokens.spaceXs))
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    stats.heatWeeks.forEachIndexed { weekIndex, week ->
+                    stats.heatWeeks.forEach { week ->
                         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-                            week.forEachIndexed { dayIndex, day ->
+                            week.forEach { day ->
                                 val isSelected = selected?.date == day.date
                                 Box(
                                     modifier = Modifier
-                                        // 热力格逐列点亮（列 30ms + 行 20ms，整图 ≤900ms）
-                                        .motionEnter(
-                                            kind = MotionEnterKind.Heat,
-                                            durationMs = 450,
-                                            delayMs = (weekIndex * 30 + dayIndex * 20).toLong(),
-                                        )
                                         .size(cell)
-                                        .clip(RoundedCornerShape(2.5.dp))
+                                        .clip(RoundedCornerShape(5.dp))
                                         .background(heatCellColor(day, palette))
                                         .then(
                                             if (day.isToday || isSelected) {
                                                 Modifier.border(
                                                     width = if (isSelected) 1.5.dp else 1.dp,
                                                     color = palette.brand,
-                                                    shape = RoundedCornerShape(2.5.dp),
+                                                    shape = RoundedCornerShape(5.dp),
                                                 )
                                             } else {
                                                 Modifier
@@ -1555,7 +1487,7 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .clip(RoundedCornerShape(2.5.dp))
+                        .clip(RoundedCornerShape(5.dp))
                         .background(color),
                 )
                 Spacer(Modifier.width(2.dp))
@@ -1571,7 +1503,7 @@ private fun Heatmap26Card(stats: PeriodStats, palette: StatsPalette) {
 }
 
 private fun heatZeroColor(palette: StatsPalette): Color =
-    if (palette.isDark) Color(0xFF2E3330) else Color(0xFFEBEDF0)
+    if (palette.isDark) Color(0xFF2A2B2E) else Color(0xFFE4E4E8)
 
 /** 热力分级与日历/抽屉一致：0 / 1–2 / 3–4 / 5–7 / 8+ 篇。未来日期透明不造数。 */
 private fun heatCellColor(day: HeatDay, palette: StatsPalette): Color = when {
@@ -1610,7 +1542,7 @@ private fun TagCloudCard(
             )
         } else {
             val maxCount = stats.topTags.first().count.coerceAtLeast(1)
-            val semantic = statsSemanticColors(palette.isDark)
+            val semantic = statsSemanticColors(palette)
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(tokens.spaceS),
@@ -1618,15 +1550,18 @@ private fun TagCloudCard(
             ) {
                 stats.topTags.forEachIndexed { index, tag ->
                     val ratio = sqrt(tag.count.toFloat() / maxCount)
-                    val accent = if (index == 0) palette.brand else semantic[(index - 1) % semantic.size]
+                    val accent = when {
+                        index == 0 -> palette.brand
+                        index < 3 -> palette.text
+                        else -> palette.subText
+                    }
                     val fontSize = (12f + 8f * ratio).sp
                     Row(
                         modifier = Modifier
-                            .heightIn(min = tokens.touchTargetMin - 12.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(accent.copy(alpha = if (palette.isDark) 0.18f else 0.10f))
+                            .heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable { onTagClick(tag.rawTag) }
-                            .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
+                            .padding(horizontal = tokens.spaceS, vertical = tokens.spaceXs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -1639,8 +1574,9 @@ private fun TagCloudCard(
                         Spacer(Modifier.width(tokens.spaceXs))
                         Text(
                             text = tag.count.toString(),
-                            fontSize = 10.sp,
-                            color = accent.copy(alpha = 0.75f),
+                            fontSize = 11.sp,
+                            fontFamily = themeNumberFont(),
+                            color = palette.subText,
                             maxLines = 1,
                         )
                     }
@@ -1657,7 +1593,7 @@ private fun TagCloudCard(
 @Composable
 private fun CompositionCard(stats: PeriodStats, periodMode: PeriodMode, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
-    val semantic = statsSemanticColors(palette.isDark)
+    val semantic = statsSemanticColors(palette)
     val labels = listOf(
         R.string.insight_composition_text,
         R.string.insight_composition_media,
@@ -1822,7 +1758,8 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                     )
                     Text(
                         text = slotRangeText(index),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
+                        fontFamily = themeNumberFont(),
                         color = palette.subText,
                         maxLines = 1,
                     )
@@ -1831,27 +1768,16 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                     modifier = Modifier
                         .weight(1f)
                         .height(10.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(palette.subText.copy(alpha = if (palette.isDark) 0.18f else 0.12f)),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(palette.track),
                 ) {
                     if (count > 0) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(count.toFloat() / maxCount)
                                 .height(10.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (isPeak) {
-                                        Brush.horizontalGradient(listOf(palette.brand, palette.muted))
-                                    } else {
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                palette.brand.copy(alpha = 0.45f),
-                                                palette.brand.copy(alpha = 0.30f),
-                                            )
-                                        )
-                                    }
-                                ),
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isPeak) palette.brand else palette.muted),
                         )
                     }
                 }
@@ -1859,7 +1785,8 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
                 Text(
                     text = count.toString(),
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = themeNumberFont(),
+                    fontWeight = FontWeight.Bold,
                     color = if (isPeak) palette.brand else palette.text,
                     maxLines = 1,
                     modifier = Modifier.width(32.dp),
@@ -1885,7 +1812,7 @@ private fun TimeSlotCard(stats: PeriodStats, periodMode: PeriodMode, palette: St
 @Composable
 private fun RecordsCard(stats: PeriodStats, palette: StatsPalette) {
     val tokens = LocalDensityTokens.current
-    val semantic = statsSemanticColors(palette.isDark)
+    val semantic = statsSemanticColors(palette)
     val records = stats.records
     val hasAny = records.peakDayCount > 0
     StatCard(palette) {

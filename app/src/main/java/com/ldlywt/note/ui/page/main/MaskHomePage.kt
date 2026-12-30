@@ -1,19 +1,15 @@
 package com.ldlywt.note.ui.page.main
 
-import android.content.ActivityNotFoundException
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +21,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,27 +33,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -63,81 +59,65 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
-import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
-import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.ImageCard
-import com.ldlywt.note.component.RecordingBar
-import com.ldlywt.note.component.rememberAudioRecorderState
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
-import com.ldlywt.note.ui.page.LocalTags
+import com.ldlywt.note.backup.SyncState
+import com.ldlywt.note.ui.page.SortTime
+import com.ldlywt.note.ui.page.data.SyncSettingsPage
 import com.ldlywt.note.ui.page.data.SyncViewModel
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.MoreMenuItem
-import com.ldlywt.note.ui.page.input.InputAudio
-import com.ldlywt.note.ui.page.input.InputImage
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
+import com.ldlywt.note.ui.page.settings.TriageSuggestionRow
 import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.ui.motion.rememberMotionHaptics
 import com.ldlywt.note.ui.motion.tabEnterTransition
 import com.ldlywt.note.ui.motion.tabExitTransition
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.ldlywt.note.utils.TagSortMode
 import com.ldlywt.note.utils.TopicUtils
-import com.ldlywt.note.utils.deleteAttachmentFile
-import com.ldlywt.note.utils.handlePickFiles
-import com.ldlywt.note.utils.sortedByPreference
-import com.ldlywt.note.utils.str
-import com.ldlywt.note.utils.toast
-import com.ldlywt.note.utils.withDefaultTag
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.File
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -146,11 +126,14 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * mask 分支聊天式首页（阶段 1）：顶部「聊天 / 列表 / AI」三 tab。
- * 聊天 = 微信式气泡流 + 底部输入栏，发送即存为卡片笔记；
- * 列表 = 现有卡片首页（AllNotePage）；AI = 现有 AI 洞察页（AiSummaryPage）。
- * 三页共用 WorkBuddyTopBar 三段胶囊，各自保留搜索/同步/更多菜单。
+ * 首页整体重构（底部导航设计稿）：聊天 / 列表 / AI / 数据同步四个图标在底栏
+ * （设置关掉聊天页后底栏只剩列表/AI/同步，首页默认列表），
+ * 无文字、灰胶囊滑动选中；顶栏只留左汉堡 + 居中标题，搜索与 ⋮ 只在列表页
+ * 右上角（列表内容区不加搜索胶囊）。输入坞在底栏上方，聊天/列表共用，
+ * AI / 数据同步不显示；数据同步为内嵌同步设置页。
+ * 薪火门控：未开启点 AI / 数据同步都跳薪火计划页。
  */
+@OptIn(UnstableSaltApi::class)
 @Composable
 fun MaskHomePage(
     navController: NavHostController,
@@ -165,90 +148,505 @@ fun MaskHomePage(
 ) {
     // AI 自动标签状态提升到三 tab 之上，切 tab 不丢：生成中的 noteId、已生成的 noteId -> 标签
     val aiTagGenerating = remember { mutableStateListOf<Long>() }
+    // 01 速记分诊：本会话刚发送的卡，气泡下方出分诊建议卡（非阻塞）
+    val triageNoteIds = remember { mutableStateListOf<Long>() }
     val aiTagResults = remember { mutableStateMapOf<Long, String>() }
-    // 提醒条本次会话内点「关闭」后不再出现（「不再提醒」走持久化偏好）
-    var aiReminderClosed by rememberSaveable { mutableStateOf(false) }
-    // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置弹框
+    // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置页
     var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    val syncViewModel: SyncViewModel = hiltViewModel()
+    val syncState by syncViewModel.syncState.collectAsState()
+    // 聊天页显隐（设置开关，默认开）；关掉后首页默认 tab 是列表
+    val showChatTab by SettingsPreferences.showChatTab.collectAsState(true)
+    val homeTab = if (showChatTab) 0 else 1
 
-    // 首页 AI 是薪火计划权益：未开启时点 AI tab 不进 AI 页，改跳薪火计划页。
-    // DataStore 异步读取，用 first() 取真实值，避免 collectAsState 初始 false 误判已开启用户。
+    // 列表视图状态提升到首页层：⋮ 菜单在任意 tab 都能切视图/排序/时间区间/批量删除
+    var galleryMode by rememberSaveable { mutableStateOf(false) }
+    var dateRangeRequest by rememberSaveable { mutableStateOf(0) }
+    var batchDeleteRequest by rememberSaveable { mutableStateOf(0) }
+    var selectionActive by rememberSaveable { mutableStateOf(false) }
+    // 引用回复：列表点评论后挂到输入坞上方附件，发送时挂到原笔记下
+    var parentNote by remember { mutableStateOf<NoteShowBean?>(null) }
+    // 聚焦信号不做 saveable：冷启动恢复出旧信号会误弹键盘；处理完由输入坞回调清零
+    var dockFocusSignal by remember { mutableStateOf(0) }
+    // 滚动让位：聊天/列表离开顶部（聊天离开最新端）时收起标签行与输入坞、
+    // 顶栏收紧 padding，内容区变大；滚回自动恢复。普通 remember 即可，
+    // 切 tab 重置为展开。控件尺寸本身不变，只收起整行。
+    var chromeCollapsed by remember { mutableStateOf(false) }
+    // 输入坞草稿与待发送附件提升到首页层持有：批量选择时输入坞收起（离开组合）、
+    // 从 AI tab 跳对话页再回来，草稿与附件都保留；saveable 保证导航返回/进程恢复不丢
+    val dockTextState = rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    val dockPendingAttachments = rememberSaveable(
+        saver = listSaver<SnapshotStateList<Attachment>, Attachment>(
+            save = { it.toList() },
+            restore = { saved ->
+                mutableStateListOf<Attachment>().apply { addAll(saved) }
+            },
+        )
+    ) { mutableStateListOf<Attachment>() }
+
+    // 首页 AI 与数据同步都是薪火计划权益：未开启时点底栏图标不进对应页，
+    // 改跳薪火计划页。DataStore 异步读取，用 first() 取真实值，
+    // 避免 collectAsState 初始 false 误判已开启用户。
     fun selectTab(tab: Int, onAiAllowed: () -> Unit = {}) {
-        if (tab != 2) {
-            onSelectedTabChange(tab)
+        // 聊天页已隐藏时，任何落到聊天 tab 的入口都改落列表
+        val target = if (tab == 0 && !showChatTab) 1 else tab
+        if (target != 2 && target != 3) {
+            onSelectedTabChange(target)
             return
         }
+        val tab = target
         scope.launch {
             if (SharedPreferencesUtils.proActivated.first()) {
                 onAiAllowed()
-                onSelectedTabChange(2)
+                onSelectedTabChange(tab)
             } else {
                 navController.navigate(Screen.DonatePage) { launchSingleTop = true }
             }
         }
     }
 
-    // 状态恢复后若停在 AI tab 但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回聊天 tab
+    // ⋮ 菜单 / 抽屉的同步入口统一落到底栏数据同步页（薪火门控同上）
+    fun openSync() = selectTab(3)
+
+    // 状态恢复后若停在 AI / 数据同步但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回首页 tab
     LaunchedEffect(selectedTab) {
-        if (selectedTab == 2 && !SharedPreferencesUtils.proActivated.first()) {
-            onSelectedTabChange(0)
+        // 切 tab 先展开顶/底，落点页若停在滚动中部会由其滚动上报再收起
+        chromeCollapsed = false
+        if ((selectedTab == 2 || selectedTab == 3) && !SharedPreferencesUtils.proActivated.first()) {
+            onSelectedTabChange(homeTab)
             navController.navigate(Screen.DonatePage) { launchSingleTop = true }
         }
     }
 
-    // 系统分享文本进来：切到聊天 tab，文本填入底部输入栏
-    LaunchedEffect(externalShareDraft) {
-        if (!externalShareDraft.isNullOrBlank()) onSelectedTabChange(0)
+    // 聊天页被关掉（或恢复状态停在聊天）时落到列表，不停在已隐藏的页上
+    LaunchedEffect(showChatTab, selectedTab) {
+        if (!showChatTab && selectedTab == 0) {
+            onSelectedTabChange(1)
+        }
     }
-    // 非聊天 tab 按返回先回聊天（列表多选态的 BackHandler 注册更晚，优先退出多选）
-    BackHandler(enabled = selectedTab != 0) { onSelectedTabChange(0) }
 
-    // Tab 内容交叉淡入 + 轻横移 320ms（方向随 Tab 顺序），胶囊在顶栏内弹性滑动
-    AnimatedContent(
-        targetState = selectedTab,
-        transitionSpec = {
-            tabEnterTransition(targetState > initialState) togetherWith
-                tabExitTransition(targetState > initialState)
-        },
-        label = "homeTabContent",
-    ) { tab ->
-    when (tab) {
-        1 -> AllNotePage(
-            navController = navController,
-            onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectTab(it) },
-            externalShowInputDialog = externalShowInputDialog,
-            onExternalShowInputDialogChange = onExternalShowInputDialogChange,
-            externalShareDraft = externalShareDraft,
-            onExternalShareDraftConsumed = onExternalShareDraftConsumed,
-        )
-        2 -> AiSummaryPage(
-            navController = navController,
-            onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectTab(it) },
-            isEmbedded = true,
-            openSettingsRequest = openAiSettingsRequest,
-            onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
-        )
-        else -> ChatHomeTab(
-            navController = navController,
-            onOpenDrawer = onOpenDrawer,
-            onSelectTab = { selectTab(it) },
-            shareDraft = externalShareDraft,
-            onShareDraftConsumed = {
-                onExternalShareDraftConsumed()
-                onExternalShowInputDialogChange(false)
-            },
-            aiTagGenerating = aiTagGenerating,
-            aiTagResults = aiTagResults,
-            aiReminderClosed = aiReminderClosed,
-            onAiReminderClose = { aiReminderClosed = true },
-            onOpenAiSettings = {
-                selectTab(2) { openAiSettingsRequest++ }
-            },
+    // 系统分享文本进来：切到首页 tab（聊天隐藏时为列表，输入坞共用），文本填入并聚焦
+    LaunchedEffect(externalShareDraft) {
+        if (!externalShareDraft.isNullOrBlank()) {
+            onSelectedTabChange(homeTab)
+            dockFocusSignal++
+        }
+    }
+    LaunchedEffect(externalShowInputDialog) {
+        if (externalShowInputDialog) {
+            dockFocusSignal++
+            onExternalShowInputDialogChange(false)
+        }
+    }
+    // 非首页 tab 按返回先回首页 tab（聊天隐藏时回列表；列表多选态的 BackHandler 注册更晚，优先退出多选）
+    BackHandler(enabled = selectedTab != homeTab) { onSelectedTabChange(homeTab) }
+
+    // 滚动让位的守卫：键盘弹起、输入坞有草稿/附件/引用回复时不收起；
+    // AI/同步 tab 本来就无输入坞，批量选择时也不收（选择工具栏逻辑不变）
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val dockHasContent = dockTextState.value.text.isNotBlank() ||
+        dockPendingAttachments.isNotEmpty() || parentNote != null
+    val chromeEffectivelyCollapsed = chromeCollapsed && !imeVisible && !dockHasContent &&
+        selectedTab != 2 && selectedTab != 3 &&
+        !(selectionActive && selectedTab == 1)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SaltTheme.colors.background)
+            .imePadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // 统一顶栏：左汉堡 + 居中标题；搜索 / ⋮ 只在列表页右上角
+            WorkBuddyTopBar(
+                title = stringResource(
+                    when (selectedTab) {
+                        1 -> R.string.home_tab_list
+                        2 -> R.string.home_tab_ai
+                        3 -> R.string.home_tab_sync
+                        else -> R.string.home_tab_chat
+                    }
+                ),
+                onOpenDrawer = onOpenDrawer,
+                showActions = selectedTab == 1,
+                compact = chromeEffectivelyCollapsed,
+                onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
+                moreMenu = { expanded, onDismissRequest ->
+                    HomeGroupedMenu(
+                        expanded = expanded,
+                        onDismissRequest = onDismissRequest,
+                        galleryMode = galleryMode,
+                        syncState = syncState,
+                        onSelectView = { gallery ->
+                            galleryMode = gallery
+                            onSelectedTabChange(1)
+                        },
+                        onSortPicked = { onSelectedTabChange(1) },
+                        onDateRange = {
+                            onSelectedTabChange(1)
+                            dateRangeRequest++
+                        },
+                        onSync = { openSync() },
+                        onDataManager = {
+                            navController.navigate(Screen.DataManager) { launchSingleTop = true }
+                        },
+                        onBatchDelete = {
+                            galleryMode = false
+                            onSelectedTabChange(1)
+                            batchDeleteRequest++
+                        },
+                    )
+                }
+            )
+
+            // 中间内容：交叉淡入 + 轻横移 320ms（方向随 Tab 顺序）
+            Box(modifier = Modifier.weight(1f)) {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    transitionSpec = {
+                        tabEnterTransition(targetState > initialState) togetherWith
+                            tabExitTransition(targetState > initialState)
+                    },
+                    label = "homeTabContent",
+                ) { tab ->
+                    when (tab) {
+                        1 -> AllNotePage(
+                            navController = navController,
+                            isGalleryMode = galleryMode,
+                            dateRangeRequest = dateRangeRequest,
+                            onDateRangeConsumed = { dateRangeRequest = 0 },
+                            batchDeleteRequest = batchDeleteRequest,
+                            onBatchDeleteConsumed = { batchDeleteRequest = 0 },
+                            onSelectionModeChange = { selectionActive = it },
+                            onCommentClick = { bean ->
+                                parentNote = bean
+                                dockFocusSignal++
+                            },
+                            chromeCollapsed = chromeEffectivelyCollapsed,
+                            onChromeCollapsedChange = { chromeCollapsed = it },
+                        )
+                        3 -> SyncSettingsPage(
+                            navController = navController,
+                            embedded = true,
+                        )
+                        2 -> AiSummaryPage(
+                            navController = navController,
+                            onOpenDrawer = onOpenDrawer,
+                            onSelectTab = { selectTab(it) },
+                            isEmbedded = true,
+                            showTopBar = false,
+                            openSettingsRequest = openAiSettingsRequest,
+                            onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
+                        )
+                        else -> ChatHomeTab(
+                            navController = navController,
+                            aiTagGenerating = aiTagGenerating,
+                            aiTagResults = aiTagResults,
+                            triageNoteIds = triageNoteIds,
+                            chromeCollapsed = chromeEffectivelyCollapsed,
+                            onChromeCollapsedChange = { chromeCollapsed = it },
+                        )
+                    }
+                }
+            }
+
+            // 统一输入坞：底栏上方一条，聊天/列表共用，AI / 数据同步不显示；
+            // 批量选择时收起让位选择工具栏。草稿与附件状态在首页层保留，切回聊天/列表不丢。
+            // 滚动让位：向下滚动时整条收起只剩底栏，右下角浮出「+」速记按钮，
+            // 点它或滚回顶部恢复；有草稿/附件/引用、键盘弹起时不收（见上方守卫）。
+            AnimatedVisibility(
+                visible = selectedTab != 2 && selectedTab != 3 &&
+                    (!selectionActive || selectedTab != 1) && !chromeEffectivelyCollapsed,
+                enter = expandVertically(
+                    animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
+                    expandFrom = Alignment.Bottom,
+                ) + fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
+                exit = shrinkVertically(
+                    animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
+                    shrinkTowards = Alignment.Bottom,
+                ) + fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
+            ) {
+                HomeInputDock(
+                    selectedTab = selectedTab,
+                    textState = dockTextState,
+                    pendingAttachments = dockPendingAttachments,
+                    shareDraft = externalShareDraft,
+                    onShareDraftConsumed = onExternalShareDraftConsumed,
+                    focusRequestSignal = dockFocusSignal,
+                    onFocusRequestConsumed = { dockFocusSignal = 0 },
+                    parentNote = parentNote,
+                    onClearParentNote = { parentNote = null },
+                    onAutoTagPending = { noteId ->
+                        if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
+                    },
+                    onNoteSent = { noteId ->
+                        if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
+                    },
+                    onOpenAiSettings = {
+                        selectTab(2) { openAiSettingsRequest++ }
+                    },
+                    onSendToAi = { question, onConsumed ->
+                        scope.launch {
+                            if (SharedPreferencesUtils.aiChannelReadyNow()) {
+                                onConsumed()
+                                navController.navigate(Screen.AiChat(initialPrompt = question)) {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                // 未配 Key 先跳配置页，草稿保留在坞里
+                                navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+                            }
+                        }
+                    },
+                )
+            }
+
+            // 底部导航：四图标无文字；键盘弹起时收起，给输入坞让位
+            AnimatedVisibility(
+                visible = !imeVisible,
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                HomeBottomNav(
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectTab(it) },
+                    showChatTab = showChatTab,
+                    syncing = syncState is SyncState.Syncing,
+                    showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict,
+                )
+            }
+        }
+
+        // 滚动让位时的速记入口：输入坞收起后右下角浮出主题色圆形「+」，
+        // 点它展开输入坞并聚焦弹键盘；滚回顶部输入坞自动恢复时它随之隐藏。
+        val palette = LocalAppPalette.current
+        AnimatedVisibility(
+            visible = chromeEffectivelyCollapsed,
+            enter = scaleIn(tween(Motion.Panel, easing = Motion.EaseOut)) +
+                fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
+            exit = scaleOut(tween(Motion.Panel, easing = Motion.EaseOut)) +
+                fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 76.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.12f),
+                        spotColor = Color.Black.copy(alpha = 0.08f),
+                    )
+                    .clip(CircleShape)
+                    .background(palette.primary)
+                    .clickable {
+                        chromeCollapsed = false
+                        dockFocusSignal++
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.quick_memo_title),
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * ⋮ 分组菜单（设计稿）：视图分段（列表/瀑布）/ 整理（排序、时间区间）/
+ * 数据（双端同步带状态副标题、数据管理、批量删除）。
+ * 任意 tab 打开都是同一份菜单；选视图/排序/时间/批量删除自动落到列表 tab。
+ */
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun HomeGroupedMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    galleryMode: Boolean,
+    syncState: SyncState,
+    onSelectView: (Boolean) -> Unit,
+    onSortPicked: () -> Unit,
+    onDateRange: () -> Unit,
+    onSync: () -> Unit,
+    onDataManager: () -> Unit,
+    onBatchDelete: () -> Unit,
+) {
+    var showSort by remember { mutableStateOf(false) }
+    val palette = LocalAppPalette.current
+    PopupMenu(
+        expanded = expanded,
+        onDismissRequest = { onDismissRequest(); showSort = false },
+        modifier = Modifier.width(224.dp),
+        offset = DpOffset((-8).dp, 8.dp)
+    ) {
+        if (showSort) {
+            MoreMenuItem(
+                text = stringResource(R.string.home_sort),
+                icon = Icons.Rounded.ArrowBack,
+                onClick = { showSort = false }
+            )
+            HomeSortListContent(onPick = {
+                onDismissRequest()
+                showSort = false
+                onSortPicked()
+            })
+        } else {
+            // 视图组：菜单内分段控件，选完即生效
+            MenuGroupTitle(stringResource(R.string.home_view_style))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(palette.soft)
+                    .padding(4.dp),
+            ) {
+                MenuViewSegment(
+                    text = stringResource(R.string.home_tab_list),
+                    selected = !galleryMode,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    onDismissRequest()
+                    onSelectView(false)
+                }
+                MenuViewSegment(
+                    text = stringResource(R.string.home_menu_view_waterfall),
+                    selected = galleryMode,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    onDismissRequest()
+                    onSelectView(true)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+
+            MenuGroupTitle(stringResource(R.string.home_menu_group_organize))
+            MoreMenuItem(
+                text = stringResource(R.string.home_sort),
+                icon = Icons.Rounded.Sort,
+                onClick = { showSort = true }
+            )
+            MoreMenuItem(
+                text = stringResource(R.string.date_range),
+                icon = Icons.Outlined.CalendarMonth,
+                onClick = { onDismissRequest(); onDateRange() }
+            )
+
+            MenuGroupTitle(stringResource(R.string.home_tab_data))
+            MoreMenuItem(
+                text = stringResource(R.string.sync_title),
+                icon = Icons.Outlined.Sync,
+                subtitle = syncStatusSubtitle(syncState),
+                onClick = { onDismissRequest(); onSync() }
+            )
+            MoreMenuItem(
+                text = stringResource(R.string.local_data_manager),
+                icon = Icons.Outlined.Storage,
+                subtitle = stringResource(R.string.settings_data_manager_sub),
+                onClick = { onDismissRequest(); onDataManager() }
+            )
+            MoreMenuItem(
+                text = stringResource(R.string.batch_delete),
+                icon = Icons.Outlined.Delete,
+                danger = true,
+                onClick = { onDismissRequest(); onBatchDelete() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuGroupTitle(text: String) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = SaltTheme.colors.subText,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun MenuViewSegment(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = modifier
+            .heightIn(min = 32.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (selected) SaltTheme.colors.subBackground else Color.Transparent)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) SaltTheme.colors.text else SaltTheme.colors.subText,
         )
     }
+}
+
+/** 排序方式二级列表：4 种排序，当前项高亮，点击即写入设置并回调。 */
+@Composable
+private fun HomeSortListContent(onPick: () -> Unit) {
+    val sortTime by SharedPreferencesUtils.sortTime.collectAsState(SortTime.UPDATE_TIME_DESC)
+    val scope = rememberCoroutineScope()
+    val options = listOf(
+        SortTime.UPDATE_TIME_DESC to R.string.update_time_desc,
+        SortTime.UPDATE_TIME_ASC to R.string.update_time_asc,
+        SortTime.CREATE_TIME_DESC to R.string.create_time_desc,
+        SortTime.CREATE_TIME_ASC to R.string.create_time_asc,
+    )
+    options.forEach { (value, labelRes) ->
+        MoreMenuItem(
+            text = stringResource(labelRes),
+            icon = if (value == SortTime.UPDATE_TIME_DESC || value == SortTime.UPDATE_TIME_ASC) {
+                Icons.Rounded.Update
+            } else {
+                Icons.Rounded.Event
+            },
+            selected = sortTime == value,
+            onClick = {
+                scope.launch {
+                    SharedPreferencesUtils.updateSortTime(value)
+                    onPick()
+                }
+            }
+        )
+    }
+}
+
+/** 同步状态副标题：菜单数据组与抽屉同步卡共用，一眼看清状态。 */
+@Composable
+internal fun syncStatusSubtitle(state: SyncState): String = when (state) {
+    is SyncState.NotConfigured -> stringResource(R.string.sync_menu_not_configured_sub)
+    is SyncState.Syncing -> stringResource(R.string.sync_status_syncing)
+    is SyncState.Conflict -> stringResource(R.string.sync_conflict_pending)
+    is SyncState.Failed -> stringResource(R.string.sync_status_failed)
+    is SyncState.Idle -> if (state.lastSyncAt > 0L) {
+        stringResource(
+            R.string.sync_last_at,
+            SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(state.lastSyncAt)),
+        )
+    } else {
+        stringResource(R.string.sync_status_never)
     }
 }
 
@@ -256,43 +654,48 @@ fun MaskHomePage(
 @Composable
 private fun ChatHomeTab(
     navController: NavHostController,
-    onOpenDrawer: () -> Unit,
-    onSelectTab: (Int) -> Unit,
-    shareDraft: String?,
-    onShareDraftConsumed: () -> Unit,
     aiTagGenerating: MutableList<Long>,
     aiTagResults: MutableMap<Long, String>,
-    aiReminderClosed: Boolean,
-    onAiReminderClose: () -> Unit,
-    onOpenAiSettings: () -> Unit,
+    triageNoteIds: List<Long> = emptyList(),
+    // 滚动让位：离开最新消息端上报收起，滚回最新端恢复（首页层持有状态）
+    chromeCollapsed: Boolean = false,
+    onChromeCollapsedChange: (Boolean) -> Unit = {},
 ) {
     val notes = LocalMemosState.current.notes
     // 气泡流按创建时间正序展示（最新在底部）；reverseLayout 列表里用倒序喂数据
     val chatNotes = remember(notes) { notes.sortedByDescending { it.note.createTime } }
+    val existingTagNames = remember(chatNotes) {
+        chatNotes.flatMap { it.tagList }.map { it.tag.trimStart('#') }
+            .filter { it.isNotBlank() }.distinct()
+    }
     val listState = rememberLazyListState()
-    val syncViewModel: SyncViewModel = hiltViewModel()
-    val syncState by syncViewModel.syncState.collectAsState()
+    val palette = LocalAppPalette.current
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
     val density = LocalDensityTokens.current
-    val scope = rememberCoroutineScope()
-
-    // 桌面端数据同步是薪火计划权益：未开启时点同步入口改跳薪火计划页。
-    fun openSync() {
-        scope.launch {
-            if (SharedPreferencesUtils.proActivated.first()) {
-                navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
-            } else {
-                navController.navigate(Screen.DonatePage) { launchSingleTop = true }
-            }
-        }
-    }
 
     // 新消息到达且用户正停在底部附近时滚到底部（reverseLayout 下 index 0 即底部）
     val latestNoteId = chatNotes.firstOrNull()?.note?.noteId
     LaunchedEffect(latestNoteId) {
         if (latestNoteId != null && listState.firstVisibleItemIndex <= 2) {
             listState.animateScrollToItem(0)
+        }
+    }
+
+    // 滚动让位上报：reverseLayout 下 index 0 是最新消息（底部），
+    // 离开最新端（翻看历史）才收起输入坞，滚回最新端恢复。带迟滞防横跳。
+    val chromeCollapsedState = rememberUpdatedState(chromeCollapsed)
+    val chromeCallback = rememberUpdatedState(onChromeCollapsedChange)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+        }.distinctUntilChanged().collect { (index, offset) ->
+            val collapsed = chromeCollapsedState.value
+            if (!collapsed && (index >= 2 || (index == 1 && offset > 48))) {
+                chromeCallback.value(true)
+            } else if (collapsed && index == 0) {
+                chromeCallback.value(false)
+            }
         }
     }
 
@@ -319,85 +722,24 @@ private fun ChatHomeTab(
     }
     val memosViewModel = LocalMemosViewModel.current
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(SaltTheme.colors.background)
-            .imePadding()
     ) {
-        WorkBuddyTopBar(
-            selectedTab = 0,
-            onOpenDrawer = onOpenDrawer,
-            onSelectTab = onSelectTab,
-            onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
-            syncState = syncState,
-            onSyncClick = { openSync() },
-            moreMenu = { expanded, onDismissRequest ->
-                PopupMenu(
-                    expanded = expanded,
-                    onDismissRequest = onDismissRequest,
-                    modifier = Modifier.width(200.dp),
-                    offset = DpOffset((-8).dp, 8.dp)
-                ) {
-                    MoreMenuItem(
-                        text = stringResource(R.string.home_data_sync),
-                        icon = Icons.Outlined.Storage,
-                    ) {
-                        onDismissRequest()
-                        navController.navigate(Screen.DataManager) { launchSingleTop = true }
-                    }
-                    MoreMenuItem(
-                        text = stringResource(R.string.sync_title),
-                        icon = Icons.Outlined.Sync,
-                    ) {
-                        onDismissRequest()
-                        openSync()
-                    }
-                }
-            }
-        )
-
         if (chatNotes.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = density.space3Xl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val palette = LocalAppPalette.current
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(palette.soft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.EditNote,
-                        contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
-                Spacer(Modifier.height(density.rowPaddingH))
-                Text(
-                    text = stringResource(R.string.chat_empty_hint),
-                    color = SaltTheme.colors.subText,
-                    fontSize = 14.sp,
-                )
-            }
+            EmptyComponent()
         } else {
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    horizontal = density.chatListPaddingH,
-                    vertical = density.chatListPaddingV
+                    start = density.chatListPaddingH,
+                    end = density.chatListPaddingH,
+                    top = density.chatListPaddingV,
+                    // 底部留白，最新气泡不贴输入坞
+                    bottom = 16.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(density.chatListGap),
             ) {
@@ -407,35 +749,18 @@ private fun ChatHomeTab(
                     val showTime = older == null ||
                         bean.note.createTime - older.note.createTime > 5 * 60 * 1000L ||
                         !isSameDay(bean.note.createTime, older.note.createTime)
-                    // 气泡入场：首屏错峰弹起落位（380ms 弹簧，35ms/条、最多 8 条），
-                    // 滚动区不播；新发送气泡在 index 0 弹起
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .motionEnter(
-                                index = index,
-                                kind = MotionEnterKind.Bubble,
-                                durationMs = Motion.Bubble,
-                                enabled = index < Motion.StaggerMax,
-                            )
-                    ) {
+                    // 聊天列表上下滑动不播气泡入场动效，正常滚动
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         if (showTime) {
-                            Box(
+                            Text(
+                                text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
+                                color = SaltTheme.colors.subText,
+                                fontSize = 12.sp,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(bottom = density.chatTimeGap),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = chatTimeLabel(bean.note.createTime, yesterdayLabel),
-                                    color = SaltTheme.colors.subText,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(SaltTheme.colors.subText.copy(alpha = 0.12f))
-                                        .padding(horizontal = density.spaceS, vertical = density.spaceXs - 1.dp),
-                                )
-                            }
+                                    .padding(bottom = density.chatTimeGap, top = density.spaceS),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                         ChatBubble(
                             bean = bean,
@@ -463,29 +788,29 @@ private fun ChatHomeTab(
                             )
                             bean.note.noteId in aiTagGenerating -> AiTagGeneratingRow()
                         }
+                        // 01 速记分诊建议卡（刚发送的卡，类型/日期/标签/疑似重复）
+                        if (bean.note.noteId in triageNoteIds) {
+                            TriageSuggestionRow(
+                                bean = bean,
+                                allNotes = chatNotes,
+                                existingTags = existingTagNames,
+                                onOpenNote = { id ->
+                                    navController.navigate(Screen.MemoPreview(id))
+                                },
+                            )
+                        }
                     }
                 }
             }
         }
 
-        ChatInputBar(
-            shareDraft = shareDraft,
-            onShareDraftConsumed = onShareDraftConsumed,
-            onSent = {
-                // 发送后滚到底部看新气泡
-                // （列表数据更新后 LaunchedEffect 也会兜底滚动）
-            },
-            onAutoTagPending = { noteId ->
-                if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
-            },
-            aiReminderClosed = aiReminderClosed,
-            onAiReminderClose = onAiReminderClose,
-            onOpenAiSettings = onOpenAiSettings,
-        )
     }
 }
 
-/** 微信式右侧气泡：头像在右，气泡主题色浅底，#标签高亮可点，图片/语音在气泡内。 */
+/**
+ * 聊天气泡（Muse 原版）：纯文字笔记 = 右对齐浅蓝气泡（max 92%、圆角 24/尾 8）；
+ * 带图/语音/引用 = 左对齐白色笔记卡（max 92%）。#标签可点，点气泡进详情。
+ */
 @Composable
 private fun ChatBubble(
     bean: NoteShowBean,
@@ -501,23 +826,23 @@ private fun ChatBubble(
     val audios = note.attachments.filter { it.type == Attachment.Type.AUDIO }
     val hasText = !note.noteTitle.isNullOrBlank() || note.content.isNotBlank()
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.Top,
-    ) {
+    // 正文最多 12 行，超过显示「全文/收起」（与列表卡片一致）
+    var isExpanded by rememberSaveable(note.noteId) { mutableStateOf(false) }
+    val textOnly = images.isEmpty() && audios.isEmpty() && bean.parentNote == null
+    val themeTokens = LocalThemeTokens.current
+    val bubbleColor = if (textOnly) themeTokens.bubbleMe else SaltTheme.colors.subBackground
+    val bubbleText = if (textOnly) themeTokens.bubbleMeText else SaltTheme.colors.text
+    Box(modifier = Modifier.fillMaxWidth()) {
         BoxWithConstraints {
-            val bubbleMaxWidth = maxWidth * 0.78f
             Column(
                 modifier = Modifier
-                    .widthIn(max = bubbleMaxWidth)
+                    .align(if (textOnly) Alignment.CenterEnd else Alignment.CenterStart)
+                    .widthIn(max = maxWidth * 0.92f)
                     .clip(
-                        RoundedCornerShape(
-                            topStart = density.bubbleCorner, topEnd = 4.dp,
-                            bottomEnd = density.bubbleCorner, bottomStart = density.bubbleCorner,
-                        )
+                        if (textOnly) RoundedCornerShape(themeTokens.bubbleCorner, themeTokens.bubbleCorner, 8.dp, themeTokens.bubbleCorner)
+                        else RoundedCornerShape(themeTokens.cardCorner, themeTokens.cardCorner, themeTokens.cardCorner, 8.dp)
                     )
-                    .background(palette.soft)
+                    .background(bubbleColor)
                     .clickable(onClick = onClick)
                     .padding(horizontal = density.bubblePaddingH, vertical = density.bubblePaddingV),
             ) {
@@ -530,17 +855,17 @@ private fun ChatBubble(
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(SaltTheme.colors.background.copy(alpha = 0.65f))
-                            .padding(horizontal = density.spaceS, vertical = density.spaceS - 2.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(SaltTheme.colors.background)
+                            .padding(horizontal = density.spaceM, vertical = density.spaceS),
                     )
-                    Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
+                    Spacer(Modifier.height(density.noteCardBlockGap))
                 }
                 if (!note.noteTitle.isNullOrBlank()) {
                     Text(
                         text = note.noteTitle!!,
-                        color = SaltTheme.colors.text,
-                        fontSize = 16.sp,
+                        color = bubbleText,
+                        fontSize = 15.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -548,28 +873,48 @@ private fun ChatBubble(
                 }
                 if (note.content.isNotBlank()) {
                     // 正文 Markdown 渲染，#标签由 MarkdownText 高亮并可点击跳标签页
-                    MarkdownText(
-                        markdown = note.content,
-                        style = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 15.sp,
-                            lineHeight = 22.sp,
-                            color = SaltTheme.colors.text,
-                        ),
-                        linkColor = palette.primary,
-                        onTagClick = onTagClick,
-                        autoLink = autoLink,
-                    )
+                    // key(isExpanded)：展开/收起时重建底层 TextView，
+                    // 否则只改 maxLines 真机上收起不生效
+                    key(isExpanded) {
+                        MarkdownText(
+                            markdown = note.content,
+                            maxLines = if (isExpanded) Int.MAX_VALUE else 12,
+                            style = SaltTheme.textStyles.paragraph.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                color = bubbleText,
+                            ),
+                            linkColor = bubbleText,
+                            onTagClick = onTagClick,
+                            autoLink = autoLink,
+                        )
+                    }
+                    // 只提供「全文」展开，不提供收起（真机收起无反应，直接去掉）
+                    if (!isExpanded && (note.content.length > 190 ||
+                        note.content.count { it == '\n' } >= 12)
+                    ) {
+                        Spacer(Modifier.height(density.spaceXs))
+                        Text(
+                            text = stringResource(R.string.read_more),
+                            modifier = Modifier
+                                .clickable { isExpanded = true }
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            color = palette.primary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
                 if (images.isNotEmpty()) {
-                    if (hasText) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
+                    if (hasText) Spacer(Modifier.height(density.noteCardBlockGap))
                     // 复用卡片图片区（单图限高/多图网格/+N，点击看大图）
                     Box(modifier = Modifier.widthIn(min = 180.dp)) {
                         ImageCard(note, navController)
                     }
                 }
                 if (audios.isNotEmpty()) {
-                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap - 2.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(density.spaceS - 2.dp)) {
+                    if (hasText || images.isNotEmpty()) Spacer(Modifier.height(density.noteCardBlockGap))
+                    Column(verticalArrangement = Arrangement.spacedBy(density.spaceS)) {
                         audios.forEach { attachment ->
                             AudioPlayerCard(
                                 attachment = attachment,
@@ -580,26 +925,11 @@ private fun ChatBubble(
                 }
             }
         }
-        Spacer(Modifier.width(density.bubbleAvatarGap))
-        // 头像：主题色圆角方形 + 笔记图标（自己的每条记录都以「我」发出）
-        Box(
-            modifier = Modifier
-                .size(density.bubbleAvatar)
-                .clip(RoundedCornerShape(8.dp))
-                .background(palette.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.EditNote,
-                contentDescription = null,
-                tint = palette.onStrong,
-                modifier = Modifier.size(density.bubbleAvatarGlyph),
-            )
-        }
+
     }
 }
 
-/** 气泡下方 AI 标签生成中状态（右对齐到气泡边缘，避开头像宽度）。 */
+/** 气泡下方 AI 标签生成中状态（右对齐到气泡边缘）。 */
 @Composable
 private fun AiTagGeneratingRow() {
     val palette = LocalAppPalette.current
@@ -607,17 +937,16 @@ private fun AiTagGeneratingRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Fade, durationMs = Motion.Standard)
-            .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
+            .padding(top = density.spaceS),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(12.dp),
-            color = palette.primary,
+            color = SaltTheme.colors.text,
             strokeWidth = 1.5.dp,
         )
-        Spacer(Modifier.width(density.spaceS - 2.dp))
+        Spacer(Modifier.width(density.spaceS))
         Text(
             text = stringResource(R.string.chat_ai_tag_generating),
             color = SaltTheme.colors.subText,
@@ -635,32 +964,30 @@ private fun AiTagChipRow(
 ) {
     val palette = LocalAppPalette.current
     val density = LocalDensityTokens.current
-    // AI 标签 chip 延迟 260ms「啪」地贴上（pop 弹性过冲）
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 260L)
-            .padding(top = density.spaceS - 2.dp, end = density.bubbleAvatar + density.bubbleAvatarGap),
-        horizontalArrangement = Arrangement.End,
+            .padding(top = density.spaceS),
+        horizontalArrangement = Arrangement.Start,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
-                .background(palette.soft)
-                .padding(start = density.sectionGap, end = density.spaceXs, top = density.spaceXs, bottom = density.spaceXs),
+                .clip(RoundedCornerShape(12.dp))
+                .background(SaltTheme.colors.subBackground)
+                .padding(start = 12.dp, end = density.spaceXs, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = null,
-                tint = palette.primary,
+                tint = SaltTheme.colors.text,
                 modifier = Modifier.size(13.dp),
             )
             Spacer(Modifier.width(density.spaceXs))
             Text(
                 text = if (tag.startsWith("#")) tag else "#$tag",
-                color = palette.primary,
-                fontSize = 12.5.sp,
+                color = SaltTheme.colors.text,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 modifier = Modifier
@@ -671,7 +998,7 @@ private fun AiTagChipRow(
             Box(
                 modifier = Modifier
                     .size(22.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onDelete),
                 contentAlignment = Alignment.Center,
             ) {
@@ -705,691 +1032,5 @@ private fun chatTimeLabel(timeMs: Long, yesterdayLabel: String): String {
             SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(timeMs))
         else ->
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()).format(Date(timeMs))
-    }
-}
-
-private enum class ChatPanel { NONE, EMOJI, PLUS }
-
-/** 待发送图片上限（相册多选 + 拍摄合计）。 */
-private const val CHAT_MAX_IMAGES = 9
-
-private val CHAT_EMOJIS = listOf(
-    "😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎",
-    "🤔", "😴", "😭", "😡", "🥳", "😇", "🙃", "😅",
-    "👍", "👎", "👏", "🙏", "💪", "👌", "✌️", "🤝",
-    "❤️", "🔥", "⭐", "🎉", "💡", "📌", "✅", "❌",
-    "☕", "🍜", "🍰", "🌙", "☀️", "🌧️", "📚", "✏️",
-    "💭", "🚀", "🎯", "⏰", "📅", "💰", "🏃", "🎵",
-)
-
-/**
- * 微信式底部输入栏：语音/键盘切换 + 输入框 + 表情 + 加号（有内容时出现「发送」）。
- * 发送即存为卡片笔记（带默认标签逻辑与列表速记一致）；# 输入时上方出现标签联想；
- * 加号面板只有相册/拍摄/语音三项；图片挂在输入框上方待发送区（最多 9 张、可删），
- * 与文字一起发，无文字时发送灰置（纯图不发）；无标签发送且 AI 自动标签开（开关+Key）
- * 时气泡下显示生成中/AI 标签 chip，未开时输入框上方有轻提醒条；
- * 语音模式按住说话、松开直接发送（有草稿时进待发送区）。
- */
-@Composable
-private fun ChatInputBar(
-    shareDraft: String?,
-    onShareDraftConsumed: () -> Unit,
-    onSent: () -> Unit,
-    onAutoTagPending: (Long) -> Unit,
-    aiReminderClosed: Boolean,
-    onAiReminderClose: () -> Unit,
-    onOpenAiSettings: () -> Unit,
-) {
-    val density = LocalDensityTokens.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val keyboardController = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
-    val memosViewModel = LocalMemosViewModel.current
-    val palette = LocalAppPalette.current
-
-    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(""))
-    }
-    val pendingAttachments = remember { mutableStateListOf<Attachment>() }
-    var voiceMode by rememberSaveable { mutableStateOf(false) }
-    var panel by rememberSaveable { mutableStateOf(ChatPanel.NONE) }
-    var tagQuery by remember { mutableStateOf<String?>(null) }
-    var photoImageUri by remember { mutableStateOf<Uri?>(null) }
-
-    val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
-    // AI 自动标签是否可用 = 已开启薪火 + 开关开 + 所选通道已填 Key；
-    // null 表示 DataStore 尚未读到，先不闪提醒条。未开启薪火时点「去开启」跳薪火计划页。
-    val aiAutoTag by remember {
-        SharedPreferencesUtils.aiAutoTag.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val hasAiKey by remember {
-        SharedPreferencesUtils.aiChannelReady.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val proActivated by remember {
-        SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val aiReminderDismissed by remember {
-        SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val aiTagEnabled = proActivated == true && aiAutoTag == true && hasAiKey == true
-    val showAiReminder = !aiReminderClosed && aiReminderDismissed == false &&
-        aiAutoTag != null && hasAiKey != null && proActivated != null && !aiTagEnabled
-    val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
-    val allTags = LocalTags.current
-    val tagList = remember(allTags, tagSortMode) {
-        allTags.filterNot { it.isCityTag }.sortedByPreference(tagSortMode)
-    }
-    // # 联想候选：输入 #片段 时按片段过滤（加号面板已无 #标签入口）
-    val tagSuggestions = remember(tagList, tagQuery) {
-        if (tagQuery != null) {
-            tagList.filter { it.tag.contains(tagQuery!!, ignoreCase = true) }
-        } else {
-            emptyList()
-        }
-    }
-    val pendingImageCount = pendingAttachments.count { it.type == Attachment.Type.IMAGE }
-    val hasPendingAudio = pendingAttachments.any { it.type == Attachment.Type.AUDIO }
-    // 纯图片不发：无文字且无语音时发送灰置，提示配文字；语音可单独发，图片随语音一起发
-    val canSend = text.text.isNotBlank() || hasPendingAudio
-
-    val motionHaptics = rememberMotionHaptics()
-    fun send() {
-        if (!canSend) {
-            if (pendingImageCount > 0) toast(R.string.chat_image_need_text.str)
-            return
-        }
-        val content = text.text.withDefaultTag(defaultTag)
-        // 无标签（默认标签也算有标签）且 AI 自动标签开时，落库后气泡下显示生成中状态
-        val willAutoTag = aiTagEnabled && content.isNotBlank() &&
-            !TopicUtils.pattern.matcher(content).find()
-        motionHaptics.light()
-        AudioPlayback.stop()
-        memosViewModel.insertChatNote(
-            Note(content = content, attachments = pendingAttachments.toList())
-        ) { noteId ->
-            if (willAutoTag) onAutoTagPending(noteId)
-        }
-        text = TextFieldValue("")
-        pendingAttachments.clear()
-        tagQuery = null
-        panel = ChatPanel.NONE
-        onSent()
-    }
-
-    /** 图片进待发送区：合计最多 9 张，超出的删掉已拷贝文件并提示。 */
-    fun addPendingImages(list: List<Attachment>) {
-        val room = CHAT_MAX_IMAGES - pendingAttachments.count { it.type == Attachment.Type.IMAGE }
-        if (list.size > room) toast(R.string.chat_max_images.str)
-        list.take(room.coerceAtLeast(0)).forEach { pendingAttachments.add(it) }
-        list.drop(room.coerceAtLeast(0)).forEach { deleteAttachmentFile(it.path) }
-    }
-
-    val recordState = rememberAudioRecorderState(
-        onRecorded = { attachment ->
-            // 无草稿时语音直接发送成卡（微信式）；有文字/附件草稿则进待发送区一起发
-            if (text.text.isBlank() && pendingAttachments.isEmpty()) {
-                memosViewModel.insertOrUpdate(
-                    Note(
-                        content = "".withDefaultTag(defaultTag),
-                        attachments = listOf(attachment),
-                    )
-                )
-                onSent()
-            } else {
-                pendingAttachments.add(attachment)
-            }
-        },
-        onError = { toast(R.string.record_failed.str) },
-        onPermissionDenied = { toast(R.string.record_permission_denied.str) },
-    )
-
-    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        if (success) {
-            photoImageUri?.let { uri ->
-                scope.launch {
-                    handlePickFiles(setOf(uri)) { list -> addPendingImages(list) }
-                }
-            }
-        }
-    }
-    val pickMultipleMedia = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(CHAT_MAX_IMAGES)
-    ) { uris ->
-        scope.launch {
-            handlePickFiles(uris.toSet()) { list -> addPendingImages(list) }
-        }
-    }
-
-    fun launchCamera() {
-        try {
-            val imagesFolder = File(context.cacheDir, "capture_picture").apply { if (!exists()) mkdirs() }
-            val file = File.createTempFile("capture_picture_", ".jpg", imagesFolder)
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
-            photoImageUri = uri
-            takePhoto.launch(uri)
-        } catch (e: ActivityNotFoundException) {
-            toast(e.localizedMessage ?: "Unable to take picture.")
-        }
-    }
-
-    // 输入框未挂载时（如语音模式刚切回键盘、重组未完成）requestFocus 会抛
-    // FocusRequester is not initialized，统一兜住；键盘 show 仍可把输入区顶起
-    fun requestInputFocus() {
-        runCatching { focusRequester.requestFocus() }
-    }
-
-    fun insertAtCursor(insert: String) {
-        val start = text.selection.min
-        val newText = text.text.replaceRange(start, text.selection.max, insert)
-        text = TextFieldValue(newText, TextRange(start + insert.length))
-    }
-
-    fun applyTagSuggestion(tag: String) {
-        val clean = "#${tag.removePrefix("#")} "
-        val cursor = text.selection.start
-        val before = text.text.substring(0, cursor)
-        val lastHash = before.lastIndexOf('#')
-        text = if (tagQuery != null && lastHash != -1) {
-            val newText = text.text.replaceRange(lastHash, cursor, clean)
-            TextFieldValue(newText, TextRange(lastHash + clean.length))
-        } else {
-            val start = text.selection.min
-            val newText = text.text.replaceRange(start, text.selection.max, clean)
-            TextFieldValue(newText, TextRange(start + clean.length))
-        }
-        tagQuery = null
-        requestInputFocus()
-        keyboardController?.show()
-    }
-
-    // 系统分享文本填入输入框
-    LaunchedEffect(shareDraft) {
-        if (!shareDraft.isNullOrBlank()) {
-            val merged = if (text.text.isBlank()) shareDraft
-            else text.text.trimEnd() + "\n\n" + shareDraft
-            text = TextFieldValue(merged, TextRange(merged.length))
-            voiceMode = false
-            onShareDraftConsumed()
-        }
-    }
-
-    BackHandler(enabled = panel != ChatPanel.NONE) { panel = ChatPanel.NONE }
-
-    val hasContent = text.text.isNotBlank() || pendingAttachments.isNotEmpty()
-    val inputInteractionSource = remember { MutableInteractionSource() }
-    val inputPressed by inputInteractionSource.collectIsPressedAsState()
-    LaunchedEffect(inputPressed) { if (inputPressed) panel = ChatPanel.NONE }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SaltTheme.colors.subBackground)
-            .border(
-                width = 0.6.dp,
-                color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-            )
-            .navigationBarsPadding()
-    ) {
-        // AI 自动标签轻提醒条：未开启薪火 / 开关未开 / 通道未就绪时出现（去开启 / 不再提醒 / 关闭）
-        if (showAiReminder) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = density.sectionGap, vertical = density.spaceS)
-                    .clip(RoundedCornerShape(density.iconBoxCorner - 2.dp))
-                    .background(palette.soft)
-                    .padding(start = density.sectionGap, end = density.spaceXs, top = density.spaceS - 2.dp, bottom = density.spaceS - 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
-                    contentDescription = null,
-                    tint = palette.primary,
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(Modifier.width(density.spaceS - 2.dp))
-                Text(
-                    text = stringResource(R.string.chat_ai_reminder),
-                    color = SaltTheme.colors.text,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = stringResource(R.string.chat_ai_reminder_enable),
-                    color = palette.primary,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { onOpenAiSettings() }
-                        .padding(horizontal = density.spaceS - 2.dp, vertical = density.spaceXs),
-                )
-                Text(
-                    text = stringResource(R.string.chat_ai_reminder_never),
-                    color = SaltTheme.colors.subText,
-                    fontSize = 12.5.sp,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            scope.launch {
-                                SharedPreferencesUtils.updateChatAiTagReminderDismissed(true)
-                            }
-                        }
-                        .padding(horizontal = density.spaceS - 2.dp, vertical = density.spaceXs),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .clickable { onAiReminderClose() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.close),
-                        tint = SaltTheme.colors.subText,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
-            }
-        }
-
-        // # 标签联想条（输入 #片段 时出现）
-        if (tagSuggestions.isNotEmpty()) {
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = density.sectionGap, vertical = density.spaceS),
-                horizontalArrangement = Arrangement.spacedBy(density.spaceS),
-            ) {
-                itemsIndexed(tagSuggestions, key = { _, it -> it.tag }) { index, tag ->
-                    Text(
-                        text = "#${tag.tag.removePrefix("#")}",
-                        color = palette.primary,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip)
-                            .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
-                            .background(palette.soft)
-                            .clickable { applyTagSuggestion(tag.tag) }
-                            .padding(horizontal = density.spaceM, vertical = density.spaceS - 2.dp),
-                    )
-                }
-            }
-        }
-
-        // 待发送附件预览（图片挂输入框上方与文字一起发，缩略图 / 语音条均可删）
-        if (pendingAttachments.isNotEmpty()) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = density.spaceM, end = density.spaceM, top = density.sectionGap),
-                horizontalArrangement = Arrangement.spacedBy(density.sectionGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                itemsIndexed(pendingAttachments.toList(), key = { _, it -> it.path }) { index, attachment ->
-                    Box(modifier = Modifier.motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Standard)) {
-                    if (attachment.type == Attachment.Type.AUDIO) {
-                        InputAudio(attachment = attachment, isEdit = true, delete = { path ->
-                            pendingAttachments.removeAll { it.path == path }
-                            deleteAttachmentFile(path)
-                        })
-                    } else {
-                        Box(modifier = Modifier.size(56.dp)) {
-                            InputImage(attachment = attachment, isEdit = true, delete = { path ->
-                                pendingAttachments.removeAll { it.path == path }
-                                deleteAttachmentFile(path)
-                            })
-                        }
-                    }
-                    }
-                }
-            }
-            if (pendingImageCount > 0) {
-                Row(
-                    modifier = Modifier.padding(start = density.spaceM, end = density.spaceM, top = density.spaceS - 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "$pendingImageCount/$CHAT_MAX_IMAGES",
-                        color = SaltTheme.colors.subText,
-                        fontSize = 11.5.sp,
-                    )
-                    if (!canSend) {
-                        Spacer(Modifier.width(density.spaceS))
-                        Text(
-                            text = stringResource(R.string.chat_image_need_text),
-                            color = palette.primary,
-                            fontSize = 11.5.sp,
-                        )
-                    }
-                }
-            }
-            }
-        }
-
-        if (recordState.isRecording && !voiceMode) {
-            // 加号面板录音：沿用现有录音条（取消/完成）
-            RecordingBar(
-                elapsedMs = recordState.elapsedMs,
-                amplitude = recordState.amplitude,
-                modifier = Modifier.padding(top = density.sectionGap),
-                onCancel = { recordState.cancel() },
-                onFinish = { recordState.finish() },
-            )
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = density.spaceS, vertical = density.spaceS),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                // 左：语音 / 键盘切换（微信式）
-                ChatBarIconButton(
-                    icon = if (voiceMode) Icons.Outlined.Keyboard else Icons.Outlined.Mic,
-                    description = stringResource(
-                        if (voiceMode) R.string.chat_keyboard_input else R.string.chat_voice_input
-                    ),
-                    onClick = {
-                        voiceMode = !voiceMode
-                        panel = ChatPanel.NONE
-                        if (voiceMode) {
-                            // 语音模式下输入框不挂载，清掉 #联想避免点选时请求焦点
-                            tagQuery = null
-                            keyboardController?.hide()
-                        } else {
-                            requestInputFocus()
-                            keyboardController?.show()
-                        }
-                    },
-                )
-
-                // 中：输入框 / 按住说话
-                if (voiceMode) {
-                    val recording = recordState.isRecording
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 42.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (recording) palette.soft else SaltTheme.colors.background
-                            )
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onPress = {
-                                        motionHaptics.light()
-                                        recordState.start()
-                                        tryAwaitRelease()
-                                        // 权限弹窗期间松手时尚未开始录音，不触发 finish 误报失败
-                                        if (recordState.isRecording) {
-                                            motionHaptics.light()
-                                            recordState.finish()
-                                        }
-                                    }
-                                )
-                            }
-                            .padding(vertical = density.sectionGap),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(
-                                if (recording) R.string.chat_release_to_send
-                                else R.string.chat_hold_to_talk
-                            ),
-                            color = SaltTheme.colors.text,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                } else {
-                    BasicTextField(
-                        value = text,
-                        onValueChange = { value ->
-                            text = value
-                            // # 联想：光标前最后一个 # 后无空格/换行时按片段过滤标签
-                            val cursor = value.selection.start.coerceAtMost(value.text.length)
-                            val before = value.text.substring(0, cursor)
-                            val lastHash = before.lastIndexOf('#')
-                            tagQuery = if (lastHash == -1) {
-                                null
-                            } else {
-                                val fragment = before.substring(lastHash + 1)
-                                if (fragment.contains(' ') || fragment.contains('\n')) null
-                                else fragment
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 42.dp, max = 120.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(SaltTheme.colors.background)
-                            .padding(horizontal = density.spaceM, vertical = density.sectionGap)
-                            .focusRequester(focusRequester)
-                            .onFocusChanged { if (it.isFocused) panel = ChatPanel.NONE },
-                        textStyle = SaltTheme.textStyles.paragraph.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 22.sp,
-                            color = SaltTheme.colors.text,
-                        ),
-                        cursorBrush = SolidColor(palette.primary),
-                        maxLines = 5,
-                        interactionSource = inputInteractionSource,
-                        decorationBox = { innerTextField ->
-                            if (text.text.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.input_voice_hint),
-                                    color = SaltTheme.colors.subText,
-                                    fontSize = 15.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            innerTextField()
-                        },
-                    )
-                }
-
-                // 表情
-                ChatBarIconButton(
-                    icon = Icons.Outlined.EmojiEmotions,
-                    description = stringResource(R.string.chat_emoji),
-                    onClick = {
-                        voiceMode = false
-                        if (panel == ChatPanel.EMOJI) {
-                            panel = ChatPanel.NONE
-                            requestInputFocus()
-                            keyboardController?.show()
-                        } else {
-                            panel = ChatPanel.EMOJI
-                            keyboardController?.hide()
-                        }
-                    },
-                )
-
-                // 加号：无内容时占位（微信式）；有待发送附件时保留，方便继续加图/语音
-                if (!hasContent || pendingAttachments.isNotEmpty()) {
-                    ChatBarIconButton(
-                        icon = Icons.Outlined.AddCircleOutline,
-                        description = stringResource(R.string.more),
-                        onClick = {
-                            if (panel == ChatPanel.PLUS) {
-                                panel = ChatPanel.NONE
-                                if (!voiceMode) {
-                                    requestInputFocus()
-                                    keyboardController?.show()
-                                }
-                            } else {
-                                panel = ChatPanel.PLUS
-                                keyboardController?.hide()
-                            }
-                        },
-                    )
-                }
-                // 发送：有内容时出现；纯图片无文字时灰置，点按提示配文字
-                if (hasContent) {
-                    Box(
-                        modifier = Modifier
-                            .motionEnter(kind = MotionEnterKind.Pop, durationMs = Motion.Standard)
-                            .padding(start = 2.dp, bottom = 2.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (canSend) palette.primary
-                                else SaltTheme.colors.subText.copy(alpha = 0.35f)
-                            )
-                            .clickable { send() }
-                            .padding(horizontal = density.spaceL, vertical = density.spaceS + 1.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.send),
-                            color = if (canSend) palette.onStrong
-                            else SaltTheme.colors.background.copy(alpha = 0.9f),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 表情面板
-        if (panel == ChatPanel.EMOJI) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(8),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .padding(horizontal = density.spaceM, vertical = density.spaceS),
-            ) {
-                gridItems(CHAT_EMOJIS) { emoji ->
-                    Box(
-                        modifier = Modifier
-                            .motionEnter(
-                                index = CHAT_EMOJIS.indexOf(emoji),
-                                kind = MotionEnterKind.Pop,
-                                durationMs = Motion.Panel,
-                                enabled = CHAT_EMOJIS.indexOf(emoji) < Motion.StaggerMax,
-                            )
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { insertAtCursor(emoji) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(text = emoji, fontSize = 24.sp)
-                    }
-                }
-            }
-        }
-
-        // 加号面板：只有相册 / 拍摄 / 语音三项（微信式宫格）
-        if (panel == ChatPanel.PLUS) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = density.spaceL, vertical = density.spaceL),
-                horizontalArrangement = Arrangement.spacedBy(density.spaceXl),
-            ) {
-                PlusPanelItem(
-                    index = 0,
-                    icon = Icons.Outlined.Image,
-                    label = stringResource(R.string.chat_plus_album),
-                    onClick = {
-                        panel = ChatPanel.NONE
-                        if (pendingImageCount >= CHAT_MAX_IMAGES) {
-                            toast(R.string.chat_max_images.str)
-                        } else {
-                            pickMultipleMedia.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    },
-                )
-                PlusPanelItem(
-                    index = 1,
-                    icon = Icons.Outlined.PhotoCamera,
-                    label = stringResource(R.string.chat_plus_camera),
-                    onClick = {
-                        panel = ChatPanel.NONE
-                        if (pendingImageCount >= CHAT_MAX_IMAGES) {
-                            toast(R.string.chat_max_images.str)
-                        } else {
-                            launchCamera()
-                        }
-                    },
-                )
-                PlusPanelItem(
-                    index = 2,
-                    icon = Icons.Outlined.Mic,
-                    label = stringResource(R.string.chat_plus_voice),
-                    onClick = {
-                        panel = ChatPanel.NONE
-                        voiceMode = false
-                        recordState.start()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChatBarIconButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .motionClickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = SaltTheme.colors.text,
-            modifier = Modifier.size(27.dp),
-        )
-    }
-}
-
-@Composable
-private fun PlusPanelItem(
-    index: Int = 0,
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-) {
-    val density = LocalDensityTokens.current
-    // 加号面板三格错峰弹出（260ms，35ms/格）
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Panel),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .clip(RoundedCornerShape(density.groupCardCorner - 6.dp))
-                .background(SaltTheme.colors.background)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Spacer(Modifier.height(density.spaceS - 2.dp))
-        Text(text = label, color = SaltTheme.colors.subText, fontSize = 12.sp)
     }
 }

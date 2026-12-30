@@ -24,7 +24,10 @@ import kotlinx.serialization.Serializable
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
-/** 可选的参考时间范围。days 为自然天数（-1 表示全部），labelRes 用于界面显示。 */
+/**
+ * 旧版参考时间范围，仅保留给历史会话 JSON 兼容（ChatSession.range）；
+ * 现在范围由提问意图解析（AiScopeIntentParser），默认全部笔记，不再有范围选择 UI。
+ */
 @Serializable
 enum class SummaryRange(val days: Long, val labelRes: Int) {
     DAYS_7(7, com.ldlywt.note.R.string.ai_range_7_days),
@@ -50,12 +53,6 @@ data class NoteReference(
     val excerpt: String = "",
 )
 
-/** 标签范围选项：标签名（带 #）与该标签下未删除、有正文的笔记数。 */
-data class TagScopeOption(
-    val tag: String,
-    val noteCount: Int,
-)
-
 /** 对话流中的一条消息：用户输入与 AI 回复都会持续保留。 */
 @Serializable
 data class ChatMessage(
@@ -73,38 +70,20 @@ data class ChatMessage(
 data class AiSummaryUiState(
     val messages: List<ChatMessage> = emptyList(),
     val isGenerating: Boolean = false,
-    val range: SummaryRange = SummaryRange.MONTH_1,
     val userInput: String = "",
-    /** 当前上下文（时间范围 + 标签范围 + 手选笔记）实际会纳入发送的笔记数 */
-    val rangeNoteCount: Int = 0,
-    /** 各档时间范围的笔记计数，用于范围弹框逐行展示 */
-    val rangeCounts: Map<SummaryRange, Int> = emptyMap(),
-    /** 本周（最近 7 天）新增笔记数，供仪表盘统计卡与洞察展示 */
-    val weeklyNoteCount: Int = 0,
-    /** 上一个完整 7 天的笔记数，供趋势洞察对比 */
-    val lastWeekNoteCount: Int = 0,
     /** 本地持久化的全部对话会话，按最后更新时间倒序 */
     val sessions: List<ChatSession> = emptyList(),
     /** 当前正在进行的会话；为空表示尚未发送任何消息的新对话 */
     val currentSessionId: Long? = null,
     /** 历史会话是否已从本地存储读完；聊天页据此再执行自动发送/打开指定会话，避免与恢复竞态。 */
     val historyLoaded: Boolean = false,
-    /** 标签范围：null 表示全部标签；非空时发送只纳入该标签（含子标签）下的笔记。 */
-    val selectedTag: String? = null,
-    /** 可选标签范围列表（按笔记数倒序），供范围弹层与「＋选上下文」展示。 */
-    val availableTags: List<TagScopeOption> = emptyList(),
     /** 最近笔记（供「＋选上下文」手选纳入下次发送）。 */
     val recentNotes: List<NoteReference> = emptyList(),
     /** 手选纳入下次发送的笔记 id；发送后自动清空。 */
     val pinnedNoteIds: List<Long> = emptyList(),
     /** 已「存为笔记」的 AI 消息 id，用于操作行反馈（避免重复存）。 */
     val savedMessageIds: Set<Long> = emptySet(),
-    /**
-     * 各档时间范围 × 标签范围的真实篇数（key 为标签名，null 键 = 全部标签），
-     * 供范围弹层实时预览；口径与发送一致（父标签含子标签）。
-     */
-    val scopeCounts: Map<SummaryRange, Map<String?, Int>> = emptyMap(),
-    /** 深聊模式：只参考手选的洞察引用笔记，不叠加时间/标签范围。 */
+    /** 深聊模式：只参考手选的洞察引用笔记，不叠加意图解析出的范围。 */
     val pinnedOnly: Boolean = false,
 )
 
@@ -137,7 +116,7 @@ class AiSummaryViewModel @Inject constructor(
     private val persistMutex = Mutex()
 
     init {
-        refreshRangeNoteCount()
+        refreshContextOptions()
         viewModelScope.launch {
             AiChatHistoryStore.sessions.collect { stored ->
                 val state = _uiState.value
@@ -151,11 +130,9 @@ class AiSummaryViewModel @Inject constructor(
                             sessions = stored,
                             currentSessionId = latest.id,
                             messages = latest.messages,
-                            // 不恢复会话的范围：首屏默认「最近一个月 + 全部标签」，
-                            // 避免历史标签叠加到新提问（曾出现 7 天+#标签=0 篇）；
-                            // 对话页打开指定会话时由 selectSession 恢复其范围。
+                            // 范围不持久化：每条提问按输入意图现解析，默认全部笔记。
                         )
-                        refreshRangeNoteCount()
+                        refreshContextOptions()
                     } else {
                         _uiState.value = state.copy(sessions = stored, historyLoaded = true)
                     }
@@ -175,30 +152,12 @@ class AiSummaryViewModel @Inject constructor(
         }
     }
 
-    fun setRange(range: SummaryRange) {
-        _uiState.value = _uiState.value.copy(range = range)
-        refreshRangeNoteCount()
-    }
-
-    /** 设置标签范围（null = 全部标签）；真实影响下次发送纳入的笔记。 */
-    fun setTagScope(tag: String?) {
-        _uiState.value = _uiState.value.copy(selectedTag = tag)
-        refreshRangeNoteCount()
-    }
-
-    /** 原子设置时间+标签范围（范围弹层确认时用）；改范围即退出深聊手选模式。 */
-    fun setScope(range: SummaryRange, tag: String?) {
-        _uiState.value = _uiState.value.copy(range = range, selectedTag = tag, pinnedOnly = false)
-        refreshRangeNoteCount()
-    }
-
     /**
-     * 以指定范围开启新对话（快捷提问/深聊/首屏输入进对话页时用）。
-     * [pinnedOnly] 为 true 时只参考 [pinnedIds]（洞察深聊），不叠加范围。
+     * 开启新对话（快捷提问/深聊/首屏输入进对话页时用）。
+     * [pinnedOnly] 为 true 时只参考 [pinnedIds]（洞察深聊）；
+     * 否则每条提问按输入意图解析时间/标签范围，默认全部笔记。
      */
     fun startFreshChat(
-        range: SummaryRange,
-        tag: String?,
         pinnedIds: List<Long> = emptyList(),
         pinnedOnly: Boolean = false,
     ) {
@@ -207,20 +166,10 @@ class AiSummaryViewModel @Inject constructor(
             messages = emptyList(),
             currentSessionId = null,
             userInput = "",
-            range = range,
-            selectedTag = tag,
             pinnedNoteIds = pinnedIds,
             pinnedOnly = pinnedOnly,
         )
-        refreshRangeNoteCount()
-    }
-
-    /** 按指定范围发送（预设问题自带范围，如总结本周=最近7天+全部标签）。 */
-    fun sendWithScope(text: String, range: SummaryRange, tag: String?) {
-        val input = text.trim()
-        if (input.isBlank() || _uiState.value.isGenerating) return
-        _uiState.value = _uiState.value.copy(range = range, selectedTag = tag, pinnedOnly = false)
-        dispatch(input, previous = _uiState.value.messages)
+        refreshContextOptions()
     }
 
     /** 手选/取消手选一篇笔记纳入下次发送（不受时间/标签范围限制）。 */
@@ -229,128 +178,26 @@ class AiSummaryViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             pinnedNoteIds = if (noteId in current) current - noteId else current + noteId,
         )
-        refreshRangeNoteCount()
     }
 
     fun clearPinnedNotes() {
         if (_uiState.value.pinnedNoteIds.isEmpty()) return
-        val state = _uiState.value
-        _uiState.value = if (state.pinnedOnly) {
-            // 深聊清掉引用后回到默认范围，避免落入「全部时间」的大上下文
-            state.copy(
-                pinnedNoteIds = emptyList(),
-                pinnedOnly = false,
-                range = SummaryRange.MONTH_1,
-                selectedTag = null,
-            )
-        } else {
-            state.copy(pinnedNoteIds = emptyList())
-        }
-        refreshRangeNoteCount()
+        // 深聊清掉引用后回到默认全部笔记（按提问意图再收窄）
+        _uiState.value = _uiState.value.copy(
+            pinnedNoteIds = emptyList(),
+            pinnedOnly = false,
+        )
     }
 
-    /** 进入聊天页/打开弹层前刷新标签与最近笔记等上下文选项。 */
+    /** 刷新「＋选上下文」的最近笔记列表。 */
     fun refreshContextOptions() {
-        refreshRangeNoteCount()
-    }
-
-    private fun refreshRangeNoteCount() {
-        val state = _uiState.value
-        val requestedRange = state.range
-        val requestedTag = state.selectedTag
-        val requestedPinned = state.pinnedNoteIds
-        val requestedPinnedOnly = state.pinnedOnly
         viewModelScope.launch {
-            val count = withContext(Dispatchers.IO) {
-                loadContextNotes(requestedRange, requestedTag, requestedPinned, requestedPinnedOnly).size
+            val recentNotes = withContext(Dispatchers.IO) {
+                loadBeans().take(RECENT_NOTES_LIMIT).map { it.toReference() }
             }
-            val latest = _uiState.value
-            if (latest.range == requestedRange &&
-                latest.selectedTag == requestedTag &&
-                latest.pinnedNoteIds == requestedPinned &&
-                latest.pinnedOnly == requestedPinnedOnly
-            ) {
-                _uiState.value = latest.copy(rangeNoteCount = count)
-            }
-        }
-        refreshAllRangeCounts()
-    }
-
-    /** 一次加载笔记，按各档天数统计计数，并计算本周/上周新增、标签范围与最近笔记。 */
-    private fun refreshAllRangeCounts() {
-        viewModelScope.launch {
-            val snapshot = withContext(Dispatchers.IO) {
-                val beans = loadBeans()
-                val notes = beans.map { it.note }
-                val now = System.currentTimeMillis()
-                val day = 24 * 60 * 60 * 1000L
-                val weekCutoff = now - 7 * day
-                val lastWeekCutoff = now - 14 * day
-                val weekly = notes.count { it.createTime >= weekCutoff }
-                val lastWeek = notes.count { it.createTime >= lastWeekCutoff && it.createTime < weekCutoff }
-                val rangeCounts = SummaryRange.entries.associateWith { range ->
-                    if (range.days > 0) {
-                        val cutoff = now - range.days * day
-                        notes.count { it.createTime >= cutoff }
-                    } else {
-                        notes.size
-                    }
-                }
-                // 标签范围选项：按标签统计未删除、有正文的笔记数（父标签含子标签笔记）
-                val tagCounts = mutableMapOf<String, Int>()
-                beans.forEach { bean ->
-                    bean.tagList.map { it.tag }.filter { it.isNotBlank() }.distinct()
-                        .forEach { raw ->
-                            val tag = if (raw.startsWith("#")) raw else "#$raw"
-                            tagCounts[tag] = (tagCounts[tag] ?: 0) + 1
-                        }
-                }
-                val availableTags = tagCounts.entries
-                    .map { TagScopeOption(it.key, it.value) }
-                    .sortedWith(compareByDescending<TagScopeOption> { it.noteCount }.thenBy { it.tag })
-                val recentNotes = beans.take(RECENT_NOTES_LIMIT).map { it.toReference() }
-                // 范围弹层预览矩阵：每档时间下全部标签与各标签的篇数。
-                // 标签按祖先展开计数（#工作/项目 同时计入 #工作），与发送匹配口径一致。
-                val scopeCounts = SummaryRange.entries.associateWith { range ->
-                    val cutoff = if (range.days > 0) now - range.days * day else Long.MIN_VALUE
-                    val inRange = beans.filter { it.note.createTime >= cutoff }
-                    val counts = mutableMapOf<String?, Int>(null to inRange.size)
-                    inRange.forEach { bean ->
-                        val ancestors = mutableSetOf<String>()
-                        bean.tagList.map { it.tag }.filter { it.isNotBlank() }.forEach { raw ->
-                            val base = raw.removePrefix("#").trim().trim('/')
-                            if (base.isNotBlank()) {
-                                val parts = base.split("/")
-                                for (i in 1..parts.size) {
-                                    ancestors += "#" + parts.take(i).joinToString("/")
-                                }
-                            }
-                        }
-                        ancestors.forEach { tag -> counts[tag] = (counts[tag] ?: 0) + 1 }
-                    }
-                    counts.toMap()
-                }
-                Snapshot(rangeCounts, weekly, lastWeek, availableTags, recentNotes, scopeCounts)
-            }
-            _uiState.value = _uiState.value.copy(
-                rangeCounts = snapshot.rangeCounts,
-                weeklyNoteCount = snapshot.weekly,
-                lastWeekNoteCount = snapshot.lastWeek,
-                availableTags = snapshot.availableTags,
-                recentNotes = snapshot.recentNotes,
-                scopeCounts = snapshot.scopeCounts,
-            )
+            _uiState.value = _uiState.value.copy(recentNotes = recentNotes)
         }
     }
-
-    private data class Snapshot(
-        val rangeCounts: Map<SummaryRange, Int>,
-        val weekly: Int,
-        val lastWeek: Int,
-        val availableTags: List<TagScopeOption>,
-        val recentNotes: List<NoteReference>,
-        val scopeCounts: Map<SummaryRange, Map<String?, Int>>,
-    )
 
     fun setUserInput(input: String) {
         _uiState.value = _uiState.value.copy(userInput = input)
@@ -365,11 +212,8 @@ class AiSummaryViewModel @Inject constructor(
             userInput = "",
             pinnedNoteIds = emptyList(),
             pinnedOnly = false,
-            // 新对话默认「最近一个月 + 全部标签」，不继承上一段的标签范围
-            range = SummaryRange.MONTH_1,
-            selectedTag = null,
         )
-        refreshRangeNoteCount()
+        refreshContextOptions()
     }
 
     /** 打开历史中的某段对话并继续提问。 */
@@ -380,13 +224,11 @@ class AiSummaryViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             messages = session.messages,
             currentSessionId = session.id,
-            range = session.range,
-            selectedTag = session.tag,
             userInput = "",
             pinnedNoteIds = emptyList(),
             pinnedOnly = false,
         )
-        refreshRangeNoteCount()
+        refreshContextOptions()
     }
 
     /** 删除指定历史会话；若删除的是当前会话则回到新对话。 */
@@ -418,7 +260,7 @@ class AiSummaryViewModel @Inject constructor(
         }
     }
 
-    /** 发送一条用户消息：保存历史并仅依据当前上下文（时间/标签范围 + 手选笔记）连续对话。 */
+    /** 发送一条用户消息：默认参考全部笔记，提问里提到时间/标签时按意图收窄。 */
     fun send(text: String) {
         val input = text.trim()
         if (input.isBlank() || _uiState.value.isGenerating) return
@@ -426,7 +268,7 @@ class AiSummaryViewModel @Inject constructor(
     }
 
     /**
-     * 重新生成上一条 AI 回答：截掉最后一问之后的回答，用同一问题按当前上下文重发，
+     * 重新生成上一条 AI 回答：截掉最后一问之后的回答，用同一问题重新解析范围重发，
      * 不重复追加用户消息。没有可重发的提问时不做任何事。
      */
     fun regenerateLast() {
@@ -475,7 +317,7 @@ class AiSummaryViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     savedMessageIds = _uiState.value.savedMessageIds + message.id,
                 )
-                refreshRangeNoteCount()
+                refreshContextOptions()
             }
             onResult(saved)
         }
@@ -483,21 +325,20 @@ class AiSummaryViewModel @Inject constructor(
 
     private fun dispatch(input: String, previous: List<ChatMessage>) {
         val state = _uiState.value
-        val currentRange = state.range
-        val currentTag = state.selectedTag
         val pinnedIds = state.pinnedNoteIds
         val pinnedOnly = state.pinnedOnly
-        val label = if (pinnedOnly) {
+        // 来源标签先按手选/默认写，意图解析出真实范围后在下方校正
+        val initialLabel = if (pinnedOnly) {
             "洞察引用笔记 · 手选 ${pinnedIds.size} 篇"
         } else {
-            contextLabel(currentRange, currentTag, pinnedIds.size)
+            "全部笔记"
         }
         val userMessage = ChatMessage(
             id = messageId.getAndIncrement(),
             isUser = true,
             content = input,
-            rangeLabel = label,
-            noteCount = state.rangeNoteCount,
+            rangeLabel = initialLabel,
+            noteCount = 0,
         )
         val updatedMessages = previous + userMessage
         val sessionId = state.currentSessionId
@@ -507,50 +348,52 @@ class AiSummaryViewModel @Inject constructor(
             userInput = "",
             isGenerating = true,
             // 手选笔记只纳入这一次发送，发出后清空（深聊模式随之结束，
-            // 后续追问回到时间/标签范围，用户可在上下文条调整）
+            // 后续追问回到默认全部笔记 + 意图解析）
             pinnedNoteIds = emptyList(),
             pinnedOnly = false,
-            // 深聊首问后范围回到默认一个月，避免追问落入全部时间的上下文
-            range = if (pinnedOnly) SummaryRange.MONTH_1 else currentRange,
         )
         generationJob = viewModelScope.launch {
             try {
-                val savedId = persist(
-                    updatedMessages,
-                    if (pinnedOnly) SummaryRange.MONTH_1 else currentRange,
-                    currentTag,
-                    sessionId,
-                )
+                val savedId = persist(updatedMessages, sessionId)
                 if (token == generationToken) {
                     _uiState.value = _uiState.value.copy(currentSessionId = savedId)
                 }
                 if (!isConfigured.value) {
                     if (token == generationToken) {
-                        appendAssistant("请先在 AI 设置里填入智谱免费 Key，之后即可结合所选时间段的笔记持续对话。")
+                        appendAssistant("请先在 AI 设置里填入智谱免费 Key，之后即可结合你的笔记持续对话。")
                     }
                     return@launch
                 }
-                val beans = loadContextNotes(currentRange, currentTag, pinnedIds, pinnedOnly)
+                // 解析提问意图：提到最近7天/一个月/半年/#标签等才收窄，否则全部笔记
+                val (intent, beans) = loadContextNotes(input, pinnedIds, pinnedOnly)
+                val label = if (pinnedOnly) {
+                    initialLabel
+                } else if (pinnedIds.isNotEmpty()) {
+                    intent.label + " · 手选 ${pinnedIds.size} 篇"
+                } else {
+                    intent.label
+                }
                 if (token == generationToken) {
-                    // 用实际纳入篇数校正用户消息的来源计数（范围刚切换时计数可能未刷新）
+                    // 用实际解析出的范围与纳入篇数校正用户消息的来源行
                     _uiState.value = _uiState.value.copy(
                         messages = _uiState.value.messages.map { message ->
                             if (message.id == userMessage.id) {
-                                message.copy(noteCount = beans.size)
+                                message.copy(rangeLabel = label, noteCount = beans.size)
                             } else {
                                 message
                             }
-                        },
-                        rangeNoteCount = if (pinnedOnly) {
-                            _uiState.value.rangeNoteCount
-                        } else {
-                            beans.size
                         },
                     )
                 }
                 if (beans.isEmpty()) {
                     if (token == generationToken) {
-                        appendAssistant("当前上下文内没有可参考的笔记，请点击输入框上方的上下文条切换范围后再试。")
+                        appendAssistant(
+                            if (intent.isNarrowed && !pinnedOnly) {
+                                "按「${intent.label}」没有找到可参考的笔记。换个说法、去掉时间或标签再问，我默认会看全部笔记。"
+                            } else {
+                                "还没有可参考的笔记，先记录几条再来问我吧。"
+                            },
+                        )
                     }
                     return@launch
                 }
@@ -603,15 +446,13 @@ class AiSummaryViewModel @Inject constructor(
         )
         _uiState.value = _uiState.value.copy(isGenerating = false, messages = updated)
         viewModelScope.launch {
-            persist(updated, _uiState.value.range, _uiState.value.selectedTag, _uiState.value.currentSessionId)
+            persist(updated, _uiState.value.currentSessionId)
         }
     }
 
     /** 将当前消息写入会话列表并持久化；返回会话 id。 */
     private suspend fun persist(
         messages: List<ChatMessage>,
-        range: SummaryRange,
-        tag: String?,
         sessionId: Long?,
     ): Long = persistMutex.withLock { withContext(Dispatchers.IO) {
         val current = _uiState.value.sessions.toMutableList()
@@ -626,8 +467,9 @@ class AiSummaryViewModel @Inject constructor(
             id = id,
             title = title,
             updatedAt = System.currentTimeMillis(),
-            range = range,
-            tag = tag,
+            // range/tag 为旧版字段，保留默认值兼容历史 JSON；范围现按提问意图解析
+            range = SummaryRange.ALL,
+            tag = null,
             messages = messages,
         )
         if (existingIndex >= 0) current[existingIndex] = session else current.add(0, session)
@@ -653,30 +495,33 @@ class AiSummaryViewModel @Inject constructor(
             .toList()
 
     /**
-     * 本次发送实际纳入上下文的笔记：时间范围 ∩ 标签范围（父标签含子标签），
-     * 手选笔记不受范围限制、排在最前；去重后最多 MAX_NOTES 条。
-     * 上下文条计数与发送共用此口径，保证显示数 = 实际发送数。
+     * 本次发送实际纳入上下文的笔记：先按提问意图解析范围（默认全部笔记，
+     * 提到时间/标签才收窄，父标签含子标签），手选笔记不受范围限制、排在最前。
+     * 超过 MAX_NOTES 时取最近一半 + 与问题最相关一半，避免全部笔记时只看最近的。
+     * 返回解析出的意图与实际纳入的笔记，来源行据此如实展示。
      */
     private suspend fun loadContextNotes(
-        range: SummaryRange,
-        tag: String?,
+        question: String,
         pinnedIds: List<Long>,
         pinnedOnly: Boolean = false,
-    ): List<NoteShowBean> = withContext(Dispatchers.IO) {
-        val cutoff = if (range.days > 0) {
-            System.currentTimeMillis() - range.days * 24 * 60 * 60 * 1000L
-        } else {
-            Long.MIN_VALUE // ALL：不按时间裁剪
-        }
+    ): Pair<AiScopeIntent, List<NoteShowBean>> = withContext(Dispatchers.IO) {
         val beans = loadBeans()
         if (pinnedOnly) {
             val byId = beans.associateBy { it.note.noteId }
-            return@withContext pinnedIds.mapNotNull { byId[it] }
+            val pinned = pinnedIds.mapNotNull { byId[it] }
                 .distinctBy { it.note.noteId }.take(MAX_NOTES)
+            return@withContext AiScopeIntent() to pinned
         }
+        val availableTags = beans.flatMap { bean ->
+            bean.tagList.map { it.tag }.filter { it.isNotBlank() }
+        }.distinct()
+        val intent = AiScopeIntentParser.parse(question, availableTags)
         val scoped = beans.filter { bean ->
-            bean.note.createTime >= cutoff &&
-                (tag == null || bean.tagList.any { matchesTagScope(it.tag, tag) })
+            (intent.startMillis == null || bean.note.createTime >= intent.startMillis) &&
+                (intent.endMillis == null || bean.note.createTime < intent.endMillis) &&
+                (intent.tags.isEmpty() || bean.tagList.any { noteTag ->
+                    intent.tags.any { matchesTagScope(noteTag.tag, it) }
+                })
         }
         val pinned = if (pinnedIds.isEmpty()) {
             emptyList()
@@ -684,7 +529,40 @@ class AiSummaryViewModel @Inject constructor(
             val byId = beans.associateBy { it.note.noteId }
             pinnedIds.mapNotNull { byId[it] }
         }
-        (pinned + scoped).distinctBy { it.note.noteId }.take(MAX_NOTES)
+        val merged = (pinned + scoped).distinctBy { it.note.noteId }
+        val limited = if (merged.size <= MAX_NOTES) {
+            merged
+        } else {
+            // 手选笔记先占位、永不被截断：先选满剩余名额再按时间排序展示，
+            // 不能先排序再 take，否则手选的旧笔记会被挤到 120 名外丢掉
+            val pinnedDistinct = pinned.distinctBy { it.note.noteId }
+            if (pinnedDistinct.size >= MAX_NOTES) {
+                pinnedDistinct.take(MAX_NOTES)
+            } else {
+                val pinnedIdsSet = pinnedDistinct.mapTo(mutableSetOf()) { it.note.noteId }
+                val candidates = merged.filter { it.note.noteId !in pinnedIdsSet }
+                val remaining = MAX_NOTES - pinnedDistinct.size
+                val keywords = extractKeywords(question)
+                val relevant = candidates
+                    .map { bean ->
+                        val text = "${bean.note.noteTitle.orEmpty()} ${bean.note.content}"
+                        bean to keywords.count { text.contains(it, ignoreCase = true) }
+                    }
+                    .filter { it.second > 0 }
+                    .sortedWith(
+                        compareByDescending<Pair<NoteShowBean, Int>> { it.second }
+                            .thenByDescending { it.first.note.createTime },
+                    )
+                    .take(remaining / 2)
+                    .map { it.first }
+                // 最近一半 + 相关一半，相关不足时用更近的笔记补满名额
+                val selected = (pinnedDistinct + candidates.take(remaining / 2) + relevant + candidates)
+                    .distinctBy { it.note.noteId }
+                    .take(MAX_NOTES)
+                selected.sortedByDescending { it.note.createTime }
+            }
+        }
+        intent to limited
     }
 
     /** 标签范围匹配：选中 #工作 时，#工作 与 #工作/项目 都算命中。 */
@@ -758,22 +636,6 @@ class AiSummaryViewModel @Inject constructor(
             append("\n")
             append(note.content.take(MAX_NOTE_CHARS))
         }
-    }
-
-    private fun rangeLabel(range: SummaryRange): String = when (range) {
-        SummaryRange.DAYS_7 -> "最近 7 天"
-        SummaryRange.MONTH_1 -> "最近一个月"
-        SummaryRange.MONTHS_3 -> "最近三个月"
-        SummaryRange.HALF_YEAR -> "最近半年"
-        SummaryRange.YEAR_1 -> "最近一年"
-        SummaryRange.ALL -> "全部"
-    }
-
-    /** 发送给 AI 与消息来源行共用的上下文说明（时间 + 标签 + 手选）。 */
-    private fun contextLabel(range: SummaryRange, tag: String?, pinnedCount: Int): String = buildString {
-        append(rangeLabel(range))
-        if (tag != null) append(" · ").append(tag)
-        if (pinnedCount > 0) append(" · 手选 ").append(pinnedCount).append(" 篇")
     }
 
     private companion object {

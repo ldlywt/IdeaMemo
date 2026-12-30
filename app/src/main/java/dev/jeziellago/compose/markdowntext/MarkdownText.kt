@@ -55,17 +55,33 @@ fun MarkdownText(
     onTextLayout: ((numLines: Int) -> Unit)? = null,
     onTagClick: ((String) -> Unit)? = null,
     highlightText: String = "",
+    documentTypography: Boolean = false,
 ) {
     val defaultColor: Color = LocalContentColor.current
+    // AI 生成长文（disableLinkMovementMethod）走纯 Compose 渲染：
+    // AndroidView+TextView 嵌在 LazyColumn/verticalScroll 里会吃掉纵向拖动，
+    // 清 movementMethod / onTouchEvent 返回 false 真机仍滑不动，必须绕开互操作层。
+    if (disableLinkMovementMethod && onClick == null && !isTextSelectable) {
+        ComposeMarkdownText(
+            markdown = markdown,
+            modifier = modifier,
+            style = style.copy(color = style.color.takeOrElse { defaultColor }),
+            linkColor = linkColor,
+            maxLines = maxLines,
+            highlightText = highlightText,
+        )
+        return
+    }
     val context: Context = LocalContext.current
     val markdownRender: Markwon =
-        remember(linkifyMask) {
+        remember(linkifyMask, documentTypography) {
             MarkdownRender.create(
                 context,
                 imageLoader,
                 linkifyMask,
                 enableSoftBreakAddsNewLine,
-                onLinkClicked
+                onLinkClicked,
+                documentTypography
             )
         }
 
@@ -91,7 +107,13 @@ fun MarkdownText(
 
                 setTextIsSelectable(isTextSelectable)
 
-                if (!isTextSelectable) {
+                if (disableLinkMovementMethod) {
+                    // 不吞触摸：长文本在 LazyColumn/verticalScroll 里靠外层滚动
+                    movementMethod = null
+                    isClickable = false
+                    isFocusable = false
+                    isLongClickable = false
+                } else if (!isTextSelectable) {
                     movementMethod = LinkMovementMethod.getInstance()
                 }
 
@@ -115,6 +137,7 @@ fun MarkdownText(
                 applyTextColor(style.color.takeOrElse { defaultColor }.toArgb())
                 applyFontSize(style)
                 applyLineHeight(style)
+                applyLetterSpacing(style)
                 applyTextDecoration(style)
 
                 with(style) {
@@ -127,6 +150,9 @@ fun MarkdownText(
             markdownRender.setMarkdown(textView, markdown)
             if (disableLinkMovementMethod) {
                 textView.movementMethod = null
+                textView.isClickable = false
+                textView.isFocusable = false
+                textView.isLongClickable = false
             } else if (isTextSelectable) {
                 // When selectable, we don't want LinkMovementMethod as it conflicts with selection
                 if (textView.movementMethod is LinkMovementMethod) {
@@ -141,14 +167,18 @@ fun MarkdownText(
                 }
             }
             textView.maxLines = maxLines
-            textView.highlightTagsWithClick(onTagClick, isTextSelectable)
+            textView.highlightTagsWithClick(onTagClick, isTextSelectable, disableLinkMovementMethod)
             textView.highlightSearchText(highlightText)
         }
     )
 }
 
 // TextView 扩展方法，传递回调函数处理点击事件
-fun TextView.highlightTagsWithClick(onTagClick: ((String) -> Unit)?, isTextSelectable: Boolean) {
+fun TextView.highlightTagsWithClick(
+    onTagClick: ((String) -> Unit)?,
+    isTextSelectable: Boolean,
+    disableLinkMovementMethod: Boolean = false,
+) {
     val originalText = this.text.toString()
     
     // 使用新的正则逻辑获取需要高亮的标签
@@ -196,16 +226,18 @@ fun TextView.highlightTagsWithClick(onTagClick: ((String) -> Unit)?, isTextSelec
     // 将设置好的 SpannableString 应用到 TextView
     this.text = spannableString
 
-    // 使 TextView 支持点击
-    if (!isTextSelectable) {
+    // 使 TextView 支持点击（禁用链接移动时只高亮不接管触摸，保证外层可滚动）
+    if (!isTextSelectable && !disableLinkMovementMethod) {
         this.movementMethod = LinkMovementMethod.getInstance()
         this.highlightColor = android.graphics.Color.TRANSPARENT
     }
 }
 
-fun TextView.highlightSearchText(highlightText: String) {
+fun TextView.highlightSearchText(rawHighlightText: String) {
+    val highlightText = rawHighlightText.trim()
     if (highlightText.isEmpty()) return
-    val spannable = text as? Spannable ?: return
+    // Markwon 产出偶为只读 Spanned：包一层 SpannableString 保证高亮 span 能挂上
+    val spannable = (text as? Spannable) ?: SpannableString(text).also { text = it }
     val content = spannable.toString()
     // 关键词高亮逐个亮起（300ms，命中处间隔 80ms）；同一内容重组时直接全亮不重播
     val animKey = highlightText + "|" + content.hashCode()
@@ -252,11 +284,15 @@ fun TextView.highlightSearchText(highlightText: String) {
 
 private val HIGHLIGHT_ANIM_TAG = com.ldlywt.note.R.id.markdown_highlight_anim_key
 
-/** 背景色 alpha 可动画的高亮 span（金色 #FFD700）。 */
+/** 背景色 alpha 可动画的高亮 span（橙底+深色加粗，issue #76 反馈金色不明显）。 */
 private class AnimatedHighlightSpan :
     android.text.style.CharacterStyle(), android.text.style.UpdateAppearance {
     var alpha: Int = 0
     override fun updateDrawState(ds: TextPaint) {
-        ds.bgColor = android.graphics.Color.argb(alpha, 0xFF, 0xD7, 0x00)
+        ds.bgColor = android.graphics.Color.argb(alpha, 0xFF, 0xB3, 0x40)
+        if (alpha > 0) {
+            ds.color = android.graphics.Color.rgb(0x3D, 0x1E, 0x00)
+            ds.isFakeBoldText = true
+        }
     }
 }

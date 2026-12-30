@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -47,9 +48,6 @@ import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.NoteViewModel
 import com.ldlywt.note.ui.page.tag.TagHierarchyDialog
 import com.ldlywt.note.ui.page.tag.TagRenameDialog
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.motionEnter
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
@@ -68,7 +66,6 @@ fun DrawerTagSection(
     onTagClick: (Tag) -> Unit,
     onNoTagClick: () -> Unit,
     modifier: Modifier = Modifier,
-    drawerOpen: Boolean = false,
 ) {
     val tagList = LocalTags.current.filter { it.tag.isNotBlank() && !it.isCityTag }
     val noteViewModel: NoteViewModel = LocalMemosViewModel.current
@@ -105,8 +102,8 @@ fun DrawerTagSection(
 
         FlowRow(
             modifier = Modifier.padding(
-                start = density.spaceL, end = density.spaceL, top = density.spaceXs,
-                bottom = density.drawerChipGap + 2.dp
+                start = 2.dp, end = 2.dp, top = density.spaceS,
+                bottom = density.spaceXs
             ),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerChipGap),
@@ -119,10 +116,8 @@ fun DrawerTagSection(
                     onClick = onNoTagClick,
                 )
             }
-            visibleTags.forEachIndexed { chipIndex, tag ->
+            visibleTags.forEach { tag ->
                 TagPillChip(
-                    enterIndex = chipIndex,
-                    drawerOpen = drawerOpen,
                     label = displayTagName(tag),
                     count = tag.count,
                     dotColor = tagDotColor(tag.tag),
@@ -181,8 +176,6 @@ private const val INITIAL_TAG_COUNT = 12
 @OptIn(ExperimentalFoundationApi::class, UnstableSaltApi::class)
 @Composable
 private fun TagPillChip(
-    enterIndex: Int = -1,
-    drawerOpen: Boolean = false,
     label: String,
     count: Int,
     dotColor: Color,
@@ -196,35 +189,24 @@ private fun TagPillChip(
     val hasMenu = onPin != null
     val density = LocalDensityTokens.current
     var menuExpanded by remember { mutableStateOf(false) }
-    // 标签 chip 随抽屉滑入同步淡入（不再延迟 pop，避免打开后再抖一遍）
-    Box(
-        contentAlignment = Alignment.CenterStart,
-        modifier = Modifier.motionEnter(
-            index = enterIndex.coerceAtLeast(0),
-            kind = MotionEnterKind.Fade,
-            durationMs = Motion.Standard,
-            delayMs = 80L,
-            staggerStepMs = 35,
-            enabled = drawerOpen && enterIndex >= 0,
-        ),
-    ) {
+    Box(contentAlignment = Alignment.CenterStart) {
         Row(
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(6.dp))
                 .background(
-                    if (highlighted) DrawerBrandColor.copy(alpha = 0.12f)
-                    else SaltTheme.colors.background
+                    if (highlighted) LocalAppPalette.current.soft
+                    else SaltTheme.colors.subBackground
                 )
                 .border(
-                    width = 0.5.dp,
-                    color = SaltTheme.colors.subText.copy(alpha = 0.12f),
-                    shape = CircleShape,
+                    width = 1.dp,
+                    color = SaltTheme.colors.stroke,
+                    shape = RoundedCornerShape(6.dp),
                 )
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = if (hasMenu) { { menuExpanded = true } } else null,
                 )
-                .padding(horizontal = density.drawerChipPaddingH, vertical = density.drawerChipPaddingV),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -233,7 +215,7 @@ private fun TagPillChip(
                     .clip(CircleShape)
                     .background(dotColor)
             )
-            Spacer(Modifier.width(density.spaceS - 2.dp))
+            Spacer(Modifier.width(density.spaceS))
             if (highlighted) {
                 Icon(
                     imageVector = Icons.Rounded.PushPin,
@@ -241,7 +223,7 @@ private fun TagPillChip(
                     tint = DrawerBrandColor,
                     modifier = Modifier.size(12.dp),
                 )
-                Spacer(Modifier.width(density.spaceXs - 1.dp))
+                Spacer(Modifier.width(density.spaceXs))
             }
             Text(
                 text = label,
@@ -252,7 +234,7 @@ private fun TagPillChip(
                 color = if (highlighted) DrawerBrandColor else SaltTheme.colors.text,
             )
             if (count > 0) {
-                Spacer(Modifier.width(density.spaceXs + 1.dp))
+                Spacer(Modifier.width(density.spaceXs))
                 Text(
                     text = count.toString(),
                     maxLines = 1,
@@ -276,23 +258,9 @@ private fun TagPillChip(
     }
 }
 
-/** 标签圆点色：一组固定语义色（明暗适配），按标签名哈希稳定取色。 */
+/** 标签圆点色：只用主题色，不给每个标签上彩（重新设计图标/颜色纪律）。 */
 @Composable
-private fun tagDotColor(tag: String): Color {
-    val isDark = LocalAppPalette.current.isDark
-    val colors = if (isDark) {
-        listOf(
-            Color(0xFF5AB0E6), Color(0xFF3CC9D1), Color(0xFFA986FF), Color(0xFFF29BC0),
-            Color(0xFFF2C14E), Color(0xFF6FA8FF), Color(0xFFE08A8A), Color(0xFF4CCB93),
-        )
-    } else {
-        listOf(
-            Color(0xFF1E7FB8), Color(0xFF0E8E96), Color(0xFF7B4FD6), Color(0xFFD64B7D),
-            Color(0xFFB97A0F), Color(0xFF2F6FDE), Color(0xFFA85D5D), Color(0xFF0B8A5B),
-        )
-    }
-    return colors[(tag.hashCode() and Int.MAX_VALUE) % colors.size]
-}
+private fun tagDotColor(tag: String): Color = LocalAppPalette.current.primary
 
 /** 标签名：去掉 # 前缀，一级标签显示名称，二级标签显示 父/子。 */
 private fun displayTagName(tag: Tag): String = tag.tag.removePrefix("#").let { "#$it" }
@@ -311,6 +279,7 @@ private fun TagActionsMenu(
     PopupMenu(
         expanded = expanded,
         onDismissRequest = { onExpandChange(false) },
+        modifier = Modifier.width(184.dp),
     ) {
         PopupMenuItem(
             onClick = { onExpandChange(false); onPin?.invoke() },
