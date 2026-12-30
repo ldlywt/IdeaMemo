@@ -88,8 +88,8 @@ internal fun DrawerIconBox(kind: LineIconKind) {
 
 /**
  * 侧边栏最顶部（B 橙色头图）：薪火计划 + 三项统计并入同一块主题色头图，
- * 不再是橙卡、统计、同步卡、热力图四块叠在顶部。整块可点进薪火页，
- * 右下齿轮进设置；统计热力图紧跟头图下方（见 MainScreen 抽屉顺序）。
+ * 不再是橙卡、统计、同步卡、热力图四块叠在顶部。整块可点进薪火页；
+ * 设置入口在「发现与工具」第一栏；统计热力图紧跟头图下方（见 MainScreen 抽屉顺序）。
  */
 @Composable
 internal fun DrawerProfileCard(
@@ -98,7 +98,6 @@ internal fun DrawerProfileCard(
     tagCount: Int,
     streakDays: Int,
     proActivated: Boolean,
-    onOpenSettings: () -> Unit,
     onOpenPro: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
@@ -184,21 +183,6 @@ internal fun DrawerProfileCard(
                 DrawerHeaderStat(noteCount, stringResource(R.string.drawer_stat_notes), palette.onStrong)
                 DrawerHeaderStat(tagCount, stringResource(R.string.drawer_stat_tags), palette.onStrong)
                 DrawerHeaderStat(streakDays, stringResource(R.string.drawer_stat_streak), palette.onStrong)
-            }
-            // 设置齿轮：头图内半透明白底圆形按钮
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.onStrong.copy(alpha = 0.16f))
-                    .clickable(onClick = onOpenSettings),
-                contentAlignment = Alignment.Center,
-            ) {
-                LineIcon(
-                    kind = LineIconKind.Gear,
-                    color = palette.onStrong,
-                    modifier = Modifier.size(19.dp),
-                )
             }
         }
     }

@@ -154,7 +154,7 @@ fun MainScreen(navController: NavHostController) {
                     ),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(density.drawerGap),
                 ) {
-                    // 1. B 橙色头图：薪火计划 + 三项统计并入头图，齿轮进设置
+                    // 1. B 橙色头图：薪火计划 + 三项统计并入头图
                     item {
                         DrawerProfileCard(
                             modifier = Modifier,
@@ -162,13 +162,6 @@ fun MainScreen(navController: NavHostController) {
                             tagCount = tagCount,
                             streakDays = streakDays,
                             proActivated = proActivated,
-                            onOpenSettings = {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                scope.launch {
-                                    pagerState.scrollToPage(5)
-                                    drawerState.close()
-                                }
-                            },
                             onOpenPro = {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 scope.launch {
@@ -224,7 +217,7 @@ fun MainScreen(navController: NavHostController) {
                         )
                     }
 
-                    // 4. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处，设置入口已在头部齿轮）
+                    // 4. 主导航卡片（全部笔记 / 标签 / 日历；标签与日历从底部 tab 移入此处）
                     item {
                         DrawerCard(modifier = Modifier) {
                             DrawerNavGroup(
@@ -255,13 +248,28 @@ fun MainScreen(navController: NavHostController) {
                         }
                     }
 
-                    // 5. 发现与工具卡片（回顾 / 收藏 / 洞察 / 回收站 / 相册）
+                    // 5. 发现与工具卡片（设置 / 回顾 / 收藏 / 洞察 / 回收站 / 相册）
                     item {
                         DrawerCard(modifier = Modifier) {
                             DrawerGroupTitle(title = stringResource(R.string.drawer_discover))
                             DrawerNavGroup(
                                 items = buildList {
-                                    // 回顾（发现页）作为首项，其余为独立页面入口
+                                    // 设置作为发现与工具首项
+                                    add(
+                                        DrawerNavItem(
+                                            label = stringResource(R.string.nav_settings),
+                                            icon = LineIconKind.Gear,
+                                            selected = pagerState.currentPage == 5,
+                                            onClick = {
+                                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                                scope.launch {
+                                                    pagerState.scrollToPage(5)
+                                                    drawerState.close()
+                                                }
+                                            },
+                                        )
+                                    )
+                                    // 回顾（发现页），其余为独立页面入口
                                     add(
                                         DrawerNavItem(
                                             label = stringResource(R.string.tab_review),
