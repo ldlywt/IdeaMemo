@@ -824,7 +824,7 @@ private fun ChatBubble(
                             modifier = Modifier
                                 .clickable { isExpanded = !isExpanded }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
-                            color = bubbleText,
+                            color = palette.primary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                         )

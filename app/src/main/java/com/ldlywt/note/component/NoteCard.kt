@@ -204,7 +204,7 @@ fun NoteCard(
                     modifier = Modifier
                         .clickable { isExpanded = !isExpanded }
                         .padding(vertical = 6.dp, horizontal = 4.dp),
-                    color = SaltTheme.colors.text,
+                    color = palette.primary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
