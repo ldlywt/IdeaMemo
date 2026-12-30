@@ -153,7 +153,6 @@ private const val KOFI_URL = "https://ko-fi.com/ldlywt"
 
 @Composable
 fun DonatePage(navController: NavHostController) {
-    val context = LocalContext.current
     val proActivated by SharedPreferencesUtils.proActivated.collectAsState(false)
 
     SupportScaffold(
@@ -165,25 +164,8 @@ fun DonatePage(navController: NavHostController) {
         Spacer(modifier = Modifier.height(12.dp))
 
         // 首页先告知 Pro 权益：三种方式随便选一种，都能开启全部 Pro。
-        ProBenefitsCard(
-            activated = proActivated,
-            onAiClick = {
-                // AI 在薪火计划内：未开启时留在薪火页提示开启，已开启才进 AI 页
-                if (proActivated) {
-                    navController.navigate(Screen.AiSummary)
-                } else {
-                    toast(context.getString(R.string.pro_ai_hint))
-                }
-            },
-            onShareClick = { toast(context.getString(R.string.pro_share_hint)) },
-            onSyncClick = {
-                if (proActivated) {
-                    navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
-                } else {
-                    toast(context.getString(R.string.pro_sync_hint))
-                }
-            },
-        )
+        // 权益卡只展示，不点击跳转
+        ProBenefitsCard(activated = proActivated)
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.hub_pro_benefits_note),
@@ -404,9 +386,6 @@ fun ProPage(navController: NavHostController) {
 @Composable
 private fun ProBenefitsCard(
     activated: Boolean = true,
-    onAiClick: () -> Unit,
-    onShareClick: () -> Unit,
-    onSyncClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -427,7 +406,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_ai_title),
             desc = stringResource(R.string.pro_benefit_ai_desc),
             accent = WarmRed,
-            onClick = onAiClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -435,7 +413,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_qa_title),
             desc = stringResource(R.string.pro_benefit_qa_desc),
             accent = WarmRed,
-            onClick = onAiClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -443,7 +420,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_share_title),
             desc = stringResource(R.string.pro_benefit_share_desc),
             accent = WarmRed,
-            onClick = onShareClick,
         )
         BenefitDivider()
         BenefitRow(
@@ -451,7 +427,6 @@ private fun ProBenefitsCard(
             title = stringResource(R.string.pro_benefit_sync_title),
             desc = stringResource(R.string.pro_benefit_sync_desc),
             accent = WarmRed,
-            onClick = onSyncClick,
         )
     }
 }
@@ -898,13 +873,13 @@ private fun BenefitRow(
     title: String,
     desc: String,
     accent: Color? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
     val tint = accent ?: WarmGold
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

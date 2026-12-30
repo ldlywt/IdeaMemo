@@ -813,16 +813,15 @@ private fun ChatBubble(
                             autoLink = autoLink,
                         )
                     }
-                    if (note.content.length > 190 ||
-                        note.content.count { it == '\n' } >= 12
+                    // 只提供「全文」展开，不提供收起（真机收起无反应，直接去掉）
+                    if (!isExpanded && (note.content.length > 190 ||
+                        note.content.count { it == '\n' } >= 12)
                     ) {
                         Spacer(Modifier.height(density.spaceXs))
                         Text(
-                            text = stringResource(
-                                if (isExpanded) R.string.collapse else R.string.read_more
-                            ),
+                            text = stringResource(R.string.read_more),
                             modifier = Modifier
-                                .clickable { isExpanded = !isExpanded }
+                                .clickable { isExpanded = true }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             color = palette.primary,
                             fontSize = 14.sp,
