@@ -53,9 +53,9 @@ English | [简体中文](README-CN.md)
 
 **Data ownership** — WebDAV backup/restore · S3 incremental sync (AWS S3 / R2 / MinIO / OSS / COS) · Phone–desktop data sync (Kindling Plan benefit) · Local ZIP backup · Export Markdown / TXT / HTML · Import from Flomo and more · LAN sharing · Share as image (including advanced share posters)
 
-## 🚧 In development (dev branch, not yet released)
+## ✨ New in 4.2.0
 
-The next release (4.2.0) is in device testing on the `dev` branch:
+4.2.0 is now released:
 
 - 🎨 **New look**: light-gray canvas with white cards, minimal line icons, a text-free four-icon bottom nav (Chat / List / AI / Sync) and 5 accent colors (warm orange by default); theme and dark-mode switches apply instantly.
 - 💬 **Chat-style home**: message bubbles with a unified composer; long notes collapse to 12 lines with a "Read more" button, and the top bar / tag row / composer tuck away while scrolling so content gets the screen.

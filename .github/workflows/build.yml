@@ -13,7 +13,7 @@ on:
           - android
           - desktop
           - all
-  # 打 v* 标签自动打包并发布 GitHub Release
+  # 打 v* 标签自动打包并发布 GitHub Release（仅安卓 APK，不构建电脑端）
   push:
     tags:
       - "v*"
@@ -112,7 +112,8 @@ jobs:
 
   desktop-windows:
     name: Windows Desktop (zip / exe / msi)
-    if: github.ref != 'refs/heads/dev' && github.head_ref != 'dev' && (github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'desktop')
+    # 仅手动选择 desktop / all 时构建；v* 标签发版只发安卓 APK
+    if: github.ref != 'refs/heads/dev' && github.head_ref != 'dev' && github.event_name == 'workflow_dispatch' && (inputs.target == 'all' || inputs.target == 'desktop')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -159,11 +160,11 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [android, desktop-windows]
+    needs: [android]
     if: >-
       always() && !cancelled() &&
       github.ref != 'refs/heads/dev' && github.head_ref != 'dev' &&
-      needs.android.result != 'failure' && needs.desktop-windows.result != 'failure' &&
+      needs.android.result != 'failure' &&
       startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -181,5 +182,19 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
+          generate_release_notes: false
+          body: |
+            ### 中文
+            - 全新 Muse 视觉：浅灰底白卡、四图标胶囊底栏、五套主题色与深浅模式即时切换
+            - 首页卡片 12 行折叠「显示全文」、顶底滚动让位与速记按钮、统一空状态托盘图
+            - 详情/编辑全屏文档版与飞书字号体系，控件尺寸与间距统一
+            - 8 页年度总结报告、AI 长回答纯 Compose 可滚动、AI 标签自动写入正文末尾
+            - 修复搜索高亮、图片大图预览、flomo 导入、相关笔记去重与数据同步去重
+
+            ### English
+            - Fresh Muse look: light-gray canvas with white cards, four-icon capsule bottom nav, five accent themes with instant light/dark switching
+            - 12-line card folding with "Show full", scroll-aware top/bottom bars and quick-capture button, unified empty-state tray
+            - Full-screen document detail/editor with Feishu typography and consistent control sizing
+            - 8-page annual recap, scrollable pure-Compose AI answers, AI tags appended to note body
+            - Fixes for search highlighting, full-size image preview, flomo import, related-note dedup and sync dedup
           fail_on_unmatched_files: false
