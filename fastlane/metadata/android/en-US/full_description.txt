@@ -1,34 +1,29 @@
-IdeaMemo is a privacy-first, lightweight card-style note app built with Jetpack Compose. Organize inspiration with #tags — text, images, voice and Markdown, all kept on your own device by default.
+IdeaMemo is a privacy-first lightweight card-notes app built with Jetpack Compose. Organize ideas with #tags — text, images, voice and Markdown, all stored on your own device by default.
 
-Notes & Organization
-* Card notes with mixed text and images, optional titles, rendered in Markdown
-* Voice notes with a unified player card on home, calendar and detail pages
-* #TAG system with a tag list page, tag cloud, default tag, and sorting by recent use or pinyin
-* Full-text search with saved search history
-* Gallery waterfall mode for notes with images
-* Comments below each note, multi-select and a recycle bin
+Capture & organize
+* Chat-style home and list views with a four-icon bottom nav; bars tuck away while scrolling
+* Card notes with mixed text and images, optional titles, rendered Markdown, 12-line folding
+* Voice notes, floating quick-note ball, receive system shares
+* #Tag system with tag page, tag cloud and default tags; duplicates merge automatically
+* Full-text search with highlighting, photo waterfall, comments, multi-select and recycle bin
 
-Review & Rediscovery
-* Calendar view with a contribution heatmap
-* Random Walk to resurface old notes, plus monthly Lookback summaries
-* Statistics for this month / this year / all time
-* Floating quick memo ball over any app
+Look back & insights
+* Calendar with contribution heatmap, random stroll through old notes
+* Insights page: record profile, trends, 26-week heatmap, tag word cloud, personal records
+* 8-page annual recap computed locally from your real notes
 
-AI Assistant (optional, Pro / Plus)
-* AI dashboard, insights and quick actions (monthly review, weekly summary, todo digest, tag cleanup)
-* AI chat grounded only in notes from the range you select; history stored locally
-* Note summaries and auto-tagging powered by DeepSeek with your own API key, stored only on this device. Notes are sent only when you generate or ask. Local rule-based tag tools work without any API key.
+AI assistant (Kindling Plan)
+* AI hub: chat, weekly summary, Q&A sorting, AI Insights, a letter to your past-year self, old-note reunion, monthly review, todo sorting, tag organizing
+* Capture triage, screenshot cards, semantic search, related notes, daily echo, Skill workshop, theme essays, memory archive
+* Free Zhipu key channel or bring your own DeepSeek key, stored only on-device
 
-Privacy, Sync & Backup
-* Local-first: almost no permissions required, data stays in your local database
-* Biometric lock with fingerprint or face unlock
-* WebDAV backup & restore to your own private cloud
-* S3 object storage incremental sync (AWS S3, Cloudflare R2, MinIO, Aliyun OSS, Tencent COS and compatible services)
-* Local ZIP backup, export as TXT / Markdown / HTML, import from Flomo and other note apps
-* LAN share to view notes from a computer browser, share notes as images, receive system shares
+Privacy, sync & backup
+* Local-first, almost no permissions, biometric lock
+* WebDAV / S3 backup to your own private cloud, phone–desktop sync
+* Local ZIP backup, export TXT / Markdown / HTML, import from flomo and more
 
 Personalization
-* Four style themes and six accent colors, light / dark / follow-system modes
-* Adjustable font sizes, in-app language switching (English, Simplified Chinese, Traditional Chinese)
+* Fresh light-gray and white-card look, five accent themes, light / dark / follow system
+* English, Simplified Chinese and Traditional Chinese
 
-IdeaMemo is free and open source (GPL-3.0). Your data stays in your hands.
+IdeaMemo is free and open source (GPL-3.0). Your data stays yours.
