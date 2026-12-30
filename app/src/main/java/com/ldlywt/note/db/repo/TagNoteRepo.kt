@@ -537,7 +537,8 @@ class TagNoteRepo(
                 if (short.isBlank()) return@launch
                 val latest = noteDao.queryAnyById(noteId) ?: return@launch
                 if (TopicUtils.getTopicListByString(latest.content).isNotEmpty()) return@launch
-                updateNoteContent(latest, "#$short ${latest.content.trim()}")
+                // AI 标签加在最后一行，与正文空一行隔开，不挤在正文开头
+                updateNoteContent(latest, "${latest.content.trim()}\n\n#$short")
             }
         }
     }
