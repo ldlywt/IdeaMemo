@@ -171,8 +171,7 @@ fun CalenderPage(navController: NavHostController, onOpenDrawer: () -> Unit) {
                         EmptyComponent(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(220.dp),
-                            text = stringResource(R.string.calendar_empty_day),
+                                .height(240.dp),
                         )
                     }
                 }

@@ -78,6 +78,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.AudioPlayerCard
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.ImageCard
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -623,36 +624,7 @@ private fun ChatHomeTab(
             .background(SaltTheme.colors.background)
     ) {
         if (chatNotes.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = density.space3Xl)
-                    .padding(bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val palette = LocalAppPalette.current
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(SaltTheme.colors.subBackground),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.EditNote,
-                        contentDescription = null,
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Spacer(Modifier.height(density.rowPaddingH))
-                Text(
-                    text = stringResource(R.string.chat_empty_hint),
-                    color = SaltTheme.colors.subText,
-                    fontSize = 14.sp,
-                )
-            }
+            EmptyComponent()
         } else {
             LazyColumn(
                 state = listState,

@@ -56,6 +56,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.NoteCard
 import com.ldlywt.note.component.NoteCardFrom
 import com.ldlywt.note.ui.motion.Motion
@@ -258,6 +259,13 @@ fun SearchPage(
                         color = SaltTheme.colors.subText,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
                     )
+                }
+                if (visibleList.isEmpty()) {
+                    item {
+                        EmptyComponent(
+                            modifier = Modifier.fillMaxWidth().height(260.dp),
+                        )
+                    }
                 }
                 items(count = visibleList.size, key = { index -> visibleList[index].note.noteId }) { index ->
                     Box(

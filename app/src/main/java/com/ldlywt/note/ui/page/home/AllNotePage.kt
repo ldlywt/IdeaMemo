@@ -305,7 +305,7 @@ fun AllNotePage(
                                     }
                                 }
                                 if (galleryNotes.isEmpty()) {
-                                    EmptyComponent(text = stringResource(R.string.gallery_empty_hint))
+                                    EmptyComponent()
                                 } else {
                                     LazyVerticalStaggeredGrid(
                                         state = galleryState,

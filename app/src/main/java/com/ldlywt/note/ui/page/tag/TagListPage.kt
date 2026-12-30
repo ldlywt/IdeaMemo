@@ -84,6 +84,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.DesignRow
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
@@ -1249,36 +1250,13 @@ private fun TagSearchBar(
     }
 }
 
-/** 搜索无结果空状态。 */
+/** 搜索无结果空状态：统一空托盘图，无文字。 */
 @Composable
 private fun TagSearchEmpty(query: String) {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    Column(
+    EmptyComponent(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 80.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.SearchOff,
-                contentDescription = null,
-                tint = SaltTheme.colors.subText,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(tokens.spaceM))
-        Text(
-            text = stringResource(R.string.tag_search_empty, query),
-            fontSize = 13.sp,
-            color = SaltTheme.colors.subText,
-            textAlign = TextAlign.Center
-        )
-    }
+            .padding(top = 48.dp),
+        illustrationSize = 180.dp,
+    )
 }

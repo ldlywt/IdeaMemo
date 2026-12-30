@@ -54,6 +54,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.DesignMono
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.LONG_IMAGE_MAX_ASPECT
 import com.ldlywt.note.component.LongImageBadge
 import com.ldlywt.note.component.TitleBar
@@ -177,33 +178,8 @@ fun GalleryPage(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(SaltTheme.colors.background),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Image,
-                                contentDescription = null,
-                                tint = palette.text,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(tokens.spaceM))
-                        Text(
-                            text = stringResource(R.string.gallery_empty_title),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.text
-                        )
-                        Text(
-                            text = stringResource(R.string.gallery_empty_sub),
-                            fontSize = 13.sp,
-                            color = palette.subText,
-                            modifier = Modifier.padding(top = tokens.spaceS),
-                            textAlign = TextAlign.Center
+                        EmptyComponent(
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

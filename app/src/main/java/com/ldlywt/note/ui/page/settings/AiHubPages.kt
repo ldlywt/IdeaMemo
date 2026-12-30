@@ -78,6 +78,7 @@ import com.ldlywt.note.ai.AiInsightFrequency
 import com.ldlywt.note.ai.AiInsightViewModel
 import com.ldlywt.note.ai.AiSettingsViewModel
 import com.ldlywt.note.ai.AiSummaryViewModel
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.RYScaffold
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.router.debouncedPopBackStack
@@ -772,31 +773,9 @@ fun AiChatListPage(navController: NavHostController) {
                 }
                 Spacer(modifier = Modifier.height(18.dp))
                 if (uiState.sessions.isEmpty()) {
-                    Column(
+                    EmptyComponent(
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        AiDesignIconBox(
-                            icon = Icons.Outlined.ChatBubbleOutline,
-                            size = 50.dp,
-                            corner = 16.dp,
-                            iconSize = 25.dp,
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = stringResource(R.string.ai_chat_history_empty),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = SaltTheme.colors.text,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.ai_hub_chat_empty_desc),
-                            fontSize = 13.sp,
-                            color = SaltTheme.colors.subText,
-                        )
-                    }
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().weight(1f),

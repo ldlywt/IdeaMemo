@@ -47,6 +47,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.ConfirmDialog
+import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.TitleBar
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.home.clickable
@@ -90,35 +91,7 @@ fun RecycleBinPage(navController: NavHostController) {
                     .padding(bottom = 80.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(16.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = null,
-                            tint = SaltTheme.colors.subText,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(tokens.spaceL))
-                    Text(
-                        text = stringResource(R.string.recycle_bin_empty),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = SaltTheme.colors.text
-                    )
-                    Spacer(modifier = Modifier.height(tokens.spaceS))
-                    Text(
-                        text = stringResource(R.string.recycle_bin_empty_hint),
-                        fontSize = 12.sp,
-                        color = SaltTheme.colors.subText,
-                        modifier = Modifier.padding(horizontal = tokens.space3Xl + 8.dp)
-                    )
-                }
+                EmptyComponent()
             }
         } else {
             // 概览头卡：数量 + 清空入口
