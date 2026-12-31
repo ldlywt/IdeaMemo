@@ -592,7 +592,7 @@ private fun MetaRow(memo: NoteShowBean, onTagClick: (String) -> Unit) {
     val meta = stringResource(
         R.string.detail_meta,
         relativeTime(memo.note.createTime),
-        words,
+        memo.note.content.length,
         readMinutes
     ) + if (memo.note.updateTime - memo.note.createTime > 1000) {
         " · " + stringResource(R.string.updated_at, relativeTime(memo.note.updateTime))
