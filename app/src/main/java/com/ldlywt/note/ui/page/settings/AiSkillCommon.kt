@@ -15,23 +15,35 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -39,6 +51,7 @@ import com.ldlywt.note.R
 import com.ldlywt.note.ai.skill.displaySkillTag
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.RYScaffold
+import com.ldlywt.note.component.SaltDragHandle
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
@@ -74,6 +87,7 @@ internal fun AiSkillScaffold(
     navController: NavHostController,
     title: String,
     subtitle: String? = null,
+    help: AiHelpKind? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -85,7 +99,17 @@ internal fun AiSkillScaffold(
                     navController = navController,
                     title = title,
                     subtitle = subtitle,
-                    trailing = trailing,
+                    trailing = if (help == null && trailing == null) null else {
+                        {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                trailing?.invoke()
+                                if (help != null) AiHelpButton(help)
+                            }
+                        }
+                    },
                 )
             },
         ) {
@@ -271,5 +295,107 @@ internal fun AiSkillCloseButton(onClick: () -> Unit) {
             tint = SaltTheme.colors.subText,
             modifier = Modifier.size(16.dp),
         )
+    }
+}
+
+/**
+ * AI 功能说明（问号）：每个功能页顶栏右上角白色圆形问号，
+ * 点击底部上滑弹层讲清干什么 / 怎么用 / 数据去哪。
+ * 正文字符串以空行分段，每段首行是小标题。
+ */
+internal enum class AiHelpKind(val titleRes: Int, val bodyRes: Int) {
+    Memory(R.string.ai_skill_memory_title, R.string.ai_help_memory),
+    Timeline(R.string.ai_timeline_title, R.string.ai_help_timeline),
+    Semantic(R.string.ai_skill_semantic_title, R.string.ai_help_semantic),
+    Letter(R.string.ai_year_letter_title, R.string.ai_help_letter),
+    Insight(R.string.ai_random_insight_title, R.string.ai_help_insight),
+    Annual(R.string.ai_help_annual_title, R.string.ai_help_annual),
+    OldNote(R.string.ai_feature_old_note_title, R.string.ai_help_old_note),
+    Monthly(R.string.ai_feature_monthly_title, R.string.ai_help_monthly),
+    Todo(R.string.ai_feature_todo_title, R.string.ai_help_todo),
+    TagOrganize(R.string.ai_tag_organize_title, R.string.ai_help_tag_organize),
+    Echo(R.string.ai_skill_echo_title, R.string.ai_help_echo),
+    ImageCard(R.string.ai_skill_image_title, R.string.ai_help_image_card),
+    Studio(R.string.ai_skill_studio_title, R.string.ai_help_studio),
+    Threads(R.string.ai_skill_thread_title, R.string.ai_help_threads),
+}
+
+/** 顶栏问号按钮：默认与返回键同尺寸（48dp）白色圆形，可按页面风格调色。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AiHelpButton(
+    help: AiHelpKind,
+    size: Dp = 48.dp,
+    containerColor: Color? = null,
+    tintColor: Color? = null,
+) {
+    var show by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .size(size)
+            .shadow(8.dp, CircleShape, clip = false)
+            .clip(CircleShape)
+            .background(containerColor ?: SaltTheme.colors.subBackground)
+            .clickable { show = true },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.HelpOutline,
+            contentDescription = stringResource(R.string.ai_help_desc),
+            tint = tintColor ?: SaltTheme.colors.text,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+    if (show) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { show = false },
+            sheetState = sheetState,
+            containerColor = SaltTheme.colors.subBackground,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            dragHandle = { SaltDragHandle() },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(help.titleRes),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SaltTheme.colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AiSkillCloseButton(onClick = { show = false })
+                }
+                stringResource(help.bodyRes).split("\n\n").forEach { section ->
+                    val lines = section.split("\n", limit = 2)
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text(
+                        text = lines.first(),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LocalAppPalette.current.primary,
+                    )
+                    if (lines.size > 1) {
+                        Text(
+                            text = lines[1],
+                            fontSize = 14.5.sp,
+                            lineHeight = 22.sp,
+                            color = SaltTheme.colors.text,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+                AiDesignPrimaryButton(
+                    text = stringResource(R.string.ai_help_got_it),
+                    onClick = { show = false },
+                )
+            }
+        }
     }
 }

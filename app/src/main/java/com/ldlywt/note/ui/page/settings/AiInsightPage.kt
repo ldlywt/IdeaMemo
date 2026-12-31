@@ -437,6 +437,13 @@ private fun InsightTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Spacer(modifier = Modifier.width(12.dp))
+        AiHelpButton(
+            AiHelpKind.Insight,
+            size = 44.dp,
+            containerColor = palette.card,
+            tintColor = palette.ink,
+        )
     }
 }
 

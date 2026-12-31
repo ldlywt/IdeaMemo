@@ -1107,6 +1107,15 @@ fun AiFeaturePage(navController: NavHostController, feature: String) {
                     navController = navController,
                     title = title,
                     subtitle = subtitle,
+                    trailing = {
+                        AiHelpButton(
+                            when (kind) {
+                                AiFeatureKind.OLD_NOTE -> AiHelpKind.OldNote
+                                AiFeatureKind.MONTHLY_REVIEW -> AiHelpKind.Monthly
+                                AiFeatureKind.TODO_DIGEST -> AiHelpKind.Todo
+                            },
+                        )
+                    },
                 )
             },
         ) {

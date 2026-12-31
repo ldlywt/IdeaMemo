@@ -1461,4 +1461,21 @@
     <string name="chat_mode_open_kindling">开启薪火计划</string>
     <string name="chat_mode_config_ai">配置 AI Key</string>
     <string name="chat_mode_ai_settings">切换 / 配置 AI</string>
+    <string name="ai_help_desc">功能说明</string>
+    <string name="ai_help_got_it">知道了</string>
+    <string name="ai_help_annual_title">年度报告</string>
+    <string name="ai_help_memory">干什么\nAI 的长期记忆：从你的笔记里提炼关于你的稳定信息，比如在做的项目、习惯和偏好，存成一份档案。\n\n怎么用\n之后 AI 回答和梳理时会带上这份档案，不用每次重新认识你。你能看、能改，也能随时暂停。\n\n数据去哪\n档案只存本机，不上传；提炼时相关笔记片段只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_timeline">干什么\n把最近一周或一个月的笔记梳理成定调、主题脉络、转折和未闭环事项，不是流水账。\n\n怎么用\n选一周或一个月点生成；关键节点能点回原笔记，未闭环可勾选了结，重复想法可合并成一篇。\n\n数据去哪\n生成时这段时间的笔记摘要只发给你选的模型，Key 只存本机；结果缓存在本机。</string>
+    <string name="ai_help_semantic">干什么\n用一句话提问，在你的笔记里找答案，回答带引用出处。\n\n怎么用\n直接输入问题，比如「我上次记的部署步骤是什么」，点引用能跳回原笔记。\n\n数据去哪\n先在本机找出相关笔记，再把相关片段发给你选的模型组织回答；Key 只存本机。</string>
+    <string name="ai_help_letter">干什么\nAI 读你过去一年的笔记，写一封给你的信。\n\n怎么用\n点开信封生成，可以保存成笔记或分享出去。\n\n数据去哪\n生成时这一年的笔记摘要只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_insight">干什么\nAI 从一段时间的笔记里提炼洞察：核心主题、变化和值得想一想的问题。\n\n怎么用\n选时间段、拆开信封生成报告，可以分享。\n\n数据去哪\n生成时所选时段的笔记摘要只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_annual">干什么\n把你这一年的记录做成 8 页年度报告：总数、热力图、标签、高峰时段和难忘瞬间。\n\n怎么用\n左右翻页看，最后一页能重新看或分享。\n\n数据去哪\n全部在本机用真实数据统计，不发给任何模型。</string>
+    <string name="ai_help_old_note">干什么\n从很久以前的笔记里挑一条，让你和过去的自己重逢。\n\n怎么用\n打开就生成，可以保存、换一条，或带着它继续和 AI 深聊。\n\n数据去哪\n挑中的旧笔记片段只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_monthly">干什么\n回顾这个月记了什么：主题、进展和值得留意的片段。\n\n怎么用\n打开就生成，可以保存成笔记或继续深聊。\n\n数据去哪\n生成时本月笔记摘要只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_todo">干什么\n把笔记里散落的待办和承诺拎出来，梳理成一份清单。\n\n怎么用\n打开就生成，逐条核对，处理完的可以保存或深聊跟进。\n\n数据去哪\n生成时相关笔记片段只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_tag_organize">干什么\n清理标签：合并重复和近义标签，给没标签的笔记补上。\n\n怎么用\n先看统计和建议，确认后再应用；应用前有备份，可以恢复。\n\n数据去哪\n标签名和相关笔记片段只发给你选的模型，Key 只存本机。</string>
+    <string name="ai_help_echo">干什么\n每天从旧笔记里挑 3 张卡片，让你重温当时记下的东西。\n\n怎么用\n打开看今天的 3 张，点卡片进原笔记。\n\n数据去哪\n在本机挑选，不发给任何模型。</string>
+    <string name="ai_help_image_card">干什么\n把截图识别成一张结构化卡片：标题、要点和标签，不用手抄。\n\n怎么用\n选一张截图，AI 识别后确认保存成笔记。\n\n数据去哪\n图片只发给智谱视觉模型识别，Key 只存本机。</string>
+    <string name="ai_help_studio">干什么\n自己造 AI 玩法：写一句指令，就能对笔记批量运行，比如把周记改成要点。\n\n怎么用\n新建 Skill、选范围，运行后看结果；可以导入导出分享给别人。\n\n数据去哪\n运行时所选范围的笔记片段只发给你选的模型，Key 只存本机；Skill 定义存本机。</string>
+    <string name="ai_help_threads">干什么\n把同一主题的笔记串成一条脉络，AI 帮你写成一篇连贯的文章。\n\n怎么用\n选主题或让 AI 聚类，生成后可以保存成新笔记。\n\n数据去哪\n生成时该主题的笔记片段只发给你选的模型，Key 只存本机。</string>
 </resources>

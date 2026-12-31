@@ -406,6 +406,7 @@ fun AiImageCardPage(navController: NavHostController, noteId: Long) {
         navController = navController,
         title = stringResource(R.string.ai_skill_image_title),
         subtitle = stringResource(R.string.ai_skill_image_sub),
+        help = AiHelpKind.ImageCard,
     ) {
         Column(
             modifier = Modifier

@@ -234,6 +234,13 @@ private fun AnnualReportContent(navController: NavHostController) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
+                AiHelpButton(
+                    AiHelpKind.Annual,
+                    size = 42.dp,
+                    containerColor = AnnualCard,
+                    tintColor = AnnualCream,
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 AnnualRoundButton(Icons.Outlined.GridView, stringResource(R.string.ai_annual_overview)) {
                     showOverview = true
                 }

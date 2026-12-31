@@ -80,6 +80,7 @@ fun AiThemeThreadsPage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_skill_thread_title),
         subtitle = stringResource(R.string.ai_skill_thread_sub),
+        help = AiHelpKind.Threads,
     ) {
         Column(
             modifier = Modifier
@@ -372,6 +373,7 @@ fun AiMemoryProfilePage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_skill_memory_title),
         subtitle = stringResource(R.string.ai_skill_memory_sub),
+        help = AiHelpKind.Memory,
     ) {
         Column(
             modifier = Modifier

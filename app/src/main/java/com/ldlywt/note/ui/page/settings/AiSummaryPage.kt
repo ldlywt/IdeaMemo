@@ -1026,6 +1026,7 @@ private fun AiTagOrganizeContent(navController: NavHostController) {
                 navController = navController,
                 title = stringResource(R.string.ai_tag_organize_title),
                 subtitle = stringResource(R.string.ai_tag_page_sub, tagStats.totalTags),
+                trailing = { AiHelpButton(AiHelpKind.TagOrganize) },
             )
         },
     ) {

@@ -217,6 +217,7 @@ private fun AiYearLetterContent(navController: NavHostController) {
             navController = navController,
             title = title,
             subtitle = stringResource(R.string.ai_year_letter_desc),
+            trailing = { AiHelpButton(AiHelpKind.Letter) },
         )
 
         Box(

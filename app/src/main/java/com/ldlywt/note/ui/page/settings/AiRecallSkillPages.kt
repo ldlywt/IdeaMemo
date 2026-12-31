@@ -128,6 +128,7 @@ fun AiSemanticSearchPage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_skill_semantic_title),
         subtitle = stringResource(R.string.ai_skill_semantic_sub),
+        help = AiHelpKind.Semantic,
     ) {
         Column(
             modifier = Modifier

@@ -154,6 +154,7 @@ fun AiTimelineReviewPage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_timeline_title),
         subtitle = stringResource(R.string.ai_timeline_sub),
+        help = AiHelpKind.Timeline,
     ) {
         Column(
             modifier = Modifier

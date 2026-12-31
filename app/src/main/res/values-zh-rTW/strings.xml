@@ -1426,4 +1426,21 @@
     <string name="chat_mode_open_kindling">開啟薪火計劃</string>
     <string name="chat_mode_config_ai">配置 AI Key</string>
     <string name="chat_mode_ai_settings">切換 / 配置 AI</string>
+    <string name="ai_help_desc">功能說明</string>
+    <string name="ai_help_got_it">知道了</string>
+    <string name="ai_help_annual_title">年度報告</string>
+    <string name="ai_help_memory">做什麼\nAI 的長期記憶：從你的筆記裡提煉關於你的穩定資訊，比如在做的專案、習慣和偏好，存成一份檔案。\n\n怎麼用\n之後 AI 回答和梳理時會帶上這份檔案，不用每次重新認識你。你能看、能改，也能隨時暫停。\n\n資料去哪\n檔案只存本機，不上傳；提煉時相關筆記片段只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_timeline">做什麼\n把最近一週或一個月的筆記梳理成定調、主題脈絡、轉折和未閉環事項，不是流水帳。\n\n怎麼用\n選一週或一個月點生成；關鍵節點能點回原筆記，未閉環可勾選了結，重複想法可合併成一篇。\n\n資料去哪\n生成時這段時間的筆記摘要只發給你選的模型，Key 只存本機；結果快取在本機。</string>
+    <string name="ai_help_semantic">做什麼\n用一句話提問，在你的筆記裡找答案，回答帶引用出處。\n\n怎麼用\n直接輸入問題，比如「我上次記的部署步驟是什麼」，點引用能跳回原筆記。\n\n資料去哪\n先在本機找出相關筆記，再把相關片段發給你選的模型組織回答；Key 只存本機。</string>
+    <string name="ai_help_letter">做什麼\nAI 讀你過去一年的筆記，寫一封給你的信。\n\n怎麼用\n點開信封生成，可以儲存成筆記或分享出去。\n\n資料去哪\n生成時這一年的筆記摘要只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_insight">做什麼\nAI 從一段時間的筆記裡提煉洞察：核心主題、變化和值得想一想的問題。\n\n怎麼用\n選時間段、拆開信封生成報告，可以分享。\n\n資料去哪\n生成時所選時段的筆記摘要只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_annual">做什麼\n把你這一年的記錄做成 8 頁年度報告：總數、熱力圖、標籤、高峰時段和難忘瞬間。\n\n怎麼用\n左右翻頁看，最後一頁能重新看或分享。\n\n資料去哪\n全部在本機用真實資料統計，不發給任何模型。</string>
+    <string name="ai_help_old_note">做什麼\n從很久以前的筆記裡挑一條，讓你和過去的自己重逢。\n\n怎麼用\n打開就生成，可以儲存、換一條，或帶著它繼續和 AI 深聊。\n\n資料去哪\n挑中的舊筆記片段只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_monthly">做什麼\n回顧這個月記了什麼：主題、進展和值得留意的片段。\n\n怎麼用\n打開就生成，可以儲存成筆記或繼續深聊。\n\n資料去哪\n生成時本月筆記摘要只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_todo">做什麼\n把筆記裡散落的待辦和承諾拎出來，梳理成一份清單。\n\n怎麼用\n打開就生成，逐條核對，處理完的可以儲存或深聊跟進。\n\n資料去哪\n生成時相關筆記片段只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_tag_organize">做什麼\n清理標籤：合併重複和近義標籤，給沒標籤的筆記補上。\n\n怎麼用\n先看統計和建議，確認後再套用；套用前有備份，可以還原。\n\n資料去哪\n標籤名和相關筆記片段只發給你選的模型，Key 只存本機。</string>
+    <string name="ai_help_echo">做什麼\n每天從舊筆記裡挑 3 張卡片，讓你重溫當時記下的東西。\n\n怎麼用\n打開看今天的 3 張，點卡片進原筆記。\n\n資料去哪\n在本機挑選，不發給任何模型。</string>
+    <string name="ai_help_image_card">做什麼\n把截圖識別成一張結構化卡片：標題、要點和標籤，不用手抄。\n\n怎麼用\n選一張截圖，AI 識別後確認儲存成筆記。\n\n資料去哪\n圖片只發給智譜視覺模型識別，Key 只存本機。</string>
+    <string name="ai_help_studio">做什麼\n自己造 AI 玩法：寫一句指令，就能對筆記批量運行，比如把週記改成要點。\n\n怎麼用\n新建 Skill、選範圍，運行後看結果；可以匯入匯出分享給別人。\n\n資料去哪\n運行時所選範圍的筆記片段只發給你選的模型，Key 只存本機；Skill 定義存本機。</string>
+    <string name="ai_help_threads">做什麼\n把同一主題的筆記串成一條脈絡，AI 幫你寫成一篇連貫的文章。\n\n怎麼用\n選主題或讓 AI 聚類，生成後可以儲存成新筆記。\n\n資料去哪\n生成時該主題的筆記片段只發給你選的模型，Key 只存本機。</string>
 </resources>

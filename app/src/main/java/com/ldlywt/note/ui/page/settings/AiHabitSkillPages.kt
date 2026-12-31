@@ -124,6 +124,7 @@ fun AiDailyEchoPage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_skill_echo_title),
         subtitle = stringResource(R.string.ai_skill_echo_sub),
+        help = AiHelpKind.Echo,
     ) {
         Column(
             modifier = Modifier
@@ -354,6 +355,7 @@ fun AiSkillStudioPage(navController: NavHostController) {
         navController = navController,
         title = stringResource(R.string.ai_skill_studio_title),
         subtitle = stringResource(R.string.ai_skill_studio_sub),
+        help = AiHelpKind.Studio,
     ) {
         Column(
             modifier = Modifier
@@ -557,6 +559,7 @@ fun AiSkillEditPage(navController: NavHostController, skillId: String) {
         navController = navController,
         title = stringResource(R.string.ai_skill_studio_edit),
         subtitle = stringResource(R.string.ai_skill_studio_permission),
+        help = AiHelpKind.Studio,
     ) {
         Column(
             modifier = Modifier
@@ -675,6 +678,7 @@ fun AiSkillRunPage(navController: NavHostController, skillId: String) {
         navController = navController,
         title = skill?.name ?: stringResource(R.string.ai_skill_studio_title),
         subtitle = skill?.let { skillScopeLabel(it) + " · " + skillOutputLabel(it) },
+        help = AiHelpKind.Studio,
     ) {
         Column(
             modifier = Modifier
