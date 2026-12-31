@@ -205,7 +205,7 @@ internal fun AiDesignTopBar(
     }
 }
 
-/** 唯一主按钮：黑色胶囊，无发光。 */
+/** 唯一主按钮：44dp、圆角 14，无发光。 */
 @Composable
 internal fun AiDesignPrimaryButton(
     text: String,
@@ -216,11 +216,11 @@ internal fun AiDesignPrimaryButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(if (enabled) AiDesign.orange else AiDesign.orange.copy(alpha = 0.45f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,7 +235,7 @@ internal fun AiDesignPrimaryButton(
             }
             Text(
                 text = text,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = LocalAppPalette.current.onStrong,
                 maxLines = 1,
@@ -245,7 +245,7 @@ internal fun AiDesignPrimaryButton(
     }
 }
 
-/** 次按钮：灰底胶囊。 */
+/** 次按钮：灰底，44dp、圆角 14。 */
 @Composable
 internal fun AiDesignGhostButton(
     text: String,
@@ -255,16 +255,16 @@ internal fun AiDesignGhostButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(SaltTheme.colors.background)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,

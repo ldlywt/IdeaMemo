@@ -108,18 +108,18 @@ fun DesignPrimaryButton(
     val palette = LocalAppPalette.current
     var box = modifier
         .fillMaxWidth()
-        .heightIn(min = 56.dp)
-        .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
+        .heightIn(min = 44.dp)
+        .clip(RoundedCornerShape(14.dp))
         .background(if (enabled) palette.strong else palette.track)
     if (enabled) box = box.motionClickable(haptic = true) { onClick() }
     Box(
         modifier = box
-            .padding(horizontal = DesignSpace.L, vertical = DesignSpace.M),
+            .padding(horizontal = DesignSpace.L, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (enabled) palette.onStrong else SaltTheme.colors.subText,
             maxLines = 1,
@@ -138,16 +138,16 @@ fun DesignGhostButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner))
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(LocalThemeTokens.current.inputBackground)
             .motionClickable(haptic = true) { onClick() }
-            .padding(horizontal = DesignSpace.L, vertical = DesignSpace.M),
+            .padding(horizontal = DesignSpace.L, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = SaltTheme.colors.text,
             maxLines = 1,

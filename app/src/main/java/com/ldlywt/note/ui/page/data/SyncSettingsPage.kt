@@ -247,8 +247,8 @@ fun SyncSettingsPage(
                     Button(
                         onClick = { runManual { viewModel.syncNow() } },
                         enabled = configured && !syncing,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LocalAppPalette.current.strong,
                             contentColor = LocalAppPalette.current.onStrong,
@@ -260,7 +260,7 @@ fun SyncSettingsPage(
                             modifier = Modifier.size(tokens.iconGlyph),
                         )
                         Spacer(Modifier.width(tokens.spaceS))
-                        Text(R.string.sync_now.str, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(R.string.sync_now.str, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
                         OutlinedButton(

@@ -1369,7 +1369,7 @@ private fun WebDavActionButtons(
             onClick = onBackup,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp),
+                .height(40.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.strong,
@@ -1388,7 +1388,7 @@ private fun WebDavActionButtons(
             onClick = onRestore,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp),
+                .height(40.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = palette.primary

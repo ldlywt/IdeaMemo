@@ -2848,8 +2848,8 @@ private fun AiChatHistoryDrawer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(palette.strong)
                     .clickable(onClick = onNewChat),
                 horizontalArrangement = Arrangement.Center,
