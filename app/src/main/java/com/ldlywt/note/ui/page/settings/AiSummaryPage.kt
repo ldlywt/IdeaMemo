@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Whatshot
 import androidx.compose.material.icons.outlined.VpnKey
@@ -673,7 +674,16 @@ private fun AiSummaryContent(
                     // 记忆档案手动管理不依赖 Key，薪火门控在页面层
                     navController.navigate(Screen.AiMemoryProfile) { launchSingleTop = true }
                 }
-                Spacer(modifier = Modifier.weight(1f))
+                // 时间线梳理：AI 栏目最后一张卡片
+                AiHubTile(
+                    icon = Icons.Outlined.Timeline,
+                    title = stringResource(R.string.ai_timeline_title),
+                    desc = stringResource(R.string.ai_timeline_desc),
+                    badge = stringResource(R.string.ai_skill_hub_badge_open),
+                    modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer { alpha = hubAlpha },
+                ) {
+                    openAiFeature { navController.navigate(Screen.AiTimelineReview) }
+                }
             }
 
             Box(

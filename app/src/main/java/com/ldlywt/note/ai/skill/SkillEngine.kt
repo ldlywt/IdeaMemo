@@ -31,6 +31,7 @@ enum class AiSkillId(val slug: String) {
     SKILL_STUDIO("skill-studio"),
     THEME_THREADS("theme-threads"),
     MEMORY_PROFILE("memory-profile"),
+    TIMELINE_REVIEW("timeline-review"),
 }
 
 /** 模型路由等级：免费文本 / 付费明示（默认关）/ 纯本地。 */
@@ -139,6 +140,18 @@ object SkillRegistry {
             fallback = "手动添加/编辑不依赖模型；暂停后所有 Skill 不再带记忆",
             maxTokens = 800,
         ),
+        SkillSpec(
+            id = AiSkillId.TIMELINE_REVIEW,
+            trigger = "AI 入口页「时间线梳理」手动触发",
+            scope = "最近一周/一个月笔记抽样片段（上限 60 条）+ 上期本地统计",
+            tools = listOf("search_by_time", "list_tags"),
+            outputSchema = "{headline,points[],threads[{name,status,summary,nodes[{card_id,label}]}]," +
+                "turning[],open_loops[{text,card_id}],repeats[{topic,card_ids[],suggestion}]}",
+            confirmPolicy = "只读梳理；未闭环勾选与合并成篇均为用户动作，合并只新建草稿不删原文",
+            cost = SkillCost.FREE_TEXT,
+            fallback = "笔记少于 5 条不调用 AI；无 Key 跳 AI 配置页；结果本地缓存，重新梳理才再生成",
+            maxTokens = 2200,
+        ),
     )
 
     fun spec(id: AiSkillId): SkillSpec = specs.first { it.id == id }
@@ -233,6 +246,50 @@ data class EchoState(
     val tagWeights: Map<String, Int> = emptyMap(),
     val completedDates: List<String> = emptyList(),
     val notifyEnabled: Boolean = false,
+)
+
+/** 时间线梳理：关键节点（引用真实笔记 id，点开原笔记）。 */
+@Serializable
+data class TimelineNode(val noteId: Long, val label: String = "")
+
+/** 时间线梳理：一条主题主线，只挂 AI 筛选的关键节点。 */
+@Serializable
+data class TimelineThread(
+    val name: String,
+    /** 进行中 / 已完成 / 刚开始 等 AI 给出的状态词 */
+    val status: String = "",
+    val summary: String = "",
+    val nodes: List<TimelineNode> = emptyList(),
+)
+
+/** 时间线梳理：未闭环事项（记了但没下文的待办/承诺）。 */
+@Serializable
+data class TimelineOpenLoop(val text: String, val noteId: Long? = null)
+
+/** 时间线梳理：反复出现的想法。 */
+@Serializable
+data class TimelineRepeat(
+    val topic: String,
+    val noteIds: List<Long> = emptyList(),
+    val suggestion: String = "",
+)
+
+/** 时间线梳理结果（本地缓存，重新梳理才重新生成）。 */
+@Serializable
+data class TimelineReviewResult(
+    /** week / month */
+    val period: String,
+    /** 周期起始日 yyyy-MM-dd，跨周期后旧缓存不再冒充本期 */
+    val periodKey: String,
+    val headline: String = "",
+    val points: List<String> = emptyList(),
+    val threads: List<TimelineThread> = emptyList(),
+    val turning: List<String> = emptyList(),
+    val openLoops: List<TimelineOpenLoop> = emptyList(),
+    val repeats: List<TimelineRepeat> = emptyList(),
+    val noteCount: Int = 0,
+    val prevNoteCount: Int = 0,
+    val generatedAt: Long = System.currentTimeMillis(),
 )
 
 /**
@@ -411,5 +468,24 @@ object AiSkillStore {
         val list = map.getOrPut(key) { mutableListOf() }
         if (noteId !in list) list.add(noteId)
         write("thread_excluded", map)
+    }
+
+    /** 时间线梳理缓存：week/month 各存最近一次结果。 */
+    fun timelineReview(period: String): TimelineReviewResult? {
+        val raw = prefs().getString("timeline_review_$period", null) ?: return null
+        return runCatching { json.decodeFromString<TimelineReviewResult>(raw) }.getOrNull()
+    }
+
+    fun saveTimelineReview(result: TimelineReviewResult) =
+        write("timeline_review_${result.period}", result)
+
+    /** 时间线梳理未闭环已了结标记（按事项文本存，跨重新梳理保留）。 */
+    fun timelineDoneLoops(): Set<String> =
+        read<List<String>>("timeline_done_loops", emptyList()).toSet()
+
+    fun setTimelineLoopDone(text: String, done: Boolean) {
+        val set = timelineDoneLoops().toMutableSet()
+        if (done) set.add(text) else set.remove(text)
+        write("timeline_done_loops", set.toList().takeLast(200))
     }
 }

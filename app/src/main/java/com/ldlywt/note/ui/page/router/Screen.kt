@@ -127,6 +127,10 @@ sealed class Screen {
     @Serializable
     object AiThemeThreads : Screen()
 
+    /** 时间线梳理页：一周/一个月 AI 梳理定调、主线、转折与未闭环。 */
+    @Serializable
+    object AiTimelineReview : Screen()
+
     /** 10 记忆档案页：默认关，只存本机。 */
     @Serializable
     object AiMemoryProfile : Screen()

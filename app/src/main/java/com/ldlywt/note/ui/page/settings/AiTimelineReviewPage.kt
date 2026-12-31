@@ -1,0 +1,602 @@
+package com.ldlywt.note.ui.page.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
+import com.ldlywt.note.R
+import com.ldlywt.note.ai.skill.AiSkillService
+import com.ldlywt.note.ai.skill.AiSkillStore
+import com.ldlywt.note.ai.skill.TimelineReviewResult
+import com.ldlywt.note.bean.Note
+import com.ldlywt.note.component.EmptyComponent
+import com.ldlywt.note.ui.page.LocalMemosState
+import com.ldlywt.note.ui.page.LocalMemosViewModel
+import com.ldlywt.note.ui.page.router.Screen
+import com.ldlywt.note.ui.page.share.AiShareHolder
+import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.toast
+import com.moriafly.salt.ui.SaltTheme
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * 时间线梳理：AI 把最近一周/一个月的笔记梳理成定调、主题主线、转折、
+ * 未闭环与重复想法，不是流水账罗列；原始笔记只在底部可展开。
+ * 结果本地缓存（AiSkillStore JSON），重新梳理才重新生成；笔记 <5 条不调用 AI。
+ * 薪火门控由 AiSkillScaffold 承担，未配 Key 生成时跳 AI 配置页。
+ */
+@Composable
+fun AiTimelineReviewPage(navController: NavHostController) {
+    val allNotes = LocalMemosState.current.notes
+    val memosViewModel = LocalMemosViewModel.current
+    val scope = rememberCoroutineScope()
+    val palette = LocalAppPalette.current
+    var period by remember { mutableStateOf("week") }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var rawExpanded by remember { mutableStateOf(false) }
+    var doneVersion by remember { mutableStateOf(0) }
+    val savedLabel = stringResource(R.string.ai_skill_saved_note)
+    val weekLabel = stringResource(R.string.ai_timeline_period_week)
+    val monthLabel = stringResource(R.string.ai_timeline_period_month)
+
+    val days = if (period == "week") 7 else 30
+    val startOfToday = remember {
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val rangeStart = startOfToday - (days - 1) * 86_400_000L
+    val prevStart = rangeStart - days * 86_400_000L
+    val periodKey = remember(period) {
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(rangeStart)
+    }
+    val periodNotes = remember(allNotes, period) {
+        allNotes.filter {
+            !it.note.isDeleted && it.note.parentNoteId == null &&
+                it.note.content.isNotBlank() && it.note.createTime >= rangeStart
+        }.sortedByDescending { it.note.createTime }
+    }
+    val prevCount = remember(allNotes, period) {
+        allNotes.count {
+            !it.note.isDeleted && it.note.parentNoteId == null &&
+                it.note.content.isNotBlank() &&
+                it.note.createTime in prevStart until rangeStart
+        }
+    }
+    var result by remember(period) {
+        mutableStateOf(
+            AiSkillStore.timelineReview(period)?.takeIf { it.periodKey == periodKey },
+        )
+    }
+    val doneLoops = remember(doneVersion) { AiSkillStore.timelineDoneLoops() }
+    val byId = remember(allNotes) { allNotes.associateBy { it.note.noteId } }
+
+    fun generate() {
+        if (loading || periodNotes.size < 5) return
+        loading = true; error = null
+        scope.launch {
+            if (!SharedPreferencesUtils.aiChannelReadyNow()) {
+                loading = false
+                navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+                return@launch
+            }
+            runCatching {
+                AiSkillService.timelineReview(
+                    period = period,
+                    periodKey = periodKey,
+                    periodLabel = if (period == "week") weekLabel else monthLabel,
+                    notes = periodNotes,
+                    prevNoteCount = prevCount,
+                )
+            }.onSuccess {
+                AiSkillStore.saveTimelineReview(it)
+                result = it
+            }.onFailure { e -> error = e.message ?: e.toString() }
+            loading = false
+        }
+    }
+
+    AiSkillScaffold(
+        navController = navController,
+        title = stringResource(R.string.ai_timeline_title),
+        subtitle = stringResource(R.string.ai_timeline_sub),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 34.dp),
+        ) {
+            // 一周 / 一个月切换 + 上次梳理时间
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SaltTheme.colors.subBackground)
+                        .padding(4.dp),
+                ) {
+                    listOf("week" to weekLabel, "month" to monthLabel).forEach { (key, label) ->
+                        val selected = period == key
+                        Text(
+                            text = label,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) palette.onStrong else SaltTheme.colors.subText,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (selected) palette.strong
+                                    else SaltTheme.colors.subBackground,
+                                )
+                                .clickable {
+                                    period = key; error = null; rawExpanded = false
+                                }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                val current = result
+                if (current != null) {
+                    Text(
+                        text = stringResource(
+                            R.string.ai_timeline_last_at,
+                            SimpleDateFormat("M月d日 HH:mm", Locale.getDefault())
+                                .format(current.generatedAt),
+                        ),
+                        fontSize = 12.sp,
+                        color = SaltTheme.colors.subText,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when {
+                periodNotes.size < 5 -> {
+                    AiDesignCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            EmptyComponent(modifier = Modifier.size(160.dp), illustrationSize = 150.dp)
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.ai_timeline_too_few, periodNotes.size,
+                                ),
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp,
+                                color = SaltTheme.colors.subText,
+                            )
+                        }
+                    }
+                }
+                loading -> AiDesignCard { AiSkillLoading() }
+                result == null -> {
+                    AiDesignCard {
+                        Text(
+                            text = stringResource(
+                                R.string.ai_timeline_intro, periodNotes.size,
+                            ),
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = SaltTheme.colors.text,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        AiDesignPrimaryButton(
+                            text = stringResource(R.string.ai_timeline_generate),
+                        ) { generate() }
+                    }
+                    if (error != null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        AiSkillError(error!!) { generate() }
+                    }
+                }
+                else -> {
+                    val review = result!!
+                    // AI 定调 + 要点
+                    AiDesignCard {
+                        if (review.headline.isNotBlank()) {
+                            Text(
+                                text = review.headline,
+                                fontSize = 17.sp,
+                                lineHeight = 25.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SaltTheme.colors.text,
+                            )
+                        }
+                        review.points.forEach { point ->
+                            Row(modifier = Modifier.padding(top = 10.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 7.dp)
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.primary),
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = point,
+                                    fontSize = 14.sp,
+                                    lineHeight = 21.sp,
+                                    color = SaltTheme.colors.text,
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(
+                                R.string.ai_timeline_based_on, review.noteCount,
+                            ),
+                            fontSize = 12.sp,
+                            color = SaltTheme.colors.subText,
+                            modifier = Modifier.padding(top = 14.dp),
+                        )
+                    }
+
+                    // 主题脉络：主线只挂关键节点
+                    if (review.threads.isNotEmpty()) {
+                        AiSkillSectionTitle(stringResource(R.string.ai_timeline_threads))
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            review.threads.forEach { thread ->
+                                AiDesignCard {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = thread.name,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SaltTheme.colors.text,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (thread.status.isNotBlank()) {
+                                            Text(
+                                                text = thread.status,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = palette.primary,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(999.dp))
+                                                    .background(SaltTheme.colors.background)
+                                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                            )
+                                        }
+                                    }
+                                    if (thread.summary.isNotBlank()) {
+                                        Text(
+                                            text = thread.summary,
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp,
+                                            color = SaltTheme.colors.subText,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                    }
+                                    thread.nodes.forEachIndexed { index, node ->
+                                        val bean = byId[node.noteId]
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(enabled = bean != null) {
+                                                    navController.navigate(
+                                                        Screen.MemoPreview(node.noteId),
+                                                    )
+                                                }
+                                                .padding(top = 12.dp),
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(10.dp)
+                                                        .clip(CircleShape)
+                                                        .background(palette.primary),
+                                                )
+                                                if (index < thread.nodes.lastIndex) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .width(2.dp)
+                                                            .height(28.dp)
+                                                            .background(SaltTheme.colors.background),
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = node.label.ifBlank {
+                                                        bean?.note?.content
+                                                            ?.replace("\n", " ")?.take(60)
+                                                            .orEmpty()
+                                                    },
+                                                    fontSize = 14.sp,
+                                                    lineHeight = 20.sp,
+                                                    color = SaltTheme.colors.text,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                if (bean != null) {
+                                                    Text(
+                                                        text = SimpleDateFormat(
+                                                            "M月d日", Locale.getDefault(),
+                                                        ).format(bean.note.createTime),
+                                                        fontSize = 12.sp,
+                                                        color = SaltTheme.colors.subText,
+                                                        modifier = Modifier.padding(top = 2.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 转折与变化
+                    if (review.turning.isNotEmpty()) {
+                        AiSkillSectionTitle(stringResource(R.string.ai_timeline_turning))
+                        AiDesignCard {
+                            review.turning.forEachIndexed { index, text ->
+                                Text(
+                                    text = text,
+                                    fontSize = 14.sp,
+                                    lineHeight = 21.sp,
+                                    color = SaltTheme.colors.text,
+                                    modifier = Modifier.padding(
+                                        top = if (index == 0) 0.dp else 10.dp,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    // 未闭环：可勾选了结，状态本地持久化
+                    if (review.openLoops.isNotEmpty()) {
+                        AiSkillSectionTitle(stringResource(R.string.ai_timeline_open_loops))
+                        AiDesignCard {
+                            review.openLoops.forEachIndexed { index, loop ->
+                                val done = loop.text in doneLoops
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = if (index == 0) 0.dp else 12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (done) palette.strong
+                                                else SaltTheme.colors.background,
+                                            )
+                                            .clickable {
+                                                AiSkillStore.setTimelineLoopDone(
+                                                    loop.text, !done,
+                                                )
+                                                doneVersion++
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (done) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Check,
+                                                contentDescription = null,
+                                                tint = palette.onStrong,
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = loop.text,
+                                        fontSize = 14.sp,
+                                        lineHeight = 20.sp,
+                                        color = if (done) SaltTheme.colors.subText
+                                        else SaltTheme.colors.text,
+                                        textDecoration = if (done) {
+                                            TextDecoration.LineThrough
+                                        } else {
+                                            null
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable(enabled = loop.noteId != null) {
+                                                loop.noteId?.let {
+                                                    navController.navigate(
+                                                        Screen.MemoPreview(it),
+                                                    )
+                                                }
+                                            },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 重复想法：合并成一篇草稿（不删原文）
+                    if (review.repeats.isNotEmpty()) {
+                        AiSkillSectionTitle(stringResource(R.string.ai_timeline_repeats))
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            review.repeats.forEach { repeat ->
+                                AiDesignCard {
+                                    Text(
+                                        text = repeat.topic,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = SaltTheme.colors.text,
+                                    )
+                                    if (repeat.suggestion.isNotBlank()) {
+                                        Text(
+                                            text = repeat.suggestion,
+                                            fontSize = 13.sp,
+                                            lineHeight = 19.sp,
+                                            color = SaltTheme.colors.subText,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                    }
+                                    if (repeat.noteIds.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        AiDesignGhostButton(
+                                            text = stringResource(
+                                                R.string.ai_timeline_merge,
+                                                repeat.noteIds.size,
+                                            ),
+                                        ) {
+                                            val body = buildString {
+                                                append(repeat.topic).append("\n\n")
+                                                repeat.noteIds.forEach { id ->
+                                                    byId[id]?.let { bean ->
+                                                        append("- [").append(id).append("] ")
+                                                            .append(
+                                                                bean.note.content
+                                                                    .replace("\n", " ")
+                                                                    .take(120),
+                                                            ).append("\n")
+                                                    }
+                                                }
+                                                append("\n#AI")
+                                            }
+                                            memosViewModel.insertOrUpdate(
+                                                Note(content = body),
+                                            )
+                                            toast(savedLabel)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 与上期对比（本地真实统计）+ 重新梳理 / 分享长图
+                    Spacer(modifier = Modifier.height(24.dp))
+                    AiDesignCard {
+                        Text(
+                            text = stringResource(
+                                R.string.ai_timeline_compare,
+                                review.noteCount, review.prevNoteCount,
+                            ),
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = SaltTheme.colors.text,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AiDesignGhostButton(
+                                text = stringResource(R.string.ai_timeline_regenerate),
+                                modifier = Modifier.weight(1f),
+                            ) { generate() }
+                            AiDesignPrimaryButton(
+                                text = stringResource(R.string.ai_timeline_share),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                AiShareHolder.set(
+                                    title = review.headline.ifBlank { weekLabel },
+                                    markdown = timelineShareMarkdown(review),
+                                )
+                                navController.navigate(Screen.ShareAi)
+                            }
+                        }
+                    }
+                    if (error != null) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        AiSkillError(error!!) { generate() }
+                    }
+                }
+            }
+
+            // 全部原始笔记：底部一行可展开，不占主版面
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = stringResource(
+                    if (rawExpanded) R.string.ai_timeline_raw_hide
+                    else R.string.ai_timeline_raw_show,
+                    periodNotes.size,
+                ),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.subBackground)
+                    .clickable { rawExpanded = !rawExpanded }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+            if (rawExpanded) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    periodNotes.forEachIndexed { index, bean ->
+                        AiCitationCard(index + 1, bean) {
+                            navController.navigate(Screen.MemoPreview(bean.note.noteId))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 分享长图文本：复用现有 AiShareHolder → ShareAi 长图渲染。 */
+private fun timelineShareMarkdown(review: TimelineReviewResult): String = buildString {
+    if (review.headline.isNotBlank()) append(review.headline).append("\n\n")
+    review.points.forEach { append("- ").append(it).append("\n") }
+    review.threads.forEach { thread ->
+        append("\n## ").append(thread.name)
+        if (thread.status.isNotBlank()) append(" · ").append(thread.status)
+        append("\n")
+        if (thread.summary.isNotBlank()) append(thread.summary).append("\n")
+        thread.nodes.forEach { node ->
+            if (node.label.isNotBlank()) append("- ").append(node.label).append("\n")
+        }
+    }
+    if (review.turning.isNotEmpty()) {
+        append("\n## 变化\n")
+        review.turning.forEach { append("- ").append(it).append("\n") }
+    }
+    if (review.openLoops.isNotEmpty()) {
+        append("\n## 未闭环\n")
+        review.openLoops.forEach { append("- ").append(it.text).append("\n") }
+    }
+}

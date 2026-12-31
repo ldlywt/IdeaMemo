@@ -55,6 +55,7 @@ import com.ldlywt.note.ui.page.settings.AiImageCardPage
 import com.ldlywt.note.ui.page.settings.AiDailyEchoPage
 import com.ldlywt.note.ui.page.settings.AiMemoryProfilePage
 import com.ldlywt.note.ui.page.settings.AiThemeThreadsPage
+import com.ldlywt.note.ui.page.settings.AiTimelineReviewPage
 import com.ldlywt.note.ui.page.settings.AiSemanticSearchPage
 import com.ldlywt.note.ui.page.settings.AiSkillEditPage
 import com.ldlywt.note.ui.page.settings.AiSkillRunPage
@@ -330,6 +331,10 @@ fun NavHostContainer(
 
         composable<Screen.AiThemeThreads> {
             AiThemeThreadsPage(navController = navController)
+        }
+
+        composable<Screen.AiTimelineReview> {
+            AiTimelineReviewPage(navController = navController)
         }
 
         composable<Screen.AiMemoryProfile> {

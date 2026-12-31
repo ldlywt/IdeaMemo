@@ -827,4 +827,87 @@ object AiSkillService {
         }?.take(10) ?: emptyList()
     }
 
+    // ---------- 时间线梳理 ----------
+
+    /**
+     * 时间线梳理：把一周/一个月的笔记梳理成定调、主题主线、转折、未闭环与
+     * 重复想法，而不是流水账罗列。节点/引用只保留真实存在的笔记 id。
+     * 调用方保证笔记 ≥5 条；抽样上限 60 条、每条截断，避免一次全发。
+     */
+    suspend fun timelineReview(
+        period: String,
+        periodKey: String,
+        periodLabel: String,
+        notes: List<NoteShowBean>,
+        prevNoteCount: Int,
+    ): TimelineReviewResult {
+        val sampled = sampleCards(notes.sortedBy { it.note.createTime }, 60)
+        val allowed = sampled.map { it.note.noteId }.toSet()
+        val instruction = """
+            把用户$periodLabel的笔记梳理成时间线复盘，只输出 JSON，不要解释：
+            {"headline":"一句话定调","points":["要点1","要点2","要点3"],
+             "threads":[{"name":"主线名","status":"进行中|已完成|刚开始","summary":"这条线一句话",
+               "nodes":[{"card_id":123,"label":"关键节点一句话"}]}],
+             "turning":["关注点或状态的变化"],
+             "open_loops":[{"text":"记了但没下文的待办或承诺","card_id":123}],
+             "repeats":[{"topic":"反复出现的想法","card_ids":[123,124],"suggestion":"合并建议"}]}
+            规则：threads 2-3 条主线，每条只挂 2-5 个关键节点，不要罗列全部笔记；
+            card_id 只能用提供的真实 id；没有依据的板块给空数组，禁止编造；
+            headline 和 points 说人话、具体，不要空话套话。
+        """.trimIndent()
+        val reply = runText(
+            AiSkillId.TIMELINE_REVIEW, instruction,
+            "周期：$periodLabel，共 ${notes.size} 条笔记（上期 $prevNoteCount 条）。\n\n" +
+                "笔记（按时间）：\n" + notesContext(sampled, maxCharsPerNote = 300),
+        ) { extractJson(it) != null }
+        val obj = extractJson(reply) ?: error("梳理格式不合格，请重试")
+        val threads = (obj["threads"] as? JsonArray)?.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val name = entry.str("name")
+            if (name.isBlank()) return@mapNotNull null
+            val nodes = (entry["nodes"] as? JsonArray)?.mapNotNull { nodeItem ->
+                val node = nodeItem as? JsonObject ?: return@mapNotNull null
+                val id = node["card_id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                if (id !in allowed) null
+                else TimelineNode(id, node.str("label").take(80))
+            }?.distinctBy { it.noteId }?.take(5) ?: emptyList()
+            TimelineThread(
+                name = name.take(40),
+                status = entry.str("status").take(12),
+                summary = entry.str("summary").take(160),
+                nodes = nodes,
+            )
+        }?.take(3) ?: emptyList()
+        val openLoops = (obj["open_loops"] as? JsonArray)?.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val text = entry.str("text")
+            if (text.isBlank()) null else TimelineOpenLoop(
+                text = text.take(120),
+                noteId = entry["card_id"]?.jsonPrimitive?.longOrNull
+                    ?.takeIf { it in allowed },
+            )
+        }?.take(8) ?: emptyList()
+        val repeats = (obj["repeats"] as? JsonArray)?.mapNotNull { item ->
+            val entry = item as? JsonObject ?: return@mapNotNull null
+            val topic = entry.str("topic")
+            if (topic.isBlank()) null else TimelineRepeat(
+                topic = topic.take(60),
+                noteIds = validCitations(entry.longList("card_ids"), allowed).take(6),
+                suggestion = entry.str("suggestion").take(120),
+            )
+        }?.take(5) ?: emptyList()
+        return TimelineReviewResult(
+            period = period,
+            periodKey = periodKey,
+            headline = obj.str("headline").take(120),
+            points = obj.strList("points").take(3),
+            threads = threads,
+            turning = obj.strList("turning").take(5),
+            openLoops = openLoops,
+            repeats = repeats,
+            noteCount = notes.size,
+            prevNoteCount = prevNoteCount,
+        )
+    }
+
 }
