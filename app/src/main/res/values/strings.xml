@@ -256,15 +256,6 @@
     <string name="chat_image_need_text">Add some text to send with the photos</string>
     <string name="chat_max_images">Up to 9 photos</string>
     <string name="chat_ai_reminder_enable">Turn on</string>
-    <string name="chat_mode_local">Local mode</string>
-    <string name="chat_mode_ai">AI · %1$s</string>
-    <string name="chat_mode_local_title">You are in local mode</string>
-    <string name="chat_mode_local_body">Everything here is for capturing fast. Right now local rules triage and suggest tags for you — no Key needed. Turn on the Kindling Plan and set up AI, and tags are added silently as you send, with no triage card interrupting your recording.</string>
-    <string name="chat_mode_ai_title">AI no-interruption mode is on</string>
-    <string name="chat_mode_ai_body">Everything here is for capturing fast. Send text or voice and AI quietly writes the tag into the card — no triage card, no interruption. Zhipu GLM is free but very slow; DeepSeek costs very little and the experience is a big step up.</string>
-    <string name="chat_mode_open_kindling">Turn on Kindling Plan</string>
-    <string name="chat_mode_config_ai">Set up AI Key</string>
-    <string name="chat_mode_ai_settings">Switch / set up AI</string>
     <string name="home_tab_data">Data</string>
     <string name="pro_share_card_title">Premium Share Styles</string>
     <string name="pro_share_card_sub">Poster, Minimal, Night and Ink long-image styles. Paper style stays free.</string>
@@ -1459,4 +1450,17 @@
     <string name="ai_annual_prev">Previous page</string>
     <string name="ai_annual_next">Next page</string>
     <string name="ai_annual_close">Close</string>
+    <string name="chat_mode_local">Local mode</string>
+    <string name="chat_mode_ai">AI · %1$s</string>
+    <string name="chat_mode_ai_label">AI mode</string>
+    <string name="chat_mode_title">Capture mode</string>
+    <string name="chat_mode_current_local">Now: local mode. After sending, a triage card lets you pick tags.</string>
+    <string name="chat_mode_current_ai">Now: AI mode. Tags are written into the card silently, no interruption.</string>
+    <string name="chat_mode_compare_local">Local · rule-based triage, pick as many tags as you like, no Key needed</string>
+    <string name="chat_mode_compare_ai">AI · silent tagging, no triage card, recording is never interrupted</string>
+    <string name="chat_mode_channel">Zhipu GLM is free but slow; DeepSeek costs very little and is recommended — a big step up.</string>
+    <string name="chat_mode_ai_locked">AI mode needs these first:</string>
+    <string name="chat_mode_open_kindling">Turn on Kindling Plan</string>
+    <string name="chat_mode_config_ai">Set up AI Key</string>
+    <string name="chat_mode_ai_settings">Switch / set up AI</string>
 </resources>

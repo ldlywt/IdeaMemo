@@ -229,15 +229,6 @@
     <string name="chat_image_need_text">配上文字再傳送</string>
     <string name="chat_max_images">最多新增 9 張圖片</string>
     <string name="chat_ai_reminder_enable">去開啟</string>
-    <string name="chat_mode_local">本地模式</string>
-    <string name="chat_mode_ai">AI · %1$s</string>
-    <string name="chat_mode_local_title">目前是本地模式</string>
-    <string name="chat_mode_local_body">一切為了快速記錄。現在用本地規則幫你分診打標籤，不用配 Key。開啟薪火計劃並配置 AI 後，傳送即自動打好標籤，不再彈分診卡，記錄不被打斷。</string>
-    <string name="chat_mode_ai_title">AI 不打斷模式已開啟</string>
-    <string name="chat_mode_ai_body">一切為了快速記錄。傳文字或語音後，AI 會靜默把標籤打進卡片，不彈分診卡、不打斷你。智譜 GLM 免費但很慢；推薦 DeepSeek，花費很少，體驗上一個台階。</string>
-    <string name="chat_mode_open_kindling">開啟薪火計劃</string>
-    <string name="chat_mode_config_ai">配置 AI Key</string>
-    <string name="chat_mode_ai_settings">切換 / 配置 AI</string>
     <string name="home_tab_data">數據</string>
     <string name="pro_share_card_title">進階分享長圖</string>
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>
@@ -1422,4 +1413,17 @@
     <string name="ai_annual_prev">上一頁</string>
     <string name="ai_annual_next">下一頁</string>
     <string name="ai_annual_close">關閉</string>
+    <string name="chat_mode_local">本地模式</string>
+    <string name="chat_mode_ai">AI · %1$s</string>
+    <string name="chat_mode_ai_label">AI 模式</string>
+    <string name="chat_mode_title">快速記錄模式</string>
+    <string name="chat_mode_current_local">目前：本地模式，傳送後出分診卡，你選標籤。</string>
+    <string name="chat_mode_current_ai">目前：AI 模式，標籤靜默打進卡片，不打擾。</string>
+    <string name="chat_mode_compare_local">本地模式 · 本地規則分診，選幾個標籤加幾個，不用 Key</string>
+    <string name="chat_mode_compare_ai">AI 模式 · 靜默打標籤，不彈分診卡，記錄不被打斷</string>
+    <string name="chat_mode_channel">智譜 GLM 免費但慢；DeepSeek 花費很少，推薦，體驗上一個台階。</string>
+    <string name="chat_mode_ai_locked">用 AI 模式，先完成這兩步：</string>
+    <string name="chat_mode_open_kindling">開啟薪火計劃</string>
+    <string name="chat_mode_config_ai">配置 AI Key</string>
+    <string name="chat_mode_ai_settings">切換 / 配置 AI</string>
 </resources>

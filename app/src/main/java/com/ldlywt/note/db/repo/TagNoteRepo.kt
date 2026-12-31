@@ -518,7 +518,7 @@ class TagNoteRepo(
      * 补一个不超过 4 字、贴合内容、优先复用现有标签的标签，直接写进
      * 正文最后一行，不弹分诊卡、不出单独 chip，用户无感知。
      * AI 失败静默降级本地规则直接打标签（同样不弹卡）。
-     * 本地模式（没开薪火或没配 Key）这里什么都不做：聊天页出分诊建议卡，
+     * 本地模式（没开薪火、没配 Key 或手动切到本地）这里什么都不做：聊天页出分诊建议卡，
      * 由用户选几个加几个。已有标签（用户自己打的）不重复打。
      * 语音笔记无正文（未转文字）时 body 为空直接跳过，有配文/转写文本则照常打。
      * 不阻塞保存主流程。
@@ -526,8 +526,11 @@ class TagNoteRepo(
     private fun autoTagIfNeeded(noteId: Long) {
         autoTagScope.launch {
             runCatching {
+                // 手动切到本地模式（false）时不静默打标签，走聊天页分诊卡；
+                // 未选过（null）保持旧行为：薪火+Key 即 AI 模式
                 val aiMode = SharedPreferencesUtils.proActivated.first() &&
-                    SharedPreferencesUtils.aiChannelReadyNow()
+                    SharedPreferencesUtils.aiChannelReadyNow() &&
+                    SharedPreferencesUtils.chatAiModeSelected.first() != false
                 if (!aiMode) return@launch
                 val fresh = noteDao.queryAnyById(noteId) ?: return@launch
                 if (fresh.isDeleted) return@launch

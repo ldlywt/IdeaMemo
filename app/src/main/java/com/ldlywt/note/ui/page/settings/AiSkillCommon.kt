@@ -74,13 +74,19 @@ internal fun AiSkillScaffold(
     navController: NavHostController,
     title: String,
     subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     AiProGate(navController = navController) {
         RYScaffold(
             navController = null,
             customTopBar = {
-                AiDesignTopBar(navController = navController, title = title, subtitle = subtitle)
+                AiDesignTopBar(
+                    navController = navController,
+                    title = title,
+                    subtitle = subtitle,
+                    trailing = trailing,
+                )
             },
         ) {
             Box(modifier = Modifier.fillMaxSize().background(SaltTheme.colors.background)) {

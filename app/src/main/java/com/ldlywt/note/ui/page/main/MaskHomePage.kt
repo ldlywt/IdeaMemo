@@ -146,17 +146,26 @@ fun MaskHomePage(
     // 双流程（一切为了快速记录）：本会话刚发送的卡，本地模式气泡下方出分诊建议卡；
     // AI 模式不出卡，标签由 TagNoteRepo 静默打进卡片正文
     val triageNoteIds = remember { mutableStateListOf<Long>() }
-    // 模式判定：薪火开启 + 所选通道已填 Key = AI 不打断模式，否则本地模式。
-    // null 表示 DataStore 尚未读到，先不显示胶囊/分诊卡，避免闪错模式
+    // 模式判定：用户可在首页胶囊弹层手动切换并持久化；未选过时按旧行为
+    // 自动判定（薪火开启 + 所选通道已填 Key = AI 不打断模式，否则本地模式）。
+    // 手动切到本地就走本地；选了 AI 但资格不足（没开薪火/没配 Key）仍是本地，
+    // 不假装已开。null 表示 DataStore 尚未读到，先不显示胶囊/分诊卡，避免闪错模式
     val proActivated by remember {
         SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
     val aiKeyReady by remember {
         SharedPreferencesUtils.aiChannelReady.map<Boolean, Boolean?> { it }
     }.collectAsState(initial = null)
+    // 手动选择本身可为 null（未选过），编码成 Int 区分「还没读到」(null)
+    val chatAiModeSelected by remember {
+        SharedPreferencesUtils.chatAiModeSelected
+            .map<Boolean?, Int?> { if (it == null) -1 else if (it) 1 else 0 }
+    }.collectAsState(initial = null)
     val aiChannel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.ZHIPU)
-    val aiMode: Boolean? = if (proActivated == null || aiKeyReady == null) null
-        else proActivated == true && aiKeyReady == true
+    val aiEligible = proActivated == true && aiKeyReady == true
+    val aiMode: Boolean? =
+        if (proActivated == null || aiKeyReady == null || chatAiModeSelected == null) null
+        else aiEligible && chatAiModeSelected != 0
     var showModeInfo by rememberSaveable { mutableStateOf(false) }
     // 模式弹层「切换/配置 AI」：切到 AI tab 并直接打开 AI 设置页
     var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
@@ -476,6 +485,10 @@ fun MaskHomePage(
             ChatModeInfoDialog(
                 aiMode = aiMode,
                 proActivated = proActivated == true,
+                aiKeyReady = aiKeyReady == true,
+                onSelectMode = { wantAi ->
+                    scope.launch { SharedPreferencesUtils.updateChatAiMode(wantAi) }
+                },
                 onDismiss = { showModeInfo = false },
                 onOpenKindling = {
                     showModeInfo = false
@@ -996,19 +1009,24 @@ private fun ChatModeCapsule(
 }
 
 /**
- * 双流程告知弹层：本地模式说明只能用本地规则并引导开启薪火/配置 AI；
- * AI 模式说明不打断已开启，并讲清智谱 GLM 免费但慢、推荐 DeepSeek。
- * 核心理念一切为了快速记录，文案围绕它讲。
+ * 双流程模式弹层（一切为了快速记录）：可手动切换本地 / AI 模式，切换立刻
+ * 生效并持久化。没开薪火/没配 Key 时点 AI 不切换，展开两步引导（已有
+ * 哪步只剩缺的那步）。内容精简：一句当前模式、两种模式各一行对比、
+ * 通道说明一句。
  */
 @Composable
 private fun ChatModeInfoDialog(
     aiMode: Boolean,
     proActivated: Boolean,
+    aiKeyReady: Boolean,
+    onSelectMode: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onOpenKindling: () -> Unit,
     onConfigAi: () -> Unit,
 ) {
     val palette = LocalAppPalette.current
+    val aiEligible = proActivated && aiKeyReady
+    var showGuide by remember { mutableStateOf(false) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
@@ -1021,31 +1039,85 @@ private fun ChatModeInfoDialog(
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
             Text(
-                text = stringResource(
-                    if (aiMode) R.string.chat_mode_ai_title else R.string.chat_mode_local_title
-                ),
+                text = stringResource(R.string.chat_mode_title),
                 fontSize = 16.sp,
                 lineHeight = 23.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SaltTheme.colors.text,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(
-                    if (aiMode) R.string.chat_mode_ai_body else R.string.chat_mode_local_body
+                    if (aiMode) R.string.chat_mode_current_ai
+                    else R.string.chat_mode_current_local
                 ),
                 fontSize = 13.5.sp,
-                lineHeight = 21.sp,
+                lineHeight = 20.sp,
                 color = SaltTheme.colors.subText,
             )
-            Spacer(Modifier.height(16.dp))
-            if (aiMode) {
-                ChatModeDialogButton(
-                    text = stringResource(R.string.chat_mode_ai_settings),
-                    primary = true,
-                    onClick = onConfigAi,
+            Spacer(Modifier.height(14.dp))
+            // 本地 / AI 分段切换
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SaltTheme.colors.background)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                ChatModeSegment(
+                    text = stringResource(R.string.chat_mode_local),
+                    selected = !aiMode,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    showGuide = false
+                    onSelectMode(false)
+                }
+                ChatModeSegment(
+                    text = stringResource(R.string.chat_mode_ai_label),
+                    selected = aiMode,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    if (aiEligible) {
+                        showGuide = false
+                        onSelectMode(true)
+                    } else {
+                        // 资格不足不切换、不假装已开，展开引导
+                        showGuide = true
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.chat_mode_compare_local),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = if (aiMode) SaltTheme.colors.subText else SaltTheme.colors.text,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.chat_mode_compare_ai),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = if (aiMode) SaltTheme.colors.text else SaltTheme.colors.subText,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.chat_mode_channel),
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = SaltTheme.colors.subText,
+            )
+            if (showGuide && !aiEligible) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.chat_mode_ai_locked),
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SaltTheme.colors.text,
                 )
-            } else {
+                Spacer(Modifier.height(10.dp))
                 if (!proActivated) {
                     ChatModeDialogButton(
                         text = stringResource(R.string.chat_mode_open_kindling),
@@ -1054,19 +1126,58 @@ private fun ChatModeInfoDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                 }
+                if (!aiKeyReady) {
+                    ChatModeDialogButton(
+                        text = stringResource(R.string.chat_mode_config_ai),
+                        primary = proActivated,
+                        onClick = onConfigAi,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+            } else if (aiMode) {
+                Spacer(Modifier.height(14.dp))
                 ChatModeDialogButton(
-                    text = stringResource(R.string.chat_mode_config_ai),
-                    primary = proActivated,
+                    text = stringResource(R.string.chat_mode_ai_settings),
+                    primary = false,
                     onClick = onConfigAi,
                 )
+                Spacer(Modifier.height(8.dp))
+            } else {
+                Spacer(Modifier.height(14.dp))
             }
-            Spacer(Modifier.height(8.dp))
             ChatModeDialogButton(
                 text = stringResource(R.string.ok),
-                primary = false,
+                primary = true,
                 onClick = onDismiss,
             )
         }
+    }
+}
+
+@Composable
+private fun ChatModeSegment(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) palette.strong else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) palette.onStrong else SaltTheme.colors.subText,
+            maxLines = 1,
+        )
     }
 }
 

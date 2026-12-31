@@ -46,6 +46,8 @@ object SharedPreferencesUtils {
         val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
+        // 聊天双流程手动选择：true=AI 模式，false=本地模式；缺失=未选过，按薪火+Key 自动判定
+        val CHAT_AI_MODE = booleanPreferencesKey("chat_ai_mode")
         // AI 通道选择（AiChannel.name）；缺失/旧已移除通道 = 按已有 Key 推断、无 Key 默认智谱
         val AI_CHANNEL = stringPreferencesKey("ai_channel")
         // S3 对象存储
@@ -97,6 +99,14 @@ object SharedPreferencesUtils {
 
     suspend fun updatePlusActivated(activated: Boolean) {
         updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)
+    }
+
+    /** 聊天双流程手动选择（首页胶囊弹层切换）：null=未选过。 */
+    val chatAiModeSelected: Flow<Boolean?> =
+        sharedPreferences.data.map { it[PreferencesKeys.CHAT_AI_MODE] }
+
+    suspend fun updateChatAiMode(aiMode: Boolean) {
+        updatePreference(PreferencesKeys.CHAT_AI_MODE, aiMode)
     }
 
     /** 添加标签弹窗中的排序方式，默认按最近使用。 */

@@ -152,6 +152,7 @@ internal fun AiDesignTopBar(
     navController: NavHostController,
     title: String,
     subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -196,6 +197,10 @@ internal fun AiDesignTopBar(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
+        }
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
         }
     }
 }
