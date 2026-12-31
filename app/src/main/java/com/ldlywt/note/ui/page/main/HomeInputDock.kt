@@ -32,7 +32,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Mic
@@ -92,7 +91,6 @@ import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TagSortMode
-import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.deleteAttachmentFile
 import com.ldlywt.note.utils.handlePickFiles
 import com.ldlywt.note.utils.sortedByPreference
@@ -100,7 +98,6 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.withDefaultTag
 import com.moriafly.salt.ui.SaltTheme
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -114,8 +111,9 @@ private const val DOCK_MAX_IMAGES = 9
  * 横幅 / 标签行 / 待发送附件 / 引用回复 / 「+」面板都是与坞同宽的附件，
  * 贴在坞上方展开。草稿与待发送附件在三 tab 间共享，切 tab 不丢。
  *
- * 发送语义：聊天 / 列表存为卡片笔记（图片挂坞上方与文字一起发，纯图不发；
- * 无标签且 AI 自动标签开时回调 [onAutoTagPending] 显示生成中 chip）；
+ * 发送语义：聊天 / 列表存为卡片笔记（图片挂坞上方与文字一起发，纯图不发），
+ * 落库后回调 [onNoteSent]（本地模式聊天页出分诊建议卡，AI 模式静默打标签，
+ * 双流程判定在 MaskHomePage / TagNoteRepo，输入坞不感知）；
  * AI tab 把文字交给 [onSendToAi] 进 AI 对话（附件保留在坞里，切回聊天/列表再发，
  * AI 对话暂不支持附件）。引用回复（[parentNote]）随发送挂到原笔记下。
  */
@@ -132,10 +130,8 @@ fun HomeInputDock(
     onFocusRequestConsumed: () -> Unit,
     parentNote: NoteShowBean?,
     onClearParentNote: () -> Unit,
-    onAutoTagPending: (Long) -> Unit,
-    // 01 速记分诊：发送落库后回调 noteId，气泡下方非阻塞出建议卡
+    // 发送落库后回调 noteId：本地模式气泡下方非阻塞出分诊建议卡
     onNoteSent: (Long) -> Unit = {},
-    onOpenAiSettings: () -> Unit,
     onSendToAi: (String, () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -153,25 +149,6 @@ fun HomeInputDock(
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
 
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
-    // AI 自动标签是否可用 = 已开启薪火 + 开关开 + 所选通道已填 Key；
-    // null 表示 DataStore 尚未读到，先不闪提醒条。
-    val aiAutoTag by remember {
-        SharedPreferencesUtils.aiAutoTag.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val hasAiKey by remember {
-        SharedPreferencesUtils.aiChannelReady.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val proActivated by remember {
-        SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val aiReminderDismissed by remember {
-        SharedPreferencesUtils.chatAiTagReminderDismissed.map<Boolean, Boolean?> { it }
-    }.collectAsState(initial = null)
-    val aiTagEnabled = proActivated == true && aiAutoTag == true && hasAiKey == true
-    // 提醒附件只挂在聊天 / 列表（AI tab 不挂，见设计稿原型）
-    val showAiReminder = selectedTab != 2 && aiReminderDismissed == false &&
-        aiAutoTag != null && hasAiKey != null && proActivated != null && !aiTagEnabled
-
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val allTags = LocalTags.current
     val tagList = remember(allTags, tagSortMode) {
@@ -214,9 +191,6 @@ fun HomeInputDock(
             return
         }
         val content = text.text.withDefaultTag(defaultTag)
-        // 无标签（默认标签也算有标签）且 AI 自动标签开时，落库后气泡下显示生成中状态
-        val willAutoTag = aiTagEnabled && content.isNotBlank() &&
-            !TopicUtils.pattern.matcher(content).find()
         AudioPlayback.stop()
         memosViewModel.insertChatNote(
             Note(
@@ -224,10 +198,7 @@ fun HomeInputDock(
                 attachments = pendingAttachments.toList(),
                 parentNoteId = parentNote?.note?.noteId,
             )
-        ) { noteId ->
-            if (willAutoTag) onAutoTagPending(noteId)
-            onNoteSent(noteId)
-        }
+        ) { noteId -> onNoteSent(noteId) }
         pendingAttachments.clear()
         onClearParentNote()
         clearDraft()
@@ -248,12 +219,14 @@ fun HomeInputDock(
             if (selectedTab != 2 && text.text.isBlank() && pendingAttachments.isEmpty() &&
                 parentNote == null
             ) {
+                // 语音直发同样回调：有配文/转写文本时本地出分诊卡、AI 静默打标签；
+                // 纯语音无正文时两边都自动跳过，不打扰快速记录
                 memosViewModel.insertChatNote(
                     Note(
                         content = "".withDefaultTag(defaultTag),
                         attachments = listOf(attachment),
                     )
-                ) {}
+                ) { noteId -> onNoteSent(noteId) }
             } else {
                 pendingAttachments.add(attachment)
                 if (selectedTab == 2) toast(R.string.ai_dock_attachment_hint.str)
@@ -452,69 +425,6 @@ fun HomeInputDock(
                                 .background(SaltTheme.colors.subBackground)
                                 .clickable { applyTagSuggestion(tag.tag) }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.size(8.dp))
-            }
-        }
-
-        AnimatedVisibility(
-            visible = showAiReminder,
-            enter = expandVertically(tween(220, easing = Motion.StandardEasing)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(220, easing = Motion.StandardEasing)) + fadeOut(tween(180)),
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(SaltTheme.colors.subBackground)
-                        .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
-                        contentDescription = null,
-                        tint = SaltTheme.colors.text,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.chat_ai_reminder),
-                        color = SaltTheme.colors.text,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(R.string.chat_ai_reminder_enable),
-                        color = SaltTheme.colors.text,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenAiSettings() }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
-                    // × = 不再提醒（持久化关闭，整条消失不留痕）
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                scope.launch {
-                                    SharedPreferencesUtils.updateChatAiTagReminderDismissed(true)
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.chat_ai_reminder_never),
-                            tint = SaltTheme.colors.subText,
-                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }

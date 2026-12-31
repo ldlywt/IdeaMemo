@@ -79,10 +79,13 @@ internal fun triageTypeLabel(type: TriageType): String = stringResource(
 )
 
 /**
- * 01 速记分诊建议行：发送落库后非阻塞出现（气泡下方）。
- * 就这样一键采纳 / 逐项点选 chip / 合并到旧卡 / 忽略（当天同类不再推）；
- * confidence<0.6 不预选；采纳进撤销日志并可当场撤销；失败静默降级本地规则。
- * 未开启薪火不出现（不打扰记录）；无 Key 用本地规则并明示。
+ * 01 速记分诊建议卡（聊天双流程之本地模式，一切为了快速记录）：
+ * 分诊与自动标签融合为一张卡，不再单独出现自动标签。发送落库后非阻塞出现
+ * （气泡下方），全部本地规则、对所有人开放，不查薪火、不调 AI；
+ * AI 模式（薪火+Key）由调用方不渲染本卡，标签静默打进卡片。
+ * 标签 chip 可多选、第一个默认选中，用户选几个应用就加几个进正文最后一行；
+ * 类型/日期 chip 默认选中可取消；合并到旧卡 / 忽略（当天同类不再推）；
+ * 采纳进撤销日志并可当场撤销。用户自己已打标签的笔记不弹卡。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -105,24 +108,24 @@ fun TriageSuggestionRow(
 
     LaunchedEffect(bean.note.noteId) {
         if (bean.note.content.isBlank()) { hidden = true; return@LaunchedEffect }
-        if (!AiSkillService.proActivated()) { hidden = true; return@LaunchedEffect }
+        // 用户自己已打标签 = 已归类，不弹卡打扰快速记录
+        if (bean.tagList.any { it.tag.isNotBlank() }) { hidden = true; return@LaunchedEffect }
         if (AiSkillStore.triageMeta().containsKey(bean.note.noteId)) {
             hidden = true; return@LaunchedEffect
         }
-        val local = AiSkillService.localTriage(bean.note.content, existingTags)
-        if (AiSkillStore.isTriageDismissedToday(local.type, LocalDate.now().toString())) {
-            hidden = true; return@LaunchedEffect
-        }
-        val result = runCatching {
-            AiSkillService.triage(bean, allNotes, existingTags)
-        }.getOrElse { local }
+        val result = AiSkillService.triage(bean, allNotes, existingTags)
         if (AiSkillStore.isTriageDismissedToday(result.type, LocalDate.now().toString())) {
             hidden = true; return@LaunchedEffect
         }
         suggestion = result
-        // chip 顺序：0=类型，1=日期（有才有），其后标签；低置信不预选
-        val chipCount = 1 + (if (result.dueAt != null) 1 else 0) + result.tags.size
-        selected = if (result.confidence >= 0.6f) (0 until chipCount).toSet() else emptySet()
+        // chip 顺序：0=类型，1=日期（有才有），其后标签。
+        // 默认选中：类型 + 日期 + 第一个标签；其余标签用户选几个加几个
+        val tagStart = 1 + if (result.dueAt != null) 1 else 0
+        selected = buildSet {
+            add(0)
+            if (result.dueAt != null) add(1)
+            if (result.tags.isNotEmpty()) add(tagStart)
+        }
     }
 
     if (hidden) return
@@ -176,25 +179,15 @@ fun TriageSuggestionRow(
                     fontWeight = FontWeight.Bold,
                     color = SaltTheme.colors.text,
                 )
-                val hint = when {
-                    result.confidence < 0.6f ->
-                        stringResource(R.string.ai_skill_triage_low_conf)
-                    result.fromLocalRules ->
-                        stringResource(R.string.ai_skill_triage_local)
-                    else -> null
-                }
-                if (hint != null) {
-                    Text(
-                        text = hint,
-                        fontSize = 11.sp,
-                        color = SaltTheme.colors.subText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 8.dp),
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+                // 本地模式明示：本地规则 · 无需 Key
+                Text(
+                    text = stringResource(R.string.ai_skill_triage_local),
+                    fontSize = 11.sp,
+                    color = SaltTheme.colors.subText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
                 Box(
                     modifier = Modifier
                         .size(26.dp)

@@ -50,7 +50,8 @@ import com.moriafly.salt.ui.SaltTheme
  * 首页统一顶栏（底部导航设计稿）：左悬浮白色圆形汉堡键（打开侧边栏），
  * 中间居中标题随底栏 tab 切换（上移淡换），右侧只在列表页出现
  * 白色圆形搜索 / ⋮——搜索只放右上角，列表内容区不再加搜索胶囊。
- * 聊天 / AI / 数据同步页右侧留空，标题保持居中。
+ * 聊天页右侧放双流程模式胶囊（[trailing]，本地模式 / AI·通道名）；
+ * AI / 数据同步页右侧留空，标题保持居中。
  * 更多按钮的弹框内容由所在页面通过 [moreMenu] 传入。
  */
 @Composable
@@ -63,6 +64,8 @@ fun WorkBuddyTopBar(
     showMoreDot: Boolean = false,
     // 滚动让位：内容滚动时顶栏只收紧上下 padding（按钮 48dp 不变），给内容区让高
     compact: Boolean = false,
+    // 右上角自定义槽位（聊天页模式胶囊）；非空时替代右侧占位
+    trailing: (@Composable () -> Unit)? = null,
     moreMenu: @Composable (expanded: Boolean, onDismissRequest: () -> Unit) -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
@@ -149,8 +152,10 @@ fun WorkBuddyTopBar(
                 moreMenu(moreExpanded) { moreExpanded = false }
             }
         }
-        // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
-        if (!showActions && !showMore) {
+        if (trailing != null) {
+            trailing()
+        } else if (!showActions && !showMore) {
+            // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
             Spacer(Modifier.width(48.dp))
         } else if (showMore && !showActions) {
             Spacer(Modifier.width(56.dp))

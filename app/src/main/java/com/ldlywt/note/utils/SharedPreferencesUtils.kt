@@ -46,11 +46,8 @@ object SharedPreferencesUtils {
         val TAG_SORT_MODE = stringPreferencesKey("tag_sort_mode")
         val DEFAULT_TAG = stringPreferencesKey("default_tag")
         val PLUS_ACTIVATED = booleanPreferencesKey("plus_activated")
-        val AI_AUTO_TAG = booleanPreferencesKey("ai_auto_tag")
         // AI 通道选择（AiChannel.name）；缺失/旧已移除通道 = 按已有 Key 推断、无 Key 默认智谱
         val AI_CHANNEL = stringPreferencesKey("ai_channel")
-        // mask 聊天首页「开启 AI 自动标签」轻提醒条的「不再提醒」标记
-        val CHAT_AI_TAG_REMINDER_DISMISSED = booleanPreferencesKey("chat_ai_tag_reminder_dismissed")
         // S3 对象存储
         val S3_ENDPOINT = stringPreferencesKey("s3_endpoint")
         val S3_REGION = stringPreferencesKey("s3_region")
@@ -97,21 +94,6 @@ object SharedPreferencesUtils {
 
     /** IdeaMemo Plus 是否已激活；未激活时全局隐藏 AI 功能入口。 */
     val proActivated: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.PLUS_ACTIVATED, false)
-
-    /** AI 功能开关：保存笔记时是否按内容自动生成标签。 */
-    val aiAutoTag: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.AI_AUTO_TAG, false)
-
-    suspend fun updateAiAutoTag(enabled: Boolean) {
-        updatePreference(PreferencesKeys.AI_AUTO_TAG, enabled)
-    }
-
-    /** 聊天首页 AI 自动标签提醒条是否已被用户选「不再提醒」（持久化，默认提醒）。 */
-    val chatAiTagReminderDismissed: Flow<Boolean> =
-        sharedPreferences.getBoolean(PreferencesKeys.CHAT_AI_TAG_REMINDER_DISMISSED, false)
-
-    suspend fun updateChatAiTagReminderDismissed(dismissed: Boolean) {
-        updatePreference(PreferencesKeys.CHAT_AI_TAG_REMINDER_DISMISSED, dismissed)
-    }
 
     suspend fun updatePlusActivated(activated: Boolean) {
         updatePreference(PreferencesKeys.PLUS_ACTIVATED, activated)

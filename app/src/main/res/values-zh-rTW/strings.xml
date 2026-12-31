@@ -228,10 +228,16 @@
     <string name="chat_plus_voice">語音</string>
     <string name="chat_image_need_text">配上文字再傳送</string>
     <string name="chat_max_images">最多新增 9 張圖片</string>
-    <string name="chat_ai_tag_generating">AI 產生標籤中…</string>
-    <string name="chat_ai_reminder">開啟 AI 自動標籤，無標籤傳送時自動幫你歸類</string>
     <string name="chat_ai_reminder_enable">去開啟</string>
-    <string name="chat_ai_reminder_never">不再提醒</string>
+    <string name="chat_mode_local">本地模式</string>
+    <string name="chat_mode_ai">AI · %1$s</string>
+    <string name="chat_mode_local_title">目前是本地模式</string>
+    <string name="chat_mode_local_body">一切為了快速記錄。現在用本地規則幫你分診打標籤，不用配 Key。開啟薪火計劃並配置 AI 後，傳送即自動打好標籤，不再彈分診卡，記錄不被打斷。</string>
+    <string name="chat_mode_ai_title">AI 不打斷模式已開啟</string>
+    <string name="chat_mode_ai_body">一切為了快速記錄。傳文字或語音後，AI 會靜默把標籤打進卡片，不彈分診卡、不打斷你。智譜 GLM 免費但很慢；推薦 DeepSeek，花費很少，體驗上一個台階。</string>
+    <string name="chat_mode_open_kindling">開啟薪火計劃</string>
+    <string name="chat_mode_config_ai">配置 AI Key</string>
+    <string name="chat_mode_ai_settings">切換 / 配置 AI</string>
     <string name="home_tab_data">數據</string>
     <string name="pro_share_card_title">進階分享長圖</string>
     <string name="pro_share_card_sub">海報、簡約、夜讀、水墨 4 種長圖風格，紙張風格永久免費。</string>
@@ -787,8 +793,6 @@
     <string name="import_markdown_txt_desc">從 Markdown 或 TXT 檔案匯入</string>
     <string name="webdav_desc">支援堅果雲、TeraCloud 等標準服務</string>
     <string name="data_help_desc">了解各格式的匯入匯出說明</string>
-    <string name="ai_auto_tag_title">自動生成標籤</string>
-    <string name="ai_auto_tag_desc">儲存筆記時按內容自動添加一個標籤：不超過 4 字、貼合內容、優先複用現有標籤</string>
     <string name="attach_camera">相機</string>
     <string name="attach_photo">照片</string>
     <string name="attach_video">影片</string>
@@ -1169,7 +1173,6 @@
     <string name="ai_skill_triage_merge">合併到舊卡</string>
     <string name="ai_skill_triage_duplicate">與一條舊卡疑似同一件事</string>
     <string name="ai_skill_triage_due">%1$s 提醒</string>
-    <string name="ai_skill_triage_low_conf">把握不大，點選需要的項</string>
     <string name="ai_skill_triage_done">已採納分診建議</string>
     <string name="ai_skill_undo">復原</string>
     <string name="ai_skill_undone">已復原</string>

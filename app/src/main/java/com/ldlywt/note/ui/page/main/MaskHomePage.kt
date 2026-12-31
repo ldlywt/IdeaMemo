@@ -38,8 +38,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -50,15 +48,15 @@ import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,13 +83,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.ldlywt.note.R
+import com.ldlywt.note.ai.AiChannel
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.component.ImageCard
 import com.ldlywt.note.ui.page.LocalMemosState
-import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.ui.page.SortTime
 import com.ldlywt.note.ui.page.data.SyncSettingsPage
@@ -109,14 +107,13 @@ import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
-import com.ldlywt.note.utils.TopicUtils
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.popup.PopupMenu
 import dev.jeziellago.compose.markdowntext.MarkdownText
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -146,12 +143,22 @@ fun MaskHomePage(
     externalShareDraft: String? = null,
     onExternalShareDraftConsumed: () -> Unit = {},
 ) {
-    // AI 自动标签状态提升到三 tab 之上，切 tab 不丢：生成中的 noteId、已生成的 noteId -> 标签
-    val aiTagGenerating = remember { mutableStateListOf<Long>() }
-    // 01 速记分诊：本会话刚发送的卡，气泡下方出分诊建议卡（非阻塞）
+    // 双流程（一切为了快速记录）：本会话刚发送的卡，本地模式气泡下方出分诊建议卡；
+    // AI 模式不出卡，标签由 TagNoteRepo 静默打进卡片正文
     val triageNoteIds = remember { mutableStateListOf<Long>() }
-    val aiTagResults = remember { mutableStateMapOf<Long, String>() }
-    // 提醒条「去开启」：切到 AI tab 并直接打开 AI 设置页
+    // 模式判定：薪火开启 + 所选通道已填 Key = AI 不打断模式，否则本地模式。
+    // null 表示 DataStore 尚未读到，先不显示胶囊/分诊卡，避免闪错模式
+    val proActivated by remember {
+        SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
+    }.collectAsState(initial = null)
+    val aiKeyReady by remember {
+        SharedPreferencesUtils.aiChannelReady.map<Boolean, Boolean?> { it }
+    }.collectAsState(initial = null)
+    val aiChannel by SharedPreferencesUtils.aiChannel.collectAsState(AiChannel.ZHIPU)
+    val aiMode: Boolean? = if (proActivated == null || aiKeyReady == null) null
+        else proActivated == true && aiKeyReady == true
+    var showModeInfo by rememberSaveable { mutableStateOf(false) }
+    // 模式弹层「切换/配置 AI」：切到 AI tab 并直接打开 AI 设置页
     var openAiSettingsRequest by rememberSaveable { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val syncViewModel: SyncViewModel = hiltViewModel()
@@ -273,6 +280,18 @@ fun MaskHomePage(
                 onOpenDrawer = onOpenDrawer,
                 showActions = selectedTab == 1,
                 compact = chromeEffectivelyCollapsed,
+                // 聊天页右上角常驻模式胶囊：本地模式 / AI·通道名，点开告知弹层
+                trailing = if (selectedTab == 0 && aiMode != null) {
+                    {
+                        ChatModeCapsule(
+                            aiMode = aiMode,
+                            channel = aiChannel,
+                            onClick = { showModeInfo = true },
+                        )
+                    }
+                } else {
+                    null
+                },
                 onSearch = { navController.navigate(Screen.Search) { launchSingleTop = true } },
                 moreMenu = { expanded, onDismissRequest ->
                     HomeGroupedMenu(
@@ -343,8 +362,7 @@ fun MaskHomePage(
                         )
                         else -> ChatHomeTab(
                             navController = navController,
-                            aiTagGenerating = aiTagGenerating,
-                            aiTagResults = aiTagResults,
+                            aiMode = aiMode,
                             triageNoteIds = triageNoteIds,
                             chromeCollapsed = chromeEffectivelyCollapsed,
                             onChromeCollapsedChange = { chromeCollapsed = it },
@@ -379,14 +397,8 @@ fun MaskHomePage(
                     onFocusRequestConsumed = { dockFocusSignal = 0 },
                     parentNote = parentNote,
                     onClearParentNote = { parentNote = null },
-                    onAutoTagPending = { noteId ->
-                        if (noteId !in aiTagGenerating) aiTagGenerating.add(noteId)
-                    },
                     onNoteSent = { noteId ->
                         if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
-                    },
-                    onOpenAiSettings = {
-                        selectTab(2) { openAiSettingsRequest++ }
                     },
                     onSendToAi = { question, onConsumed ->
                         scope.launch {
@@ -458,6 +470,26 @@ fun MaskHomePage(
                     modifier = Modifier.size(26.dp),
                 )
             }
+        }
+
+        if (showModeInfo && aiMode != null) {
+            ChatModeInfoDialog(
+                aiMode = aiMode,
+                proActivated = proActivated == true,
+                onDismiss = { showModeInfo = false },
+                onOpenKindling = {
+                    showModeInfo = false
+                    navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+                },
+                onConfigAi = {
+                    showModeInfo = false
+                    if (proActivated == true) {
+                        selectTab(2) { openAiSettingsRequest++ }
+                    } else {
+                        navController.navigate(Screen.AiSettings) { launchSingleTop = true }
+                    }
+                },
+            )
         }
     }
 }
@@ -654,8 +686,8 @@ internal fun syncStatusSubtitle(state: SyncState): String = when (state) {
 @Composable
 private fun ChatHomeTab(
     navController: NavHostController,
-    aiTagGenerating: MutableList<Long>,
-    aiTagResults: MutableMap<Long, String>,
+    // 双流程模式：true=AI 不打断（不出分诊卡），false=本地（出分诊卡），null=未读到先不出
+    aiMode: Boolean?,
     triageNoteIds: List<Long> = emptyList(),
     // 滚动让位：离开最新消息端上报收起，滚回最新端恢复（首页层持有状态）
     chromeCollapsed: Boolean = false,
@@ -669,7 +701,6 @@ private fun ChatHomeTab(
             .filter { it.isNotBlank() }.distinct()
     }
     val listState = rememberLazyListState()
-    val palette = LocalAppPalette.current
     val autoLink by SettingsPreferences.autoLinkEnabled.collectAsState(true)
     val yesterdayLabel = stringResource(R.string.chat_yesterday)
     val density = LocalDensityTokens.current
@@ -698,29 +729,6 @@ private fun ChatHomeTab(
             }
         }
     }
-
-    // AI 自动标签写回正文后（TagNoteRepo.autoTagIfNeeded），把「生成中」转成结果 chip；
-    // 标签取正文里第一个 #标签（自动标签写在正文开头），无标签占位 tag="" 不算。
-    LaunchedEffect(chatNotes, aiTagGenerating.toList()) {
-        aiTagGenerating.toList().forEach { noteId ->
-            val bean = chatNotes.firstOrNull { it.note.noteId == noteId } ?: return@forEach
-            val tag = TopicUtils.getTopicListByString(bean.note.content)
-                .firstOrNull { it.tag.isNotBlank() }?.tag
-            if (tag != null) {
-                aiTagResults[noteId] = tag
-                aiTagGenerating.remove(noteId)
-            }
-        }
-    }
-    // 生成超时兜底：AI 失败且本地规则也没给出标签时，30 秒后收起「生成中」，不一直转圈
-    LaunchedEffect(aiTagGenerating.toList()) {
-        val pending = aiTagGenerating.toList()
-        if (pending.isNotEmpty()) {
-            delay(30_000)
-            aiTagGenerating.removeAll(pending.toSet())
-        }
-    }
-    val memosViewModel = LocalMemosViewModel.current
 
     Box(
         modifier = Modifier
@@ -775,21 +783,9 @@ private fun ChatHomeTab(
                             },
                             navController = navController,
                         )
-                        // AI 自动标签：生成中状态 / 结果 chip（可删，删则去掉正文里的标签）
-                        val aiTag = aiTagResults[bean.note.noteId]
-                        when {
-                            aiTag != null -> AiTagChipRow(
-                                tag = aiTag,
-                                onTagClick = { navController.navigate(Screen.TagDetail(aiTag)) },
-                                onDelete = {
-                                    aiTagResults.remove(bean.note.noteId)
-                                    memosViewModel.removeTagFromNote(bean.note, aiTag)
-                                },
-                            )
-                            bean.note.noteId in aiTagGenerating -> AiTagGeneratingRow()
-                        }
-                        // 01 速记分诊建议卡（刚发送的卡，类型/日期/标签/疑似重复）
-                        if (bean.note.noteId in triageNoteIds) {
+                        // 双流程：本地模式刚发送的卡出分诊建议卡（分诊+标签融合）；
+                        // AI 模式不出卡、不出单独 chip，标签静默写进卡片正文最后一行
+                        if (aiMode == false && bean.note.noteId in triageNoteIds) {
                             TriageSuggestionRow(
                                 bean = bean,
                                 allNotes = chatNotes,
@@ -929,90 +925,6 @@ private fun ChatBubble(
     }
 }
 
-/** 气泡下方 AI 标签生成中状态（右对齐到气泡边缘）。 */
-@Composable
-private fun AiTagGeneratingRow() {
-    val palette = LocalAppPalette.current
-    val density = LocalDensityTokens.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = density.spaceS),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(12.dp),
-            color = SaltTheme.colors.text,
-            strokeWidth = 1.5.dp,
-        )
-        Spacer(Modifier.width(density.spaceS))
-        Text(
-            text = stringResource(R.string.chat_ai_tag_generating),
-            color = SaltTheme.colors.subText,
-            fontSize = 12.sp,
-        )
-    }
-}
-
-/** 气泡下方 AI 自动标签 chip：点标签进标签页，点 ✕ 删除（同步去掉正文标签）。 */
-@Composable
-private fun AiTagChipRow(
-    tag: String,
-    onTagClick: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val palette = LocalAppPalette.current
-    val density = LocalDensityTokens.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = density.spaceS),
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(SaltTheme.colors.subBackground)
-                .padding(start = 12.dp, end = density.spaceXs, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
-                contentDescription = null,
-                tint = SaltTheme.colors.text,
-                modifier = Modifier.size(13.dp),
-            )
-            Spacer(Modifier.width(density.spaceXs))
-            Text(
-                text = if (tag.startsWith("#")) tag else "#$tag",
-                color = SaltTheme.colors.text,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onTagClick)
-                    .padding(horizontal = 2.dp, vertical = 2.dp),
-            )
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onDelete),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.delete),
-                    tint = SaltTheme.colors.subText,
-                    modifier = Modifier.size(13.dp),
-                )
-            }
-        }
-    }
-}
-
 private fun isSameDay(a: Long, b: Long): Boolean {
     val zone = ZoneId.systemDefault()
     return Instant.ofEpochMilli(a).atZone(zone).toLocalDate() ==
@@ -1032,5 +944,155 @@ private fun chatTimeLabel(timeMs: Long, yesterdayLabel: String): String {
             SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(timeMs))
         else ->
             SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()).format(Date(timeMs))
+    }
+}
+
+/**
+ * 聊天页右上角模式胶囊（双流程告知入口，常驻）：
+ * 本地模式灰胶囊 / AI 模式主题色软底胶囊「AI · 通道名」，点开告知弹层。
+ */
+@Composable
+private fun ChatModeCapsule(
+    aiMode: Boolean,
+    channel: AiChannel,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    val label = if (aiMode) {
+        stringResource(
+            R.string.chat_mode_ai,
+            stringResource(
+                if (channel == AiChannel.ZHIPU) R.string.ai_provider_zhipu
+                else R.string.ai_provider_deepseek
+            ),
+        )
+    } else {
+        stringResource(R.string.chat_mode_local)
+    }
+    Row(
+        modifier = Modifier
+            .heightIn(min = 36.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (aiMode) palette.soft else SaltTheme.colors.subBackground)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (aiMode) palette.primary else SaltTheme.colors.subText),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (aiMode) palette.primary else SaltTheme.colors.subText,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 双流程告知弹层：本地模式说明只能用本地规则并引导开启薪火/配置 AI；
+ * AI 模式说明不打断已开启，并讲清智谱 GLM 免费但慢、推荐 DeepSeek。
+ * 核心理念一切为了快速记录，文案围绕它讲。
+ */
+@Composable
+private fun ChatModeInfoDialog(
+    aiMode: Boolean,
+    proActivated: Boolean,
+    onDismiss: () -> Unit,
+    onOpenKindling: () -> Unit,
+    onConfigAi: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(SaltTheme.colors.subBackground)
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    if (aiMode) R.string.chat_mode_ai_title else R.string.chat_mode_local_title
+                ),
+                fontSize = 16.sp,
+                lineHeight = 23.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(
+                    if (aiMode) R.string.chat_mode_ai_body else R.string.chat_mode_local_body
+                ),
+                fontSize = 13.5.sp,
+                lineHeight = 21.sp,
+                color = SaltTheme.colors.subText,
+            )
+            Spacer(Modifier.height(16.dp))
+            if (aiMode) {
+                ChatModeDialogButton(
+                    text = stringResource(R.string.chat_mode_ai_settings),
+                    primary = true,
+                    onClick = onConfigAi,
+                )
+            } else {
+                if (!proActivated) {
+                    ChatModeDialogButton(
+                        text = stringResource(R.string.chat_mode_open_kindling),
+                        primary = true,
+                        onClick = onOpenKindling,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                ChatModeDialogButton(
+                    text = stringResource(R.string.chat_mode_config_ai),
+                    primary = proActivated,
+                    onClick = onConfigAi,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            ChatModeDialogButton(
+                text = stringResource(R.string.ok),
+                primary = false,
+                onClick = onDismiss,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatModeDialogButton(
+    text: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 46.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (primary) palette.strong else SaltTheme.colors.background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (primary) palette.onStrong else SaltTheme.colors.text,
+            maxLines = 1,
+        )
     }
 }

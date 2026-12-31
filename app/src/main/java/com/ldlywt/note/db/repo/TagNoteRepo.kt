@@ -480,7 +480,7 @@ class TagNoteRepo(
         return tagNoteDao.getTagListByNoteId(noteId)
     }
 
-    /** 保存笔记并返回 noteId（新建时为自增 id），供聊天式首页追踪 AI 自动标签状态。 */
+    /** 保存笔记并返回 noteId（新建时为自增 id），供聊天式首页追踪刚发送的卡（本地模式分诊）。 */
     @Query("")
     @Transaction
     fun insertOrUpdate(card: Note): Long {
@@ -494,12 +494,14 @@ class TagNoteRepo(
 //                card.content = pair?.first ?: ""
 //            }
 //        }
+        val isNewNote = card.noteId == 0L
         val noteId = noteDao.insert(card)
         if (tagList.isEmpty()) {
             val tempTag = Tag(tag = "")
             tagDao.insertOrUpdate(tempTag)
             noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
-            autoTagIfNeeded(noteId)
+            // 双流程：只有新建笔记才静默打标签，编辑/收藏旧笔记不被打扰
+            if (isNewNote) autoTagIfNeeded(noteId)
         } else {
             tagList.forEach {
                 tagDao.insertOrUpdate(it)
@@ -511,28 +513,30 @@ class TagNoteRepo(
     }
 
     /**
-     * 「根据内容自动生成标签」开关打开时：保存的无标签笔记异步补一个
-     * 不超过 4 字、贴合内容、优先复用现有标签的标签。已开启薪火且所选
-     * AI 通道可发（智谱/DeepSeek 已填 Key）时由 AI 生成，
-     * 否则用本地内容规则引擎。不阻塞保存主流程。
+     * 聊天双流程之 AI 不打断模式（一切为了快速记录）：
+     * 已开启薪火且所选 AI 通道已填 Key 时，新建的无标签笔记由 AI 静默
+     * 补一个不超过 4 字、贴合内容、优先复用现有标签的标签，直接写进
+     * 正文最后一行，不弹分诊卡、不出单独 chip，用户无感知。
+     * AI 失败静默降级本地规则直接打标签（同样不弹卡）。
+     * 本地模式（没开薪火或没配 Key）这里什么都不做：聊天页出分诊建议卡，
+     * 由用户选几个加几个。已有标签（用户自己打的）不重复打。
+     * 语音笔记无正文（未转文字）时 body 为空直接跳过，有配文/转写文本则照常打。
+     * 不阻塞保存主流程。
      */
     private fun autoTagIfNeeded(noteId: Long) {
         autoTagScope.launch {
             runCatching {
-                if (!SharedPreferencesUtils.aiAutoTag.first()) return@launch
-                // 整个 AI 模块在薪火计划内：未开启时自动标签（含本地规则）不运行
-                if (!SharedPreferencesUtils.proActivated.first()) return@launch
+                val aiMode = SharedPreferencesUtils.proActivated.first() &&
+                    SharedPreferencesUtils.aiChannelReadyNow()
+                if (!aiMode) return@launch
                 val fresh = noteDao.queryAnyById(noteId) ?: return@launch
                 if (fresh.isDeleted) return@launch
                 if (TopicUtils.getTopicListByString(fresh.content).isNotEmpty()) return@launch
                 val body = LocalTagOptimizer.stripTags(fresh.content)
                 if (body.isBlank()) return@launch
                 val existing = queryAllTagList().map { it.tag.removePrefix("#").trim() }.filter { it.isNotBlank() }
-                val tag = (if (SharedPreferencesUtils.aiChannelReadyNow()) {
-                    runCatching { autoTagAi.suggestTag(body, existing) }.getOrNull()
-                } else {
-                    null
-                }) ?: LocalTagOptimizer.generateFromBody(body, existing).first
+                val tag = runCatching { autoTagAi.suggestTag(body, existing) }.getOrNull()
+                    ?: LocalTagOptimizer.generateFromBody(body, existing).first
                 val short = tag.trim().removePrefix("#").trim('/').take(4)
                 if (short.isBlank()) return@launch
                 val latest = noteDao.queryAnyById(noteId) ?: return@launch

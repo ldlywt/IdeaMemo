@@ -69,10 +69,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.TextFieldDefaults
@@ -702,7 +700,7 @@ private fun AiSummaryContent(
 
 /**
  * AI 设置弹层（右上角入口）：AI 通道选择（智谱免费主通道 / DeepSeek 自备 Key）
- * + 对应 Key 引导与隐私说明 + 自动生成标签开关 + 洞察频率。
+ * + 对应 Key 引导与隐私说明 + 洞察频率。
  * 通道显式选择后严格按所选发送；整个 AI 模块在薪火计划内（入口已门控）。
  */
 @OptIn(UnstableSaltApi::class)
@@ -735,7 +733,7 @@ private fun AiSettingsDialog(
     }
 }
 
-/** AI 设置内容（弹层与配置页共用）：通道选择 + Key 入口 + 自动标签 + 洞察频率。 */
+/** AI 设置内容（弹层与配置页共用）：通道选择 + Key 入口 + 洞察频率。打标签走聊天双流程，不再单独开关。 */
 @OptIn(UnstableSaltApi::class)
 @Composable
 internal fun AiSettingsContent(
@@ -859,9 +857,6 @@ internal fun AiSettingsContent(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(tokens.spaceM))
-                // 自动生成标签开关（原首屏卡片搬家至此）
-                AutoTagSettingCard()
                 Spacer(modifier = Modifier.height(tokens.spaceL))
                 // 洞察频率：每天一条 / 仅重要时 / 关闭
                 Text(
@@ -1346,7 +1341,7 @@ private fun AiChatContent(
 /**
  * 聊天页顶栏：返回 + 渐变头像 +「AI 助手」+ 状态小字（当前通道如实显示）
  * + 历史抽屉 / 新对话 / 更多菜单（AI 设置含通道选择）。
- * 自动标签开关与洞察频率已移入 AI 设置；标签整理不在菜单里重复出现。
+ * 洞察频率已移入 AI 设置；标签整理不在菜单里重复出现。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -1855,49 +1850,6 @@ internal fun AiScopeChip(
             .padding(horizontal = tokens.spaceM, vertical = tokens.spaceS),
     )
 }
-
-@Composable
-internal fun AutoTagSettingCard() {
-    val tokens = LocalDensityTokens.current
-    val palette = LocalAppPalette.current
-    val enabled by SharedPreferencesUtils.aiAutoTag.collectAsState(false)
-    val scope = rememberCoroutineScope()
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AiIconBox(icon = Icons.Outlined.AutoAwesome, accent = palette.primary)
-            Spacer(modifier = Modifier.width(tokens.rowIconGap))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.ai_auto_tag_title),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SaltTheme.colors.text,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.ai_auto_tag_desc),
-                    fontSize = 11.5.sp,
-                    color = SaltTheme.colors.subText,
-                )
-            }
-            Switch(
-                checked = enabled,
-                onCheckedChange = { checked ->
-                    scope.launch { SharedPreferencesUtils.updateAiAutoTag(checked) }
-                },
-                colors = SwitchDefaults.colors(
-                    checkedTrackColor = AiDesign.orange,
-                    checkedThumbColor = Color.White,
-                    uncheckedTrackColor = SaltTheme.colors.subText.copy(alpha = 0.25f),
-                    uncheckedThumbColor = Color.White,
-                    uncheckedBorderColor = Color.Transparent,
-                ),
-            )
-        }
-    }
-}
-
 
 @Composable
 private fun AiBottomInput(

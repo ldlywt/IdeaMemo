@@ -163,47 +163,13 @@ class NoteViewModel @Inject constructor(
         }
     }
 
-    /** 聊天式首页发送：落库后把 noteId 回给 UI，用于显示 AI 标签生成中 / 生成结果 chip。 */
+    /** 聊天式首页发送：落库后把 noteId 回给 UI，本地模式用于出分诊建议卡。 */
     fun insertChatNote(note: Note, onInserted: (Long) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             val noteId = tagNoteRepo.insertOrUpdate(note)
             withContext(Dispatchers.Main) { onInserted(noteId) }
         }
     }
-
-    /**
-     * 从单条笔记正文中去掉指定 #标签（聊天页删 AI 标签 chip 用）。
-     * 走 updateNoteContent 而非 insertOrUpdate，避免删完又被自动打标逻辑补回来。
-     */
-    fun removeTagFromNote(note: Note, tagName: String) {
-        val base = tagName.removePrefix("#").trim().trim('/')
-        if (base.isBlank()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val matcher = TopicUtils.pattern.matcher(note.content)
-            val builder = StringBuffer()
-            var changed = false
-            while (matcher.find()) {
-                val token = matcher.group()
-                val stripped = token.removePrefix("#")
-                if (stripped == base || stripped.startsWith("$base/")) {
-                    changed = true
-                    matcher.appendReplacement(builder, "")
-                } else {
-                    matcher.appendReplacement(builder, java.util.regex.Matcher.quoteReplacement(token))
-                }
-            }
-            if (!changed) return@launch
-            matcher.appendTail(builder)
-            // 清掉删标签后留下的多余空格/空行，正文其余格式不动
-            val cleaned = builder.toString()
-                .replace(Regex("[ \\t]{2,}"), " ")
-                .replace(Regex("(?m)^[ \\t]+"), "")
-                .replace(Regex("\\n{3,}"), "\n\n")
-                .trim()
-            tagNoteRepo.updateNoteContent(note, cleaned)
-        }
-    }
-
 
     fun getNotesOnSelectedDate(selectedDate: LocalDate): List<NoteShowBean> {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")

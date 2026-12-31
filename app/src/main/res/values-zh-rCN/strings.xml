@@ -253,10 +253,16 @@
     <string name="chat_plus_voice">语音</string>
     <string name="chat_image_need_text">配上文字再发送</string>
     <string name="chat_max_images">最多添加 9 张图片</string>
-    <string name="chat_ai_tag_generating">AI 生成标签中…</string>
-    <string name="chat_ai_reminder">开启 AI 自动标签，无标签发送时自动帮你归类</string>
     <string name="chat_ai_reminder_enable">去开启</string>
-    <string name="chat_ai_reminder_never">不再提醒</string>
+    <string name="chat_mode_local">本地模式</string>
+    <string name="chat_mode_ai">AI · %1$s</string>
+    <string name="chat_mode_local_title">当前是本地模式</string>
+    <string name="chat_mode_local_body">一切为了快速记录。现在用本地规则帮你分诊打标签，不用配 Key。开启薪火计划并配置 AI 后，发送即自动打好标签，不再弹分诊卡，记录不被打断。</string>
+    <string name="chat_mode_ai_title">AI 不打断模式已开启</string>
+    <string name="chat_mode_ai_body">一切为了快速记录。发文字或语音后，AI 会静默把标签打进卡片，不弹分诊卡、不打断你。智谱 GLM 免费但很慢；推荐 DeepSeek，花费很少，体验上一个台阶。</string>
+    <string name="chat_mode_open_kindling">开启薪火计划</string>
+    <string name="chat_mode_config_ai">配置 AI Key</string>
+    <string name="chat_mode_ai_settings">切换 / 配置 AI</string>
     <string name="home_tab_data">数据</string>
     <string name="pro_share_card_title">高级分享长图</string>
     <string name="pro_share_card_sub">海报、简约、夜读、水墨 4 种长图风格，纸张风格永久免费。</string>
@@ -822,8 +828,6 @@
     <string name="import_markdown_txt_desc">从 Markdown 或 TXT 文件导入</string>
     <string name="webdav_desc">支持坚果云、TeraCloud 等标准服务</string>
     <string name="data_help_desc">了解各格式的导入导出说明</string>
-    <string name="ai_auto_tag_title">自动生成标签</string>
-    <string name="ai_auto_tag_desc">保存笔记时按内容自动添加一个标签：不超过 4 字、贴合内容、优先复用现有标签</string>
     <string name="attach_camera">相机</string>
     <string name="attach_photo">照片</string>
     <string name="attach_video">视频</string>
@@ -1204,7 +1208,6 @@
     <string name="ai_skill_triage_merge">合并到旧卡</string>
     <string name="ai_skill_triage_duplicate">与一条旧卡疑似同一件事</string>
     <string name="ai_skill_triage_due">%1$s 提醒</string>
-    <string name="ai_skill_triage_low_conf">把握不大，点选需要的项</string>
     <string name="ai_skill_triage_done">已采纳分诊建议</string>
     <string name="ai_skill_undo">撤销</string>
     <string name="ai_skill_undone">已撤销</string>

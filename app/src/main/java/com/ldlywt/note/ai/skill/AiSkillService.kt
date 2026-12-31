@@ -16,7 +16,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -108,68 +107,24 @@ object AiSkillService {
                 bean.note.content.take(maxCharsPerNote)
         }
 
-    // ---------- 01 速记分诊 ----------
+    // ---------- 01 速记分诊（本地模式） ----------
 
     /**
-     * 分诊建议：有 Key 走模型（只发当前卡 + 标签名），无 Key/失败走本地规则。
-     * 疑似重复由本地相似检索给出合并候选，不发其他卡片正文。
+     * 聊天双流程之本地模式：分诊与自动标签融合为一张建议卡，全部本地规则，
+     * 对所有人开放，不查薪火、不调 AI（AI 模式走静默打标签，根本不出这张卡）。
+     * 疑似重复由本地相似检索给出合并候选，不发任何数据出去。
      */
-    suspend fun triage(
+    fun triage(
         bean: NoteShowBean,
         allNotes: List<NoteShowBean>,
         existingTags: List<String>,
     ): TriageSuggestion {
         val duplicate = LocalRetrieval.similarTo(bean, allNotes, limit = 1)
             .firstOrNull { it.score >= 14.0 }?.bean?.note?.noteId
-        if (!channelReady()) {
-            return localTriage(bean.note.content, existingTags).copy(mergeCandidateId = duplicate)
-        }
-        val today = SimpleDateFormat("yyyy-MM-dd EEEE", Locale.getDefault())
-            .format(System.currentTimeMillis())
-        val instruction = """
-            你是速记分诊助手。判断这条速记的类型并抽取结构，只输出 JSON，不要解释：
-            {"type":"idea|todo|diary|quote|question","tags":["标签"],"due_at":"yyyy-MM-dd HH:mm 或 null","confidence":0.0}
-            规则：五类分类；tags 最多 3 个、优先复用已有标签、禁止自造近义标签、标签不带 #；
-            due_at 只抽明确表达的日期时间，模糊时间填 null 并给低 confidence；不确定就给低 confidence，不许硬猜。
-            今天是 $today。
-        """.trimIndent()
-        val context = "已有标签：${existingTags.take(120).joinToString("、").ifBlank { "（暂无）" }}\n\n速记内容：\n${bean.note.content.take(800)}"
-        return try {
-            val reply = runText(AiSkillId.CAPTURE_TRIAGE, instruction, context) { extractJson(it) != null }
-            val obj = extractJson(reply) ?: error("格式不合格")
-            val type = when (obj.str("type").lowercase()) {
-                "todo" -> TriageType.TODO
-                "diary" -> TriageType.DIARY
-                "quote" -> TriageType.QUOTE
-                "question" -> TriageType.QUESTION
-                else -> TriageType.IDEA
-            }
-            val tags = obj.strList("tags").map { normalizeTagBase(it) }
-                .filter { it.isNotBlank() && it.length <= 12 }.distinct().take(3)
-            val dueText = obj.str("due_at")
-            val dueAt = parseDue(dueText)
-            val confidence = (obj["confidence"]?.jsonPrimitive?.doubleOrNull ?: 0.5)
-                .toFloat().coerceIn(0f, 1f)
-            TriageSuggestion(type, tags, dueAt, duplicate, confidence, fromLocalRules = false)
-        } catch (e: Exception) {
-            // 失败静默降级本地规则，不阻塞记录（薪火/Key 类已在上层门控）
-            localTriage(bean.note.content, existingTags).copy(mergeCandidateId = duplicate)
-        }
+        return localTriage(bean.note.content, existingTags).copy(mergeCandidateId = duplicate)
     }
 
-    fun parseDue(text: String): Long? {
-        if (text.isBlank() || text.equals("null", true)) return null
-        val patterns = listOf("yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")
-        for (pattern in patterns) {
-            runCatching {
-                SimpleDateFormat(pattern, Locale.getDefault()).apply { isLenient = false }
-                    .parse(text.trim())?.time
-            }.getOrNull()?.let { return it }
-        }
-        return null
-    }
-
-    /** 本地规则分诊兜底：关键词定类型、日期正则抽明确时间、已有标签命中复用。 */
+    /** 本地规则分诊：关键词定类型、日期正则抽明确时间、标签候选（已有命中优先 + 本地生成）。 */
     fun localTriage(content: String, existingTags: List<String>): TriageSuggestion {
         val text = content.trim()
         val type = when {
@@ -184,8 +139,15 @@ object AiSkillService {
                 .any { it in text } -> TriageType.DIARY
             else -> TriageType.IDEA
         }
-        val tags = existingTags.map { normalizeTagBase(it) }
-            .filter { it.length >= 2 && it in text }.distinct().take(3)
+        // 标签候选：正文命中的已有标签优先复用，再补一个本地规则生成的短标签
+        // （原自动标签的生成逻辑融合进分诊卡，由用户选几个加几个）
+        val hitTags = existingTags.map { normalizeTagBase(it) }
+            .filter { it.length >= 2 && it in text }.distinct()
+        val generated = com.ldlywt.note.ai.LocalTagOptimizer
+            .generateFromBody(text, existingTags).first
+            .let { normalizeTagBase(it) }.take(4)
+        val tags = (hitTags + listOf(generated))
+            .filter { it.isNotBlank() }.distinct().take(3)
         return TriageSuggestion(
             type = type,
             tags = tags,

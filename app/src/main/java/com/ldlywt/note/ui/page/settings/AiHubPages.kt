@@ -812,7 +812,7 @@ fun AiChatListPage(navController: NavHostController) {
 
 /**
  * AI 配置页（设计 config 页）：智谱/DeepSeek 双选卡 + Key 输入框 + 锁说明
- * + 保存并启用 + 获取教程；下方保留自动标签与洞察频率（更多设置）。
+ * + 保存并启用 + 获取教程；下方保留洞察频率（更多设置）。
  * 未填 Key 时入口门控先跳这里，保存成功自动返回。
  */
 @Composable
@@ -954,8 +954,6 @@ fun AiSettingsPage(navController: NavHostController) {
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 AiDesignCard {
-                    AutoTagSettingCard()
-                    Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = stringResource(R.string.ai_insight_freq_title),
                         fontSize = 15.sp,
