@@ -53,6 +53,7 @@ import com.ldlywt.note.ui.page.router.debouncedPopBackStack
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -771,11 +772,16 @@ fun AiSkillRunPage(navController: NavHostController, skillId: String) {
                 if (output != null) {
                     AiSkillSectionTitle(stringResource(R.string.ai_skill_studio_result))
                     AiDesignCard {
-                        Text(
-                            text = output,
-                            fontSize = 14.5.sp,
-                            lineHeight = 22.sp,
-                            color = SaltTheme.colors.text,
+                        // 结果是 Markdown 原文（# 标题/**加粗**/列表），用现有渲染组件展示，不露源码
+                        MarkdownText(
+                            markdown = output,
+                            // 生成长文不吞触摸，外层页面可上下滑动
+                            disableLinkMovementMethod = true,
+                            style = SaltTheme.textStyles.paragraph.copy(
+                                fontSize = 14.5.sp,
+                                lineHeight = 24.sp,
+                                color = SaltTheme.colors.text,
+                            ),
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))

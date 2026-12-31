@@ -49,6 +49,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.launch
 
 /**
@@ -313,11 +314,15 @@ fun AiSemanticSearchPage(navController: NavHostController) {
                     val byId = recalled.associateBy { it.note.noteId }
                     result.segments.forEach { segment ->
                         AiSuggestionCard {
-                            Text(
-                                text = segment.text,
-                                fontSize = 14.5.sp,
-                                lineHeight = 22.sp,
-                                color = SaltTheme.colors.text,
+                            // AI 回答可能带 Markdown 记号，用现有渲染组件展示，不露源码
+                            MarkdownText(
+                                markdown = segment.text,
+                                disableLinkMovementMethod = true,
+                                style = SaltTheme.textStyles.paragraph.copy(
+                                    fontSize = 14.5.sp,
+                                    lineHeight = 24.sp,
+                                    color = SaltTheme.colors.text,
+                                ),
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

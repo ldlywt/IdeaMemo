@@ -45,6 +45,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -310,11 +311,15 @@ fun AiThemeThreadsPage(navController: NavHostController) {
                         if (article != null) {
                             AiSkillSectionTitle(stringResource(R.string.ai_skill_thread_draft))
                             AiDesignCard {
-                                Text(
-                                    text = article,
-                                    fontSize = 14.5.sp,
-                                    lineHeight = 22.sp,
-                                    color = SaltTheme.colors.text,
+                                // 成文草稿是 Markdown 原文，用现有渲染组件展示，不露源码
+                                MarkdownText(
+                                    markdown = article,
+                                    disableLinkMovementMethod = true,
+                                    style = SaltTheme.textStyles.paragraph.copy(
+                                        fontSize = 14.5.sp,
+                                        lineHeight = 24.sp,
+                                        color = SaltTheme.colors.text,
+                                    ),
                                 )
                             }
                             Spacer(modifier = Modifier.height(12.dp))
