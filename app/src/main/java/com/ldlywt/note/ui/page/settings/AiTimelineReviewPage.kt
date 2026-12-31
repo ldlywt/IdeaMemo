@@ -69,7 +69,9 @@ fun AiTimelineReviewPage(navController: NavHostController) {
     val scope = rememberCoroutineScope()
     val palette = LocalAppPalette.current
     var period by remember { mutableStateOf("week") }
-    var loading by remember { mutableStateOf(false) }
+    // 生成中的周期单独记：生成中切页签不串结果、不误显 loading
+    var loadingPeriod by remember { mutableStateOf<String?>(null) }
+    val loading = loadingPeriod == period
     var error by remember { mutableStateOf<String?>(null) }
     var rawExpanded by remember { mutableStateOf(false) }
     var doneVersion by remember { mutableStateOf(0) }
@@ -102,36 +104,45 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                 it.note.createTime in prevStart until rangeStart
         }
     }
+    // 缓存按周期存最近一次，不按天失效；是否刷新由「重新梳理」决定
     var result by remember(period) {
-        mutableStateOf(
-            AiSkillStore.timelineReview(period)?.takeIf { it.periodKey == periodKey },
-        )
+        mutableStateOf(AiSkillStore.timelineReview(period))
+    }
+    // 本次梳理里已合并的重复想法（防连点生成多份草稿）
+    var mergedKeys by remember(period, result?.generatedAt) {
+        mutableStateOf<Set<String>>(emptySet())
     }
     val doneLoops = remember(doneVersion) { AiSkillStore.timelineDoneLoops() }
     val byId = remember(allNotes) { allNotes.associateBy { it.note.noteId } }
 
     fun generate() {
-        if (loading || periodNotes.size < 5) return
-        loading = true; error = null
+        if (loadingPeriod != null || periodNotes.size < 5) return
+        // 捕获生成时的周期与数据快照，完成时校验一致才上屏
+        val genPeriod = period
+        val genNotes = periodNotes
+        val genPrevCount = prevCount
+        loadingPeriod = genPeriod; error = null
         scope.launch {
             if (!SharedPreferencesUtils.aiChannelReadyNow()) {
-                loading = false
+                loadingPeriod = null
                 navController.navigate(Screen.AiSettings) { launchSingleTop = true }
                 return@launch
             }
             runCatching {
                 AiSkillService.timelineReview(
-                    period = period,
+                    period = genPeriod,
                     periodKey = periodKey,
-                    periodLabel = if (period == "week") weekLabel else monthLabel,
-                    notes = periodNotes,
-                    prevNoteCount = prevCount,
+                    periodLabel = if (genPeriod == "week") weekLabel else monthLabel,
+                    notes = genNotes,
+                    prevNoteCount = genPrevCount,
                 )
             }.onSuccess {
                 AiSkillStore.saveTimelineReview(it)
-                result = it
-            }.onFailure { e -> error = e.message ?: e.toString() }
-            loading = false
+                if (period == genPeriod) result = it
+            }.onFailure { e ->
+                if (period == genPeriod) error = e.message ?: e.toString()
+            }
+            if (loadingPeriod == genPeriod) loadingPeriod = null
         }
     }
 
@@ -477,25 +488,41 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                         )
                                     }
                                     if (repeat.noteIds.isNotEmpty()) {
+                                        val mergeKey = repeat.topic +
+                                            repeat.noteIds.joinToString(",")
+                                        val merged = mergeKey in mergedKeys
                                         Spacer(modifier = Modifier.height(12.dp))
                                         AiDesignGhostButton(
-                                            text = stringResource(
-                                                R.string.ai_timeline_merge,
-                                                repeat.noteIds.size,
-                                            ),
+                                            text = if (merged) {
+                                                stringResource(R.string.ai_timeline_merged)
+                                            } else {
+                                                stringResource(
+                                                    R.string.ai_timeline_merge,
+                                                    repeat.noteIds.size,
+                                                )
+                                            },
+                                            enabled = !merged,
                                         ) {
+                                            if (merged) return@AiDesignGhostButton
+                                            mergedKeys = mergedKeys + mergeKey
+                                            // 合并稿：按日期分段保留全文，不露内部 id、不截断
                                             val body = buildString {
-                                                append(repeat.topic).append("\n\n")
-                                                repeat.noteIds.forEach { id ->
-                                                    byId[id]?.let { bean ->
-                                                        append("- [").append(id).append("] ")
+                                                append(repeat.topic).append("\n")
+                                                repeat.noteIds
+                                                    .mapNotNull { byId[it] }
+                                                    .sortedBy { it.note.createTime }
+                                                    .forEach { bean ->
+                                                        append("\n")
                                                             .append(
-                                                                bean.note.content
-                                                                    .replace("\n", " ")
-                                                                    .take(120),
-                                                            ).append("\n")
+                                                                SimpleDateFormat(
+                                                                    "M月d日",
+                                                                    Locale.getDefault(),
+                                                                ).format(bean.note.createTime),
+                                                            )
+                                                            .append("\n")
+                                                            .append(bean.note.content.trim())
+                                                            .append("\n")
                                                     }
-                                                }
                                                 append("\n#AI")
                                             }
                                             memosViewModel.insertOrUpdate(

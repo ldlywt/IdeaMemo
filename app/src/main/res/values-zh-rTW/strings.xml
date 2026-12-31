@@ -1350,6 +1350,7 @@
     <string name="ai_timeline_open_loops">未閉環</string>
     <string name="ai_timeline_repeats">重複出現的想法</string>
     <string name="ai_timeline_merge">把 %1$d 條合併成一篇草稿</string>
+    <string name="ai_timeline_merged">已合併成草稿</string>
     <string name="ai_timeline_compare">本期 %1$d 條筆記 · 上期 %2$d 條</string>
     <string name="ai_timeline_raw_show">查看全部 %1$d 條原始筆記</string>
     <string name="ai_timeline_raw_hide">收起原始筆記（%1$d 條）</string>

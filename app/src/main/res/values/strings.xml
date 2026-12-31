@@ -1387,6 +1387,7 @@
     <string name="ai_timeline_open_loops">Loose ends</string>
     <string name="ai_timeline_repeats">Recurring ideas</string>
     <string name="ai_timeline_merge">Merge %1$d notes into one draft</string>
+    <string name="ai_timeline_merged">Merged into a draft</string>
     <string name="ai_timeline_compare">This period: %1$d notes · Previous period: %2$d notes</string>
     <string name="ai_timeline_raw_show">View all %1$d original notes</string>
     <string name="ai_timeline_raw_hide">Hide original notes (%1$d)</string>
