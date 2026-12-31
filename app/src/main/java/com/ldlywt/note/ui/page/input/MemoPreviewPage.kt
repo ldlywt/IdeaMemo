@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -46,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,6 +80,7 @@ import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.AudioPlayerCard
 import com.ldlywt.note.component.NoteActionMenu
+import com.ldlywt.note.component.SearchMatchIndicator
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.router.LocalRootNavController
 import com.ldlywt.note.ui.page.router.Screen
@@ -95,6 +99,7 @@ import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toMinute
 import com.ldlywt.note.utils.toTime
 import com.ldlywt.note.utils.toast
+import kotlinx.coroutines.launch
 import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -112,7 +117,7 @@ import kotlin.math.max
  * - 底栏只留追记入口 + 主题色编辑按钮；追记时间线在正文下方。
  */
 @Composable
-fun MemoPreviewPage(memoId: Long) {
+fun MemoPreviewPage(memoId: Long, highlight: String = "") {
     val tokens = LocalDensityTokens.current
     val memosViewModel = LocalMemosViewModel.current
     val memo by remember(memoId) { memosViewModel.getNoteShowBeanByIdFlow(memoId) }.collectAsState(initial = null)
@@ -129,6 +134,27 @@ fun MemoPreviewPage(memoId: Long) {
     var menuAnchorX by remember { mutableIntStateOf(0) }
     var menuAnchorY by remember { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // 搜索命中定位（issue #76）：正文 item 高度与当前阅读比例
+    var bodyHeightPx by remember { mutableIntStateOf(0) }
+    val activeRatio by remember {
+        derivedStateOf {
+            if (bodyHeightPx <= 0) {
+                null
+            } else {
+                val info = listState.layoutInfo
+                val body = info.visibleItemsInfo.firstOrNull { it.size == bodyHeightPx }
+                when {
+                    body != null ->
+                        ((-body.offset + info.viewportSize.height / 2).toFloat() / bodyHeightPx)
+                            .coerceIn(0f, 1f)
+                    // 正文已滚出屏幕（在看追记/相关笔记）→ 标记停在末尾；还没滚到 → 开头
+                    listState.firstVisibleItemIndex >= 2 -> 1f
+                    else -> 0f
+                }
+            }
+        }
+    }
 
     DisposableEffect(Unit) { onDispose { AudioPlayback.stop() } }
 
@@ -204,9 +230,10 @@ fun MemoPreviewPage(memoId: Long) {
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(SaltTheme.colors.stroke))
         }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             // 头图（有图才出现）：全宽横滑，点图大图多图左右滑（issue #88）
@@ -226,6 +253,7 @@ fun MemoPreviewPage(memoId: Long) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onGloballyPositioned { bodyHeightPx = it.size.height }
                         .padding(horizontal = 20.dp)
                         .padding(top = if (images.isNotEmpty()) 16.dp else 12.dp, bottom = 8.dp)
                 ) {
@@ -262,6 +290,7 @@ fun MemoPreviewPage(memoId: Long) {
                             color = SaltTheme.colors.text
                         ),
                         documentTypography = true,
+                        highlightText = highlight,
                         isTextSelectable = true,
                         autoLink = autoLinkEnabled,
                         onTagClick = { navController.navigate(Screen.TagDetail(it)) }
@@ -371,6 +400,27 @@ fun MemoPreviewPage(memoId: Long) {
                     onOpenNote = { id -> navController.navigate(Screen.MemoPreview(id)) },
                 )
             }
+        }
+        // 右侧命中位置标记（issue #76）：从搜索进入才显示，不挡正文（正文右内边距内），
+        // 点击标记滚动定位到对应命中，当前阅读位置最近的标记高亮
+        if (highlight.isNotBlank()) {
+            SearchMatchIndicator(
+                text = note.content,
+                keyword = highlight,
+                activeRatio = activeRatio,
+                onRatioClick = { ratio ->
+                    val bodyIndex = if (images.isNotEmpty()) 1 else 0
+                    val viewport = listState.layoutInfo.viewportSize.height
+                    val target = (ratio * bodyHeightPx - viewport / 3).toInt().coerceAtLeast(0)
+                    scope.launch { listState.animateScrollToItem(bodyIndex, target) }
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .padding(vertical = 16.dp, horizontal = 4.dp)
+                    .width(24.dp),
+            )
+        }
         }
 
         // 底栏：只留追记入口 + 主题色编辑按钮（收藏/分享已在顶栏，不重复）

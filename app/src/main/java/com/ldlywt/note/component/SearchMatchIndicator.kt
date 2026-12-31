@@ -1,6 +1,8 @@
 package com.ldlywt.note.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -33,6 +35,10 @@ fun SearchMatchIndicator(
     markerColor: Color = Color.Unspecified,
     markerHeight: Dp = 8.dp,
     markerWidth: Dp = 5.dp,
+    // 当前阅读位置比例（0-1）：最近的标记高亮放大；null 不高亮
+    activeRatio: Float? = null,
+    // 点击标记回调命中比例（详情页滚动定位）；null 时不可点（搜索卡片）
+    onRatioClick: ((Float) -> Unit)? = null,
 ) {
     // 计算关键词每次出现的位置（相对全文的比例）
     val ratios = remember(text, keyword) {
@@ -56,7 +62,17 @@ fun SearchMatchIndicator(
 
     val accent = if (markerColor == Color.Unspecified) LocalAppPalette.current.strong else markerColor
 
-    Canvas(modifier = modifier) {
+    val clickModifier = if (onRatioClick != null) {
+        Modifier.pointerInput(ratios) {
+            detectTapGestures { offset ->
+                if (size.height > 0 && ratios.isNotEmpty()) {
+                    val tapped = (offset.y / size.height).coerceIn(0f, 1f)
+                    onRatioClick(ratios.minByOrNull { kotlin.math.abs(it - tapped) } ?: tapped)
+                }
+            }
+        }
+    } else Modifier
+    Canvas(modifier = modifier.then(clickModifier)) {
         val w = markerWidth.toPx()
         val h = markerHeight.toPx()
         val radius = CornerRadius(w / 2f, w / 2f)
@@ -70,14 +86,18 @@ fun SearchMatchIndicator(
             cornerRadius = radius,
         )
 
-        // 每个命中位置一个小标记
+        // 每个命中位置一个小标记；离当前阅读位置最近的放大高亮
+        val active = activeRatio?.let { ar -> ratios.minByOrNull { kotlin.math.abs(it - ar) } }
         ratios.forEach { ratio ->
-            val y = (totalHeight * ratio - h / 2f).coerceIn(0f, (totalHeight - h).coerceAtLeast(0f))
+            val isActive = ratio == active
+            val mw = if (isActive) w * 1.8f else w
+            val mh = if (isActive) h * 1.6f else h
+            val y = (totalHeight * ratio - mh / 2f).coerceIn(0f, (totalHeight - mh).coerceAtLeast(0f))
             drawRoundRect(
-                color = accent,
-                topLeft = Offset(size.width - w, y),
-                size = Size(w, h),
-                cornerRadius = radius,
+                color = if (isActive) accent else accent.copy(alpha = 0.75f),
+                topLeft = Offset(size.width - mw, y),
+                size = Size(mw, mh),
+                cornerRadius = CornerRadius(mw / 2f, mw / 2f),
             )
         }
     }

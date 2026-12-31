@@ -440,7 +440,7 @@ fun NavHostContainer(
         ) { navBackStackEntry ->
             val args = navBackStackEntry.toRoute<Screen.MemoPreview>()
             CompositionLocalProvider(LocalNavAnimatedScope provides this) {
-                MemoPreviewPage(args.id)
+                MemoPreviewPage(args.id, highlight = args.highlight)
             }
         }
 

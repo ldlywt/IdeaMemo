@@ -128,7 +128,12 @@ fun NoteCard(
                     } else {
                         // 普通笔记跳自身详情；评论跳所属原笔记详情，评论就在正文下方
                         val targetId = note.parentNoteId ?: note.noteId
-                        navHostController.navigate(route = Screen.MemoPreview(targetId))
+                        navHostController.navigate(
+                            route = Screen.MemoPreview(
+                                targetId,
+                                highlight = if (from == NoteCardFrom.SEARCH) highlightText.trim() else "",
+                            )
+                        )
                     }
                 },
                 onLongClick = {

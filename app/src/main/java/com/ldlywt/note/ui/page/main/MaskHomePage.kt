@@ -387,14 +387,9 @@ fun MaskHomePage(
             AnimatedVisibility(
                 visible = selectedTab != 2 && selectedTab != 3 &&
                     (!selectionActive || selectedTab != 1) && !chromeEffectivelyCollapsed,
-                enter = expandVertically(
-                    animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
-                    expandFrom = Alignment.Bottom,
-                ) + fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
-                exit = shrinkVertically(
-                    animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
-                    shrinkTowards = Alignment.Bottom,
-                ) + fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
+                // 只淡入淡出不纵向伸缩：切 AI/同步时内容区不再被顶着走斜线（issue #89）
+                enter = fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
+                exit = fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
             ) {
                 HomeInputDock(
                     selectedTab = selectedTab,

@@ -299,14 +299,14 @@ private fun AiSummaryContent(
             navController.navigate(Screen.AiSettings) { launchSingleTop = true }
         }
     }
-    // 入场动效只在首次进入播放：从功能子页返回时本页会重组，
-    // enteredBefore 经 rememberSaveable 随返回栈恢复，返回时 playEnter=false，
-    // 卡片不重播 stagger、hubAlpha 不渐隐、也不强制刷新（状态与滚动保留）。
+    // 与聊天/列表统一：AI 页条目直接出现，不播 stagger 入场（issue #89），
+    // 返回时同样不重播、不渐隐、不强制刷新（状态与滚动保留）。
     var enteredBefore by rememberSaveable { mutableStateOf(false) }
-    val playEnter = remember { !enteredBefore }
+    val firstEnter = remember { !enteredBefore }
+    val playEnter = false
     SideEffect { enteredBefore = true }
     // 首次进入刷新四卡动态徽章（本地统计）；返回时不刷新，避免徽章跳动
-    LaunchedEffect(Unit) { if (playEnter) insightViewModel.refreshHubStats() }
+    LaunchedEffect(Unit) { if (firstEnter) insightViewModel.refreshHubStats() }
     // 通道就绪状态首帧未知时不闪现未配置引导，读到真实值后再决定；
     // saveable 保留，返回时不再从 null 重判造成配置卡闪现/渐隐
     var keyKnownConfigured by rememberSaveable { mutableStateOf<Boolean?>(null) }

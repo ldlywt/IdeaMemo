@@ -588,7 +588,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(tokens.sectionGap)) {
                     SyncVersionCard(
                         modifier = Modifier.weight(1f).motionEnter(
-                            index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Standard
+                            index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Standard, enabled = false
                         ),
                         icon = LineIconKind.Cloud,
                         title = R.string.sync_conflict_remote.str,
@@ -605,7 +605,7 @@ fun SyncConflictDialog(viewModel: SyncViewModel = hiltViewModel()) {
                     )
                     SyncVersionCard(
                         modifier = Modifier.weight(1f).motionEnter(
-                            index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Standard
+                            index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Standard, enabled = false
                         ),
                         icon = LineIconKind.Phone,
                         title = R.string.sync_conflict_local.str,

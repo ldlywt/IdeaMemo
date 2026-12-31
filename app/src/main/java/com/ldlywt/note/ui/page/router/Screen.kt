@@ -24,7 +24,7 @@ sealed class Screen {
     data class InputDetail(val id: Long) : Screen()
 
     @Serializable
-    data class MemoPreview(val id: Long) : Screen()
+    data class MemoPreview(val id: Long, val highlight: String = "") : Screen()
 
     @Serializable
     object TagList : Screen()

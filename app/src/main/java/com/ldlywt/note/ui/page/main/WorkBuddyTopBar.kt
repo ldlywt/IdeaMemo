@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -75,13 +76,18 @@ fun WorkBuddyTopBar(
         animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
         label = "topBarCompactHeight",
     )
-    Row(
+    // 标题绝对居中（issue #89）：用 Box 叠层，标题按整栏宽度居中，
+    // 不被右侧搜索/更多按钮或模式胶囊挤偏；左右按钮各自贴边。
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
             .height(barHeight)
             .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+      Row(
+        modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 左：悬浮白色圆形汉堡键（统一线条图标，柔和投影）
@@ -93,29 +99,7 @@ fun WorkBuddyTopBar(
             )
         }
 
-        // 中：居中标题，切 tab 时上移淡换
-        AnimatedContent(
-            targetState = title,
-            transitionSpec = {
-                (fadeIn(tween(220, easing = Motion.EaseOut)) +
-                    slideInVertically(tween(220, easing = Motion.EaseOut)) { it / 3 }) togetherWith
-                    (fadeOut(tween(160, easing = Motion.EaseOut)) +
-                        slideOutVertically(tween(160, easing = Motion.EaseOut)) { -it / 3 })
-            },
-            label = "topBarTitle",
-            modifier = Modifier.weight(1f),
-        ) { text ->
-            Text(
-                text = text,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = SaltTheme.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        Spacer(Modifier.weight(1f))
 
         // 右：搜索只在列表页右上角；⋮ 同理（AI 独立页可单独开启）
         if (showActions && onSearch != null) {
@@ -154,11 +138,29 @@ fun WorkBuddyTopBar(
         }
         if (trailing != null) {
             trailing()
-        } else if (!showActions && !showMore) {
-            // 右侧无按钮时占位与左侧汉堡等宽，标题真正居中
-            Spacer(Modifier.width(48.dp))
-        } else if (showMore && !showActions) {
-            Spacer(Modifier.width(56.dp))
+        }
+      }
+      // 居中标题层：整栏居中，切 tab 时上移淡换；左右留白避开按钮区
+      AnimatedContent(
+            targetState = title,
+            transitionSpec = {
+                (fadeIn(tween(220, easing = Motion.EaseOut)) +
+                    slideInVertically(tween(220, easing = Motion.EaseOut)) { it / 3 }) togetherWith
+                    (fadeOut(tween(160, easing = Motion.EaseOut)) +
+                        slideOutVertically(tween(160, easing = Motion.EaseOut)) { -it / 3 })
+            },
+            label = "topBarTitle",
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp),
+        ) { text ->
+            Text(
+                text = text,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = SaltTheme.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
