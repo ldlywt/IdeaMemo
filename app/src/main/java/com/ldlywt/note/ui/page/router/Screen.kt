@@ -75,7 +75,7 @@ sealed class Screen {
     data class PictureDisplay(val pathList: List<String>, val curIndex: Int, val timestamps: List<Long>) : Screen()
 
     @Serializable
-    object MoreInfo : Screen()
+    object About : Screen()
 
     /** 薪火计划主页：Pro 权益 + 三入口（任意金额 / 共创人 / 分享推荐），任一方式都能开启 Pro。 */
     @Serializable

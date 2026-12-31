@@ -122,6 +122,16 @@
     <string name="confirm">Confirm</string>
     <string name="choose">Chose</string>
     <string name="other">Other</string>
+    <string name="about">About</string>
+    <string name="about_slogan">Your notes, in your hands</string>
+    <string name="about_build_info">Build info</string>
+    <string name="about_version">Version</string>
+    <string name="about_project">Project</string>
+    <string name="about_source">Source code</string>
+    <string name="about_releases">Releases &amp; changelog</string>
+    <string name="about_feedback">Feedback</string>
+    <string name="about_license">Open-source license</string>
+    <string name="about_credits">Credits</string>
     <string name="close">Close</string>
     <string name="add_image">add image</string>
     <string name="take_photo">take photo</string>

@@ -122,6 +122,16 @@
     <string name="confirm">确定</string>
     <string name="choose">选择</string>
     <string name="other">其他信息</string>
+    <string name="about">关于</string>
+    <string name="about_slogan">数据在自己手里</string>
+    <string name="about_build_info">构建信息</string>
+    <string name="about_version">版本</string>
+    <string name="about_project">项目</string>
+    <string name="about_source">源代码</string>
+    <string name="about_releases">发布与更新日志</string>
+    <string name="about_feedback">问题反馈</string>
+    <string name="about_license">开源许可</string>
+    <string name="about_credits">致谢</string>
     <string name="close">关闭</string>
     <string name="add_image">添加图片</string>
     <string name="take_photo">拍照</string>

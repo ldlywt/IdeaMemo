@@ -70,7 +70,7 @@ import com.ldlywt.note.ui.page.settings.ProPage
 import com.ldlywt.note.ui.page.settings.ShareRecommendPage
 import com.ldlywt.note.ui.page.settings.ExplorePage
 import com.ldlywt.note.ui.page.settings.GalleryPage
-import com.ldlywt.note.ui.page.settings.MoreInfoPage
+import com.ldlywt.note.ui.page.settings.AboutPage
 import com.ldlywt.note.ui.page.settings.RecycleBinPage
 import com.ldlywt.note.ui.page.settings.StatisticsPage
 import com.ldlywt.note.ui.page.share.AiShareHolder
@@ -293,8 +293,8 @@ fun NavHostContainer(
         composable<Screen.Statistics> {
             StatisticsPage(navController = navController)
         }
-        composable<Screen.MoreInfo> {
-            MoreInfoPage(navController = navController)
+        composable<Screen.About> {
+            AboutPage(navController = navController)
         }
         composable<Screen.RecycleBin> {
             RecycleBinPage(navController = navController)

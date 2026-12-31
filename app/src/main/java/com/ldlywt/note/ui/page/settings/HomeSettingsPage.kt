@@ -56,7 +56,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -640,7 +639,6 @@ private fun ThemeColorDot(
     }
 }
 
-data class SettingsBean(val title: Int, val imageVector: ImageVector, val onClick: () -> Unit)
 
 @SuppressLint("StateFlowValueCalledInComposition")
 @OptIn(UnstableSaltApi::class)
@@ -1005,9 +1003,9 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                     )
                     SettingsRow(
                         onClick = {
-                            navController.navigate(Screen.MoreInfo) { launchSingleTop = true }
+                            navController.navigate(Screen.About) { launchSingleTop = true }
                         },
-                        title = stringResource(id = R.string.other),
+                        title = stringResource(id = R.string.about),
                         icon = LineIconKind.Info,
                     )
                 }

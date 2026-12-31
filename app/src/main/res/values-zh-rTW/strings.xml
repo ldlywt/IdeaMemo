@@ -119,6 +119,16 @@
     <string name="confirm">確定</string>
     <string name="choose">選擇</string>
     <string name="other">其他資訊</string>
+    <string name="about">關於</string>
+    <string name="about_slogan">數據在自己手裡</string>
+    <string name="about_build_info">構建資訊</string>
+    <string name="about_version">版本</string>
+    <string name="about_project">項目</string>
+    <string name="about_source">源代碼</string>
+    <string name="about_releases">發布與更新日誌</string>
+    <string name="about_feedback">問題反饋</string>
+    <string name="about_license">開源許可</string>
+    <string name="about_credits">致謝</string>
     <string name="close">關閉</string>
     <string name="add_image">添加圖片</string>
     <string name="take_photo">拍照</string>
