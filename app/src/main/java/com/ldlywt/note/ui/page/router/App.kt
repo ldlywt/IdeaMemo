@@ -267,7 +267,11 @@ fun NavHostContainer(
             TagListPage(navController = navController)
         }
 
-        composable<Screen.Main> {
+        // 返回首页（含 AI tab）时底页静止浮现：不淡入、不上浮，
+        // 子页自身的退场动画保留，避免 AI 页返回时整页渐隐重播
+        composable<Screen.Main>(
+            popEnterTransition = { EnterTransition.None },
+        ) {
             CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                 MainScreen(navController = navController)
             }
@@ -301,7 +305,9 @@ fun NavHostContainer(
             RecycleBinPage(navController = navController)
         }
 
-        composable<Screen.AiSummary> {
+        composable<Screen.AiSummary>(
+            popEnterTransition = { EnterTransition.None },
+        ) {
             AiSummaryPage(navController = navController)
         }
 

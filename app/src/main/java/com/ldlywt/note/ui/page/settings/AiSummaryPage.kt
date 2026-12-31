@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,6 +80,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -297,18 +299,31 @@ private fun AiSummaryContent(
             navController.navigate(Screen.AiSettings) { launchSingleTop = true }
         }
     }
-    // 进入入口页刷新四卡动态徽章（本地统计）
-    LaunchedEffect(Unit) { insightViewModel.refreshHubStats() }
-    // 通道就绪状态首帧未知时不闪现未配置引导，读到真实值后再决定
-    var keyKnownConfigured by remember { mutableStateOf<Boolean?>(null) }
+    // 入场动效只在首次进入播放：从功能子页返回时本页会重组，
+    // enteredBefore 经 rememberSaveable 随返回栈恢复，返回时 playEnter=false，
+    // 卡片不重播 stagger、hubAlpha 不渐隐、也不强制刷新（状态与滚动保留）。
+    var enteredBefore by rememberSaveable { mutableStateOf(false) }
+    val playEnter = remember { !enteredBefore }
+    SideEffect { enteredBefore = true }
+    // 首次进入刷新四卡动态徽章（本地统计）；返回时不刷新，避免徽章跳动
+    LaunchedEffect(Unit) { if (playEnter) insightViewModel.refreshHubStats() }
+    // 通道就绪状态首帧未知时不闪现未配置引导，读到真实值后再决定；
+    // saveable 保留，返回时不再从 null 重判造成配置卡闪现/渐隐
+    var keyKnownConfigured by rememberSaveable { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {
-        keyKnownConfigured = SharedPreferencesUtils.aiChannelReadyNow()
+        if (keyKnownConfigured == null) {
+            keyKnownConfigured = SharedPreferencesUtils.aiChannelReadyNow()
+        }
     }
+    // 仅当配置状态真的从未配变为已配（如去配置页填了 Key 回来）才强制刷新洞察；
+    // 单纯返回本页 isConfigured 未变，不触发刷新
+    var wasConfigured by rememberSaveable { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(isConfigured) {
         if (isConfigured) {
             keyKnownConfigured = true
-            insightViewModel.refresh(force = true)
+            if (wasConfigured == false) insightViewModel.refresh(force = true)
         }
+        wasConfigured = isConfigured
     }
 
     // Key 门控：所选通道（智谱/DeepSeek）未填 Key 时，点任意 AI 功能先跳配置页；
@@ -370,7 +385,8 @@ private fun AiSummaryContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                // 滚动位置 saveable：从子页返回停在原处，不跳回顶部
+                .verticalScroll(rememberSaveable(saver = ScrollState.Saver) { ScrollState(0) })
                 // AI 页无底部输入坞，只留常规底部间距
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         ) {
@@ -388,7 +404,7 @@ private fun AiSummaryContent(
                 fontWeight = FontWeight.Bold,
                 color = SaltTheme.colors.text,
                 modifier = Modifier
-                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard)
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, enabled = playEnter)
                     .padding(start = 2.dp, top = 8.dp),
             )
             Text(
@@ -397,7 +413,7 @@ private fun AiSummaryContent(
                 lineHeight = 20.sp,
                 color = SaltTheme.colors.subText,
                 modifier = Modifier
-                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L)
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 60L, enabled = playEnter)
                     .padding(start = 2.dp, top = 4.dp, bottom = 16.dp),
             )
 
@@ -421,7 +437,7 @@ private fun AiSummaryContent(
             }
             Box(
                 modifier = Modifier.motionEnter(
-                    kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 80L
+                    kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 80L, enabled = playEnter
                 )
             ) {
                 AiAnnualReportEntryCard(
@@ -440,7 +456,7 @@ private fun AiSummaryContent(
                     // 未配 Key：配置卡优先浮现，其余卡片降饱和（alpha 动画 300ms）
                     Box(
                         modifier = Modifier.motionEnter(
-                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L
+                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L, enabled = playEnter
                         )
                     ) {
                         AiKeySetupCardDesign(onSetup = ::openSettings, onHow = ::openSettings)
@@ -450,7 +466,7 @@ private fun AiSummaryContent(
                 isConfigured || keyKnownConfigured == true -> {
                     Box(
                         modifier = Modifier.motionEnter(
-                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L
+                            kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 100L, enabled = playEnter
                         )
                     ) {
                     AiReadyBar(
@@ -475,7 +491,7 @@ private fun AiSummaryContent(
             )
             Box(
                 modifier = Modifier
-                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 160L)
+                    .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 160L, enabled = playEnter)
                     .graphicsLayer { alpha = hubAlpha }
             ) {
             AiChatEntryCard(
@@ -498,7 +514,7 @@ private fun AiSummaryContent(
                     modifier = Modifier
                         .weight(1.15f)
                         .fillMaxHeight()
-                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 240L)
+                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 240L, enabled = playEnter)
                         .graphicsLayer { alpha = hubAlpha }
                 ) {
                     openAiFeature { navController.navigate(Screen.AiYearLetter) }
@@ -511,7 +527,7 @@ private fun AiSummaryContent(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 300L)
+                        .motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 300L, enabled = playEnter)
                         .graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature { navController.navigate(Screen.AiInsight) }
@@ -543,7 +559,7 @@ private fun AiSummaryContent(
                         )
                         else -> stringResource(R.string.ai_hub_reunion_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 380L).graphicsLayer { alpha = hubAlpha },
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 380L, enabled = playEnter).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.OLD_NOTE.name))
@@ -558,7 +574,7 @@ private fun AiSummaryContent(
                         stats?.month ?: (Calendar.getInstance().get(Calendar.MONTH) + 1),
                         stats?.monthNoteCount ?: 0,
                     ),
-                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 425L).graphicsLayer { alpha = hubAlpha },
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 425L, enabled = playEnter).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(
@@ -581,7 +597,7 @@ private fun AiSummaryContent(
                     } else {
                         stringResource(R.string.ai_hub_todo_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 470L).graphicsLayer { alpha = hubAlpha },
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 470L, enabled = playEnter).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature {
                         navController.navigate(Screen.AiFeature(AiFeatureKind.TODO_DIGEST.name))
@@ -596,7 +612,7 @@ private fun AiSummaryContent(
                     } else {
                         stringResource(R.string.ai_hub_tag_badge_none)
                     },
-                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 515L).graphicsLayer { alpha = hubAlpha },
+                    modifier = Modifier.weight(1f).fillMaxHeight().motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.HubCard, delayMs = 515L, enabled = playEnter).graphicsLayer { alpha = hubAlpha },
                 ) {
                     openAiFeature { navController.navigate(Screen.AiTagOrganize) }
                 }
