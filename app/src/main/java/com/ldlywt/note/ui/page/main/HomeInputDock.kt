@@ -132,6 +132,8 @@ fun HomeInputDock(
     onClearParentNote: () -> Unit,
     // 发送落库后回调 noteId：本地模式气泡下方非阻塞出分诊建议卡
     onNoteSent: (Long) -> Unit = {},
+    // 首次新增把关：示例笔记待询问时先弹框问清不清，答完再执行新增动作
+    onBeforeAdd: (() -> Unit) -> Unit = { it() },
     onSendToAi: (String, () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -190,18 +192,21 @@ fun HomeInputDock(
             onSendToAi(question) { clearDraft() }
             return
         }
-        val content = text.text.withDefaultTag(defaultTag)
-        AudioPlayback.stop()
-        memosViewModel.insertChatNote(
-            Note(
-                content = content,
-                attachments = pendingAttachments.toList(),
-                parentNoteId = parentNote?.note?.noteId,
-            )
-        ) { noteId -> onNoteSent(noteId) }
-        pendingAttachments.clear()
-        onClearParentNote()
-        clearDraft()
+        // 首次发送自己的笔记：先问是否清掉默认示例数据，答完再落库（草稿不丢）
+        onBeforeAdd {
+            val content = text.text.withDefaultTag(defaultTag)
+            AudioPlayback.stop()
+            memosViewModel.insertChatNote(
+                Note(
+                    content = content,
+                    attachments = pendingAttachments.toList(),
+                    parentNoteId = parentNote?.note?.noteId,
+                )
+            ) { noteId -> onNoteSent(noteId) }
+            pendingAttachments.clear()
+            onClearParentNote()
+            clearDraft()
+        }
     }
 
     /** 图片进待发送区：合计最多 9 张，超出的删掉已拷贝文件并提示。 */
@@ -221,12 +226,14 @@ fun HomeInputDock(
             ) {
                 // 语音直发同样回调：有配文/转写文本时本地出分诊卡、AI 静默打标签；
                 // 纯语音无正文时两边都自动跳过，不打扰快速记录
-                memosViewModel.insertChatNote(
-                    Note(
-                        content = "".withDefaultTag(defaultTag),
-                        attachments = listOf(attachment),
-                    )
-                ) { noteId -> onNoteSent(noteId) }
+                onBeforeAdd {
+                    memosViewModel.insertChatNote(
+                        Note(
+                            content = "".withDefaultTag(defaultTag),
+                            attachments = listOf(attachment),
+                        )
+                    ) { noteId -> onNoteSent(noteId) }
+                }
             } else {
                 pendingAttachments.add(attachment)
                 if (selectedTab == 2) toast(R.string.ai_dock_attachment_hint.str)
@@ -566,8 +573,15 @@ fun HomeInputDock(
                     .size(width = 40.dp, height = 44.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .motionClickable {
-                        panelOpen = !panelOpen
-                        if (panelOpen) keyboardController?.hide()
+                        if (panelOpen) {
+                            panelOpen = false
+                        } else {
+                            // 首次点新增：先问是否清掉默认示例数据
+                            onBeforeAdd {
+                                panelOpen = true
+                                keyboardController?.hide()
+                            }
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {

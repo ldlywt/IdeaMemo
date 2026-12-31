@@ -61,7 +61,6 @@ import com.ldlywt.note.ui.page.floating.FloatingBallManager
 import com.ldlywt.note.ui.page.router.App
 import com.ldlywt.note.ui.page.share.ShareDraftHolder
 import com.ldlywt.note.ui.page.share.ShareReceiverActivity
-import com.ldlywt.note.utils.FirstTimeManager
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,9 +72,6 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
-
-    @Inject
-    lateinit var firstTimeManager: FirstTimeManager
 
     @Inject
     lateinit var appBioMetricManager: AppBioMetricManager
@@ -101,7 +97,7 @@ class MainActivity : AppCompatActivity() {
         //https://github.com/android/compose-samples/issues/1256
         ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets -> insets }
 
-        firstTimeManager.generateIntroduceNoteList()
+        // 示例笔记在欢迎引导完成时写入（FirstTimeManager.seedFromWelcome），不在启动时写
         handleIncomingShare(intent)
 
         // 如果之前开启过悬浮球，启动应用时把服务重新拉起（例如被系统回收后）

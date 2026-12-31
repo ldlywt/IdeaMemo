@@ -252,6 +252,8 @@ fun NavHostContainer(
     ) {
         composable<Screen.Welcome> {
             WelcomePage(onAgree = {
+                // 全新安装走完引导：先写三条海边旅行示例笔记，再进首页
+                com.ldlywt.note.utils.FirstTimeManager.seedFromWelcome()
                 lunchMain {
                     SettingsPreferences.changeFirstLaunch(false)
                     navController.navigate(Screen.Main) {

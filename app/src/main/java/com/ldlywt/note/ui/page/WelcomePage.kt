@@ -1,7 +1,6 @@
 package com.ldlywt.note.ui.page
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,61 +15,96 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Style
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ldlywt.note.R
-import com.ldlywt.note.ui.motion.Motion
-import com.ldlywt.note.ui.motion.MotionEnterKind
-import com.ldlywt.note.ui.motion.flipYEnter
-import com.ldlywt.note.ui.motion.motionClickable
-import com.ldlywt.note.ui.motion.motionEnter
-import com.ldlywt.note.component.DesignMono
 import com.ldlywt.note.component.DesignPrimaryButton
-import com.ldlywt.note.component.DesignSerif
-import com.ldlywt.note.ui.theme.LocalThemeTokens
+import com.ldlywt.note.component.LineIcon
+import com.ldlywt.note.component.LineIconKind
 import com.ldlywt.note.ui.theme.LocalAppPalette
+import com.ldlywt.note.ui.theme.LocalThemeTokens
 import com.ldlywt.note.utils.Constant
-import com.ldlywt.note.ui.theme.LocalDensityTokens
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
+import kotlinx.coroutines.launch
+
+/**
+ * 首次安装欢迎引导（3 页左右滑动 + 底部指引条）：
+ * ①整个 App 整体功能介绍，主标题「你尽管记，其他的交给 AI。」
+ * ②数据方面介绍（本地优先、数据在自己手里、WebDAV/S3、导出、开源）
+ * ③AI 功能介绍（静默打标签 / 时间线梳理与问笔记 / 一封信·洞察·年度报告）
+ * 文案全部走 strings，跟随系统语言（简体/繁体/英文）。
+ * 「跳过」与最后一页「开始使用」都走 [onAgree]（同意协议 + 写示例笔记 + 进首页）。
+ */
+private data class OnboardFeature(val icon: LineIconKind, val titleRes: Int, val descRes: Int)
+
+private data class OnboardPage(
+    val kickerRes: Int,
+    val titleRes: Int,
+    val subRes: Int,
+    val features: List<OnboardFeature>,
+    val noteRes: Int? = null,
+)
+
+private val onboardPages = listOf(
+    OnboardPage(
+        kickerRes = R.string.onboard1_kicker,
+        titleRes = R.string.onboard1_title,
+        subRes = R.string.onboard1_sub,
+        features = listOf(
+            OnboardFeature(LineIconKind.Chat, R.string.onboard1_f1_title, R.string.onboard1_f1_desc),
+            OnboardFeature(LineIconKind.Tag, R.string.onboard1_f2_title, R.string.onboard1_f2_desc),
+            OnboardFeature(LineIconKind.Calendar, R.string.onboard1_f3_title, R.string.onboard1_f3_desc),
+        ),
+    ),
+    OnboardPage(
+        kickerRes = R.string.onboard2_kicker,
+        titleRes = R.string.onboard2_title,
+        subRes = R.string.onboard2_sub,
+        features = listOf(
+            OnboardFeature(LineIconKind.Lock, R.string.onboard2_f1_title, R.string.onboard2_f1_desc),
+            OnboardFeature(LineIconKind.Sync, R.string.onboard2_f2_title, R.string.onboard2_f2_desc),
+            OnboardFeature(LineIconKind.Download, R.string.onboard2_f3_title, R.string.onboard2_f3_desc),
+        ),
+    ),
+    OnboardPage(
+        kickerRes = R.string.onboard3_kicker,
+        titleRes = R.string.onboard3_title,
+        subRes = R.string.onboard3_sub,
+        features = listOf(
+            OnboardFeature(LineIconKind.Ai, R.string.onboard3_f1_title, R.string.onboard3_f1_desc),
+            OnboardFeature(LineIconKind.Insight, R.string.onboard3_f2_title, R.string.onboard3_f2_desc),
+            OnboardFeature(LineIconKind.Star, R.string.onboard3_f3_title, R.string.onboard3_f3_desc),
+        ),
+        noteRes = R.string.onboard3_note,
+    ),
+)
 
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun WelcomePage(onAgree: () -> Unit) {
-    val tokens = LocalDensityTokens.current
     val context = LocalContext.current
     val palette = LocalAppPalette.current
-    var selectedTag by remember { mutableIntStateOf(1) }
-    val tags = listOf(
-        R.string.welcome2_tag_idea to R.string.welcome2_ex_idea,
-        R.string.welcome2_tag_life to R.string.welcome2_ex_life,
-        R.string.welcome2_tag_work to R.string.welcome2_ex_work,
-        R.string.welcome2_tag_read to R.string.welcome2_ex_read,
-    )
+    val scope = rememberCoroutineScope()
+    val pagerState = rememberPagerState(pageCount = { onboardPages.size })
+    val page = pagerState.currentPage
+    val isLast = page == onboardPages.lastIndex
 
     Column(
         modifier = Modifier
@@ -78,194 +112,385 @@ fun WelcomePage(onAgree: () -> Unit) {
             .background(SaltTheme.colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = tokens.spaceXl)
     ) {
-        Spacer(Modifier.height(tokens.space3Xl))
-
-        // Logo mark + app name（欢迎编排总长 1.2s：Logo 弹跳 → 标题 → 示例卡翻入 → 信任行 → 按钮）
+        // 顶栏：品牌 + 跳过（最后一页隐藏跳过，只留开始使用）
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.motionEnter(kind = MotionEnterKind.Pop, durationMs = 500),
         ) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(SaltTheme.colors.subBackground),
-                contentAlignment = Alignment.Center
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(palette.soft),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Style, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(26.dp))
+                LineIcon(LineIconKind.Pen, palette.primary, Modifier.size(20.dp))
             }
-            Spacer(Modifier.width(tokens.spaceM))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = "IdeaMemo",
-                style = SaltTheme.textStyles.main.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = SaltTheme.colors.text,
             )
-        }
-
-        Spacer(Modifier.height(tokens.space2Xl))
-        Text(
-            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 140L),
-            text = stringResource(R.string.welcome2_title),
-            style = SaltTheme.textStyles.main.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp),
-            color = SaltTheme.colors.text
-        )
-        Spacer(Modifier.height(tokens.spaceM))
-        Text(
-            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 220L),
-            text = stringResource(R.string.welcome2_sub),
-            style = SaltTheme.textStyles.sub.copy(fontSize = 16.sp, lineHeight = 27.sp),
-            color = SaltTheme.colors.subText
-        )
-
-        Spacer(Modifier.height(tokens.spaceXl))
-
-        // #tag demo card（翻入）
-        Column(
-            modifier = Modifier
-                .flipYEnter(durationMs = 500, delayMs = 320)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
-                .background(SaltTheme.colors.subBackground)
-                .padding(20.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.welcome2_demo_hint),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                color = SaltTheme.colors.subText
-            )
-            Spacer(Modifier.height(tokens.spaceM))
-            Row(horizontalArrangement = Arrangement.spacedBy(tokens.spaceS)) {
-                tags.forEachIndexed { index, (tagRes, _) ->
-                    val selected = index == selectedTag
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(LocalThemeTokens.current.tagCorner))
-                            .background(if (selected) palette.strong else SaltTheme.colors.background)
-                            .motionEnter(index = index, kind = MotionEnterKind.Pop, durationMs = Motion.Chip, delayMs = 520L)
-                            .motionClickable(haptic = true) { selectedTag = index }
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text(
-                            text = stringResource(tagRes),
-                            style = SaltTheme.textStyles.sub.copy(fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-                            color = if (selected) palette.onStrong else SaltTheme.colors.text,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(tokens.rowPaddingH))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(LocalThemeTokens.current.rowCorner))
-                    .background(SaltTheme.colors.background)
-                    .padding(horizontal = tokens.spaceL, vertical = tokens.spaceM)
-            ) {
-                androidx.compose.runtime.key(selectedTag) {
+            Spacer(Modifier.weight(1f))
+            if (!isLast) {
                 Text(
-                    modifier = Modifier.flipYEnter(durationMs = Motion.Standard),
-                    text = stringResource(tags[selectedTag].second),
-                    style = SaltTheme.textStyles.main.copy(fontSize = 15.sp, lineHeight = 22.sp),
-                    color = SaltTheme.colors.text
+                    text = stringResource(R.string.onboard_skip),
+                    fontSize = 15.sp,
+                    color = SaltTheme.colors.subText,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onAgree() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
-                }
             }
-            Spacer(Modifier.height(tokens.sectionGap))
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+        ) { index ->
+            OnboardPageContent(index = index, page = onboardPages[index])
+        }
+
+        // 指引条：三段进度 + 页码，当前段主题色填满
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            onboardPages.indices.forEach { index ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (index <= page) palette.primary else palette.track)
+                )
+            }
+            Spacer(Modifier.width(4.dp))
             Text(
-                text = stringResource(R.string.welcome2_demo_note),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, lineHeight = 17.sp),
-                color = SaltTheme.colors.subText
+                text = stringResource(R.string.onboard_page_count, page + 1, onboardPages.size),
+                fontSize = 13.sp,
+                color = SaltTheme.colors.subText,
             )
         }
 
-        Spacer(Modifier.height(tokens.spaceXl))
+        Spacer(Modifier.height(20.dp))
 
-        // Trust rows
-        Box(modifier = Modifier.motionEnter(index = 0, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.Lock, stringResource(R.string.welcome2_trust1_title), stringResource(R.string.welcome2_trust1_desc)) }
-        Spacer(Modifier.height(tokens.spaceXl))
-        Box(modifier = Modifier.motionEnter(index = 1, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.Sync, stringResource(R.string.welcome2_trust2_title), stringResource(R.string.welcome2_trust2_desc)) }
-        Spacer(Modifier.height(tokens.spaceXl))
-        Box(modifier = Modifier.motionEnter(index = 2, kind = MotionEnterKind.Left, durationMs = Motion.Card, delayMs = 700L, staggerStepMs = 100)) { WelcomeTrustItem(Icons.Outlined.AutoAwesome, stringResource(R.string.welcome2_trust3_title), stringResource(R.string.welcome2_trust3_desc)) }
+        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+            DesignPrimaryButton(
+                text = stringResource(if (isLast) R.string.onboard_start else R.string.onboard_next),
+                onClick = {
+                    if (isLast) onAgree()
+                    else scope.launch { pagerState.animateScrollToPage(page + 1) }
+                },
+            )
+        }
 
-        Spacer(Modifier.height(tokens.space3Xl))
-        Text(
-            text = stringResource(R.string.welcome2_footer),
-            style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, fontFamily = DesignMono),
-            color = SaltTheme.colors.subText,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(tokens.spaceL))
-
-        // Legal (unchanged links/logic)
+        // 协议链接（与旧欢迎页一致的同意语义）
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = stringResource(R.string.browse_tos_tips_service),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                textDecoration = TextDecoration.Underline,
                 color = palette.primary,
-                modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) }
+                modifier = Modifier.clickable { Constant.startUserAgreeUrl(context) },
             )
             Text(
                 text = " & ",
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp),
+                fontSize = 12.sp,
                 color = SaltTheme.colors.subText,
-                modifier = Modifier.padding(horizontal = 2.dp)
+                modifier = Modifier.padding(horizontal = 2.dp),
             )
             Text(
                 text = stringResource(R.string.browse_tos_tips_privacy),
-                style = SaltTheme.textStyles.sub.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                textDecoration = TextDecoration.Underline,
                 color = palette.primary,
-                modifier = Modifier.clickable { Constant.startPrivacyUrl(context) }
+                modifier = Modifier.clickable { Constant.startPrivacyUrl(context) },
             )
         }
-
-        Spacer(Modifier.height(tokens.spaceXl))
-
-        // 唯一主 CTA：黑色胶囊（Muse 原版主按钮），同意逻辑不变
-        DesignPrimaryButton(
-            text = stringResource(R.string.agree),
-            onClick = onAgree,
-            modifier = Modifier.motionEnter(kind = MotionEnterKind.Up, durationMs = Motion.Card, delayMs = 1050L),
-        )
-        Spacer(Modifier.height(tokens.space2Xl))
     }
 }
 
 @OptIn(UnstableSaltApi::class)
 @Composable
-private fun WelcomeTrustItem(icon: ImageVector, title: String, desc: String) {
-    val tokens = LocalDensityTokens.current
+private fun OnboardPageContent(index: Int, page: OnboardPage) {
     val palette = LocalAppPalette.current
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp),
+    ) {
+        Spacer(Modifier.height(16.dp))
+        // kicker 小胶囊
         Box(
             modifier = Modifier
-                .size(28.dp),
-            contentAlignment = Alignment.Center
+                .clip(RoundedCornerShape(999.dp))
+                .background(palette.soft)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = SaltTheme.colors.text, modifier = Modifier.size(25.dp))
+            Text(
+                text = stringResource(page.kickerRes),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.primary,
+            )
         }
-        Spacer(Modifier.width(tokens.spaceM))
-        Column {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(page.titleRes),
+            fontSize = 30.sp,
+            lineHeight = 40.sp,
+            fontWeight = FontWeight.Bold,
+            color = SaltTheme.colors.text,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(page.subRes),
+            fontSize = 15.sp,
+            lineHeight = 24.sp,
+            color = SaltTheme.colors.subText,
+        )
+        Spacer(Modifier.height(24.dp))
+
+        OnboardVisual(index = index)
+
+        Spacer(Modifier.height(24.dp))
+
+        // 功能清单白卡
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
+                .background(SaltTheme.colors.subBackground)
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+        ) {
+            page.features.forEachIndexed { i, feature ->
+                if (i > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(SaltTheme.colors.stroke.copy(alpha = 0.5f))
+                    )
+                }
+                Row(
+                    modifier = Modifier.padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.soft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LineIcon(feature.icon, palette.primary, Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(feature.titleRes),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SaltTheme.colors.text,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = stringResource(feature.descRes),
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = SaltTheme.colors.subText,
+                        )
+                    }
+                }
+            }
+        }
+
+        page.noteRes?.let { noteRes ->
+            Spacer(Modifier.height(14.dp))
             Text(
-                text = title,
-                style = SaltTheme.textStyles.main.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                color = SaltTheme.colors.text
+                text = stringResource(noteRes),
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = SaltTheme.colors.subText,
             )
-            Spacer(Modifier.height(tokens.spaceXs - 1.dp))
-            Text(
-                text = desc,
-                style = SaltTheme.textStyles.sub.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = SaltTheme.colors.subText
-            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** 每页顶部的极简界面示意（纯 Compose 绘制，跟随主题色与深浅）。 */
+@OptIn(UnstableSaltApi::class)
+@Composable
+private fun OnboardVisual(index: Int) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(168.dp)
+            .clip(RoundedCornerShape(LocalThemeTokens.current.groupCorner))
+            .background(SaltTheme.colors.subBackground)
+            .padding(20.dp),
+    ) {
+        when (index) {
+            0 -> {
+                // 聊天式速记：气泡 + 输入胶囊
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .clip(RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp))
+                            .background(palette.soft)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            VisualLine(150.dp, palette.primary.copy(alpha = 0.55f))
+                            VisualLine(104.dp, palette.primary.copy(alpha = 0.35f))
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp))
+                            .background(SaltTheme.colors.background)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        VisualLine(120.dp, SaltTheme.colors.subText.copy(alpha = 0.45f))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(LocalThemeTokens.current.inputBackground)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LineIcon(LineIconKind.Pen, SaltTheme.colors.subText, Modifier.size(17.dp))
+                        Spacer(Modifier.width(10.dp))
+                        VisualLine(90.dp, SaltTheme.colors.subText.copy(alpha = 0.4f))
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(palette.strong),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LineIcon(LineIconKind.Upload, palette.onStrong, Modifier.size(15.dp))
+                        }
+                    }
+                }
+            }
+            1 -> {
+                // 数据在自己手里：锁 + 同步/导出通道胶囊
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(palette.soft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LineIcon(LineIconKind.Lock, palette.primary, Modifier.size(32.dp))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("WebDAV", "S3", "Markdown").forEach { label ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(SaltTheme.colors.background)
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SaltTheme.colors.text,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                // AI 整理：笔记卡 + 自动标签胶囊
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.soft),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LineIcon(LineIconKind.Ai, palette.primary, Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            VisualLine(160.dp, SaltTheme.colors.subText.copy(alpha = 0.5f))
+                            VisualLine(112.dp, SaltTheme.colors.subText.copy(alpha = 0.35f))
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(64.dp, 52.dp, 76.dp).forEach { width ->
+                            Box(
+                                modifier = Modifier
+                                    .width(width)
+                                    .height(28.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(palette.soft),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                VisualLine(width - 24.dp, palette.primary.copy(alpha = 0.6f))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        VisualLine(210.dp, SaltTheme.colors.subText.copy(alpha = 0.3f))
+                        VisualLine(168.dp, SaltTheme.colors.subText.copy(alpha = 0.3f))
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun VisualLine(width: androidx.compose.ui.unit.Dp, color: androidx.compose.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(color)
+    )
 }

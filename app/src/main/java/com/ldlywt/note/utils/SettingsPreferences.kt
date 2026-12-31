@@ -37,6 +37,10 @@ object SettingsPreferences {
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val STYLE_THEME = stringPreferencesKey("style_theme")
         val FIRST_LAUNCH = booleanPreferencesKey("first_launch")
+        /** 首次引导写入的示例笔记是否还等着问用户清不清（只问一次，答完置 false）。 */
+        val SAMPLE_NOTES_PENDING = booleanPreferencesKey("sample_notes_pending")
+        /** 示例笔记的 noteId 列表（逗号分隔），本地标记、不改 Room schema。 */
+        val SAMPLE_NOTE_IDS = stringPreferencesKey("sample_note_ids")
         val FONT_SCALE = intPreferencesKey("font_scale")
         val AUTO_LINK = booleanPreferencesKey("auto_link")
         val FLOATING_BALL = booleanPreferencesKey("floating_ball")
@@ -110,6 +114,15 @@ object SettingsPreferences {
 
     val firstLaunch = themePreferences.getBoolean(PreferencesKeys.FIRST_LAUNCH, true)
 
+    /** 示例笔记待询问：全新安装写入示例后为 true，用户首次新增时弹框问清不清。 */
+    val sampleNotesPending = themePreferences.getBoolean(PreferencesKeys.SAMPLE_NOTES_PENDING, false)
+
+    val sampleNoteIds: Flow<List<Long>> = themePreferences.data.map { preferences ->
+        preferences[PreferencesKeys.SAMPLE_NOTE_IDS]
+            ?.split(",")?.mapNotNull { it.trim().toLongOrNull() }
+            ?: emptyList()
+    }
+
     /** Text scale in percent, e.g. 100 means the system font scale. */
     val fontScale = themePreferences.getInt(PreferencesKeys.FONT_SCALE, 100)
 
@@ -171,6 +184,22 @@ object SettingsPreferences {
 
     suspend fun changeFirstLaunch(isFirst: Boolean) {
         updatePreference(PreferencesKeys.FIRST_LAUNCH, isFirst)
+    }
+
+    /** 记录示例笔记 id 并标记待询问（全新安装引导完成时调用一次）。 */
+    suspend fun markSampleNotes(ids: List<Long>) {
+        themePreferences.edit { preferences ->
+            preferences[PreferencesKeys.SAMPLE_NOTE_IDS] = ids.joinToString(",")
+            preferences[PreferencesKeys.SAMPLE_NOTES_PENDING] = ids.isNotEmpty()
+        }
+    }
+
+    /** 用户已回答清/留：之后不再弹框，示例标记一并清掉。 */
+    suspend fun finishSamplePrompt() {
+        themePreferences.edit { preferences ->
+            preferences[PreferencesKeys.SAMPLE_NOTES_PENDING] = false
+            preferences.remove(PreferencesKeys.SAMPLE_NOTE_IDS)
+        }
     }
 
     suspend fun changeFontScale(scalePercent: Int) {

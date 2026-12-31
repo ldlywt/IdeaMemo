@@ -96,4 +96,5 @@ class App : Application() {
 @EntryPoint
 interface AppEntryPoint {
     fun tagNoteRepo(): TagNoteRepo
+    fun firstTimeManager(): com.ldlywt.note.utils.FirstTimeManager
 }

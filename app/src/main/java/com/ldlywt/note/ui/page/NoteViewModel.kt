@@ -228,6 +228,16 @@ class NoteViewModel @Inject constructor(
         notes.forEach { tagNoteRepo.deleteNote(it.note, it.tagList) }
     }
 
+    /** 清掉首次引导的示例笔记（进回收站可恢复）；已被用户删掉的跳过。 */
+    suspend fun clearSampleNotes(ids: List<Long>) = withContext(Dispatchers.IO) {
+        ids.forEach { id ->
+            val bean = tagNoteRepo.getNoteShowBeanById(id)
+            if (bean != null && !bean.note.isDeleted) {
+                tagNoteRepo.deleteNote(bean.note, bean.tagList)
+            }
+        }
+    }
+
     suspend fun restoreNote(note: Note) = withContext(Dispatchers.IO) {
         tagNoteRepo.restoreNote(note)
     }

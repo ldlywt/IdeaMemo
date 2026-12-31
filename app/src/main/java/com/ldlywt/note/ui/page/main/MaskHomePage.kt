@@ -203,6 +203,32 @@ fun MaskHomePage(
         )
     ) { mutableStateListOf<Attachment>() }
 
+    // 首次引导示例笔记：用户第一次新增（点＋/发送/速记）时弹框问是否清掉默认示例，
+    // 只问一次；答完（清或留）标记落盘，之后新增直接放行，不打扰快速记录。
+    val memosViewModel = com.ldlywt.note.ui.page.LocalMemosViewModel.current
+    val samplePending by SettingsPreferences.sampleNotesPending.collectAsState(false)
+    var showSampleDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingAddAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun gateSamplePrompt(action: () -> Unit) {
+        if (samplePending) {
+            pendingAddAction = action
+            showSampleDialog = true
+        } else {
+            action()
+        }
+    }
+    fun answerSamplePrompt(clear: Boolean) {
+        showSampleDialog = false
+        scope.launch {
+            if (clear) {
+                memosViewModel.clearSampleNotes(SettingsPreferences.sampleNoteIds.first())
+            }
+            SettingsPreferences.finishSamplePrompt()
+        }
+        pendingAddAction?.invoke()
+        pendingAddAction = null
+    }
+
     // 首页 AI 与数据同步都是薪火计划权益：未开启时点底栏图标不进对应页，
     // 改跳薪火计划页。DataStore 异步读取，用 first() 取真实值，
     // 避免 collectAsState 初始 false 误判已开启用户。
@@ -404,6 +430,7 @@ fun MaskHomePage(
                     onNoteSent = { noteId ->
                         if (noteId !in triageNoteIds) triageNoteIds.add(noteId)
                     },
+                    onBeforeAdd = { action -> gateSamplePrompt(action) },
                     onSendToAi = { question, onConsumed ->
                         scope.launch {
                             if (SharedPreferencesUtils.aiChannelReadyNow()) {
@@ -462,8 +489,10 @@ fun MaskHomePage(
                     .clip(CircleShape)
                     .background(palette.primary)
                     .clickable {
-                        chromeCollapsed = false
-                        dockFocusSignal++
+                        gateSamplePrompt {
+                            chromeCollapsed = false
+                            dockFocusSignal++
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -475,6 +504,17 @@ fun MaskHomePage(
                 )
             }
         }
+
+        // 是否清掉默认示例数据（只问一次，清掉进回收站可恢复）
+        com.ldlywt.note.component.ConfirmDialog(
+            visible = showSampleDialog,
+            title = stringResource(R.string.sample_dialog_title),
+            content = stringResource(R.string.sample_dialog_content),
+            confirmText = stringResource(R.string.sample_dialog_clear),
+            dismissText = stringResource(R.string.sample_dialog_keep),
+            onDismissRequest = { answerSamplePrompt(clear = false) },
+            onConfirmRequest = { answerSamplePrompt(clear = true) },
+        )
 
         if (showModeInfo && aiMode != null) {
             ChatModeInfoDialog(
