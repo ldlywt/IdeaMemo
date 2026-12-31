@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -263,8 +264,12 @@ fun NoteActionMenu(
                         .background(SaltTheme.colors.stroke)
                 )
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    val isChinese = LocalConfiguration.current.locales[0].language == "zh"
+                    val count = remember(note.content, isChinese) {
+                        if (isChinese) note.content.length else Regex("""\S+""").findAll(note.content).count()
+                    }
                     Text(
-                        text = stringResource(R.string.note_word_count, note.content.length),
+                        text = stringResource(R.string.note_word_count, count),
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
                         color = SaltTheme.colors.subText
