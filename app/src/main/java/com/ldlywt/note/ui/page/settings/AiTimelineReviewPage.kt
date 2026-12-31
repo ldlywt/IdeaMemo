@@ -42,6 +42,8 @@ import com.ldlywt.note.ai.skill.AiSkillService
 import com.ldlywt.note.ai.skill.AiSkillStore
 import com.ldlywt.note.ai.skill.TimelineReviewResult
 import com.ldlywt.note.bean.Note
+import com.ldlywt.note.bean.NoteShowBean
+import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.EmptyComponent
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
@@ -75,7 +77,6 @@ fun AiTimelineReviewPage(navController: NavHostController) {
     var error by remember { mutableStateOf<String?>(null) }
     var rawExpanded by remember { mutableStateOf(false) }
     var doneVersion by remember { mutableStateOf(0) }
-    val savedLabel = stringResource(R.string.ai_skill_saved_note)
     val weekLabel = stringResource(R.string.ai_timeline_period_week)
     val monthLabel = stringResource(R.string.ai_timeline_period_month)
 
@@ -112,6 +113,9 @@ fun AiTimelineReviewPage(navController: NavHostController) {
     var mergedKeys by remember(period, result?.generatedAt) {
         mutableStateOf<Set<String>>(emptySet())
     }
+    // 合并生成草稿后待确认删除的原笔记（null = 不弹框）
+    var pendingDelete by remember { mutableStateOf<List<NoteShowBean>?>(null) }
+    val deletedLabel = stringResource(R.string.ai_timeline_merge_deleted, pendingDelete?.size ?: 0)
     val doneLoops = remember(doneVersion) { AiSkillStore.timelineDoneLoops() }
     val byId = remember(allNotes) { allNotes.associateBy { it.note.noteId } }
 
@@ -505,12 +509,13 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                         ) {
                                             if (merged) return@AiDesignGhostButton
                                             mergedKeys = mergedKeys + mergeKey
+                                            val sources = repeat.noteIds
+                                                .mapNotNull { byId[it] }
+                                                .sortedBy { it.note.createTime }
                                             // 合并稿：按日期分段保留全文，不露内部 id、不截断
                                             val body = buildString {
                                                 append(repeat.topic).append("\n")
-                                                repeat.noteIds
-                                                    .mapNotNull { byId[it] }
-                                                    .sortedBy { it.note.createTime }
+                                                sources
                                                     .forEach { bean ->
                                                         append("\n")
                                                             .append(
@@ -528,7 +533,8 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                             memosViewModel.insertOrUpdate(
                                                 Note(content = body),
                                             )
-                                            toast(savedLabel)
+                                            // 生成草稿后询问是否删除原笔记，仅保留合并后的
+                                            pendingDelete = sources
                                         }
                                     }
                                 }
@@ -602,6 +608,25 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                 }
             }
         }
+
+        // 合并后确认：删除原笔记（进回收站可恢复）或保留
+        ConfirmDialog(
+            visible = pendingDelete != null,
+            title = stringResource(R.string.ai_timeline_merge_delete_title),
+            content = stringResource(
+                R.string.ai_timeline_merge_delete_content,
+                pendingDelete?.size ?: 0,
+            ),
+            confirmText = stringResource(R.string.ai_timeline_merge_delete),
+            dismissText = stringResource(R.string.ai_timeline_merge_keep),
+            onDismissRequest = { pendingDelete = null },
+            onConfirmRequest = {
+                val targets = pendingDelete.orEmpty()
+                scope.launch { memosViewModel.moveNotesToTrash(targets) }
+                toast(deletedLabel)
+                pendingDelete = null
+            },
+        )
     }
 }
 

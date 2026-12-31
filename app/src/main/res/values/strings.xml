@@ -1388,6 +1388,11 @@
     <string name="ai_timeline_repeats">Recurring ideas</string>
     <string name="ai_timeline_merge">Merge %1$d notes into one draft</string>
     <string name="ai_timeline_merged">Merged into a draft</string>
+    <string name="ai_timeline_merge_delete_title">Delete the original notes?</string>
+    <string name="ai_timeline_merge_delete_content">The merged draft is saved. Delete the original %1$d notes and keep only the merged one? Deleted notes go to the recycle bin and can be restored.</string>
+    <string name="ai_timeline_merge_delete">Delete originals</string>
+    <string name="ai_timeline_merge_keep">Keep originals</string>
+    <string name="ai_timeline_merge_deleted">Deleted %1$d original notes (in recycle bin)</string>
     <string name="ai_timeline_compare">This period: %1$d notes · Previous period: %2$d notes</string>
     <string name="ai_timeline_raw_show">View all %1$d original notes</string>
     <string name="ai_timeline_raw_hide">Hide original notes (%1$d)</string>

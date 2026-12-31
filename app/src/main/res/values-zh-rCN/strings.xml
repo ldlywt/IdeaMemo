@@ -1386,6 +1386,11 @@
     <string name="ai_timeline_repeats">重复出现的想法</string>
     <string name="ai_timeline_merge">把 %1$d 条合并成一篇草稿</string>
     <string name="ai_timeline_merged">已合并成草稿</string>
+    <string name="ai_timeline_merge_delete_title">删除原来的笔记？</string>
+    <string name="ai_timeline_merge_delete_content">已生成合并草稿。是否删除原来的 %1$d 条笔记，仅保留合并后的？删除的笔记会进回收站，可以恢复。</string>
+    <string name="ai_timeline_merge_delete">删除原笔记</string>
+    <string name="ai_timeline_merge_keep">保留原笔记</string>
+    <string name="ai_timeline_merge_deleted">已删除 %1$d 条原笔记（在回收站）</string>
     <string name="ai_timeline_compare">本期 %1$d 条笔记 · 上期 %2$d 条</string>
     <string name="ai_timeline_raw_show">查看全部 %1$d 条原始笔记</string>
     <string name="ai_timeline_raw_hide">收起原始笔记（%1$d 条）</string>
