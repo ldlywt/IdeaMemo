@@ -701,7 +701,7 @@ class S3BackupManager @Inject constructor(
             val baselineUpdates = mutableMapOf<String, SyncIdentityStore.NoteBaseline>()
             liveNotes.forEach { bean ->
                 val uuid = uuidByNoteId.getValue(bean.note.noteId)
-                if (uuid !in failedUuids && uuid !in failureRecords) {
+                if (uuid !in failedUuids && !failureRecords.containsKey(uuid)) {
                     baselineUpdates[uuid] = NoteSyncState(
                         uuid, bean.note.updateTime,
                         BackUp.beanHash(bean, uuidByNoteId),
@@ -709,7 +709,7 @@ class S3BackupManager @Inject constructor(
                 }
             }
             mergedDeleted.forEach { (uuid, deletedAt) ->
-                if (uuid !in failureRecords) {
+                if (!failureRecords.containsKey(uuid)) {
                     baselineUpdates[uuid] = NoteSyncState(
                         uuid, deletedAt, deleted = true,
                     ).toBaseline()

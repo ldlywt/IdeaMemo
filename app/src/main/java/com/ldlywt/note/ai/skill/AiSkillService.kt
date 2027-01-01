@@ -828,7 +828,7 @@ object AiSkillService {
         val sampled = sampleCards(notes.sortedBy { it.note.createTime }, 60)
         val allowed = sampled.map { it.note.noteId }.toSet()
         val instruction = """
-            把用户$periodLabel的笔记梳理成时间线复盘，只输出 JSON，不要解释：
+            把用户${periodLabel}的笔记梳理成时间线复盘，只输出 JSON，不要解释：
             {"headline":"一句话定调","points":["要点1","要点2","要点3"],
              "threads":[{"name":"主线名","status":"进行中|已完成|刚开始","summary":"这条线一句话",
                "nodes":[{"card_id":123,"label":"关键节点一句话"}]}],

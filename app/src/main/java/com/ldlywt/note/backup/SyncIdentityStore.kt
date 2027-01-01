@@ -457,7 +457,7 @@ class SyncIdentityStore(context: Context) {
                 },
                 failures = data.failures.filterValues { it.lastAt >= failureCutoff },
                 conflictCopies = data.conflictCopies.entries
-                    .takeLast(500).associate { it.key to it.value },
+                    .toList().takeLast(500).associate { it.key to it.value },
             )
         }
     }

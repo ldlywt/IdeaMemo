@@ -515,7 +515,7 @@ fun MaskHomePage(
                     showChatTab = showChatTab,
                     syncing = syncState is SyncState.Syncing,
                     showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict ||
-                    (syncState is SyncState.Idle && syncState.pendingChanges > 0),
+                    ((syncState as? SyncState.Idle)?.pendingChanges ?: 0) > 0,
                 )
             }
         }

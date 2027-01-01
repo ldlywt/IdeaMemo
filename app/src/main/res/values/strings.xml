@@ -996,11 +996,11 @@
     <string name="sync_conflict_note_count">%1$d notes</string>
     <string name="sync_conflict_remote_file">Backup file: %1$s</string>
     <string name="sync_keep_both">Keep both (recommended)</string>
-    <string name="sync_keep_both_desc">Conflicting notes keep both versions: this phone's version is saved as a separate conflict-copy note, the computer version stays in the original. Notes only on one side are kept and merged.</string>
+    <string name="sync_keep_both_desc">Conflicting notes keep both versions: this phone\'s version is saved as a separate conflict-copy note, the computer version stays in the original. Notes only on one side are kept and merged.</string>
     <string name="sync_use_remote">Use computer version</string>
     <string name="sync_use_remote_desc">Conflicting notes use the computer version. A local copy is saved first; notes only on this phone are kept and merged, then everything syncs to converge.</string>
     <string name="sync_use_local">Use phone version</string>
-    <string name="sync_use_local_desc">Conflicting notes use this phone's version. Notes only on the computer are pulled in and kept, then this phone's version is pushed so both sides converge.</string>
+    <string name="sync_use_local_desc">Conflicting notes use this phone\'s version. Notes only on the computer are pulled in and kept, then this phone\'s version is pushed so both sides converge.</string>
     <string name="sync_resolve">Resolve conflict</string>
     <string name="sync_later">Later</string>
     <string name="sync_conflict_pending">Conflict pending · tap to resolve</string>
@@ -1540,13 +1540,13 @@
     <string name="onboard3_f2_title">Timeline review &amp; ask your notes</string>
     <string name="onboard3_f2_desc">AI traces the threads in a week or a month, and answers questions from your notes.</string>
     <string name="onboard3_f3_title">Letters, insights &amp; annual report</string>
-    <string name="onboard3_f3_desc">A letter to last year's you, deep insights, and a yearly report from real data.</string>
+    <string name="onboard3_f3_desc">A letter to last year\'s you, deep insights, and a yearly report from real data.</string>
     <string name="onboard3_note">Local mode works for everyone, free. AI features are part of the Kindling plan with your own API key, stored only on this device.</string>
     <string name="sample_dialog_title">Clear the sample notes?</string>
     <string name="sample_dialog_content">The three seaside-trip notes are samples. Clear them and only your own notes remain (samples go to the recycle bin and can be restored), or keep them alongside yours.</string>
     <string name="sample_dialog_clear">Clear &amp; start</string>
     <string name="sample_dialog_keep">Keep samples</string>
     <string name="sample_note1">Finally made it to the seaside.\nArrived just after seven in the morning; the beach was almost empty and the water a clear, bright blue.\nTook my shoes off and walked the waterline, watching my footprints wash away.\nNo plans, no rush — just sitting and watching the sea. This trip was worth it.\n#travel #seaside</string>
-    <string name="sample_note2">Timed it right as the fishing boats came in.\nCrates of fish and shrimp still dripping seawater; the stall owner said today's mantis shrimp were the fattest.\nBought a kilo and had the little shop next door steam it — so fresh it needed no sauce.\nThis everyday bustle is the most charming thing about a seaside town.\n#travel #food</string>
+    <string name="sample_note2">Timed it right as the fishing boats came in.\nCrates of fish and shrimp still dripping seawater; the stall owner said today\'s mantis shrimp were the fattest.\nBought a kilo and had the little shop next door steam it — so fresh it needed no sauce.\nThis everyday bustle is the most charming thing about a seaside town.\n#travel #food</string>
     <string name="sample_note3">Watched the whole sunset below the lighthouse.\nThe sun sank slowly into the sea and the sky turned from orange to pink and purple, so quiet.\nWhen it got dark the stars all came out, with the waves rolling in and out.\nI want to keep this day safe, to flip back to whenever I feel tired.\n#travel #lighthouse #reflection</string>
 </resources>
