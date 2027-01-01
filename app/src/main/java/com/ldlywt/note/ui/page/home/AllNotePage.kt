@@ -227,8 +227,8 @@ fun AllNotePage(
     // 批量选择时通知首页收起统一输入坞
     LaunchedEffect(selectionMode) { onSelectionModeChange(selectionMode) }
 
-    // 滚动让位上报：列表/瀑布任一离开顶部即通知首页收起标签行、收紧顶栏
-    // （输入坞常驻不收起，与聊天页统一），滚回顶部恢复。
+    // 滚动让位上报：列表/瀑布任一离开顶部即通知首页收起标签行与输入坞、收紧顶栏
+    // （聊天页同规格：滑动隐藏输入框，高度平滑伸缩不闪），滚回顶部恢复。
     // 带迟滞（离开 >48px 才收、回到 <8px 才展），
     // 避免收起后内容区变高导致临界点反复横跳。
     val chromeCollapsedState = rememberUpdatedState(chromeCollapsed)
