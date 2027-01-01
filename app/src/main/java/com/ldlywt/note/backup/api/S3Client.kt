@@ -128,6 +128,7 @@ class S3Client(
         url: HttpUrl,
         payloadHash: String,
         body: RequestBody? = null,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): Request {
         val (amzDate, dateStamp) = amzDateNow()
 
@@ -138,6 +139,7 @@ class S3Client(
             "x-amz-content-sha256" to payloadHash,
             "x-amz-date" to amzDate,
         )
+        extraHeaders.forEach { (name, value) -> headers[name.lowercase()] = value }
         val signedHeaderNames = headers.keys.joinToString(";")
         val canonicalHeaders = headers.entries.joinToString("") { "${it.key}:${it.value}\n" }
 
@@ -159,7 +161,7 @@ class S3Client(
         val kSigning = hmacSha256(kService, "aws4_request")
         val signature = hex(hmacSha256(kSigning, stringToSign))
 
-        return Request.Builder()
+        val builder = Request.Builder()
             .url(url)
             .method(method, body)
             .header("x-amz-date", amzDate)
@@ -168,7 +170,8 @@ class S3Client(
                 "Authorization",
                 "AWS4-HMAC-SHA256 Credential=$accessKey/$scope, SignedHeaders=$signedHeaderNames, Signature=$signature"
             )
-            .build()
+        extraHeaders.forEach { (name, value) -> builder.header(name, value) }
+        return builder.build()
     }
 
     private fun emptyPayloadRequest(method: String, url: HttpUrl): Request =
@@ -232,6 +235,60 @@ class S3Client(
         }
     }
 
+    data class S3ObjectData(val bytes: ByteArray, val etag: String?)
+
+    /** 下载对象并带回 ETag，供条件写（If-Match）做并发保护。 */
+    fun getObjectWithEtag(key: String): S3ObjectData {
+        val url = buildUrl(key)
+        return execute(emptyPayloadRequest("GET", url)).use { resp ->
+            S3ObjectData(resp.body?.bytes() ?: ByteArray(0), resp.header("ETag"))
+        }
+    }
+
+    /**
+     * 条件写：[ifMatch] 非空时仅当远端 ETag 仍为该值才写入，
+     * [ifNoneMatchStar] 为 true 时仅当对象不存在才写入。
+     * 前置条件不满足（412/409）返回 false 由调用方重读合并重试；
+     * 服务端不支持条件写（501/400 NotImplemented 等）抛
+     * [ConditionalWriteUnsupported]，调用方回退分片索引合并。
+     */
+    fun putObjectConditional(
+        key: String,
+        data: ByteArray,
+        contentType: String = "application/json",
+        ifMatch: String? = null,
+        ifNoneMatchStar: Boolean = false,
+    ): Boolean {
+        val extra = mutableMapOf<String, String>()
+        if (!ifMatch.isNullOrBlank()) extra["If-Match"] = ifMatch
+        if (ifNoneMatchStar) extra["If-None-Match"] = "*"
+        val url = buildUrl(key)
+        val body = data.toRequestBody(contentType.toMediaType())
+        val request = signedRequest("PUT", url, sha256Hex(data), body, extra)
+        val resp = client.newCall(request).execute()
+        resp.use {
+            when {
+                it.isSuccessful -> return true
+                it.code == 412 || it.code == 409 -> return false
+                it.code == 501 || it.code == 400 -> {
+                    val text = runCatching { it.body?.string().orEmpty() }.getOrDefault("")
+                    if ("NotImplemented" in text || "not implemented" in text.lowercase() ||
+                        "InvalidArgument" in text
+                    ) {
+                        throw ConditionalWriteUnsupported("HTTP ${it.code}: ${text.take(200)}")
+                    }
+                    throw IOException("HTTP ${it.code}: ${text.take(300)}")
+                }
+                else -> {
+                    val text = runCatching { it.body?.string().orEmpty() }.getOrDefault("")
+                    throw IOException("HTTP ${it.code}: ${text.take(300)}")
+                }
+            }
+        }
+    }
+
+    class ConditionalWriteUnsupported(message: String) : IOException(message)
+
     /** 流式下载对象到目标文件（先写 .part 再原子重命名），失败自动清理临时文件。 */
     fun downloadToFile(key: String, dest: File) {
         val url = buildUrl(key)
@@ -281,6 +338,10 @@ class S3Client(
             }
             continuation = token
         } while (!continuation.isNullOrBlank() && objects.size < 50000)
+        if (!continuation.isNullOrBlank()) {
+            // 清单被截断时绝不假装完整：清空/统计/附件判定都会因此出错
+            throw IOException("S3 list truncated at ${objects.size} objects under prefix: $prefix")
+        }
         return objects
     }
 

@@ -9,7 +9,11 @@ import androidx.annotation.Keep
 import androidx.documentfile.provider.DocumentFile
 import com.ldlywt.note.App
 import com.ldlywt.note.AppEntryPoint
+import com.ldlywt.note.backup.NoteSyncState
+import com.ldlywt.note.backup.SyncGate
+import com.ldlywt.note.backup.SyncHash
 import com.ldlywt.note.backup.SyncIdentityStore
+import com.ldlywt.note.backup.SyncMergeMode
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
@@ -17,6 +21,7 @@ import com.ldlywt.note.bean.Tag
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -272,12 +277,14 @@ object BackUp {
         uri: Uri,
         includeAttachments: Boolean = true,
         onProgress: (Float) -> Unit = {}
-    ) = withContext(Dispatchers.IO) {
-        val context = App.instance
-        context.contentResolver.openOutputStream(uri)?.use { stream ->
-            exportHtmlZip(list, stream, includeAttachments, onProgress)
+    ) = SyncGate.mutex.withLock {
+        withContext(Dispatchers.IO) {
+            val context = App.instance
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                exportHtmlZip(list, stream, includeAttachments, onProgress)
+            }
+            Unit
         }
-        Unit
     }
 
     /**
@@ -296,6 +303,10 @@ object BackUp {
         onProgress: (Float) -> Unit = {},
         failOnMissingAttachments: Boolean = false
     ) = withContext(Dispatchers.IO) {
+        // 示例笔记（待询问清/留期间）不进任何导出/同步包，不污染其他设备
+        val sampleIds = sampleNoteIds()
+        @Suppress("NAME_SHADOWING")
+        val list = list.filter { it.note.noteId !in sampleIds }
         if (includeAttachments && failOnMissingAttachments) {
             val missing = list.flatMap { bean ->
                 bean.note.attachments
@@ -367,18 +378,112 @@ object BackUp {
      */
     private suspend fun collectTombstones(): Map<String, Long> {
         val identity = SyncIdentityStore(App.instance)
+        val sampleIds = sampleNoteIds()
         val tombstones = identity.tombstones().toMutableMap()
         runCatching {
             val entryPoint =
                 EntryPointAccessors.fromApplication(App.instance, AppEntryPoint::class.java)
-            entryPoint.tagNoteRepo().queryDeletedMemosFlow().first().forEach { bean ->
+            val repo = entryPoint.tagNoteRepo()
+            val deletedBeans = repo.queryDeletedMemosFlow().first()
+            deletedBeans.forEach { bean ->
+                if (bean.note.noteId in sampleIds) return@forEach
                 val uuid = identity.peekUuid(bean.note.noteId)
                     ?: SyncIdentityStore.legacyUuid(bean.note.noteId, bean.note.createTime)
                 tombstones[uuid] = maxOf(tombstones[uuid] ?: 0L, bean.note.updateTime)
             }
+            // 彻底删除检测（P1-1）：映射里有、活笔记与回收站都没有 = 已彻底
+            // 删除（可能发生在墓碑钩子上线前或身份库恢复后），补记墓碑并解绑，
+            // 手动备份包同样带墓碑，不再漏传播。示例笔记不记。
+            val aliveIds = repo.queryAllNoteList().mapTo(HashSet()) { it.noteId } +
+                deletedBeans.map { it.note.noteId }
+            identity.allMappings().forEach { (noteId, uuid) ->
+                if (noteId !in aliveIds && noteId !in sampleIds) {
+                    val at = System.currentTimeMillis()
+                    tombstones[uuid] = maxOf(tombstones[uuid] ?: 0L, at)
+                    identity.addTombstone(uuid, at, unbindNoteId = noteId)
+                }
+            }
         }
-        identity.mergeTombstones(tombstones)
-        return tombstones
+        // 示例笔记的墓碑不外传
+        val sampleUuids = sampleIds.mapNotNull { identity.peekUuid(it) }.toSet()
+        val exportable = tombstones - sampleUuids
+        identity.mergeTombstones(exportable)
+        return exportable
+    }
+
+    /** 示例笔记 id：SettingsPreferences 标记为准，同步进身份库供各传输层共用。 */
+    suspend fun sampleNoteIds(): Set<Long> {
+        val fromPrefs = runCatching { SettingsPreferences.sampleNoteIds.first() }
+            .getOrDefault(emptyList())
+        val identity = SyncIdentityStore(App.instance)
+        // 并集：用户选「清掉」后 prefs 标记清除，但示例（回收站中）仍应
+        // 排除同步/墓碑传播，直到彻底删除时由仓库移除标记；
+        // 用户选「保留」时 UI 会显式清身份库标记，示例转为普通笔记。
+        val union = fromPrefs.toSet() + identity.sampleNoteIds()
+        identity.setSampleNoteIds(union)
+        return union
+    }
+
+    /** 本地笔记内容哈希（与 S3 DTO / WebDAV 解析共用 SyncHash 规范形）。 */
+    fun beanHash(bean: NoteShowBean, mappings: Map<Long, String>): String {
+        val note = bean.note
+        return SyncHash.of(
+            title = note.noteTitle,
+            content = note.content,
+            tags = bean.tagList.map { it.tag },
+            isCollected = note.isCollected,
+            locationInfo = note.locationInfo,
+            weatherInfo = note.weatherInfo,
+            city = note.city,
+            parentUuid = note.parentNoteId?.let { mappings[it] },
+            attachmentNames = note.attachments.filter { it.path.isNotBlank() }
+                .map { File(it.path).name },
+        )
+    }
+
+    /**
+     * 冲突副本入库（P0-3）：同条双改时落败的本地版作为独立笔记真正入库，
+     * 标题带「（冲突副本）」、打 #同步冲突副本 标签、附件与标签原样保留，
+     * 新随机 UUID 不与原笔记抢身份；同一落败版重试不重复建副本。
+     */
+    fun createConflictCopy(
+        tagNoteRepo: com.ldlywt.note.db.repo.TagNoteRepo,
+        identity: SyncIdentityStore,
+        local: NoteShowBean,
+        originUuid: String,
+        mappings: Map<Long, String>,
+    ): Long {
+        val loserHash = beanHash(local, mappings)
+        identity.conflictCopyFor(originUuid, loserHash)?.let { copyUuid ->
+            identity.noteIdFor(copyUuid)?.let { existingId ->
+                if (tagNoteRepo.queryAllIncludingDeleted()
+                        .any { it.noteId == existingId && !it.isDeleted }
+                ) {
+                    return existingId
+                }
+            }
+        }
+        val now = System.currentTimeMillis()
+        val baseTitle = local.note.noteTitle?.takeIf { it.isNotBlank() }
+            ?: local.note.content.lineSequence().firstOrNull { it.isNotBlank() }
+                ?.trim()?.take(30)
+            ?: "笔记"
+        val copy = local.note.copy(
+            noteId = 0L,
+            noteTitle = "$baseTitle（冲突副本）",
+            createTime = now,
+            updateTime = now,
+            isDeleted = false,
+            parentNoteId = local.note.noteId,
+            attachments = local.note.attachments.toList(),
+        )
+        val copyId = tagNoteRepo.insertWithExplicitTags(
+            copy, local.tagList + Tag(tag = "同步冲突副本"),
+        )
+        val copyUuid = java.util.UUID.randomUUID().toString()
+        identity.bind(copyId, copyUuid)
+        identity.registerConflictCopy(originUuid, loserHash, copyUuid)
+        return copyId
     }
 
     /** 同笔记同名附件的导出文件名：重名时加内容哈希后缀，避免 zip 内互相覆盖。 */
@@ -472,7 +577,11 @@ object BackUp {
             writer.append("<div class=\"memo\" data-date=\"${escapeHtml(dateMonth)}\"")
             writer.append(" data-tags=\"${escapeHtml(tagListStr)}\"")
             if (identity != null) {
+                writer.append(" data-sync-version=\"2\"")
                 writer.append(" data-uuid=\"${escapeHtml(mappings[note.noteId].orEmpty())}\"")
+                writer.append(
+                    " data-hash=\"" + escapeHtml(beanHash(noteShowBean, mappings)) + "\""
+                )
                 writer.append(" data-create-time=\"${note.createTime}\"")
                 writer.append(" data-update-time=\"${note.updateTime}\"")
                 writer.append(" data-collected=\"${if (note.isCollected) 1 else 0}\"")
@@ -718,12 +827,12 @@ object BackUp {
         context: Context,
         uri: Uri,
         onProgress: (Float) -> Unit = {}
-    ): Result<Int> {
+    ): Result<Int> = SyncGate.mutex.withLock {
         val entryPoint =
             EntryPointAccessors.fromApplication(context, AppEntryPoint::class.java)
         val input = context.contentResolver.openInputStream(uri)
-            ?: return Result.failure(Exception("Unable to open zip file"))
-        return input.use {
+            ?: return@withLock Result.failure(Exception("Unable to open zip file"))
+        input.use {
             importFromHtmlZip(context, it, entryPoint.tagNoteRepo(), onProgress)
         }
     }
@@ -843,6 +952,8 @@ object BackUp {
         val attachmentRefs: List<ParsedAttachmentRef>,
         /** 旧包附件路径 file/{date}/{noteId}/... 里的源端 noteId，派生身份用。 */
         val sourceNoteId: Long?,
+        val hash: String = "",
+        val syncVersion: Int = 1,
     )
 
     /**
@@ -850,15 +961,19 @@ object BackUp {
      * [dedupeExisting] 为同步拉取专用：按 UUID 身份认领本地笔记更新而非
      * 产生副本（电脑端改旧笔记/只改标签都能同步回来），墓碑与回收站
      * 笔记不复活；旧包无元数据时以创建时间+标题+正文判重、单候选认领编辑版。
-     * 任一条目失败返回失败带清单，成功的先入库，基线由调用方决定不推进。
-     * 手动导入保持默认 false：照单全收，不跳过回收站同款。
+     * per-note 基线判定同条双改与异条各改：异条自动合并，同条双改按
+     * [mode] 处理（两份都留时本地版落成冲突副本笔记）。坏条目隔离记录、
+     * 缺附件降级入库，不堵死整批；成功条目的基线逐条推进。
+     * 手动导入（dedupeExisting=false）是恢复动作：不合并墓碑、不抢占
+     * 源 UUID、不清墓碑，每条都是新随机 UUID 的独立副本，无删除传播副作用。
      */
     suspend fun importFromHtmlZip(
         context: Context,
         input: java.io.InputStream,
         tagNoteRepo: com.ldlywt.note.db.repo.TagNoteRepo,
         onProgress: (Float) -> Unit = {},
-        dedupeExisting: Boolean = false
+        dedupeExisting: Boolean = false,
+        mode: SyncMergeMode = SyncMergeMode.PULL_ONLY
     ): Result<Int> = withContext(Dispatchers.IO) {
             var tempDir: File? = null
             try {
@@ -883,8 +998,10 @@ object BackUp {
                     val deletedAt = el.attr("data-deleted-at").toLongOrNull() ?: 0L
                     if (uuid.isBlank()) null else uuid to deletedAt
                 }.toMap()
-                identity.mergeTombstones(tombstones)
-                val allTombstones = identity.tombstones()
+                // 手动导入不合并墓碑：导入旧包不能把另一端活笔记删掉（P1-2）
+                if (dedupeExisting) identity.mergeTombstones(tombstones)
+                val allTombstones =
+                    if (dedupeExisting) identity.tombstones() else emptyMap()
 
                 val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ENGLISH)
                 val parsedMemos = mutableListOf<ParsedMemo>()
@@ -901,8 +1018,10 @@ object BackUp {
                         }
                         val createTime = memoElement.attr("data-create-time")
                             .toLongOrNull() ?: legacyCreateTime
-                        val updateTime = memoElement.attr("data-update-time")
-                            .toLongOrNull() ?: createTime
+                        val updateTime = SyncIdentityStore.clampFuture(
+                            memoElement.attr("data-update-time")
+                                .toLongOrNull() ?: createTime
+                        )
                         val hasMetadata = memoElement.hasAttr("data-uuid") ||
                             memoElement.hasAttr("data-update-time")
                         val tagsListAttr = memoElement.attr("data-tags-list")
@@ -967,12 +1086,45 @@ object BackUp {
                                 tags = tagList,
                                 attachmentRefs = attachmentRefs,
                                 sourceNoteId = sourceNoteId,
+                                hash = memoElement.attr("data-hash").trim().ifBlank {
+                                    SyncHash.of(
+                                        title = memoElement.select(".title").first()
+                                            ?.text()?.trim()?.ifBlank { null },
+                                        content = contentText,
+                                        tags = tagList.map { it.tag },
+                                        isCollected =
+                                            memoElement.attr("data-collected") == "1",
+                                        locationInfo = memoElement.attr("data-location")
+                                            .ifBlank { null },
+                                        weatherInfo = memoElement.attr("data-weather")
+                                            .ifBlank { null },
+                                        city = memoElement.attr("data-city")
+                                            .ifBlank { null },
+                                        parentUuid = memoElement
+                                            .attr("data-parent-uuid").trim()
+                                            .ifBlank { null },
+                                        attachmentNames =
+                                            attachmentRefs.map { it.name },
+                                    )
+                                },
+                                syncVersion = memoElement.attr("data-sync-version")
+                                    .toIntOrNull() ?: 1,
                             )
                         )
                     } catch (e: Exception) {
                         failures.add("parse memo #${index + 1}: ${e.message}")
                     }
                     onProgress(0.1f + 0.3f * (index + 1).toFloat() / parseTotal)
+                }
+
+                if (parsedMemos.any { it.syncVersion > 2 }) {
+                    return@withContext Result.failure(
+                        IOException(
+                            "This backup was written by a newer IdeaMemo version " +
+                                "(sync format v${parsedMemos.maxOf { it.syncVersion }}); " +
+                                "please upgrade the app before importing or syncing."
+                        )
+                    )
                 }
 
                 // 本地状态与身份映射
@@ -983,17 +1135,46 @@ object BackUp {
                 val mappings = identity.allMappings()
                 val noteIdByUuid = mappings.entries.associate { (id, uuid) -> uuid to id }
 
+                val baselines = identity.baselines()
+                val baselineUpdates =
+                    mutableMapOf<String, SyncIdentityStore.NoteBaseline>()
+                val failureRecords = mutableMapOf<String, String>()
                 if (dedupeExisting) {
-                    tombstones.forEach { (uuid, deletedAt) ->
+                    tombstones.forEach { (uuid, rawDeletedAt) ->
+                        val deletedAt = SyncIdentityStore.clampFuture(rawDeletedAt)
                         val localId = noteIdByUuid[uuid] ?: return@forEach
                         val bean = liveById[localId] ?: return@forEach
-                        if (bean.note.updateTime <= deletedAt) {
+                        val baseline = baselines[uuid]
+                        val localState = NoteSyncState(
+                            uuid, bean.note.updateTime, beanHash(bean, mappings),
+                        )
+                        val localChanged = baseline == null ||
+                            !localState.sameAsBaseline(baseline)
+                        // 同条「本地编辑 vs 远端删除」：两份都留/用本地时保留编辑，
+                        // 用远端/普通拉取（本地未改）才移入回收站
+                        val keepLocalEdit = localChanged && baseline != null &&
+                            (mode == SyncMergeMode.KEEP_BOTH ||
+                                mode == SyncMergeMode.USE_LOCAL)
+                        if (!keepLocalEdit &&
+                            (bean.note.updateTime <= deletedAt ||
+                                mode == SyncMergeMode.USE_REMOTE || !localChanged)
+                        ) {
                             runCatching {
                                 tagNoteRepo.insertWithExplicitTags(
-                                    bean.note.copy(isDeleted = true, updateTime = deletedAt),
+                                    bean.note.copy(
+                                        isDeleted = true,
+                                        updateTime = maxOf(deletedAt, bean.note.updateTime)
+                                            .let { SyncIdentityStore.clampFuture(it) },
+                                    ),
                                     bean.tagList,
                                 )
-                            }.onFailure { e -> failures.add("trash $uuid: ${e.message}") }
+                                baselineUpdates[uuid] = NoteSyncState(
+                                    uuid, deletedAt, localState.hash, deleted = true,
+                                ).toBaseline()
+                            }.onFailure { e ->
+                                failures.add("trash $uuid: ${e.message}")
+                                failureRecords[uuid] = "trash: ${e.message}"
+                            }
                         }
                     }
                 }
@@ -1046,74 +1227,128 @@ object BackUp {
                 parsedMemos.forEachIndexed { index, memo ->
                     try {
                         val local = matchedLocal[index]
-                        val effectiveUuid = memo.uuid.ifBlank {
-                            memo.sourceNoteId?.let {
-                                SyncIdentityStore.legacyUuid(it, memo.createTime)
-                            } ?: local?.let {
-                                mappings[it.note.noteId]
-                                    ?: SyncIdentityStore.legacyUuid(
-                                        it.note.noteId, it.note.createTime
-                                    )
-                            } ?: ""
+                        // 手动导入：每条都是新身份的独立副本，不认领源 UUID
+                        val effectiveUuid = if (!dedupeExisting) {
+                            java.util.UUID.randomUUID().toString()
+                        } else {
+                            memo.uuid.ifBlank {
+                                memo.sourceNoteId?.let {
+                                    SyncIdentityStore.legacyUuid(it, memo.createTime)
+                                } ?: local?.let {
+                                    mappings[it.note.noteId]
+                                        ?: SyncIdentityStore.legacyUuid(
+                                            it.note.noteId, it.note.createTime
+                                        )
+                                } ?: ""
+                            }
                         }
                         if (dedupeExisting) {
+                            val baseline = baselines[effectiveUuid]
+                            val memoState = NoteSyncState(
+                                effectiveUuid, memo.updateTime, memo.hash,
+                            )
+                            val localState = local?.let {
+                                NoteSyncState(
+                                    effectiveUuid, it.note.updateTime,
+                                    beanHash(it, mappings), deleted = it.note.isDeleted,
+                                )
+                            }
+                            val remoteChanged = baseline == null ||
+                                !memoState.sameAsBaseline(baseline)
+                            val localChanged = localState != null &&
+                                (baseline == null ||
+                                    !localState.sameAsBaseline(baseline))
+                            val bothChanged = localChanged && remoteChanged &&
+                                localState?.sameContentAs(memoState) != true
                             val deletedAt = allTombstones[effectiveUuid] ?: 0L
-                            if (deletedAt > 0L && deletedAt >= memo.updateTime) {
-                                return@forEachIndexed
-                            }
-                            if (local != null && local.note.isDeleted &&
-                                local.note.updateTime >= memo.updateTime
-                            ) {
-                                return@forEachIndexed
-                            }
-                            if (local != null && !local.note.isDeleted && memo.hasMetadata) {
-                                if (local.note.updateTime > memo.updateTime) {
+                            when {
+                                // 墓碑压制：远端旧副本不复活；同条双改且选
+                                // 两份都留/用远端时，远端编辑胜过本地删除
+                                deletedAt > 0L && deletedAt >= memo.updateTime &&
+                                    local == null &&
+                                    !(remoteChanged && baseline != null &&
+                                        !baseline.deleted &&
+                                        (mode == SyncMergeMode.KEEP_BOTH ||
+                                            mode == SyncMergeMode.USE_REMOTE)) -> {
+                                    return@forEachIndexed
+                                }
+                                local != null && local.note.isDeleted -> {
+                                    // 本地已删：远端没改不复活；双改按模式，
+                                    // 普通拉取保留删除，两份都留/用远端复活编辑版
+                                    val resurrect = remoteChanged &&
+                                        (!localChanged ||
+                                            mode == SyncMergeMode.KEEP_BOTH ||
+                                            mode == SyncMergeMode.USE_REMOTE)
+                                    if (!resurrect) return@forEachIndexed
+                                }
+                                local != null && bothChanged -> {
+                                    when (mode) {
+                                        SyncMergeMode.PULL_ONLY,
+                                        SyncMergeMode.USE_LOCAL -> {
+                                            // 同条双改不自动覆盖，留待冲突处理/推送收敛
+                                            return@forEachIndexed
+                                        }
+                                        SyncMergeMode.KEEP_BOTH -> {
+                                            createConflictCopy(
+                                                tagNoteRepo, identity, local,
+                                                effectiveUuid, mappings,
+                                            )
+                                        }
+                                        SyncMergeMode.USE_REMOTE -> Unit
+                                    }
+                                }
+                                local != null && localChanged && !remoteChanged -> {
+                                    // 异条各改：远端这条没动，保留本地修改待推送，
+                                    // 不被远端旧版冲掉（与时间先后无关，防时钟偏斜）
                                     if (effectiveUuid.isNotBlank()) {
                                         identity.bind(local.note.noteId, effectiveUuid)
                                     }
                                     return@forEachIndexed
                                 }
-                                if (local.note.updateTime == memo.updateTime &&
-                                    !parsedDiffersFromLocal(memo, local)
-                                ) {
+                                local != null && !remoteChanged && baseline != null -> {
+                                    if (effectiveUuid.isNotBlank()) {
+                                        identity.bind(local.note.noteId, effectiveUuid)
+                                        baselineUpdates[effectiveUuid] =
+                                            memoState.toBaseline()
+                                        identity.clearFailures(listOf(effectiveUuid))
+                                    }
+                                    return@forEachIndexed
+                                }
+                                local != null && !memo.hasMetadata &&
+                                    dedupeKey(memo.createTime, memo.title, memo.content) ==
+                                    dedupeKey(
+                                        local.note.createTime, local.note.noteTitle,
+                                        local.note.content
+                                    ) && !parsedDiffersFromLocal(memo, local) -> {
                                     if (effectiveUuid.isNotBlank()) {
                                         identity.bind(local.note.noteId, effectiveUuid)
                                     }
                                     return@forEachIndexed
                                 }
-                            }
-                            if (local != null && !local.note.isDeleted && !memo.hasMetadata &&
-                                dedupeKey(memo.createTime, memo.title, memo.content) ==
-                                dedupeKey(
-                                    local.note.createTime, local.note.noteTitle,
-                                    local.note.content
-                                ) && !parsedDiffersFromLocal(memo, local)
-                            ) {
-                                if (effectiveUuid.isNotBlank()) {
-                                    identity.bind(local.note.noteId, effectiveUuid)
-                                }
-                                return@forEachIndexed
                             }
                         }
 
-                        // 附件：校验路径不逃逸、落盘唯一名；缺失则整条不入待重试
+                        // 附件：路径逃逸/包内缺失降级为缺附件入库并隔离记录，
+                        // 不再整条堵死；本地已有同名附件则复用本地文件
                         val attachments = mutableListOf<Attachment>()
-                        var attachmentFailed = false
+                        var degraded = false
                         memo.attachmentRefs.forEach { ref ->
                             val source = resolveInside(
                                 htmlFile.parentFile ?: dir, ref.src
                             )
-                            if (source == null) {
-                                attachmentFailed = true
-                                failures.add("attachment path escapes zip: ${ref.src}")
-                                return@forEach
-                            }
-                            if (!source.isFile) {
-                                val localHasIt = local?.note?.attachments
-                                    ?.any { File(it.path).name == ref.name } == true
-                                if (!localHasIt) {
-                                    attachmentFailed = true
-                                    failures.add("attachment missing in zip: ${ref.src}")
+                            if (source == null || !source.isFile) {
+                                val localAttachment = local?.note?.attachments
+                                    ?.firstOrNull { File(it.path).name == ref.name }
+                                if (localAttachment != null) {
+                                    attachments.add(localAttachment)
+                                } else {
+                                    degraded = true
+                                    val message =
+                                        "attachment missing in zip: ${ref.src}"
+                                    failures.add(message)
+                                    if (effectiveUuid.isNotBlank()) {
+                                        failureRecords[effectiveUuid] = message
+                                    }
                                 }
                                 return@forEach
                             }
@@ -1137,13 +1372,13 @@ object BackUp {
                                 )
                             )
                         }
-                        if (attachmentFailed) return@forEachIndexed
                         // 更新已有笔记但包里没带附件时保留本地附件，不摘引用
-                        val finalAttachments = if (attachments.isEmpty() && local != null) {
-                            local.note.attachments
-                        } else {
-                            attachments
-                        }
+                        val finalAttachments =
+                            if (memo.attachmentRefs.isEmpty() && local != null) {
+                                local.note.attachments
+                            } else {
+                                attachments
+                            }
 
                         val note = Note(
                             noteId = local?.note?.noteId ?: 0L,
@@ -1156,7 +1391,6 @@ object BackUp {
                             updateTime = if (memo.hasMetadata) {
                                 memo.updateTime
                             } else if (local != null) {
-                                // 旧包认领到编辑/标签变化：以发现时刻为更新时间
                                 System.currentTimeMillis()
                             } else {
                                 memo.createTime
@@ -1172,55 +1406,39 @@ object BackUp {
                                 ?: local?.note?.parentNoteId,
                             attachments = finalAttachments,
                         )
-                        if (note.noteId == 0L) {
-                            val beforeIds = tagNoteRepo.queryAllNoteList()
-                                .mapTo(HashSet()) { it.noteId }
-                            tagNoteRepo.insertWithExplicitTags(note, memo.tags)
-                            val created = tagNoteRepo.queryAllNoteList()
-                                .filter { it.noteId !in beforeIds }
-                            val createdNote = created.firstOrNull {
-                                it.createTime == memo.createTime &&
-                                    it.content == memo.content
-                            } ?: created.singleOrNull()
-                            val bindUuid = effectiveUuid.ifBlank {
-                                createdNote?.let {
-                                    SyncIdentityStore.legacyUuid(it.noteId, it.createTime)
-                                } ?: ""
-                            }
-                            if (createdNote != null && bindUuid.isNotBlank()) {
-                                // 手动导入的重复副本不抢占已有 UUID 绑定
-                                if (dedupeExisting || identity.noteIdFor(bindUuid) == null) {
-                                    identity.bind(createdNote.noteId, bindUuid)
-                                    identity.clearTombstone(bindUuid)
-                                }
-                                if (memo.parentUuid != null &&
-                                    identity.noteIdFor(memo.parentUuid) == null &&
-                                    bindUuid.isNotBlank()
-                                ) {
-                                    parentFixes.add(
-                                        Triple(bindUuid, memo.parentUuid, memo.tags)
-                                    )
-                                }
-                            }
-                        } else {
-                            tagNoteRepo.insertWithExplicitTags(note, memo.tags)
-                            if (effectiveUuid.isNotBlank()) {
-                                identity.bind(note.noteId, effectiveUuid)
+                        val savedId = tagNoteRepo.insertWithExplicitTags(note, memo.tags)
+                        if (effectiveUuid.isNotBlank() && savedId > 0L) {
+                            identity.bind(savedId, effectiveUuid)
+                            if (dedupeExisting) {
                                 identity.clearTombstone(effectiveUuid)
-                                if (memo.parentUuid != null &&
-                                    identity.noteIdFor(memo.parentUuid) == null
-                                ) {
-                                    parentFixes.add(
-                                        Triple(effectiveUuid, memo.parentUuid, memo.tags)
-                                    )
+                                if (!degraded) {
+                                    baselineUpdates[effectiveUuid] = NoteSyncState(
+                                        effectiveUuid, note.updateTime, memo.hash,
+                                    ).toBaseline()
+                                    identity.clearFailures(listOf(effectiveUuid))
                                 }
+                            }
+                            if (memo.parentUuid != null &&
+                                identity.noteIdFor(memo.parentUuid) == null
+                            ) {
+                                parentFixes.add(
+                                    Triple(effectiveUuid, memo.parentUuid, memo.tags)
+                                )
                             }
                         }
                         importedCount++
                     } catch (e: Exception) {
                         failures.add("import memo #${index + 1}: ${e.message}")
+                        val key = memo.uuid.ifBlank { "memo-${index + 1}" }
+                        failureRecords[key] = "import: ${e.message}"
                     }
                     onProgress(0.4f + 0.6f * (index + 1).toFloat() / importTotal)
+                }
+                if (baselineUpdates.isNotEmpty()) {
+                    identity.mergeBaselines(baselineUpdates)
+                }
+                if (dedupeExisting && failureRecords.isNotEmpty()) {
+                    identity.recordFailures(failureRecords)
                 }
 
                 // 追记父笔记同批导入时第二遍补 parentNoteId

@@ -85,6 +85,9 @@ class MainActivity : AppCompatActivity() {
     /** 旋转等配置变化重建时不重复触发启动自动拉取。 */
     private var isRecreated = false
 
+    /** 主界面已解锁进入后才允许回前台自动同步（锁屏期间不拉取）。 */
+    private var contentReady = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isRecreated = savedInstanceState != null
@@ -136,9 +139,20 @@ class MainActivity : AppCompatActivity() {
         }
         // 双端同步：解锁进入主界面后自动拉取（开关/仅 Wi-Fi 由引擎内部判定；
         // 撞到冲突时主页全局弹窗处理，不覆盖任何一边）
+        contentReady = true
         if (!isRecreated) {
             lifecycleScope.launch {
                 syncEngine.autoPullOnLaunch()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 后台回前台自动检查远端（引擎内节流：正常 30 分钟/有失败 5 分钟）
+        if (contentReady && !isFinishing) {
+            lifecycleScope.launch {
+                syncEngine.autoPullOnResume()
             }
         }
     }

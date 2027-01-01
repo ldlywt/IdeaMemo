@@ -98,6 +98,11 @@ class FirstTimeManager @Inject constructor() {
                 )
             }
             SettingsPreferences.markSampleNotes(ids)
+            // 同步身份库同步登记：示例笔记不推云、不参与冲突判定
+            runCatching {
+                com.ldlywt.note.backup.SyncIdentityStore(App.instance)
+                    .setSampleNoteIds(ids)
+            }
         }
     }
 

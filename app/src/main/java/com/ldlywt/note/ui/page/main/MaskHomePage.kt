@@ -222,6 +222,13 @@ fun MaskHomePage(
         scope.launch {
             if (clear) {
                 memosViewModel.clearSampleNotes(SettingsPreferences.sampleNoteIds.first())
+            } else {
+                // 保留示例 = 转为普通笔记，清除同步排除标记
+                runCatching {
+                    com.ldlywt.note.backup.SyncIdentityStore(
+                        com.ldlywt.note.App.instance
+                    ).setSampleNoteIds(emptyList())
+                }
             }
             SettingsPreferences.finishSamplePrompt()
         }
@@ -496,7 +503,8 @@ fun MaskHomePage(
                     onSelectTab = { selectTab(it) },
                     showChatTab = showChatTab,
                     syncing = syncState is SyncState.Syncing,
-                    showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict,
+                    showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict ||
+                    (syncState is SyncState.Idle && syncState.pendingChanges > 0),
                 )
             }
         }
@@ -758,13 +766,15 @@ internal fun syncStatusSubtitle(state: SyncState): String = when (state) {
     is SyncState.Syncing -> stringResource(R.string.sync_status_syncing)
     is SyncState.Conflict -> stringResource(R.string.sync_conflict_pending)
     is SyncState.Failed -> stringResource(R.string.sync_status_failed)
-    is SyncState.Idle -> if (state.lastSyncAt > 0L) {
-        stringResource(
+    is SyncState.Idle -> when {
+        state.pendingChanges > 0 -> stringResource(
+            R.string.sync_pending_changes, state.pendingChanges,
+        )
+        state.lastSyncAt > 0L -> stringResource(
             R.string.sync_last_at,
             SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(state.lastSyncAt)),
         )
-    } else {
-        stringResource(R.string.sync_status_never)
+        else -> stringResource(R.string.sync_status_never)
     }
 }
 

@@ -37,14 +37,26 @@ class SyncManager(
         }
     }
 
-    suspend fun uploadFile(fileName: String?, fileDir: String, localFile: File?): String = withContext(Dispatchers.IO) {
-
+    /**
+     * 上传文件。[overwrite]=false 时同名已存在直接报错不删除，
+     * 同步包用唯一文件名（毫秒+设备 id+随机后缀）走此路，
+     * 两台设备同秒推送不再先删后传互相覆盖。
+     */
+    suspend fun uploadFile(
+        fileName: String?,
+        fileDir: String,
+        localFile: File?,
+        overwrite: Boolean = true,
+    ): String = withContext(Dispatchers.IO) {
         try {
             val sardine = getSardine()
             val serverUrl = SharedPreferencesUtils.davServerUrl.first()
             ensureDirectoryExists(sardine, serverUrl + fileDir)
             val url = "$serverUrl$fileDir/$fileName"
             if (sardine.exists(url)) {
+                if (!overwrite) {
+                    return@withContext "Already exists: $fileDir/$fileName"
+                }
                 sardine.delete(url)
             }
             sardine.put(url, localFile, "application/x-www-form-urlencoded")
@@ -53,6 +65,22 @@ class SyncManager(
             e.printStackTrace()
             e.message.toString()
         }
+    }
+
+    /** 上传小文件字节（同步清单 manifest 用），失败抛异常由调用方处理。 */
+    suspend fun uploadBytes(fileName: String, fileDir: String, data: ByteArray) =
+        withContext(Dispatchers.IO) {
+            val sardine = getSardine()
+            val serverUrl = SharedPreferencesUtils.davServerUrl.first()
+            ensureDirectoryExists(sardine, serverUrl + fileDir)
+            sardine.put("$serverUrl$fileDir/$fileName", data)
+        }
+
+    /** 删除远端文件（同步包保留清理用），失败抛异常由调用方降级。 */
+    suspend fun deleteFileByPath(webPath: String) = withContext(Dispatchers.IO) {
+        val sardine = getSardine()
+        val serverUrl = SharedPreferencesUtils.davServerUrl.first()
+        sardine.delete(serverUrl + webPath)
     }
 
     suspend fun checkConnection(url: String, account: String, pwd: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {

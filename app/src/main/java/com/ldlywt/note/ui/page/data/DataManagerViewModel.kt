@@ -1,10 +1,11 @@
 package com.ldlywt.note.ui.page.data
 
 import android.content.Context
-import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import com.ldlywt.note.App
 import com.ldlywt.note.backup.S3BackupManager
+import com.ldlywt.note.backup.SyncGate
+import com.ldlywt.note.backup.SyncIdentityStore
 import com.ldlywt.note.backup.SyncManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.bean.Note
@@ -16,6 +17,7 @@ import com.ldlywt.note.utils.backUpFileName
 import com.ldlywt.note.utils.withIO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -80,26 +82,34 @@ class DataManagerViewModel @Inject constructor(
         context: Context,
         notes: List<NoteShowBean>,
         onProgress: (Float) -> Unit = {}
-    ): String = withIO {
-        val file = generateZipFile(context, backUpFileName, notes) { p ->
-            onProgress(p * 0.7f)
+    ): String = SyncGate.mutex.withLock {
+        // 手动备份与同步引擎共用互斥，不并发写同一 WebDAV 目录；
+        // 手动包用唯一文件名，不覆盖同小时的旧手动备份，
+        // 且引擎探针只认 IdeaMemoSync- 同步包，手动包不会被当远端新数据拉回
+        withIO {
+            val file = generateZipFile(context, backUpFileName, notes) { p ->
+                onProgress(p * 0.7f)
+            }
+            onProgress(0.8f)
+            val resultStr = syncManager.uploadFile(
+                generateBackupFileName(), getAppName(), file, overwrite = false,
+            )
+            onProgress(1f)
+            if (resultStr.startsWith("Success")) {
+                file.delete()
+            }
+            resultStr
         }
-        onProgress(0.8f)
-        // 2. 上传到 WebDAV
-        val resultStr = syncManager.uploadFile(generateBackupFileName(), getAppName(), file)
-        onProgress(1f)
-        // 3. 上传成功或失败后，可以根据需要决定是否删除私有目录文件
-        // 这里的逻辑是保留在私有目录，或者你可以选择删除
-        if (resultStr.startsWith("Success")) {
-            file.delete()
-        }
-        resultStr
     }
 
     fun generateBackupFileName(): String {
-        val dateFormatter = java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHH")
+        val dateFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS")
         val currentTime = java.time.LocalDateTime.now()
-        return "IdeaMemoHtml${dateFormatter.format(currentTime)}.zip"
+        val deviceShort = runCatching {
+            SyncIdentityStore(App.instance).deviceId().take(8)
+        }.getOrDefault("device")
+        return "IdeaMemoHtml${dateFormatter.format(currentTime)}-$deviceShort.zip"
     }
 
     private suspend fun generateZipFile(
@@ -109,9 +119,12 @@ class DataManagerViewModel @Inject constructor(
         onProgress: (Float) -> Unit = {}
     ): File = withContext(Dispatchers.IO) {
         val file = File(context.cacheDir, fileName)
-        val uri = FileProvider.getUriForFile(context, "com.ldlywt.note.provider", file)
-        // 1. 先导出到私有目录
-        BackUp.exportHtmlZip(notes, uri, includeAttachments = true, onProgress = onProgress)
+        // 流式导出到私有目录（调用方已持 SyncGate，Uri 版会重复加锁）
+        file.outputStream().use { output ->
+            BackUp.exportHtmlZip(
+                notes, output, includeAttachments = true, onProgress = onProgress,
+            )
+        }
         file
     }
 

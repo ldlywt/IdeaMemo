@@ -10,12 +10,14 @@ import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.Tag
 import com.ldlywt.note.db.repo.TagNoteRepo
+import com.ldlywt.note.utils.BackUp
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -169,15 +171,91 @@ class S3BackupManager @Inject constructor(
         return "404" in message || "NoSuchKey" in message || "Not Found" in message
     }
 
-    /** 拉云端索引：不存在（404）视为空索引；其他错误向上抛，绝不当空索引推送抹远端。 */
-    private fun fetchIndex(client: S3Client, prefix: String): S3SyncIndex? =
-        try {
-            json.decodeFromString<S3SyncIndex>(
-                client.getObject("${prefix}sync/index.json").decodeToString()
+    private data class FetchedIndex(
+        val index: S3SyncIndex?,
+        val etag: String?,
+    )
+
+    private fun checkIndexVersion(index: S3SyncIndex) {
+        if (index.version > S3SyncIndex.MAX_SUPPORTED_INDEX_VERSION) {
+            throw IOException(
+                "Cloud sync index was written by a newer IdeaMemo version " +
+                    "(index v${index.version}); please upgrade the app before syncing. " +
+                    "Refusing to overwrite it."
             )
-        } catch (e: Exception) {
-            if (isNotFound(e)) null else throw e
         }
+    }
+
+    /** 拉主索引：不存在（404）视为空；其他错误向上抛，绝不当空索引抹远端。 */
+    private fun fetchIndex(client: S3Client, prefix: String): FetchedIndex =
+        try {
+            val data = client.getObjectWithEtag("${prefix}sync/index.json")
+            val index = json.decodeFromString<S3SyncIndex>(data.bytes.decodeToString())
+            checkIndexVersion(index)
+            FetchedIndex(index, data.etag)
+        } catch (e: Exception) {
+            if (isNotFound(e)) FetchedIndex(null, null) else throw e
+        }
+
+    /**
+     * 合并主索引与各设备分片索引（sync/index-<deviceId>.json）。
+     * 并发推送时即使主索引被后写者覆盖，先写者的分片仍保留其条目，
+     * 合并后笔记不丢、不成孤儿（P0-5）。逐条按 updateTime 取新，
+     * 墓碑取最晚，附件指纹/哈希并集。
+     */
+    private fun fetchMergedIndex(client: S3Client, prefix: String): FetchedIndex {
+        val main = fetchIndex(client, prefix)
+        val shardKeys = runCatching {
+            client.listObjects("${prefix}sync/")
+                .map { it.key }
+                .filter { key ->
+                    val name = key.removePrefix("${prefix}sync/")
+                    name.startsWith("index-") && name.endsWith(".json")
+                }
+        }.getOrDefault(emptyList())
+        if (shardKeys.isEmpty()) return main
+        var merged = main.index ?: S3SyncIndex()
+        shardKeys.forEach { key ->
+            val shard = runCatching {
+                json.decodeFromString<S3SyncIndex>(
+                    client.getObject(key).decodeToString()
+                ).also { checkIndexVersion(it) }
+            }.getOrNull() ?: return@forEach
+            merged = mergeIndexes(merged, shard)
+        }
+        return FetchedIndex(merged, main.etag)
+    }
+
+    private fun mergeIndexes(a: S3SyncIndex, b: S3SyncIndex): S3SyncIndex {
+        val notes = a.notes.toMutableMap()
+        val hashes = a.attachmentHashes.toMutableMap()
+        val noteHashes = a.noteHashes.toMutableMap()
+        b.notes.forEach { (uuid, time) ->
+            val existing = notes[uuid]
+            if (existing == null || time > existing) {
+                notes[uuid] = time
+                b.noteHashes[uuid]?.let { noteHashes[uuid] = it }
+            }
+        }
+        a.noteHashes.forEach { (uuid, hash) ->
+            if (uuid !in noteHashes) noteHashes[uuid] = hash
+        }
+        hashes.putAll(b.attachmentHashes)
+        val deleted = (a.deleted.keys + b.deleted.keys).associateWith { uuid ->
+            maxOf(a.deleted[uuid] ?: 0L, b.deleted[uuid] ?: 0L)
+        }
+        return S3SyncIndex(
+            version = maxOf(a.version, b.version),
+            updatedAt = maxOf(a.updatedAt, b.updatedAt),
+            notes = notes,
+            attachments = a.attachments + b.attachments,
+            attachmentHashes = hashes,
+            deleted = deleted,
+            libraryId = a.libraryId.ifBlank { b.libraryId },
+            deviceId = a.deviceId.ifBlank { b.deviceId },
+            noteHashes = noteHashes,
+        )
+    }
 
     private fun sha256Hex(file: File): String {
         val md = MessageDigest.getInstance("SHA-256")
@@ -226,10 +304,31 @@ class S3BackupManager @Inject constructor(
      * 附件扫描全部本地笔记以补传旧笔记漏传的文件，指纹/哈希一致则零读取跳过。
      * 回收站与彻底删除的笔记记墓碑并从云端索引移除，防止其他设备复活。
      */
+    /**
+     * 推送入口：与引擎同步/手动恢复共用 SyncGate，手动备份不再与自动
+     * 同步并发写同一索引。[forceUuids] 为 USE_LOCAL 收敛时强制覆盖的
+     * 同条双改笔记（本地版为准，与时间先后无关）。
+     */
     suspend fun syncIncremental(
         notes: List<NoteShowBean>? = null,
         onProgress: (Float) -> Unit = {},
         onStage: (String) -> Unit = {},
+        forceUuids: Set<String> = emptySet(),
+        lockedByEngine: Boolean = false,
+    ): Result<S3SyncResult> =
+        if (lockedByEngine) {
+            syncIncrementalInternal(notes, onProgress, onStage, forceUuids)
+        } else {
+            SyncGate.mutex.withLock {
+                syncIncrementalInternal(notes, onProgress, onStage, forceUuids)
+            }
+        }
+
+    private suspend fun syncIncrementalInternal(
+        notes: List<NoteShowBean>? = null,
+        onProgress: (Float) -> Unit = {},
+        onStage: (String) -> Unit = {},
+        forceUuids: Set<String> = emptySet(),
     ): Result<S3SyncResult> = withContext(Dispatchers.IO) {
         val started = System.currentTimeMillis()
         reportStage(onStage, context.getString(R.string.s3_stage_preparing))
@@ -237,16 +336,26 @@ class S3BackupManager @Inject constructor(
             ?: return@withContext Result.failure(IOException("S3 not configured"))
         val prefix = normalizedPrefix()
         val fullScan = notes == null
-        val noteList = notes ?: tagNoteRepo.queryAllNoteShowBeanList()
+        // 示例笔记不推云、不参与冲突判定
+        val sampleIds = BackUp.sampleNoteIds()
+        val noteList = (notes ?: tagNoteRepo.queryAllNoteShowBeanList())
+            .filter { it.note.noteId !in sampleIds }
         val progress = ThrottledProgress(onProgress)
         try {
             // 1. 读取云端索引（404 视为空，其余失败中止，绝不当空索引抹远端）
             val indexKey = "${prefix}sync/index.json"
-            val remoteIndex = fetchIndex(client, prefix) ?: S3SyncIndex()
+            val fetched = fetchMergedIndex(client, prefix)
+            val remoteIndex = fetched.index ?: S3SyncIndex()
+            if (remoteIndex.libraryId.isNotBlank() &&
+                identity.peekLibraryId().isBlank()
+            ) {
+                identity.adoptLibraryId(remoteIndex.libraryId)
+            }
 
             // 2. 身份与墓碑
             val uuidByNoteId = ensureUuids(noteList)
             val deletedBeans = tagNoteRepo.queryDeletedMemosFlow().first()
+                .filter { it.note.noteId !in sampleIds }
             val localTombstones = mutableMapOf<String, Long>()
             deletedBeans.forEach { bean ->
                 val uuid = identity.peekUuid(bean.note.noteId)
@@ -254,11 +363,12 @@ class S3BackupManager @Inject constructor(
                 localTombstones[uuid] =
                     maxOf(localTombstones[uuid] ?: 0L, bean.note.updateTime)
             }
-            if (fullScan) {
-                // 映射里有、活笔记与回收站都没有 = 已彻底删除，记墓碑并解绑
-                // （本地 id 可能被新笔记复用，不能再指向旧 UUID）
-                val aliveIds = noteList.mapTo(HashSet()) { it.note.noteId } +
-                    deletedBeans.map { it.note.noteId }
+            run {
+                // 彻底删除检测不依赖 fullScan：手动备份/退出自动备份传了
+                // 笔记列表时同样以仓库全量为准，回收站未同步就清空也记墓碑
+                val aliveIds = tagNoteRepo.queryAllNoteList()
+                    .mapTo(HashSet()) { it.noteId } +
+                    deletedBeans.map { it.note.noteId } + sampleIds
                 identity.allMappings().forEach { (noteId, uuid) ->
                     if (noteId !in aliveIds) {
                         val at = System.currentTimeMillis()
@@ -283,29 +393,44 @@ class S3BackupManager @Inject constructor(
             noteList.forEach { bean ->
                 val uuid = uuidByNoteId.getValue(bean.note.noteId)
                 val deletedAt = mergedDeleted[uuid] ?: return@forEach
-                if (bean.note.updateTime > deletedAt) {
+                if (bean.note.updateTime > deletedAt || uuid in forceUuids) {
                     mergedDeleted.remove(uuid)
                     identity.clearTombstone(uuid)
                 } else {
                     skippedDeleted.add(uuid)
                 }
             }
+            // 索引墓碑 GC：超过一年的墓碑从索引移除（与身份库保留期一致）
+            val tombstoneCutoff =
+                System.currentTimeMillis() - 365L * 24 * 3600 * 1000
+            mergedDeleted.entries.removeAll { it.value < tombstoneCutoff }
             val liveNotes = noteList.filter {
                 uuidByNoteId.getValue(it.note.noteId) !in skippedDeleted
             }
 
-            // 3. 找出新增或修改的笔记（云端无 UUID 条目即需上传，含旧格式迁移）
+            // 3. 找出新增或修改的笔记：时间变新、哈希不同、强制覆盖、
+            // 或上轮隔离失败待重试，任一成立即上传（只改标签等哈希可发现）
+            val quarantined = identity.failures().keys
             val changed = liveNotes.filter { bean ->
                 val uuid = uuidByNoteId.getValue(bean.note.noteId)
-                (remoteIndex.notes[uuid] ?: Long.MIN_VALUE) < bean.note.updateTime
+                val remoteTime = remoteIndex.notes[uuid]
+                val remoteHash = remoteIndex.noteHashes[uuid]
+                uuid in forceUuids || uuid in quarantined ||
+                    remoteTime == null || remoteTime < bean.note.updateTime ||
+                    (remoteHash != null &&
+                        remoteHash != BackUp.beanHash(bean, uuidByNoteId))
             }
             val changedUuids = changed.mapTo(HashSet()) { uuidByNoteId.getValue(it.note.noteId) }
 
             // 4. 附件增量：一次列目录拿云端清单（失败中止），本地扫描并比对
             val includeAttachments = SharedPreferencesUtils.s3BackupAttachments.first()
             val pendingAttachments = mutableListOf<AttachmentPlan>()
-            val attachmentFingerprints = remoteIndex.attachments.toMutableMap()
-            val attachmentHashes = remoteIndex.attachmentHashes.toMutableMap()
+            val attachmentFingerprints =
+                ConcurrentHashMap(remoteIndex.attachments)
+            val attachmentHashes =
+                ConcurrentHashMap(remoteIndex.attachmentHashes)
+            val failureRecords = ConcurrentHashMap<String, String>()
+            var missingAttachmentCount = 0
             val plansByUuid = mutableMapOf<String, List<AttachmentPlan>>()
             var totalAttachments = 0
             if (includeAttachments) {
@@ -313,7 +438,15 @@ class S3BackupManager @Inject constructor(
                     .associate { it.key to it.size }
                 val (entries, missing) = collectAttachmentEntries(liveNotes, prefix, uuidByNoteId)
                 if (missing.isNotEmpty()) {
-                    throw failureList("Local attachments missing", missing)
+                    // 本地附件缺失降级：笔记照常上传、缺失项隔离记录待重试，
+                    // 不再一条坏附件堵死整批同步（毒丸）
+                    missingAttachmentCount = missing.size
+                    missing.forEach { entry ->
+                        val uuid = entry.removePrefix("note ")
+                            .substringBefore(' ')
+                        failureRecords[uuid] = entry
+                    }
+                    Log.w(TAG, "local attachments missing, degraded: $missing")
                 }
                 totalAttachments = entries.size
                 entries.groupBy { it.uuid }.forEach { (uuid, plans) ->
@@ -366,8 +499,9 @@ class S3BackupManager @Inject constructor(
             val done = AtomicInteger(0)
             val gate = Semaphore(6)
             val failures = ConcurrentHashMap.newKeySet<String>()
+            val failedUuids = ConcurrentHashMap.newKeySet<String>()
 
-            // 5. 并发上传变更笔记 JSON（key=UUID）
+            // 5. 并发上传变更笔记 JSON（key=UUID）；单条失败隔离，不堵整批
             if (changed.isNotEmpty()) {
                 reportStage(onStage, context.getString(R.string.s3_stage_uploading_notes))
             }
@@ -386,6 +520,8 @@ class S3BackupManager @Inject constructor(
                         }.onFailure { e ->
                             Log.e(TAG, "upload note failed: $uuid", e)
                             failures.add("note $uuid: ${e.message}")
+                            failedUuids.add(uuid)
+                            failureRecords[uuid] = "upload note: ${e.message}"
                         }
                         progress.report(0.95f * done.incrementAndGet() / total)
                     }
@@ -409,85 +545,230 @@ class S3BackupManager @Inject constructor(
                         }.onFailure { e ->
                             Log.e(TAG, "upload attachment failed: ${plan.key}", e)
                             failures.add("attachment ${plan.key}: ${e.message}")
+                            failedUuids.add(plan.uuid)
+                            failureRecords[plan.uuid] =
+                                "upload attachment: ${e.message}"
                         }
                         progress.report(0.95f * done.incrementAndGet() / total)
                     }
                 }
             }
             attachmentTasks.forEach { it.await() }
-            if (failures.isNotEmpty()) throw failureList("S3 upload", failures.toList())
 
-            // 7. 删除云端已墓碑笔记的对象（只删索引里仍存在的，避免无谓请求）
-            val tombstoneKeys = mergedDeleted.keys.filter { it in remoteIndex.notes }
+            // 7. 墓碑 GC：删云端笔记对象 + 其附件对象，云端不再只增不减。
+            // 删除失败隔离记录，下轮推送凭墓碑重试，不堵其他笔记。
+            val tombstoneNoteKeys = mergedDeleted.keys
+                .filter { it in remoteIndex.notes }
                 .map { "${prefix}notes/$it.json" }
-            if (tombstoneKeys.isNotEmpty()) {
-                val deleteTasks = tombstoneKeys.map { key ->
+            val attachmentKeysToDelete = runCatching {
+                client.listObjects("${prefix}attachments/file/")
+                    .map { it.key }
+                    .filter { key ->
+                        mergedDeleted.keys.any { uuid -> "/$uuid/" in key }
+                    }
+            }.getOrDefault(emptyList())
+            val deleteKeys = tombstoneNoteKeys + attachmentKeysToDelete
+            if (deleteKeys.isNotEmpty()) {
+                val deleteTasks = deleteKeys.map { key ->
                     async(Dispatchers.IO) {
                         gate.withPermit {
                             runCatching { client.deleteObject(key) }
-                                .onFailure { e -> failures.add("delete $key: ${e.message}") }
+                                .onFailure { e ->
+                                    failures.add("delete $key: ${e.message}")
+                                    val uuid = mergedDeleted.keys
+                                        .firstOrNull { "/$it/" in key || it in key }
+                                    if (uuid != null) {
+                                        failureRecords[uuid] =
+                                            "delete tombstoned: ${e.message}"
+                                    }
+                                }
                         }
                     }
                 }
                 deleteTasks.forEach { it.await() }
-                if (failures.isNotEmpty()) throw failureList("S3 delete tombstoned", failures.toList())
+                attachmentKeysToDelete.forEach { key ->
+                    attachmentFingerprints.remove(key)
+                    attachmentHashes.remove(key)
+                }
             }
 
-            // 8. 合并并上传索引：保留远端独有记录，移除墓碑与已迁移的旧数字 key
-            val mergedNotes = remoteIndex.notes.toMutableMap()
-            mergedDeleted.keys.forEach { mergedNotes.remove(it) }
+            // 8. 索引写入：先写本设备分片，再条件写合并主索引（重试合并）。
+            // 本机 authored 条目 = 成功上传/已一致的活笔记 + 墓碑；
+            // 失败条目不进索引、不推进基线，下轮凭隔离记录重试。
+            val authoredNotes = mutableMapOf<String, Long>()
+            val authoredHashes = mutableMapOf<String, String>()
             liveNotes.forEach { bean ->
                 val uuid = uuidByNoteId.getValue(bean.note.noteId)
-                if (bean.note.updateTime > (mergedNotes[uuid] ?: Long.MIN_VALUE)) {
-                    mergedNotes[uuid] = bean.note.updateTime
-                }
-                // 本地已迁移的旧数字 key 不再保留（对象仍在云端，旧客户端
-                // 读不到索引条目即不会再导入，避免旧端复活/覆盖）
-                mergedNotes.remove(bean.note.noteId.toString())
+                if (uuid in failedUuids) return@forEach
+                authoredNotes[uuid] = bean.note.updateTime
+                authoredHashes[uuid] = BackUp.beanHash(bean, uuidByNoteId)
             }
-            skippedDeleted.forEach { mergedNotes.remove(it) }
-            client.putObject(
-                indexKey,
-                json.encodeToString(
-                    S3SyncIndex.serializer(),
-                    S3SyncIndex(
-                        updatedAt = System.currentTimeMillis(),
-                        notes = mergedNotes,
-                        attachments = attachmentFingerprints,
-                        attachmentHashes = attachmentHashes,
-                        deleted = mergedDeleted,
-                    )
-                ).toByteArray(Charsets.UTF_8),
-                "application/json",
+            val libraryId = remoteIndex.libraryId.ifBlank { identity.libraryId() }
+            val deviceId = identity.deviceId()
+            val now = System.currentTimeMillis()
+            val shardIndex = S3SyncIndex(
+                updatedAt = now,
+                notes = authoredNotes,
+                attachments = attachmentFingerprints.filterKeys { key ->
+                    authoredNotes.keys.any { uuid -> "/$uuid/" in key }
+                },
+                attachmentHashes = attachmentHashes.filterKeys { key ->
+                    authoredNotes.keys.any { uuid -> "/$uuid/" in key }
+                },
+                deleted = mergedDeleted,
+                libraryId = libraryId,
+                deviceId = deviceId,
+                noteHashes = authoredHashes,
             )
-
-            // 9. 全量打包快照（流式写临时文件再上传，不整份进内存）。
-            // 仅整库扫描时生成；快照缺远端独有笔记时恢复端会逐个补拉。
-            if (fullScan) {
-                uploadSnapshot(
-                    client, prefix,
-                    liveNotes.map { bean ->
-                        bean.toDto(
-                            uuidByNoteId.getValue(bean.note.noteId),
-                            uuidByNoteId,
-                            plansByUuid[uuidByNoteId.getValue(bean.note.noteId)].orEmpty(),
-                        )
-                    },
+            runCatching {
+                client.putObject(
+                    "${prefix}sync/index-$deviceId.json",
+                    json.encodeToString(S3SyncIndex.serializer(), shardIndex)
+                        .toByteArray(Charsets.UTF_8),
+                    "application/json",
                 )
+            }.onFailure { e ->
+                Log.w(TAG, "shard index write failed: ${e.message}")
+            }
+            var indexWritten = false
+            var attempt = 0
+            while (!indexWritten && attempt < 4) {
+                attempt++
+                val latest = if (attempt == 1) fetched else fetchMergedIndex(client, prefix)
+                val base = latest.index ?: S3SyncIndex()
+                val mergedNotes = base.notes.toMutableMap()
+                val mergedHashes = base.noteHashes.toMutableMap()
+                mergedDeleted.keys.forEach { uuid ->
+                    val noteTime = mergedNotes[uuid]
+                    if (noteTime == null || (mergedDeleted[uuid] ?: 0L) >= noteTime) {
+                        mergedNotes.remove(uuid)
+                        mergedHashes.remove(uuid)
+                    }
+                }
+                authoredNotes.forEach { (uuid, time) ->
+                    val existing = mergedNotes[uuid]
+                    if (uuid in forceUuids || existing == null || time >= existing) {
+                        mergedNotes[uuid] = time
+                        authoredHashes[uuid]?.let { mergedHashes[uuid] = it }
+                    }
+                }
+                liveNotes.forEach { bean ->
+                    mergedNotes.remove(bean.note.noteId.toString())
+                    mergedHashes.remove(bean.note.noteId.toString())
+                }
+                skippedDeleted.forEach {
+                    mergedNotes.remove(it)
+                    mergedHashes.remove(it)
+                }
+                val mergedIndex = S3SyncIndex(
+                    updatedAt = System.currentTimeMillis(),
+                    notes = mergedNotes,
+                    attachments = attachmentFingerprints,
+                    attachmentHashes = attachmentHashes,
+                    deleted = mergedDeleted,
+                    libraryId = base.libraryId.ifBlank { libraryId },
+                    deviceId = deviceId,
+                    noteHashes = mergedHashes,
+                )
+                val payload = json.encodeToString(
+                    S3SyncIndex.serializer(), mergedIndex,
+                ).toByteArray(Charsets.UTF_8)
+                indexWritten = try {
+                    client.putObjectConditional(
+                        indexKey, payload,
+                        ifMatch = latest.etag,
+                        ifNoneMatchStar = latest.index == null,
+                    )
+                } catch (e: S3Client.ConditionalWriteUnsupported) {
+                    // 服务端不支持条件写：分片索引已保底，主索引无条件合并写
+                    Log.w(TAG, "conditional write unsupported, shard fallback: ${e.message}")
+                    client.putObject(indexKey, payload, "application/json")
+                    true
+                }
+                if (!indexWritten) {
+                    Log.w(TAG, "index conditional write conflict, retry $attempt")
+                }
+            }
+            if (!indexWritten) {
+                throw IOException(
+                    "S3 index kept changing during push (concurrent device?); " +
+                        "shard index saved, please retry sync."
+                )
+            }
+
+            // 9. per-note 基线：成功条目推进，失败/缺附件条目隔离待重试
+            val baselineUpdates = mutableMapOf<String, SyncIdentityStore.NoteBaseline>()
+            liveNotes.forEach { bean ->
+                val uuid = uuidByNoteId.getValue(bean.note.noteId)
+                if (uuid !in failedUuids && uuid !in failureRecords) {
+                    baselineUpdates[uuid] = NoteSyncState(
+                        uuid, bean.note.updateTime,
+                        BackUp.beanHash(bean, uuidByNoteId),
+                    ).toBaseline()
+                }
+            }
+            mergedDeleted.forEach { (uuid, deletedAt) ->
+                if (uuid !in failureRecords) {
+                    baselineUpdates[uuid] = NoteSyncState(
+                        uuid, deletedAt, deleted = true,
+                    ).toBaseline()
+                }
+            }
+            identity.mergeBaselines(baselineUpdates)
+            identity.clearFailures(baselineUpdates.keys)
+            if (failureRecords.isNotEmpty()) {
+                identity.recordFailures(failureRecords)
+            }
+            identity.gc()
+
+            // 10. 全量打包快照（缓存，失败降级不堵同步；恢复端缺条目逐个补拉）
+            if (fullScan) {
+                runCatching {
+                    uploadSnapshot(
+                        client, prefix,
+                        liveNotes.filter {
+                            uuidByNoteId.getValue(it.note.noteId) !in failedUuids
+                        }.map { bean ->
+                            bean.toDto(
+                                uuidByNoteId.getValue(bean.note.noteId),
+                                uuidByNoteId,
+                                plansByUuid[uuidByNoteId.getValue(bean.note.noteId)]
+                                    .orEmpty(),
+                            )
+                        },
+                        libraryId,
+                    )
+                }.onFailure { e ->
+                    Log.w(TAG, "snapshot upload degraded: ${e.message}")
+                }
             }
             progress.report(1f, force = true)
             Log.i(TAG, "sync done: uploadedNotes=${changed.size}, " +
                 "uploadedAttachments=${pendingAttachments.size}, " +
-                "skippedAttachments=${totalAttachments - pendingAttachments.size}, " +
+                "failures=${failures.size}, missingAttachments=$missingAttachmentCount, " +
                 "cost=${System.currentTimeMillis() - started}ms")
-            Result.success(
-                S3SyncResult(
-                    noteCount = changed.size,
-                    attachmentCount = pendingAttachments.size,
-                    missingAttachmentCount = 0,
-                    skippedDeletedCount = skippedDeleted.size,
+            if (failures.isNotEmpty() || missingAttachmentCount > 0) {
+                Result.failure(
+                    failureList(
+                        "S3 upload (isolated, will retry next sync)",
+                        failures.toList() +
+                            if (missingAttachmentCount > 0) {
+                                listOf("$missingAttachmentCount local attachment(s) missing")
+                            } else {
+                                emptyList()
+                            },
+                    )
                 )
-            )
+            } else {
+                Result.success(
+                    S3SyncResult(
+                        noteCount = changed.size,
+                        attachmentCount = pendingAttachments.size,
+                        missingAttachmentCount = 0,
+                        skippedDeletedCount = skippedDeleted.size,
+                    )
+                )
+            }
         } catch (e: Exception) {
             Log.e(TAG, "sync failed", e)
             Result.failure(e)
@@ -581,16 +862,27 @@ class S3BackupManager @Inject constructor(
                     )
                 },
             tags = tagList.map { it.tag },
+            hash = BackUp.beanHash(this, uuidByNoteId),
         )
     }
 
     /** 流式上传 gzip 快照：JSON 直接编码进 gzip 临时文件，避免三份全量拷贝。 */
     @OptIn(ExperimentalSerializationApi::class)
-    private fun uploadSnapshot(client: S3Client, prefix: String, dtos: List<S3NoteDto>) {
+    private fun uploadSnapshot(
+        client: S3Client, prefix: String, dtos: List<S3NoteDto>,
+        libraryId: String = "",
+    ) {
         val tmp = File(context.cacheDir, "s3-snapshot-${System.currentTimeMillis()}.json.gz")
         try {
             GZIPOutputStream(tmp.outputStream().buffered()).use { gz ->
-                json.encodeToStream(S3NoteSnapshot.serializer(), S3NoteSnapshot(dtos), gz)
+                json.encodeToStream(
+                    S3NoteSnapshot.serializer(),
+                    S3NoteSnapshot(
+                        notes = dtos, libraryId = libraryId,
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                    gz,
+                )
             }
             client.putObject("${prefix}sync/snapshot.json.gz", tmp, "application/gzip")
         } finally {
@@ -605,7 +897,14 @@ class S3BackupManager @Inject constructor(
         try {
             client.downloadToFile("${prefix}sync/snapshot.json.gz", tmp)
             return GZIPInputStream(tmp.inputStream().buffered()).use { input ->
-                json.decodeFromStream(S3NoteSnapshot.serializer(), input).notes
+                val snapshot = json.decodeFromStream(S3NoteSnapshot.serializer(), input)
+                if (snapshot.version > 2) {
+                    throw IOException(
+                        "Cloud snapshot was written by a newer IdeaMemo version; " +
+                            "please upgrade the app before syncing."
+                    )
+                }
+                snapshot.notes
             }
         } finally {
             tmp.delete()
@@ -617,12 +916,28 @@ class S3BackupManager @Inject constructor(
     /**
      * 从云端恢复：按 UUID 身份合并（本地映射落回 noteId，查不到新建，
      * 绝不用远端 noteId 直接入库覆盖撞号笔记）；墓碑/回收站笔记不复活，
-     * 远端墓碑把本地副本移入回收站。任一笔记/附件失败都返回失败带清单，
-     * 成功的先入库，失败的留待下次重试（不推进基线）。
+     * 远端墓碑把本地副本移入回收站。per-note 基线区分同条双改与异条
+     * 各改，同条双改按 [mode] 处理（两份都留时本地版落冲突副本）。
+     * 坏条目/缺附件隔离降级，不堵整批；成功条目逐条推进基线。
      */
     suspend fun restoreIncremental(
         onProgress: (Float) -> Unit = {},
         onStage: (String) -> Unit = {},
+        mode: SyncMergeMode = SyncMergeMode.PULL_ONLY,
+        lockedByEngine: Boolean = false,
+    ): Result<Int> =
+        if (lockedByEngine) {
+            restoreIncrementalInternal(onProgress, onStage, mode)
+        } else {
+            SyncGate.mutex.withLock {
+                restoreIncrementalInternal(onProgress, onStage, mode)
+            }
+        }
+
+    private suspend fun restoreIncrementalInternal(
+        onProgress: (Float) -> Unit = {},
+        onStage: (String) -> Unit = {},
+        mode: SyncMergeMode = SyncMergeMode.PULL_ONLY,
     ): Result<Int> =
         withContext(Dispatchers.IO) {
             val started = System.currentTimeMillis()
@@ -638,14 +953,27 @@ class S3BackupManager @Inject constructor(
                 // 清单/索引拉取失败即中止（404 索引除外，走旧格式兜底）
                 val remoteAttachments = client.listObjects("${prefix}attachments/file/")
                     .associate { it.key to it.size }
-                val remoteIndex = fetchIndex(client, prefix)
+                val remoteIndex = fetchMergedIndex(client, prefix).index
                 val indexMap = remoteIndex?.notes.orEmpty()
+                val indexHashes = remoteIndex?.noteHashes.orEmpty()
                 val remoteDeleted = remoteIndex?.deleted.orEmpty()
+                if (!remoteIndex?.libraryId.isNullOrBlank() &&
+                    identity.peekLibraryId().isBlank()
+                ) {
+                    identity.adoptLibraryId(remoteIndex!!.libraryId)
+                }
                 identity.mergeTombstones(remoteDeleted)
                 val tombstones = identity.tombstones()
+                val baselines = identity.baselines()
+                val baselineUpdates =
+                    mutableMapOf<String, SyncIdentityStore.NoteBaseline>()
+                val failureRecords = mutableMapOf<String, String>()
 
+                val sampleIds = BackUp.sampleNoteIds()
                 val liveBeans = tagNoteRepo.queryAllNoteShowBeanList()
+                    .filter { it.note.noteId !in sampleIds }
                 val deletedBeans = tagNoteRepo.queryDeletedMemosFlow().first()
+                    .filter { it.note.noteId !in sampleIds }
                 val liveById = liveBeans.associateBy { it.note.noteId }
                 val deletedById = deletedBeans.associateBy { it.note.noteId }
                 val mappings = identity.allMappings()
@@ -656,19 +984,43 @@ class S3BackupManager @Inject constructor(
 
                 // 远端墓碑传播：本地仍存活且未晚于删除时间被编辑 -> 移入回收站
                 var trashed = 0
-                remoteDeleted.forEach { (uuid, deletedAt) ->
+                remoteDeleted.forEach { (uuid, rawDeletedAt) ->
+                    val deletedAt = SyncIdentityStore.clampFuture(rawDeletedAt)
                     val localId = noteIdByUuid[uuid] ?: return@forEach
                     val bean = liveById[localId] ?: return@forEach
-                    if (bean.note.updateTime <= deletedAt) {
+                    val baseline = baselines[uuid]
+                    val localState = NoteSyncState(
+                        uuid, bean.note.updateTime, BackUp.beanHash(bean, mappings),
+                    )
+                    val localChanged = baseline == null ||
+                        !localState.sameAsBaseline(baseline)
+                    val keepLocalEdit = localChanged && baseline != null &&
+                        (mode == SyncMergeMode.KEEP_BOTH ||
+                            mode == SyncMergeMode.USE_LOCAL)
+                    if (!keepLocalEdit &&
+                        (bean.note.updateTime <= deletedAt ||
+                            mode == SyncMergeMode.USE_REMOTE || !localChanged)
+                    ) {
                         runCatching {
                             synchronized(this@S3BackupManager) {
                                 tagNoteRepo.insertWithExplicitTags(
-                                    bean.note.copy(isDeleted = true, updateTime = deletedAt),
+                                    bean.note.copy(
+                                        isDeleted = true,
+                                        updateTime = SyncIdentityStore.clampFuture(
+                                            maxOf(deletedAt, bean.note.updateTime)
+                                        ),
+                                    ),
                                     bean.tagList,
                                 )
                             }
                             trashed++
-                        }.onFailure { e -> failures.add("trash $uuid: ${e.message}") }
+                            baselineUpdates[uuid] = NoteSyncState(
+                                uuid, deletedAt, localState.hash, deleted = true,
+                            ).toBaseline()
+                        }.onFailure { e ->
+                            failures.add("trash $uuid: ${e.message}")
+                            failureRecords[uuid] = "trash: ${e.message}"
+                        }
                     }
                 }
 
@@ -680,10 +1032,18 @@ class S3BackupManager @Inject constructor(
                         val deletedAt = tombstones[key] ?: 0L
                         if (deletedAt >= remoteTime) return@forEach
                         val localId = noteIdByUuid[key]
-                        val local = localId?.let { liveById[it]?.note ?: deletedById[it]?.note }
-                        if (local == null || local.updateTime < remoteTime) {
-                            candidateUuids.add(key)
+                        val localBean = localId?.let { liveById[it] ?: deletedById[it] }
+                        val remoteHash = indexHashes[key]
+                        val needsPull = when {
+                            localBean == null -> true
+                            key in identity.failures() -> true
+                            remoteHash != null ->
+                                remoteHash != BackUp.beanHash(localBean, mappings) ||
+                                    localBean.note.isDeleted
+                            else -> localBean.note.updateTime < remoteTime ||
+                                localBean.note.isDeleted
                         }
+                        if (needsPull) candidateUuids.add(key)
                     } else {
                         val legacyId = key.toLongOrNull() ?: return@forEach
                         val local = liveById[legacyId]?.note ?: deletedById[legacyId]?.note
@@ -764,13 +1124,21 @@ class S3BackupManager @Inject constructor(
                     val uuid: String,
                     val localNote: Note?,
                     val attachments: List<RestoreAttachmentPlan>,
+                    val degraded: Boolean = false,
+                    val dtoHash: String = "",
+                    val effectiveUpdateTime: Long = 0L,
                 )
                 val planned = mutableListOf<PlannedNote>()
                 val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
                 pendingDtos.forEach { dto ->
                     val uuid = dto.effectiveUuid
                     val deletedAt = tombstones[uuid] ?: 0L
-                    if (deletedAt >= dto.updateTime && deletedAt > 0L) return@forEach
+                    if (deletedAt >= dto.updateTime && deletedAt > 0L &&
+                        mode != SyncMergeMode.USE_REMOTE &&
+                        mode != SyncMergeMode.KEEP_BOTH
+                    ) {
+                        return@forEach
+                    }
                     val mappedId = noteIdByUuid[uuid]
                     val localNote = when {
                         mappedId != null ->
@@ -790,31 +1158,84 @@ class S3BackupManager @Inject constructor(
                             Triple(dto.createTime, dto.title, dto.content)
                         ]
                     }
-                    // 本地回收站版本不旧于远端 = 已删除，不复活
-                    if (localNote != null && localNote.isDeleted &&
-                        localNote.updateTime >= dto.updateTime
-                    ) {
+                    val localBean = localNote?.let {
+                        liveById[it.noteId] ?: deletedById[it.noteId]
+                    }
+                    val effectiveUpdateTime =
+                        SyncIdentityStore.clampFuture(dto.updateTime)
+                    val dtoHash = dto.hash.ifBlank {
+                        SyncHash.of(
+                            title = dto.title, content = dto.content,
+                            tags = dto.tags, isCollected = dto.isCollected,
+                            locationInfo = dto.locationInfo,
+                            weatherInfo = dto.weatherInfo, city = dto.city,
+                            parentUuid = dto.parentUuid,
+                            attachmentNames = dto.attachments.map {
+                                File(it.fileName).name
+                            },
+                        )
+                    }
+                    if (dto.schemaVersion > 2) {
+                        failures.add("note $uuid written by newer app version, skipped")
+                        failureRecords[uuid] =
+                            "newer schema v${dto.schemaVersion}, upgrade app"
                         return@forEach
                     }
-                    // 本地版本更新则保留本地（冲突由引擎层处理，这里不覆盖）
-                    if (localNote != null && !localNote.isDeleted &&
-                        localNote.updateTime > dto.updateTime
-                    ) {
-                        // 仍绑定身份，避免下次重复判断
-                        identity.bind(localNote.noteId, uuid)
-                        return@forEach
+                    val baseline = baselines[uuid]
+                    val remoteState = NoteSyncState(uuid, effectiveUpdateTime, dtoHash)
+                    val localState = localBean?.let {
+                        NoteSyncState(
+                            uuid, it.note.updateTime,
+                            BackUp.beanHash(it, mappings),
+                            deleted = it.note.isDeleted,
+                        )
                     }
-                    if (localNote != null && !localNote.isDeleted &&
-                        localNote.updateTime == dto.updateTime &&
-                        !dtoDiffersFromLocal(dto, liveById[localNote.noteId])
-                    ) {
-                        identity.bind(localNote.noteId, uuid)
-                        return@forEach
+                    val remoteChanged = baseline == null ||
+                        !remoteState.sameAsBaseline(baseline)
+                    val localChanged = localState != null &&
+                        (baseline == null || !localState.sameAsBaseline(baseline))
+                    val bothChanged = localChanged && remoteChanged &&
+                        localState?.sameContentAs(remoteState) != true
+                    when {
+                        localNote != null && localNote.isDeleted -> {
+                            val resurrect = remoteChanged &&
+                                (!localChanged ||
+                                    mode == SyncMergeMode.KEEP_BOTH ||
+                                    mode == SyncMergeMode.USE_REMOTE)
+                            if (!resurrect) return@forEach
+                        }
+                        localBean != null && bothChanged -> {
+                            when (mode) {
+                                SyncMergeMode.PULL_ONLY,
+                                SyncMergeMode.USE_LOCAL -> return@forEach
+                                SyncMergeMode.KEEP_BOTH -> BackUp.createConflictCopy(
+                                    tagNoteRepo, identity, localBean, uuid, mappings,
+                                )
+                                SyncMergeMode.USE_REMOTE -> Unit
+                            }
+                        }
+                        localBean != null && localChanged && !remoteChanged -> {
+                            identity.bind(localBean.note.noteId, uuid)
+                            return@forEach
+                        }
+                        localBean != null && !remoteChanged && baseline != null -> {
+                            identity.bind(localBean.note.noteId, uuid)
+                            baselineUpdates[uuid] = remoteState.toBaseline()
+                            identity.clearFailures(listOf(uuid))
+                            return@forEach
+                        }
+                        localBean != null && baseline == null &&
+                            localState?.sameContentAs(remoteState) == true -> {
+                            identity.bind(localBean.note.noteId, uuid)
+                            baselineUpdates[uuid] = remoteState.toBaseline()
+                            return@forEach
+                        }
                     }
-                    // 附件计划一次算清（落盘名确定性，两阶段一致）
+                    // 附件计划：云端缺附件降级入库（正文先到、隔离待重试），
+                    // 一端关附件上传时另一端不再永久失败
                     val dateDir = dateFmt.format(Date(dto.createTime))
                     val attachmentPlans = mutableListOf<RestoreAttachmentPlan>()
-                    var attachmentMissing = false
+                    var degraded = false
                     dto.attachments.forEach { attachment ->
                         val type = runCatching { Attachment.Type.valueOf(attachment.type) }
                             .getOrDefault(Attachment.Type.GENERIC)
@@ -829,12 +1250,21 @@ class S3BackupManager @Inject constructor(
                         ).distinct()
                         val key = keyCandidates.firstOrNull { it in remoteAttachments }
                         if (key == null) {
-                            attachmentMissing = true
-                            failures.add("remote attachment missing: ${keyCandidates.first()}")
+                            val localHasIt = localBean?.note?.attachments
+                                ?.any { File(it.path).name == fileName } == true
+                            if (!localHasIt) {
+                                degraded = true
+                                val message =
+                                    "remote attachment missing: ${keyCandidates.first()}"
+                                failures.add(message)
+                                failureRecords[uuid] = message
+                            }
                             return@forEach
                         }
                         val remoteSize = remoteAttachments.getValue(key)
-                        val dest = resolveRestoreDest(type, dateDir, fileName, remoteSize, attachment.sha256)
+                        val dest = resolveRestoreDest(
+                            type, dateDir, fileName, remoteSize, attachment.sha256,
+                        )
                         attachmentPlans.add(
                             RestoreAttachmentPlan(
                                 dto = attachment,
@@ -846,11 +1276,13 @@ class S3BackupManager @Inject constructor(
                             )
                         )
                     }
-                    if (attachmentMissing) {
-                        // 附件不全的笔记不入库，留待下次重试，避免摘引用后永不补
-                        return@forEach
-                    }
-                    planned.add(PlannedNote(dto, uuid, localNote, attachmentPlans))
+                    planned.add(
+                        PlannedNote(
+                            dto, uuid, localNote, attachmentPlans,
+                            degraded = degraded, dtoHash = dtoHash,
+                            effectiveUpdateTime = effectiveUpdateTime,
+                        )
+                    )
                 }
 
                 // 阶段 2：附件文件级并发下载（按 key+dest 去重）
@@ -884,24 +1316,26 @@ class S3BackupManager @Inject constructor(
                 }
                 dlTasks.forEach { it.await() }
 
-                // 阶段 3：入库（附件全成功的才入），新建笔记认领新 id 并绑 UUID
+                // 阶段 3：入库。附件下载失败的条目降级入库（缺该附件），
+                // 隔离记录待下轮重试，不再整条不入堵死同步
                 reportStage(onStage, context.getString(R.string.s3_stage_importing))
                 var imported = 0
                 val parentFixes = mutableListOf<Triple<String, String, List<Tag>>>()
                 planned.forEachIndexed { index, plan ->
-                    if (plan.attachments.any { it.key in failedKeys }) {
-                        return@forEachIndexed
-                    }
                     val dto = plan.dto
-                    val attachments = plan.attachments.map { attachmentPlan ->
-                        Attachment(
-                            type = attachmentPlan.type,
-                            path = attachmentPlan.dest.absolutePath,
-                            fileName = attachmentPlan.dest.name,
-                            description = attachmentPlan.dto.description
-                                .ifBlank { attachmentPlan.dest.name },
-                        )
-                    }
+                    val downloadDegraded =
+                        plan.attachments.any { it.key in failedKeys }
+                    val attachments = plan.attachments
+                        .filter { it.key !in failedKeys }
+                        .map { attachmentPlan ->
+                            Attachment(
+                                type = attachmentPlan.type,
+                                path = attachmentPlan.dest.absolutePath,
+                                fileName = attachmentPlan.dest.name,
+                                description = attachmentPlan.dto.description
+                                    .ifBlank { attachmentPlan.dest.name },
+                            )
+                        }
                     val note = Note(
                         noteId = plan.localNote?.noteId ?: 0L,
                         noteTitle = dto.title,
@@ -910,7 +1344,7 @@ class S3BackupManager @Inject constructor(
                         weatherInfo = dto.weatherInfo,
                         city = dto.city,
                         createTime = dto.createTime,
-                        updateTime = dto.updateTime,
+                        updateTime = plan.effectiveUpdateTime,
                         isCollected = dto.isCollected,
                         isDeleted = false,
                         parentNoteId = dto.parentUuid?.let { identity.noteIdFor(it) }
@@ -921,29 +1355,21 @@ class S3BackupManager @Inject constructor(
                     val tags = dto.tags.filter { it.isNotBlank() }
                         .map { Tag(tag = it.trim()) }
                     runCatching {
-                        synchronized(this@S3BackupManager) {
-                            if (note.noteId == 0L) {
-                                val beforeIds = tagNoteRepo.queryAllNoteList()
-                                    .mapTo(HashSet()) { it.noteId }
-                                tagNoteRepo.insertWithExplicitTags(note, tags)
-                                val created = tagNoteRepo.queryAllNoteList()
-                                    .filter { it.noteId !in beforeIds }
-                                val createdNote = created.firstOrNull {
-                                    it.createTime == dto.createTime &&
-                                        it.content == dto.content
-                                } ?: created.singleOrNull()
-                                if (createdNote != null) {
-                                    identity.bind(createdNote.noteId, plan.uuid)
-                                } else {
-                                    failures.add("bind identity failed: ${plan.uuid}")
-                                }
-                            } else {
-                                tagNoteRepo.insertWithExplicitTags(note, tags)
-                                identity.bind(note.noteId, plan.uuid)
-                            }
+                        val savedId = synchronized(this@S3BackupManager) {
+                            tagNoteRepo.insertWithExplicitTags(note, tags)
                         }
+                        if (savedId > 0L) identity.bind(savedId, plan.uuid)
                         identity.clearTombstone(plan.uuid)
                         imported++
+                        if (!plan.degraded && !downloadDegraded) {
+                            baselineUpdates[plan.uuid] = NoteSyncState(
+                                plan.uuid, plan.effectiveUpdateTime, plan.dtoHash,
+                            ).toBaseline()
+                            identity.clearFailures(listOf(plan.uuid))
+                        } else if (downloadDegraded) {
+                            failureRecords[plan.uuid] =
+                                "attachment download failed, will retry"
+                        }
                         if (dto.parentUuid != null &&
                             identity.noteIdFor(dto.parentUuid) == null
                         ) {
@@ -952,6 +1378,7 @@ class S3BackupManager @Inject constructor(
                     }.onFailure { e ->
                         Log.e(TAG, "import note failed: ${plan.uuid}", e)
                         failures.add("import ${plan.uuid}: ${e.message}")
+                        failureRecords[plan.uuid] = "import: ${e.message}"
                     }
                     if (index % 25 == 0 || index == planned.lastIndex) {
                         progress.report(0.85f + 0.15f * (index + 1) / planned.size.coerceAtLeast(1))
@@ -974,11 +1401,23 @@ class S3BackupManager @Inject constructor(
                     }
                 }
 
+                if (baselineUpdates.isNotEmpty()) {
+                    identity.mergeBaselines(baselineUpdates)
+                }
+                if (failureRecords.isNotEmpty()) {
+                    identity.recordFailures(failureRecords)
+                }
+                identity.gc()
                 progress.report(1f, force = true)
                 Log.i(TAG, "restore done: imported=$imported, trashed=$trashed, " +
                     "failures=${failures.size}, cost=${System.currentTimeMillis() - started}ms")
                 if (failures.isNotEmpty()) {
-                    Result.failure(failureList("S3 restore", failures.toList()))
+                    Result.failure(
+                        failureList(
+                            "S3 restore (isolated, will retry next sync)",
+                            failures.toList(),
+                        )
+                    )
                 } else {
                     Result.success(imported + trashed)
                 }
@@ -1069,57 +1508,105 @@ class S3BackupManager @Inject constructor(
 
     // ---- 云端数据管理 ----
 
-    /** 云端数据统计：笔记数、附件数、占用空间。未配置或查询失败返回 null（不当空库）。 */
+    /** IdeaMemo 在云端占用的已知前缀；统计/清空只碰这些，绝不扫整个 bucket。 */
+    private fun knownPrefixes(prefix: String): List<String> =
+        listOf("${prefix}notes/", "${prefix}attachments/", "${prefix}sync/")
+
+    private fun listKnownObjects(client: S3Client, prefix: String) =
+        knownPrefixes(prefix).flatMap { client.listObjects(it) }
+
+    /** 云端数据统计（只计已知前缀）。未配置或查询失败返回 null（不当空库）。 */
     suspend fun cloudStats(): S3CloudStats? = withContext(Dispatchers.IO) {
         val client = currentClient() ?: return@withContext null
         val prefix = normalizedPrefix()
-        val all = runCatching { client.listObjects(prefix) }.getOrNull()
+        val all = runCatching { listKnownObjects(client, prefix) }.getOrNull()
             ?: return@withContext null
         S3CloudStats(
-            noteCount = all.count { it.key.startsWith("${prefix}notes/") && it.key.endsWith(".json") },
-            attachmentCount = all.count { it.key.startsWith("${prefix}attachments/") },
+            noteCount = all.count {
+                it.key.startsWith("${prefix}notes/") && it.key.endsWith(".json")
+            },
+            attachmentCount = all.count {
+                it.key.startsWith("${prefix}attachments/")
+            },
             totalBytes = all.sumOf { it.size },
         )
     }
 
-    /** 清空云端全部数据（笔记、附件、索引及遗留的 zip）。本地数据不受影响；清单拉取失败返回 false。 */
-    suspend fun clearCloud(onProgress: (Float) -> Unit = {}): Boolean = withContext(Dispatchers.IO) {
-        val client = currentClient() ?: return@withContext false
-        val prefix = normalizedPrefix()
-        val all = runCatching { client.listObjects(prefix) }.getOrNull()
-            ?: return@withContext false
-        if (all.isEmpty()) return@withContext true
-        val progress = ThrottledProgress(onProgress)
-        val done = AtomicInteger(0)
-        val gate = Semaphore(6)
-        val tasks = all.map { info ->
-            async(Dispatchers.IO) {
-                gate.withPermit {
-                    val ok = runCatching {
-                        client.deleteObject(info.key)
-                        true
-                    }.getOrDefault(false)
-                    progress.report(done.incrementAndGet().toFloat() / all.size)
-                    ok
+    /**
+     * 清空云端 IdeaMemo 数据：只删已知前缀 notes//attachments//sync/
+     * 下的对象。prefix 为空（默认）时也绝不列删整个 bucket，共用 bucket
+     * 里其他应用的数据不受影响（P0-1）。本地数据不受影响。
+     */
+    suspend fun clearCloud(onProgress: (Float) -> Unit = {}): Boolean =
+        SyncGate.mutex.withLock {
+            withContext(Dispatchers.IO) {
+                val client = currentClient() ?: return@withContext false
+                val prefix = normalizedPrefix()
+                val all = runCatching { listKnownObjects(client, prefix) }
+                    .getOrNull() ?: return@withContext false
+                if (all.isEmpty()) return@withContext true
+                val progress = ThrottledProgress(onProgress)
+                val done = AtomicInteger(0)
+                val gate = Semaphore(6)
+                val tasks = all.map { info ->
+                    async(Dispatchers.IO) {
+                        gate.withPermit {
+                            val ok = runCatching {
+                                client.deleteObject(info.key)
+                                true
+                            }.getOrDefault(false)
+                            progress.report(
+                                done.incrementAndGet().toFloat() / all.size
+                            )
+                            ok
+                        }
+                    }
                 }
+                tasks.all { it.await() }.also { progress.report(1f, force = true) }
             }
         }
-        tasks.all { it.await() }.also { progress.report(1f, force = true) }
-    }
 
-    /** 远端同步版本：索引 updatedAt（远端版本时间戳）与云端笔记数。 */
-    data class RemoteSyncVersion(val updatedAt: Long, val noteCount: Int)
+    /** 远端同步版本：合并索引的 updatedAt、笔记数、库 id 与 per-note 状态。 */
+    data class RemoteSyncVersion(
+        val updatedAt: Long,
+        val noteCount: Int,
+        val libraryId: String = "",
+        val states: Map<String, NoteSyncState> = emptyMap(),
+    )
 
     /**
-     * 读取远端同步版本（只拉 sync/index.json 一个小对象），与桌面端同名方法一致。
-     * 未配置或云端从未同步（无索引）返回 null；网络/凭据错误向上抛，
-     * 由同步引擎区分「云端为空」与「连不上」，避免误判为首次推送覆盖。
+     * 读取远端同步版本（主索引+分片合并）。未配置或云端从未同步返回 null；
+     * 网络/凭据/版本过高错误向上抛，引擎据此区分空云端与连不上。
      */
     suspend fun remoteSyncVersion(): RemoteSyncVersion? = withContext(Dispatchers.IO) {
         val client = currentClient() ?: return@withContext null
         val prefix = normalizedPrefix()
-        val index = fetchIndex(client, prefix) ?: return@withContext null
-        RemoteSyncVersion(updatedAt = index.updatedAt, noteCount = index.notes.size)
+        val index = fetchMergedIndex(client, prefix).index
+            ?: return@withContext null
+        val states = mutableMapOf<String, NoteSyncState>()
+        index.notes.forEach { (uuid, time) ->
+            if (SyncIdentityStore.isUuid(uuid)) {
+                states[uuid] = NoteSyncState(
+                    uuid, SyncIdentityStore.clampFuture(time),
+                    index.noteHashes[uuid].orEmpty(),
+                )
+            }
+        }
+        index.deleted.forEach { (uuid, deletedAt) ->
+            val existing = states[uuid]
+            if (existing == null || deletedAt >= existing.updateTime) {
+                states[uuid] = NoteSyncState(
+                    uuid, SyncIdentityStore.clampFuture(deletedAt),
+                    existing?.hash.orEmpty(), deleted = true,
+                )
+            }
+        }
+        RemoteSyncVersion(
+            updatedAt = index.updatedAt,
+            noteCount = index.notes.size,
+            libraryId = index.libraryId,
+            states = states,
+        )
     }
 
     // ---- 自动同步 ----
@@ -1133,9 +1620,17 @@ class S3BackupManager @Inject constructor(
     suspend fun autoBackupOnExit(notes: List<NoteShowBean>? = null) = withContext(Dispatchers.IO) {
         runCatching {
             if (!SharedPreferencesUtils.s3AutoBackup.first()) return@withContext false
+            // 用户已断开同步：退出自动备份一并停跑，不再绕过断开上传含墓碑数据；
+            // 手动备份不受影响。重新选择同步通道后恢复。
+            if (SharedPreferencesUtils.syncDisconnected.first()) {
+                return@withContext false
+            }
+            val selected = SharedPreferencesUtils.syncProvider.first()
             val engineOwnsS3 = SharedPreferencesUtils.proActivated.first() &&
-                !SharedPreferencesUtils.syncDisconnected.first() &&
-                SharedPreferencesUtils.syncProvider.first() == SyncProvider.S3.key
+                (selected == SyncProvider.S3.key ||
+                    (selected.isBlank() &&
+                        SharedPreferencesUtils.s3Configured.first() &&
+                        !SharedPreferencesUtils.davLoginSuccess.first()))
             if (engineOwnsS3) return@withContext false
             val limit = SharedPreferencesUtils.s3DailyLimit.first()
             if (limit >= 0) {
