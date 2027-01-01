@@ -185,16 +185,18 @@ jobs:
           generate_release_notes: false
           body: |
             ### 中文
-            - 全新 Muse 视觉：浅灰底白卡、四图标胶囊底栏、五套主题色与深浅模式即时切换
-            - 首页卡片 12 行折叠「显示全文」、顶底滚动让位与速记按钮、统一空状态托盘图
-            - 详情/编辑全屏文档版与飞书字号体系，控件尺寸与间距统一
-            - 8 页年度总结报告、AI 长回答纯 Compose 可滚动、AI 标签自动写入正文末尾
-            - 修复搜索高亮、图片大图预览、flomo 导入、相关笔记去重与数据同步去重
+            - 聊天双流程快速记录：本地分诊融合打标签 / AI 静默打标签，首页可手动切换本地与 AI 模式
+            - AI 新增「时间线梳理」按周期复盘主线与节点；功能页右上角问号说明用途与数据去向，Skill 等结果预览改 Markdown 渲染
+            - 同步全面加固：UUID 身份防撞号、异条各改自动合并与冲突副本入库、WebDAV 无损往返，修复正式包 WebDAV 报错（#91）；同步 Tab 对所有人开放
+            - 全新三页欢迎引导与海边旅行示例笔记，首次新增时可选择一键清理示例数据
+            - 首页输入坞改上下两行并随滚动平滑伸缩，切 Tab 淡入不跳动，列表标题居中、按钮尺寸统一
+            - 修复生物识别不可用放行与局域网分享过期、同名图附错图、详情页搜索命中标记定位（#76 / #89）及若干稳定性问题
 
             ### English
-            - Fresh Muse look: light-gray canvas with white cards, four-icon capsule bottom nav, five accent themes with instant light/dark switching
-            - 12-line card folding with "Show full", scroll-aware top/bottom bars and quick-capture button, unified empty-state tray
-            - Full-screen document detail/editor with Feishu typography and consistent control sizing
-            - 8-page annual recap, scrollable pure-Compose AI answers, AI tags appended to note body
-            - Fixes for search highlighting, full-size image preview, flomo import, related-note dedup and sync dedup
+            - Dual-flow quick capture: local triage with tag merging or silent AI tagging, with a manual Local/AI switch on the home screen
+            - New AI Timeline Review to trace threads and milestones by period; a help sheet explains each AI feature and where data goes, and result previews now render as Markdown
+            - Major sync hardening: collision-proof UUID identities, automatic per-note merge with conflict copies, lossless WebDAV round-trip, and a fix for the release-build WebDAV error (#91); the Sync tab is now open to everyone
+            - Fresh three-step onboarding with seaside sample notes and a one-tap prompt to clear sample data on your first capture
+            - Two-row input dock with smooth scroll-aware resizing, jitter-free tab fade transitions, centered list titles, and unified button sizing
+            - Fixes for biometric fallback and LAN share expiry, mismatched image attachments, tappable search-match markers on detail pages (#76 / #89), and stability improvements
           fail_on_unmatched_files: false
