@@ -92,7 +92,7 @@ import com.ldlywt.note.component.ImageCard
 import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.backup.SyncState
 import com.ldlywt.note.ui.page.SortTime
-import com.ldlywt.note.ui.page.data.SyncSettingsPage
+import com.ldlywt.note.ui.page.data.DataManagerPage
 import com.ldlywt.note.ui.page.data.SyncViewModel
 import com.ldlywt.note.ui.page.home.AllNotePage
 import com.ldlywt.note.ui.page.home.MoreMenuItem
@@ -127,8 +127,8 @@ import java.util.Locale
  * （设置关掉聊天页后底栏只剩列表/AI/同步，首页默认列表），
  * 无文字、灰胶囊滑动选中；顶栏只留左汉堡 + 居中标题，搜索与 ⋮ 只在列表页
  * 右上角（列表内容区不加搜索胶囊）。输入坞在底栏上方，聊天/列表共用，
- * AI / 数据同步不显示；数据同步为内嵌同步设置页。
- * 薪火门控：未开启点 AI / 数据同步都跳薪火计划页。
+ * AI / 数据同步不显示；数据同步为内嵌数据管理页（备份/导入导出/WebDAV/S3 对所有人开放）。
+ * 薪火门控：只有 AI 与「手机电脑同步」在薪火计划内，数据同步 tab 本身不门控。
  */
 @OptIn(UnstableSaltApi::class)
 @Composable
@@ -229,13 +229,14 @@ fun MaskHomePage(
         pendingAddAction = null
     }
 
-    // 首页 AI 与数据同步都是薪火计划权益：未开启时点底栏图标不进对应页，
-    // 改跳薪火计划页。DataStore 异步读取，用 first() 取真实值，
+    // 只有首页 AI 是薪火计划权益：未开启时点底栏 AI 图标不进对应页，
+    // 改跳薪火计划页。数据同步 tab 对所有人开放（基础备份/导入导出/WebDAV/S3），
+    // 仅页内的「手机电脑同步」入口门控。DataStore 异步读取，用 first() 取真实值，
     // 避免 collectAsState 初始 false 误判已开启用户。
     fun selectTab(tab: Int, onAiAllowed: () -> Unit = {}) {
         // 聊天页已隐藏时，任何落到聊天 tab 的入口都改落列表
         val target = if (tab == 0 && !showChatTab) 1 else tab
-        if (target != 2 && target != 3) {
+        if (target != 2) {
             onSelectedTabChange(target)
             return
         }
@@ -250,14 +251,23 @@ fun MaskHomePage(
         }
     }
 
-    // ⋮ 菜单 / 抽屉的同步入口统一落到底栏数据同步页（薪火门控同上）
-    fun openSync() = selectTab(3)
+    // ⋮ 菜单的「手机电脑同步」入口：双端同步是薪火权益，未开启跳薪火计划页，
+    // 与侧边栏入口、数据同步页内入口门控一致（数据同步 tab 本身不门控）
+    fun openSync() {
+        scope.launch {
+            if (SharedPreferencesUtils.proActivated.first()) {
+                navController.navigate(Screen.SyncSettings) { launchSingleTop = true }
+            } else {
+                navController.navigate(Screen.DonatePage) { launchSingleTop = true }
+            }
+        }
+    }
 
-    // 状态恢复后若停在 AI / 数据同步但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回首页 tab
+    // 状态恢复后若停在 AI 但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回首页 tab
     LaunchedEffect(selectedTab) {
         // 切 tab 先展开顶/底，落点页若停在滚动中部会由其滚动上报再收起
         chromeCollapsed = false
-        if ((selectedTab == 2 || selectedTab == 3) && !SharedPreferencesUtils.proActivated.first()) {
+        if (selectedTab == 2 && !SharedPreferencesUtils.proActivated.first()) {
             onSelectedTabChange(homeTab)
             navController.navigate(Screen.DonatePage) { launchSingleTop = true }
         }
@@ -382,7 +392,7 @@ fun MaskHomePage(
                             chromeCollapsed = chromeEffectivelyCollapsed,
                             onChromeCollapsedChange = { chromeCollapsed = it },
                         )
-                        3 -> SyncSettingsPage(
+                        3 -> DataManagerPage(
                             navController = navController,
                             embedded = true,
                         )

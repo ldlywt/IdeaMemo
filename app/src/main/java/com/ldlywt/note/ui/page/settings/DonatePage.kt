@@ -432,7 +432,7 @@ fun ProPage(navController: NavHostController) {
     }
 }
 
-/** 薪火权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）/ 桌面端数据同步。 */
+/** 薪火权益清单卡片：AI 智能总结 / 向笔记提问 / 高级分享长图（纸张免费）/ 手机电脑同步（数据同步 tab 的基础备份功能免费开放）。 */
 @Composable
 private fun ProBenefitsCard(
     activated: Boolean = true,

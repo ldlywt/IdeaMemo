@@ -117,6 +117,7 @@ import com.moriafly.salt.ui.UnstableSaltApi
 import com.moriafly.salt.ui.dialog.BasicDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -127,10 +128,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/**
+ * 数据管理页：概览、手机电脑同步入口、导入导出、WebDAV / S3 备份。
+ * 基础数据功能对所有人开放，仅「手机电脑同步」是薪火权益（入口处门控）。
+ * 底栏「数据同步」tab 内嵌时由首页顶栏提供标题，本页不再渲染自己的标题栏。
+ */
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun DataManagerPage(
-    navController: NavHostController, viewModel: DataManagerViewModel = hiltViewModel()
+    navController: NavHostController,
+    viewModel: DataManagerViewModel = hiltViewModel(),
+    embedded: Boolean = false,
 ) {
     val tokens = LocalDensityTokens.current
     val noteState = LocalMemosState.current
@@ -145,6 +153,10 @@ fun DataManagerPage(
     var showHelpDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current as AppCompatActivity
     var webInputDialog: Boolean by remember { mutableStateOf(false) }
+    // null=尚未读到，先不显示「薪火」标，避免已开启用户闪一下标
+    val proActivated by remember {
+        SharedPreferencesUtils.proActivated.map<Boolean, Boolean?> { it }
+    }.collectAsState(initial = null)
     val autoBackSwitchState = SharedPreferencesUtils.localAutoBackup.collectAsState(false)
     val jianGuoCloudSwitchState = SharedPreferencesUtils.davLoginSuccess.collectAsState(false)
     val davServerUrl = SharedPreferencesUtils.davServerUrl.collectAsState("")
@@ -434,14 +446,16 @@ fun DataManagerPage(
         modifier = Modifier
             .fillMaxSize()
             .background(color = SaltTheme.colors.background)
-            .statusBarsPadding()
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding())
     ) {
-        TitleBar(
-            onBack = {
-                navController.debouncedPopBackStack()
-            },
-            text = R.string.local_data_manager.str
-        )
+        if (!embedded) {
+            TitleBar(
+                onBack = {
+                    navController.debouncedPopBackStack()
+                },
+                text = R.string.local_data_manager.str
+            )
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = tokens.spaceXs, bottom = 40.dp),
@@ -464,8 +478,11 @@ fun DataManagerPage(
                         icon = Icons.Outlined.Sync,
                         title = R.string.sync_title.str,
                         desc = R.string.sync_entry_desc.str,
+                        // 未开启薪火时行尾标「薪火」，点按跳薪火计划页
+                        trailingText = if (proActivated != false) null
+                        else R.string.hub_pro_badge.str,
                         onClick = {
-                            // 桌面端数据同步是薪火计划权益：未开启时改跳薪火计划页
+                            // 手机电脑同步是薪火计划权益：未开启时改跳薪火计划页
                             scope.launch {
                                 if (SharedPreferencesUtils.proActivated.first()) {
                                     navController.navigate(Screen.SyncSettings) {

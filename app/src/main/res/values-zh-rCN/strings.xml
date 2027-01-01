@@ -258,7 +258,7 @@
     <string name="pro_share_card_title">高级分享长图</string>
     <string name="pro_share_card_sub">海报、简约、夜读、水墨 4 种长图风格，纸张风格永久免费。</string>
     <string name="pro_share_hint">打开任意笔记，点击分享即可使用这些风格</string>
-    <string name="pro_sync_hint">开启薪火计划后即可使用桌面端数据同步</string>
+    <string name="pro_sync_hint">开启薪火计划后即可使用手机电脑同步</string>
 
     <string name="pro_donate_title">薪火计划</string>
     <string name="pro_benefits_title">薪火计划权益</string>
@@ -268,7 +268,7 @@
     <string name="pro_benefit_qa_desc">基于你的笔记内容提问，让 AI 结合笔记为你解答。</string>
     <string name="pro_benefit_share_title">高级分享长图</string>
     <string name="pro_benefit_share_desc">海报、简约、夜读、水墨 4 种专属长图风格，纸张风格免费。</string>
-    <string name="pro_benefit_sync_title">桌面端数据同步</string>
+    <string name="pro_benefit_sync_title">手机电脑同步</string>
     <string name="pro_benefit_sync_desc">手机与电脑使用同一个 WebDAV 或 S3 账号，笔记自动保持一致。</string>
 
     <!-- Support hub: Pro / Campfire / Share (independent) -->
