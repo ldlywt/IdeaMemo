@@ -1,7 +1,5 @@
 package com.ldlywt.note.db.repo
 
-import androidx.room.Query
-import androidx.room.Transaction
 import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
@@ -12,7 +10,6 @@ import com.ldlywt.note.db.dao.NoteDao
 import com.ldlywt.note.db.dao.NoteTagCrossRefDao
 import com.ldlywt.note.db.dao.TagDao
 import com.ldlywt.note.db.dao.TagNoteDao
-import com.ldlywt.note.utils.CityRegexUtils
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.deleteAttachmentFile
@@ -26,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.zeroturnaround.zip.FileSource.pair
 import java.util.regex.Matcher
 
 class TagNoteRepo(
@@ -211,24 +207,32 @@ class TagNoteRepo(
      * 仅更新单条笔记正文并按新正文重建标签关联与计数。
      * 用 noteDao.update 而非 insert(REPLACE)，避免级联删除该笔记的评论/提醒等关联数据。
      */
-    @Query("")
-    @Transaction
     fun updateNoteContent(note: Note, newContent: String) {
-        val oldTagNames = noteTagCrossRefDao.queryTagNamesByNoteId(note.noteId)
-        note.content = newContent
-        note.updateTime = System.currentTimeMillis()
-        noteDao.update(note)
-        noteTagCrossRefDao.deleteCrossRefsByNoteId(note.noteId)
+        // repo 不是 DAO，@Transaction 在这里不生效，多表写入必须用 runInTransaction 包裹
+        database.runInTransaction { updateNoteContentLocked(note, newContent) }
+    }
+
+    /** 须在 runInTransaction 内调用。基于库中最新行改写，避免旧副本覆盖并发编辑的其它字段。 */
+    private fun updateNoteContentLocked(note: Note, newContent: String) {
+        val fresh = noteDao.queryAnyById(note.noteId) ?: return
+        val oldTagNames = noteTagCrossRefDao.queryTagNamesByNoteId(fresh.noteId)
+        fresh.content = newContent
+        fresh.updateTime = System.currentTimeMillis()
+        noteDao.update(fresh)
+        // 同步调用方手里的副本，避免它之后拿旧正文再保存
+        note.content = fresh.content
+        note.updateTime = fresh.updateTime
+        noteTagCrossRefDao.deleteCrossRefsByNoteId(fresh.noteId)
         val newTags = TopicUtils.getTopicListByString(newContent)
         if (newTags.isEmpty()) {
             val tempTag = Tag(tag = "")
             tagDao.insertOrUpdate(tempTag)
-            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = note.noteId, tag = ""))
+            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = fresh.noteId, tag = ""))
             recountAndCleanupTags(oldTagNames + "")
         } else {
             newTags.forEach {
                 tagDao.insertOrUpdate(it)
-                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = note.noteId, tag = it.tag))
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = fresh.noteId, tag = it.tag))
             }
             recountAndCleanupTags(oldTagNames + newTags.map { it.tag })
         }
@@ -242,8 +246,6 @@ class TagNoteRepo(
      * - 事务内改写正文（含回收站）、重建受影响笔记的关联，最后统一重算计数并清理空标签；
      * - 用 noteDao.update 而非 insert(REPLACE)，不触碰评论/提醒等关联数据。
      */
-    @Query("")
-    @Transaction
     fun applyTagMapping(mapping: Map<String, String>, onProgress: (Float) -> Unit = {}) {
         val normalized = mapping.mapNotNull { (k, v) ->
             val oldBase = k.removePrefix("#").trim().trim('/')
@@ -254,7 +256,11 @@ class TagNoteRepo(
             onProgress(1f)
             return
         }
+        database.runInTransaction { applyTagMappingLocked(normalized, onProgress) }
+    }
 
+    /** 须在 runInTransaction 内调用：整批映射要么全落库，要么全回滚。 */
+    private fun applyTagMappingLocked(normalized: Map<String, String>, onProgress: (Float) -> Unit) {
         // 通过关联表 + 正文粗筛收集所有可能受影响的笔记（含回收站，与 renameTag 保持一致）
         val affectedIds = normalized.keys
             .flatMap { base ->
@@ -299,19 +305,19 @@ class TagNoteRepo(
      * 兜底迁移关联表里残留的旧标签（历史数据中正文可能没有对应 #标签 token）。
      * 先就地改名，再删除未能迁移的旧关联，保证精简后不再残留旧标签。
      */
-    @Query("")
-    @Transaction
     fun remapOrphanTagCrossRefs(mapping: Map<String, String>) {
-        mapping.forEach { (oldBase, newBase) ->
-            val oldName = if (oldBase.startsWith("#")) oldBase else "#$oldBase"
-            val newName = if (newBase.startsWith("#")) newBase else "#$newBase"
-            noteTagCrossRefDao.updateCrossRefTag(oldName, newName)
-            tagDao.queryAllTagList()
-                .filter { it.tag.startsWith("$oldName/") }
-                .forEach { child ->
-                    noteTagCrossRefDao.updateCrossRefTag(child.tag, newName + child.tag.removePrefix(oldName))
-                }
-            noteTagCrossRefDao.deleteCrossRefsByTag(oldName)
+        database.runInTransaction {
+            mapping.forEach { (oldBase, newBase) ->
+                val oldName = if (oldBase.startsWith("#")) oldBase else "#$oldBase"
+                val newName = if (newBase.startsWith("#")) newBase else "#$newBase"
+                noteTagCrossRefDao.updateCrossRefTag(oldName, newName)
+                tagDao.queryAllTagList()
+                    .filter { it.tag.startsWith("$oldName/") }
+                    .forEach { child ->
+                        noteTagCrossRefDao.updateCrossRefTag(child.tag, newName + child.tag.removePrefix(oldName))
+                    }
+                noteTagCrossRefDao.deleteCrossRefsByTag(oldName)
+            }
         }
     }
 
@@ -480,48 +486,74 @@ class TagNoteRepo(
         return tagNoteDao.getTagListByNoteId(noteId)
     }
 
-    /** 保存笔记并返回 noteId（新建时为自增 id），供聊天式首页追踪刚发送的卡（本地模式分诊）。 */
-    @Query("")
-    @Transaction
-    fun insertOrUpdate(card: Note): Long {
-        val tagList = TopicUtils.getTopicListByString(card.content)
-        // REPLACE 插入会让 Room 删除旧笔记行并级联删除旧标签关联，先记录旧标签用于修正计数
-        val oldTagNames = if (card.noteId == 0L) emptyList() else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
-//        if (card.locationInfo.isNullOrBlank()) {
-//            val pair = CityRegexUtils.getCityByString(card.content.trim())
-//            card.locationInfo = pair?.second
-//            if (card.locationInfo != null) {
-//                card.content = pair?.first ?: ""
-//            }
-//        }
+    /**
+     * 保存笔记并返回 noteId（新建时为自增 id），供聊天式首页追踪刚发送的卡（本地模式分诊）。
+     *
+     * 已有笔记走 @Update 而不是 REPLACE 插入：REPLACE 是 DELETE+INSERT，
+     * 会级联删除该笔记的评论/提醒/标签关联；笔记行、标签关联、计数在同一
+     * runInTransaction 内完成，中途失败整体回滚，不留半成品。
+     *
+     * [fromChatQuickCapture] 只有聊天页快速记录新建时为 true：AI 不打断模式的
+     * 静默打标签只对这类笔记触发，编辑页新建、悬浮球、AI 存笔记等其它入口
+     * 新建的无标签笔记不发 AI 请求。
+     */
+    fun insertOrUpdate(card: Note, fromChatQuickCapture: Boolean = false): Long {
         val isNewNote = card.noteId == 0L
-        val noteId = noteDao.insert(card)
-        if (tagList.isEmpty()) {
-            val tempTag = Tag(tag = "")
-            tagDao.insertOrUpdate(tempTag)
-            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
-            // 双流程：只有新建笔记才静默打标签，编辑/收藏旧笔记不被打扰
-            if (isNewNote) autoTagIfNeeded(noteId)
-        } else {
-            tagList.forEach {
-                tagDao.insertOrUpdate(it)
-                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+        var noteId = 0L
+        var shouldAutoTag = false
+        database.runInTransaction {
+            val tagList = TopicUtils.getTopicListByString(card.content)
+            // 先记录旧标签用于修正计数（@Update 不再级联删关联，旧关联下面手动清）
+            val oldTagNames = if (isNewNote) emptyList()
+                else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
+            noteId = upsertNoteRow(card)
+            noteTagCrossRefDao.deleteCrossRefsByNoteId(noteId)
+            if (tagList.isEmpty()) {
+                val tempTag = Tag(tag = "")
+                tagDao.insertOrUpdate(tempTag)
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
+                shouldAutoTag = isNewNote && fromChatQuickCapture
+            } else {
+                tagList.forEach {
+                    tagDao.insertOrUpdate(it)
+                    noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+                }
             }
+            recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
         }
-        recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
+        // 事务提交后再异步打标签，不阻塞保存主流程
+        if (shouldAutoTag) autoTagIfNeeded(noteId)
         return noteId
     }
 
     /**
+     * 须在 runInTransaction 内调用。已有行 @Update 原地更新（不触发外键级联），
+     * 不存在才插入（导入/恢复带显式 id 时保留该 id）；插入用 IGNORE，
+     * 并发下行刚被建出时回落到 @Update，全程不走 REPLACE。
+     */
+    private fun upsertNoteRow(card: Note): Long {
+        if (card.noteId != 0L && noteDao.queryAnyById(card.noteId) != null) {
+            noteDao.update(card)
+            return card.noteId
+        }
+        val insertedId = noteDao.insertIgnore(card)
+        if (insertedId != -1L) return insertedId
+        noteDao.update(card)
+        return card.noteId
+    }
+
+    /**
      * 聊天双流程之 AI 不打断模式（一切为了快速记录）：
-     * 已开启薪火且所选 AI 通道已填 Key 时，新建的无标签笔记由 AI 静默
+     * 已开启薪火且所选 AI 通道已填 Key 时，聊天页快速记录新建的无标签笔记由 AI 静默
      * 补一个不超过 4 字、贴合内容、优先复用现有标签的标签，直接写进
      * 正文最后一行，不弹分诊卡、不出单独 chip，用户无感知。
      * AI 失败静默降级本地规则直接打标签（同样不弹卡）。
      * 本地模式（没开薪火、没配 Key 或手动切到本地）这里什么都不做：聊天页出分诊建议卡，
      * 由用户选几个加几个。已有标签（用户自己打的）不重复打。
      * 语音笔记无正文（未转文字）时 body 为空直接跳过，有配文/转写文本则照常打。
-     * 不阻塞保存主流程。
+     * 不阻塞保存主流程。写回前在同一事务内复查笔记仍存在、未被删除且
+     * 正文与 updateTime 与发请求时一致，用户期间改过/删掉就放弃写回，
+     * 不覆盖刚保存的编辑、不复活已删笔记。
      */
     private fun autoTagIfNeeded(noteId: Long) {
         autoTagScope.launch {
@@ -537,15 +569,26 @@ class TagNoteRepo(
                 if (TopicUtils.getTopicListByString(fresh.content).isNotEmpty()) return@launch
                 val body = LocalTagOptimizer.stripTags(fresh.content)
                 if (body.isBlank()) return@launch
+                // 发请求时的版本快照，写回时比对
+                val expectedContent = fresh.content
+                val expectedUpdateTime = fresh.updateTime
                 val existing = queryAllTagList().map { it.tag.removePrefix("#").trim() }.filter { it.isNotBlank() }
                 val tag = runCatching { autoTagAi.suggestTag(body, existing) }.getOrNull()
                     ?: LocalTagOptimizer.generateFromBody(body, existing).first
                 val short = tag.trim().removePrefix("#").trim('/').take(4)
                 if (short.isBlank()) return@launch
-                val latest = noteDao.queryAnyById(noteId) ?: return@launch
-                if (TopicUtils.getTopicListByString(latest.content).isNotEmpty()) return@launch
-                // AI 标签加在最后一行，紧跟正文换行，不空行、不挤在正文开头
-                updateNoteContent(latest, "${latest.content.trim()}\n#$short")
+                database.runInTransaction {
+                    val latest = noteDao.queryAnyById(noteId) ?: return@runInTransaction
+                    if (latest.isDeleted) return@runInTransaction
+                    if (latest.content != expectedContent ||
+                        latest.updateTime != expectedUpdateTime
+                    ) return@runInTransaction
+                    if (TopicUtils.getTopicListByString(latest.content).isNotEmpty()) {
+                        return@runInTransaction
+                    }
+                    // AI 标签加在最后一行，紧跟正文换行，不空行、不挤在正文开头
+                    updateNoteContentLocked(latest, "${latest.content.trim()}\n#$short")
+                }
             }
         }
     }
@@ -553,29 +596,33 @@ class TagNoteRepo(
     /**
      * 批量标签修正专用：按正文重建单条笔记的标签关联，但不逐条 recount。
      * [fixTagAll] 会在所有笔记处理完后统一重算一次标签计数，避免 O(笔记x标签) 的重复查询。
+     * 已有笔记只重建关联、不回写笔记行（更不走 REPLACE 级联删评论/提醒），
+     * 且以库中最新正文为准，不被调用方手里的旧副本带偏。
      */
-    @Query("")
-    @Transaction
     fun rebuildTagsForNote(card: Note) {
-        val tagList = TopicUtils.getTopicListByString(card.content)
-        val noteId = noteDao.insert(card)
-        if (tagList.isEmpty()) {
-            val tempTag = Tag(tag = "")
-            tagDao.insertOrUpdate(tempTag)
-            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
-        } else {
-            tagList.forEach {
-                tagDao.insertOrUpdate(it)
-                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+        database.runInTransaction {
+            val existing = if (card.noteId == 0L) null else noteDao.queryAnyById(card.noteId)
+            val noteId = existing?.noteId ?: upsertNoteRow(card)
+            val tagList = TopicUtils.getTopicListByString(existing?.content ?: card.content)
+            noteTagCrossRefDao.deleteCrossRefsByNoteId(noteId)
+            if (tagList.isEmpty()) {
+                val tempTag = Tag(tag = "")
+                tagDao.insertOrUpdate(tempTag)
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
+            } else {
+                tagList.forEach {
+                    tagDao.insertOrUpdate(it)
+                    noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+                }
             }
         }
     }
 
     /** 一次性重建全库标签：先按正文重建每条笔记的关联，再统一重算计数并清理 0 计数标签。 */
-    @Query("")
-    @Transaction
     fun fixTagAll(notes: List<Note>, onProgress: (Float) -> Unit = {}) {
-        // 先合并同名重复标签（带 # / 不带 # 两条记录），再按正文重建关联
+        // 先合并同名重复标签（带 # / 不带 # 两条记录），再按正文重建关联；
+        // 每条笔记的重建各自一个事务（rebuildTagsForNote 内），中途失败已完成的保留、
+        // 未完成的下次重跑即可，不用一个大事务长时间锁库
         mergeDuplicateTags()
         val total = notes.size.coerceAtLeast(1)
         notes.forEachIndexed { index, note ->
@@ -583,13 +630,15 @@ class TagNoteRepo(
             onProgress((index + 1).toFloat() / total * 0.9f)
         }
         // 统一重算一次：修正计数并删除 count=0 的标签
-        queryAllTagList().forEach { tag ->
-            val liveCount = tagNoteDao.countNoteListWithByTag(tag.tag)
-            if (liveCount <= 0) {
-                tagDao.delete(tag)
-            } else if (tag.count != liveCount) {
-                tag.count = liveCount
-                tagDao.update(tag)
+        database.runInTransaction {
+            queryAllTagList().forEach { tag ->
+                val liveCount = tagNoteDao.countNoteListWithByTag(tag.tag)
+                if (liveCount <= 0) {
+                    tagDao.delete(tag)
+                } else if (tag.count != liveCount) {
+                    tag.count = liveCount
+                    tagDao.update(tag)
+                }
             }
         }
         onProgress(1f)
@@ -599,33 +648,37 @@ class TagNoteRepo(
      * Inserts a note together with an explicit tag list, merging tags detected in
      * the content. Used by imports so that tags stored outside the content
      * (for example the HTML backup's `data-tags` attribute) survive a round trip.
+     * 已有笔记（恢复覆盖）走 @Update 原地更新，不走 REPLACE 级联删评论/提醒；
+     * 笔记行、标签关联与计数在同一事务内完成。
      */
-    @Query("")
-    @Transaction
     fun insertWithExplicitTags(card: Note, explicitTags: List<Tag>) {
-        // REPLACE 插入会级联删除旧标签关联，先记录旧标签用于修正计数
-        val oldTagNames = if (card.noteId == 0L) emptyList() else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
-        val noteId = noteDao.insert(card)
-        // 导入的显式标签可能不带 #（如 HTML data-tags、S3 tags），统一补齐前导 #，
-        // 否则会与正文解析出的同名标签在库里形成两条记录、卡片上重复显示。
-        val normalizedExplicitTags = explicitTags.mapNotNull { tag ->
-            val name = canonicalTagName(tag.tag)
-            if (name.isBlank()) null else tag.copy(tag = name)
-        }
-        val allTags = (TopicUtils.getTopicListByString(card.content) + normalizedExplicitTags)
-            .filter { it.tag.isNotBlank() }
-            .distinctBy { it.tag }
-        if (allTags.isEmpty()) {
-            val tempTag = Tag(tag = "")
-            tagDao.insertOrUpdate(tempTag)
-            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
-        } else {
-            allTags.forEach {
-                tagDao.insertOrUpdate(it)
-                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+        database.runInTransaction {
+            // 先记录旧标签用于修正计数（旧关联下面手动清，不靠级联）
+            val oldTagNames = if (card.noteId == 0L) emptyList()
+                else noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId)
+            val noteId = upsertNoteRow(card)
+            noteTagCrossRefDao.deleteCrossRefsByNoteId(noteId)
+            // 导入的显式标签可能不带 #（如 HTML data-tags、S3 tags），统一补齐前导 #，
+            // 否则会与正文解析出的同名标签在库里形成两条记录、卡片上重复显示。
+            val normalizedExplicitTags = explicitTags.mapNotNull { tag ->
+                val name = canonicalTagName(tag.tag)
+                if (name.isBlank()) null else tag.copy(tag = name)
             }
+            val allTags = (TopicUtils.getTopicListByString(card.content) + normalizedExplicitTags)
+                .filter { it.tag.isNotBlank() }
+                .distinctBy { it.tag }
+            if (allTags.isEmpty()) {
+                val tempTag = Tag(tag = "")
+                tagDao.insertOrUpdate(tempTag)
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = tempTag.tag))
+            } else {
+                allTags.forEach {
+                    tagDao.insertOrUpdate(it)
+                    noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = noteId, tag = it.tag))
+                }
+            }
+            recountAndCleanupTags(oldTagNames + allTags.map { it.tag } + (if (allTags.isEmpty()) listOf("") else emptyList()))
         }
-        recountAndCleanupTags(oldTagNames + allTags.map { it.tag } + (if (allTags.isEmpty()) listOf("") else emptyList()))
     }
 
     fun queryDeletedMemosFlow(): Flow<List<NoteShowBean>> = tagNoteDao.getDeletedNotes()
@@ -635,53 +688,64 @@ class TagNoteRepo(
      * the note can be restored afterwards. If a tag's live note count drops to 0
      * the tag row is deleted; a later restore rebuilds it from the note content.
      */
-    @Query("")
-    @Transaction
     fun deleteNote(card: Note, tags: List<Tag>) {
-        card.isDeleted = true
-        card.updateTime = System.currentTimeMillis()
-        noteDao.update(card)
-        recountAndCleanupTags(tags.map { it.tag })
+        database.runInTransaction {
+            // 用库中最新行只改删除标记，避免旧副本覆盖刚保存的编辑
+            val fresh = noteDao.queryAnyById(card.noteId) ?: return@runInTransaction
+            fresh.isDeleted = true
+            fresh.updateTime = System.currentTimeMillis()
+            noteDao.update(fresh)
+            card.isDeleted = true
+            card.updateTime = fresh.updateTime
+            recountAndCleanupTags(tags.map { it.tag })
+        }
     }
 
     /**
      * Restores a note from the recycle bin and rebuilds any tag rows (and cross
      * references) that were deleted while the note was in the trash.
      */
-    @Query("")
-    @Transaction
     fun restoreNote(card: Note) {
-        card.isDeleted = false
-        card.updateTime = System.currentTimeMillis()
-        noteDao.update(card)
-        val tagNames = (noteTagCrossRefDao.queryTagNamesByNoteId(card.noteId) +
-                TopicUtils.getTopicListByString(card.content).map { it.tag })
-            // 历史关联可能不带 # 或带多个 #，统一规范名，避免恢复时再补一条同名重复关联
-            .map { canonicalTagName(it) }
-            .filter { it.isNotBlank() }
-            .distinct()
-        // 先补齐被级联删除的标签行，否则关联记录会因外键约束插入失败
-        tagNames.forEach { tagName ->
-            if (tagDao.getByName(tagName) == null) {
-                tagDao.insert(Tag(tag = tagName))
+        database.runInTransaction {
+            val fresh = noteDao.queryAnyById(card.noteId) ?: return@runInTransaction
+            fresh.isDeleted = false
+            fresh.updateTime = System.currentTimeMillis()
+            noteDao.update(fresh)
+            card.isDeleted = false
+            card.updateTime = fresh.updateTime
+            val tagNames = (noteTagCrossRefDao.queryTagNamesByNoteId(fresh.noteId) +
+                    TopicUtils.getTopicListByString(fresh.content).map { it.tag })
+                // 历史关联可能不带 # 或带多个 #，统一规范名，避免恢复时再补一条同名重复关联
+                .map { canonicalTagName(it) }
+                .filter { it.isNotBlank() }
+                .distinct()
+            // 先补齐被级联删除的标签行，否则关联记录会因外键约束插入失败
+            tagNames.forEach { tagName ->
+                if (tagDao.getByName(tagName) == null) {
+                    tagDao.insert(Tag(tag = tagName))
+                }
             }
+            tagNames.forEach { tagName ->
+                noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = fresh.noteId, tag = tagName))
+            }
+            recountAndCleanupTags(tagNames)
         }
-        tagNames.forEach { tagName ->
-            noteTagCrossRefDao.insertNoteTagCrossRef(NoteTagCrossRef(noteId = card.noteId, tag = tagName))
-        }
-        recountAndCleanupTags(tagNames)
     }
 
-    @Query("")
-    @Transaction
     fun deleteNotePermanently(card: Note, tags: List<Tag>) {
-        noteDao.delete(card)
-        tags.forEach {
-            noteTagCrossRefDao.deleteCrossRef(NoteTagCrossRef(noteId = card.noteId, tag = it.tag))
+        var attachments: List<Attachment> = card.attachments
+        database.runInTransaction {
+            // 以库中最新附件清单为准清理文件，旧副本可能漏掉后来加的附件
+            attachments = noteDao.queryAnyById(card.noteId)?.attachments ?: card.attachments
+            noteDao.delete(card)
+            tags.forEach {
+                noteTagCrossRefDao.deleteCrossRef(NoteTagCrossRef(noteId = card.noteId, tag = it.tag))
+            }
+            // 笔记被彻底删除后，若某个标签不再被任何有效笔记引用则直接删除该标签
+            recountAndCleanupTags(tags.map { it.tag })
         }
-        // 笔记被彻底删除后，若某个标签不再被任何有效笔记引用则直接删除该标签
-        recountAndCleanupTags(tags.map { it.tag })
-        deleteUnreferencedAttachmentFiles(card.attachments)
+        // 文件清理放在事务提交之后：事务回滚时笔记还在，附件文件不能先没
+        deleteUnreferencedAttachmentFiles(attachments)
     }
 
     /**
@@ -706,8 +770,10 @@ class TagNoteRepo(
      */
     fun recountAllTagsAndCleanup() {
         mergeDuplicateTags()
-        queryAllTagList().forEach { tag ->
-            recountAndCleanupTags(listOf(tag.tag))
+        database.runInTransaction {
+            queryAllTagList().forEach { tag ->
+                recountAndCleanupTags(listOf(tag.tag))
+            }
         }
     }
 
@@ -716,7 +782,8 @@ class TagNoteRepo(
      */
     fun deleteUnreferencedAttachmentFiles(attachments: Collection<Attachment>) {
         if (attachments.isEmpty()) return
-        val referencedPaths = noteDao.queryAllData()
+        // 含回收站：回收站笔记引用的附件不能当孤儿删掉，恢复后会缺图
+        val referencedPaths = noteDao.queryAllIncludingDeleted()
             .asSequence()
             .flatMap { it.attachments.asSequence() }
             .map { it.path }
@@ -726,9 +793,8 @@ class TagNoteRepo(
             .forEach { deleteAttachmentFile(it.path) }
     }
 
-    @Query("")
-    @Transaction
     fun emptyRecycleBin(cards: List<NoteShowBean>) {
+        // 每条各自一个事务（deleteNotePermanently 内），单条失败不拖垮整批
         cards.forEach { bean ->
             deleteNotePermanently(bean.note, bean.tagList)
         }

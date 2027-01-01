@@ -105,9 +105,10 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                 it.note.createTime in prevStart until rangeStart
         }
     }
-    // 缓存按周期存最近一次，不按天失效；是否刷新由「重新梳理」决定
-    var result by remember(period) {
-        mutableStateOf(AiSkillStore.timelineReview(period))
+    // 缓存按周期存最近一次，命中校验 periodKey 与当前周期一致，
+    // 上一周期结果不冒充本期（不一致按无缓存，重新梳理生成）
+    var result by remember(period, periodKey) {
+        mutableStateOf(AiSkillStore.timelineReview(period, periodKey))
     }
     // 本次梳理里已合并的重复想法（防连点生成多份草稿）
     var mergedKeys by remember(period, result?.generatedAt) {
@@ -123,6 +124,7 @@ fun AiTimelineReviewPage(navController: NavHostController) {
         if (loadingPeriod != null || periodNotes.size < 5) return
         // 捕获生成时的周期与数据快照，完成时校验一致才上屏
         val genPeriod = period
+        val genPeriodKey = periodKey
         val genNotes = periodNotes
         val genPrevCount = prevCount
         loadingPeriod = genPeriod; error = null
@@ -135,14 +137,14 @@ fun AiTimelineReviewPage(navController: NavHostController) {
             runCatching {
                 AiSkillService.timelineReview(
                     period = genPeriod,
-                    periodKey = periodKey,
+                    periodKey = genPeriodKey,
                     periodLabel = if (genPeriod == "week") weekLabel else monthLabel,
                     notes = genNotes,
                     prevNoteCount = genPrevCount,
                 )
             }.onSuccess {
                 AiSkillStore.saveTimelineReview(it)
-                if (period == genPeriod) result = it
+                if (period == genPeriod && periodKey == genPeriodKey) result = it
             }.onFailure { e ->
                 if (period == genPeriod) error = e.message ?: e.toString()
             }
@@ -509,10 +511,21 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                             enabled = !merged,
                                         ) {
                                             if (merged) return@AiDesignGhostButton
-                                            mergedKeys = mergedKeys + mergeKey
                                             val sources = repeat.noteIds
                                                 .mapNotNull { byId[it] }
                                                 .sortedBy { it.note.createTime }
+                                            if (sources.isEmpty()) return@AiDesignGhostButton
+                                            mergedKeys = mergedKeys + mergeKey
+                                            // 原笔记的标签：正文里已有的随全文保留，
+                                            // 只挂在关联表上的显式标签补到末尾标签行，不丢
+                                            val sourceTags = sources
+                                                .flatMap { it.tagList }
+                                                .map { it.tag.trim() }
+                                                .filter { it.isNotBlank() }
+                                                .map { if (it.startsWith("#")) it else "#$it" }
+                                                .distinct()
+                                            val tagLine = (sourceTags + "#AI")
+                                                .distinct().joinToString(" ")
                                             // 合并稿：按日期分段保留全文，不露内部 id、不截断
                                             val body = buildString {
                                                 append(repeat.topic).append("\n")
@@ -529,13 +542,20 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                                             .append(bean.note.content.trim())
                                                             .append("\n")
                                                     }
-                                                append("\n#AI")
+                                                append("\n").append(tagLine)
                                             }
+                                            // 附件一并带到合并稿（同路径去重）；删原笔记时
+                                            // 文件仍被合并稿引用，不会被当孤儿清理
+                                            val attachments = sources
+                                                .flatMap { it.note.attachments }
+                                                .distinctBy { it.path }
                                             memosViewModel.insertOrUpdate(
-                                                Note(content = body),
-                                            )
-                                            // 生成草稿后询问是否删除原笔记，仅保留合并后的
-                                            pendingDelete = sources
+                                                Note(content = body, attachments = attachments),
+                                            ) {
+                                                // 草稿落库成功后才询问是否删除原笔记，
+                                                // 落库失败不弹框、不误删原文
+                                                pendingDelete = sources
+                                            }
                                         }
                                     }
                                 }

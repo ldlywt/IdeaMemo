@@ -470,10 +470,15 @@ object AiSkillStore {
         write("thread_excluded", map)
     }
 
-    /** 时间线梳理缓存：week/month 各存最近一次结果。 */
-    fun timelineReview(period: String): TimelineReviewResult? {
+    /**
+     * 时间线梳理缓存：week/month 各存最近一次结果。
+     * 命中必须校验 period 与 periodKey（周期起始日）都与当前周期一致，
+     * 上一周期（滚动窗口起始日已变）的结果不冒充本期，校验不过按无缓存处理。
+     */
+    fun timelineReview(period: String, periodKey: String): TimelineReviewResult? {
         val raw = prefs().getString("timeline_review_$period", null) ?: return null
         return runCatching { json.decodeFromString<TimelineReviewResult>(raw) }.getOrNull()
+            ?.takeIf { it.period == period && it.periodKey == periodKey }
     }
 
     fun saveTimelineReview(result: TimelineReviewResult) =

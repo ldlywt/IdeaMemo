@@ -17,6 +17,13 @@ interface NoteDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(note: Note): Long
 
+    /**
+     * 不覆盖已有行地插入（冲突返回 -1）：已有笔记的保存走 @Update，
+     * 避免 REPLACE 的 DELETE+INSERT 级联删除评论/提醒/标签关联。
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertIgnore(note: Note): Long
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insert(list: List<Note>)
 
@@ -33,6 +40,19 @@ interface NoteDao {
     @Transaction
     @Query("SELECT * FROM Note WHERE is_deleted = 0 order by update_time desc")
     fun queryAllData(): List<Note>
+
+    /**
+     * 全部笔记（含回收站）。删未引用附件文件时必须用这个口径统计引用，
+     * 否则回收站笔记引用的附件会被误删、恢复后附件丢失。
+     */
+    @Transaction
+    @Query("SELECT * FROM Note order by update_time desc")
+    fun queryAllIncludingDeleted(): List<Note>
+
+    /** 回收站笔记（同步墓碑/删除传播用）。 */
+    @Transaction
+    @Query("SELECT * FROM Note WHERE is_deleted = 1 order by update_time desc")
+    fun queryDeletedData(): List<Note>
 
     @Query("select * from Note where note_id =:id AND is_deleted = 0")
     fun queryById(id: Int): Note

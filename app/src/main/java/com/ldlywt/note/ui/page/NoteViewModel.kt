@@ -155,18 +155,27 @@ class NoteViewModel @Inject constructor(
 
     fun getNoteShowBeanByIdFlow(noteId: Long): Flow<NoteShowBean?> = tagNoteRepo.getNoteShowBeanByIdFlow(noteId)
 
-    fun insertOrUpdate(note: Note, removedAttachments: List<Attachment> = emptyList()) {
+    fun insertOrUpdate(
+        note: Note,
+        removedAttachments: List<Attachment> = emptyList(),
+        onInserted: ((Long) -> Unit)? = null,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            tagNoteRepo.insertOrUpdate(note)
+            val noteId = tagNoteRepo.insertOrUpdate(note)
             // 笔记保存成功后再清理被移除的附件文件
             tagNoteRepo.deleteUnreferencedAttachmentFiles(removedAttachments)
+            // 落库成功后才回调（如时间线合并稿落库后再弹删原笔记确认框）
+            if (onInserted != null) withContext(Dispatchers.Main) { onInserted(noteId) }
         }
     }
 
-    /** 聊天式首页发送：落库后把 noteId 回给 UI，本地模式用于出分诊建议卡。 */
+    /**
+     * 聊天式首页发送：落库后把 noteId 回给 UI，本地模式用于出分诊建议卡。
+     * 只有这条路径标记为聊天快速记录，AI 不打断模式的静默打标签只对它触发。
+     */
     fun insertChatNote(note: Note, onInserted: (Long) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val noteId = tagNoteRepo.insertOrUpdate(note)
+            val noteId = tagNoteRepo.insertOrUpdate(note, fromChatQuickCapture = true)
             withContext(Dispatchers.Main) { onInserted(noteId) }
         }
     }

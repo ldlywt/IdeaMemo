@@ -248,21 +248,38 @@ object AiSkillService {
         throw lastError ?: IllegalStateException("识别失败，请重试")
     }
 
+    /**
+     * 按目标尺寸采样解码再编码发送：先只读边界算 inSampleSize，
+     * 原图不全量进内存（大图全量解码会 OOM），采样后再精确缩到最长边 1600。
+     */
     private fun encodeImage(path: String): String? {
-        val bytes: ByteArray = when {
-            path.startsWith("content://") -> {
+        val maxSide = 1600
+        fun openStream() = when {
+            path.startsWith("content://") ->
                 App.instance.contentResolver.openInputStream(Uri.parse(path))
-                    ?.use { it.readBytes() } ?: return null
-            }
             else -> {
                 val file = File(path.removePrefix("file://"))
-                if (!file.exists()) return null
-                file.readBytes()
+                if (file.exists()) file.inputStream() else null
             }
         }
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-        val maxSide = 1600
-        val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height).coerceAtLeast(1))
+        // 第一遍只读尺寸，不分配像素内存
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        // inJustDecodeBounds 解码返回 null 是正常现象，只看 bounds 里的尺寸
+        val boundsStream = openStream() ?: return null
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        // 采样倍率取 2 的幂：采样后最长边仍不小于目标，细节不丢过头
+        var sampleSize = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= maxSide) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val bitmap = openStream()?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: return null
+        val scale = minOf(
+            1f,
+            maxSide.toFloat() / maxOf(bitmap.width, bitmap.height).coerceAtLeast(1),
+        )
         val scaled = if (scale < 1f) {
             Bitmap.createScaledBitmap(
                 bitmap,
@@ -270,11 +287,16 @@ object AiSkillService {
                 (bitmap.height * scale).toInt().coerceAtLeast(1),
                 true,
             )
-        } else bitmap
+        } else {
+            bitmap
+        }
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        if (scaled !== bitmap) bitmap.recycle()
+        scaled.recycle()
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
+
     // ---------- 04 语义找一找 ----------
 
     data class AnswerSegment(val text: String, val citationIds: List<Long>)

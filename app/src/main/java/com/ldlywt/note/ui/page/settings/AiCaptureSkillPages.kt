@@ -315,7 +315,13 @@ fun TriageSuggestionRow(
                     ) {
                         val original = bean.note
                         memosViewModel.insertChatNote(
-                            Note(content = original.content, parentNoteId = candidate.note.noteId),
+                            // 合并到旧卡保留原附件（图片/语音），原卡进回收站后
+                            // 文件仍被追记引用，不会被当孤儿清理
+                            Note(
+                                content = original.content,
+                                parentNoteId = candidate.note.noteId,
+                                attachments = original.attachments,
+                            ),
                         ) { followupId ->
                             scope.launch {
                                 memosViewModel.moveNoteToTrash(original)

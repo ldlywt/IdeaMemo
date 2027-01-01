@@ -29,7 +29,10 @@ object DatabaseModule {
     private fun buildDatabase(context: Context) =
         Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DATABASE_NAME)
             .addMigrations(AppDatabase.MIGRATION_1_2)
-            .fallbackToDestructiveMigration()
+            // 不加 fallbackToDestructiveMigration：改实体升版本时忘写迁移应直接
+            // 报错暴露，而不是静默整库清空。schema 已 exportSchema=true 导出到
+            // app/schemas（build.gradle.kts 的 room.schemaLocation），改实体后
+            // 需把新生成的 schema json 一并入库并补对应 Migration。
             .addCallback(CALLBACK)
             .build()
 

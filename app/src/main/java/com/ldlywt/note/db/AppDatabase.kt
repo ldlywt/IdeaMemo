@@ -18,7 +18,7 @@ import com.ldlywt.note.db.dao.TagNoteDao
         NoteTagCrossRef::class,
         Comment::class,
         Reminder::class,
-    ], version = 2, exportSchema = false
+    ], version = 2, exportSchema = true
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class AppDatabase : RoomDatabase() {
