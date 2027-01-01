@@ -8,6 +8,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -105,11 +107,12 @@ import java.io.File
 private const val DOCK_MAX_IMAGES = 9
 
 /**
- * 首页统一输入坞（Muse 原版灰胶囊输入框）：聊天 / 列表共用，AI tab 不显示。
- * 灰底 #E9EAED 胶囊：左「+」添加（相册 / 拍摄 / 语音，展开转 45°），
- * 中间输入，麦克风录音，右黑色圆形「↑」发送（黑只做发送键，空输入灰置不隐藏）。
- * 横幅 / 标签行 / 待发送附件 / 引用回复 / 「+」面板都是与坞同宽的附件，
- * 贴在坞上方展开。草稿与待发送附件在三 tab 间共享，切 tab 不丢。
+ * 首页统一输入坞：聊天 / 列表共用，AI tab 不显示。
+ * 单行紧凑一行三列（左「+」/ 中间输入 / 右语音+发送）；写满一行展开为上下两行，
+ * 文字全宽在上、「+」/语音/发送落底部一行，删到 12 字以内收回。发送为主题色
+ * strong 圆钮，空状态置灰、有内容亮起、永不隐藏。待发送附件 / 引用回复在坞内
+ * 文字上方整行；标签行 / 「+」面板与坞同宽贴在坞上方展开。
+ * 草稿与待发送附件在三 tab 间共享，切 tab 不丢。
  *
  * 发送语义：聊天 / 列表存为卡片笔记（图片挂坞上方与文字一起发，纯图不发），
  * 落库后回调 [onNoteSent]（本地模式聊天页出分诊建议卡，AI 模式静默打标签，
@@ -147,6 +150,9 @@ fun HomeInputDock(
 
     var text by textState
     var panelOpen by rememberSaveable { mutableStateOf(false) }
+    // 输入坞两态：单行紧凑（按钮夹文字左右）/ 多行展开（文字全宽、按钮落底部一行）。
+    // 写满一行自动展开，删到 12 字以内收回（迟滞防临界抖动）；附件/引用强制展开。
+    var dockExpanded by rememberSaveable { mutableStateOf(false) }
     var tagQuery by remember { mutableStateOf<String?>(null) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
     // 发送防连点（P1-19）：落库回调/失败前不重复发送同一草稿
@@ -356,6 +362,28 @@ fun HomeInputDock(
         label = "dockSendBackground",
     )
 
+    LaunchedEffect(text.text, pendingAttachments.size, parentNote) {
+        dockExpanded = when {
+            pendingAttachments.isNotEmpty() || parentNote != null -> true
+            text.text.contains('\n') || text.text.length > 16 -> true
+            text.text.length <= 12 -> false
+            else -> dockExpanded
+        }
+    }
+    val dockAnim = tween<androidx.compose.ui.unit.Dp>(220, easing = Motion.StandardEasing)
+    val dockCorner by animateDpAsState(if (dockExpanded) 24.dp else 28.dp, dockAnim, label = "dockCorner")
+    val dockPadH by animateDpAsState(if (dockExpanded) 16.dp else 8.dp, dockAnim, label = "dockPadH")
+    val dockPadTop by animateDpAsState(if (dockExpanded) 14.dp else 8.dp, dockAnim, label = "dockPadTop")
+    val dockPadBottom by animateDpAsState(if (dockExpanded) 10.dp else 8.dp, dockAnim, label = "dockPadBottom")
+    // 文字左右让位：紧凑态给「+」/语音+发送留位，展开态全宽（左右各 2dp）
+    val textPadStart by animateDpAsState(if (dockExpanded) 2.dp else 42.dp, dockAnim, label = "dockTextStart")
+    val textPadEnd by animateDpAsState(if (dockExpanded) 2.dp else 84.dp, dockAnim, label = "dockTextEnd")
+    val textPadV by animateDpAsState(if (dockExpanded) 0.dp else 8.dp, dockAnim, label = "dockTextV")
+    // 底行按钮横向位置两态一致（手指记忆）：展开态内边距变大，按钮行反向收窄补偿
+    val btnPadStart by animateDpAsState(if (dockExpanded) 7.dp else 8.dp, dockAnim, label = "dockBtnStart")
+    val btnPadEnd by animateDpAsState(if (dockExpanded) 9.dp else 8.dp, dockAnim, label = "dockBtnEnd")
+    val bottomRowSpace by animateDpAsState(if (dockExpanded) 46.dp else 0.dp, dockAnim, label = "dockBottomSpace")
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -466,114 +494,6 @@ fun HomeInputDock(
             }
         }
 
-        AnimatedVisibility(
-            visible = parentNote != null,
-            enter = expandVertically(tween(220, easing = Motion.StandardEasing)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(220, easing = Motion.StandardEasing)) + fadeOut(tween(180)),
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(SaltTheme.colors.subBackground)
-                        .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = parentNote?.note?.content ?: "",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = SaltTheme.colors.subText,
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onClearParentNote() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.close),
-                            tint = SaltTheme.colors.subText,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.size(8.dp))
-            }
-        }
-
-        AnimatedVisibility(
-            visible = pendingAttachments.isNotEmpty(),
-            enter = expandVertically(tween(220, easing = Motion.StandardEasing)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(220, easing = Motion.StandardEasing)) + fadeOut(tween(180)),
-        ) {
-            Column {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(SaltTheme.colors.subBackground)
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
-                ) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        itemsIndexed(pendingAttachments.toList(), key = { _, it -> it.path }) { index, attachment ->
-                            Box(
-                                modifier = Modifier.motionEnter(
-                                    index = index,
-                                    kind = MotionEnterKind.Pop,
-                                    durationMs = Motion.Standard
-                                )
-                            ) {
-                                if (attachment.type == Attachment.Type.AUDIO) {
-                                    InputAudio(attachment = attachment, isEdit = true, delete = { path ->
-                                        pendingAttachments.removeAll { it.path == path }
-                                        deleteAttachmentFile(path)
-                                    })
-                                } else {
-                                    Box(modifier = Modifier.size(56.dp)) {
-                                        InputImage(attachment = attachment, isEdit = true, delete = { path ->
-                                            pendingAttachments.removeAll { it.path == path }
-                                            deleteAttachmentFile(path)
-                                        })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (pendingImageCount > 0) {
-                        Row(
-                            modifier = Modifier.padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "$pendingImageCount/$DOCK_MAX_IMAGES",
-                                color = SaltTheme.colors.subText,
-                                fontSize = 11.5.sp,
-                            )
-                            if (!canSend) {
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.chat_image_need_text),
-                                    color = SaltTheme.colors.subText,
-                                    fontSize = 12.sp,
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.size(8.dp))
-            }
-        }
-
         if (recordState.isRecording) {
             RecordingBar(
                 elapsedMs = recordState.elapsedMs,
@@ -584,126 +504,260 @@ fun HomeInputDock(
             Spacer(Modifier.size(8.dp))
         }
 
-        // ---- 输入坞本体：主题输入底（A 浅橙/B 灰/C 便签黄/D 深灰/E 深蓝），高 60dp 起 ----
-        Row(
+        // ---- 输入坞本体：主题输入底。单行紧凑一行三列，写满展开为上下两行 ----
+        // 文字框始终是同一节点（按钮行浮层对齐底部），两态切换不重挂载、不丢焦点/键盘。
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 60.dp)
-                .clip(RoundedCornerShape(LocalThemeTokens.current.buttonCorner.coerceAtMost(30.dp)))
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(dockCorner))
                 .background(LocalThemeTokens.current.inputBackground)
-                .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.Bottom,
         ) {
-            // 左「+」添加：无底色大号细线；面板展开时转 45° 变 ×
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(width = 40.dp, height = 44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .motionClickable {
-                        if (panelOpen) {
-                            panelOpen = false
-                        } else {
-                            // 首次点新增：先问是否清掉默认示例数据
-                            onBeforeAdd {
-                                panelOpen = true
-                                keyboardController?.hide()
+                    .fillMaxWidth()
+                    .padding(start = dockPadH, end = dockPadH, top = dockPadTop, bottom = dockPadBottom)
+            ) {
+                // 引用回复：文字上方整行
+                AnimatedVisibility(
+                    visible = parentNote != null,
+                    enter = expandVertically(tween(220, easing = Motion.StandardEasing)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(220, easing = Motion.StandardEasing)) + fadeOut(tween(180)),
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(SaltTheme.colors.background.copy(alpha = 0.55f))
+                                .padding(start = 12.dp, end = 6.dp, top = 9.dp, bottom = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = parentNote?.note?.content ?: "",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = SaltTheme.colors.subText,
+                                fontSize = 13.5.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onClearParentNote() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.close),
+                                    tint = SaltTheme.colors.subText,
+                                    modifier = Modifier.size(15.dp),
+                                )
                             }
                         }
+                        Spacer(Modifier.size(10.dp))
+                    }
+                }
+
+                // 待发送附件：文字上方整行
+                AnimatedVisibility(
+                    visible = pendingAttachments.isNotEmpty(),
+                    enter = expandVertically(tween(220, easing = Motion.StandardEasing)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(220, easing = Motion.StandardEasing)) + fadeOut(tween(180)),
+                ) {
+                    Column {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            itemsIndexed(pendingAttachments.toList(), key = { _, it -> it.path }) { index, attachment ->
+                                Box(
+                                    modifier = Modifier.motionEnter(
+                                        index = index,
+                                        kind = MotionEnterKind.Pop,
+                                        durationMs = Motion.Standard
+                                    )
+                                ) {
+                                    if (attachment.type == Attachment.Type.AUDIO) {
+                                        InputAudio(attachment = attachment, isEdit = true, delete = { path ->
+                                            pendingAttachments.removeAll { it.path == path }
+                                            deleteAttachmentFile(path)
+                                        })
+                                    } else {
+                                        Box(modifier = Modifier.size(58.dp)) {
+                                            InputImage(attachment = attachment, isEdit = true, delete = { path ->
+                                                pendingAttachments.removeAll { it.path == path }
+                                                deleteAttachmentFile(path)
+                                            })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (pendingImageCount > 0) {
+                            Row(
+                                modifier = Modifier.padding(top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "$pendingImageCount/$DOCK_MAX_IMAGES",
+                                    color = SaltTheme.colors.subText,
+                                    fontSize = 11.5.sp,
+                                )
+                                if (!canSend) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.chat_image_need_text),
+                                        color = SaltTheme.colors.subText,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.size(10.dp))
+                    }
+                }
+
+                BasicTextField(
+                    value = text,
+                    onValueChange = { value ->
+                        text = value
+                        // # 联想：光标前最后一个 # 后无空格/换行时按片段过滤标签
+                        val cursor = value.selection.start.coerceAtMost(value.text.length)
+                        val before = value.text.substring(0, cursor)
+                        val lastHash = before.lastIndexOf('#')
+                        tagQuery = if (lastHash == -1) {
+                            null
+                        } else {
+                            val fragment = before.substring(lastHash + 1)
+                            if (fragment.contains(' ') || fragment.contains('\n')) null
+                            else fragment
+                        }
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.home_dock_add),
-                    tint = SaltTheme.colors.text,
+                    onTextLayout = { layout ->
+                        // 紧凑态实际排版超过一行即展开（13 字以上才判，防收回后立刻再展开抖动）
+                        if (!dockExpanded && layout.lineCount > 1 && text.text.length > 12) {
+                            dockExpanded = true
+                        }
+                    },
                     modifier = Modifier
-                        .size(26.dp)
-                        .rotate(plusRotation),
-                )
-            }
-
-            BasicTextField(
-                value = text,
-                onValueChange = { value ->
-                    text = value
-                    // # 联想：光标前最后一个 # 后无空格/换行时按片段过滤标签
-                    val cursor = value.selection.start.coerceAtMost(value.text.length)
-                    val before = value.text.substring(0, cursor)
-                    val lastHash = before.lastIndexOf('#')
-                    tagQuery = if (lastHash == -1) {
-                        null
-                    } else {
-                        val fragment = before.substring(lastHash + 1)
-                        if (fragment.contains(' ') || fragment.contains('\n')) null
-                        else fragment
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp, max = 120.dp)
-                    .padding(horizontal = 6.dp, vertical = 11.dp)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { if (it.isFocused) panelOpen = false },
-                textStyle = SaltTheme.textStyles.paragraph.copy(
-                    fontSize = 16.5.sp,
-                    lineHeight = 22.sp,
-                    color = SaltTheme.colors.text,
-                ),
-                cursorBrush = SolidColor(palette.primary),
-                maxLines = 5,
-                decorationBox = { innerTextField ->
-                    if (text.text.isEmpty()) {
-                        Text(
-                            text = stringResource(
-                                if (selectedTab == 2) R.string.home_dock_ai_hint
-                                else R.string.home_dock_hint
-                            ),
-                            color = SaltTheme.colors.subText,
-                            fontSize = 16.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        .fillMaxWidth()
+                        .heightIn(min = 24.dp, max = 144.dp)
+                        .padding(
+                            start = textPadStart,
+                            end = textPadEnd,
+                            top = textPadV,
+                            bottom = textPadV,
                         )
-                    }
-                    innerTextField()
-                },
-            )
-
-            // 麦克风：点按录音（录音条挂坞上方，取消/完成）
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .motionClickable {
-                        panelOpen = false
-                        keyboardController?.hide()
-                        recordState.start()
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { if (it.isFocused) panelOpen = false },
+                    textStyle = SaltTheme.textStyles.paragraph.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        color = SaltTheme.colors.text,
+                    ),
+                    cursorBrush = SolidColor(palette.primary),
+                    maxLines = 6,
+                    decorationBox = { innerTextField ->
+                        if (text.text.isEmpty()) {
+                            Text(
+                                text = stringResource(
+                                    if (selectedTab == 2) R.string.home_dock_ai_hint
+                                    else R.string.home_dock_hint
+                                ),
+                                color = SaltTheme.colors.subText,
+                                fontSize = 16.sp,
+                                lineHeight = 24.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Mic,
-                    contentDescription = stringResource(R.string.chat_voice_input),
-                    tint = if (recordState.isRecording) Color(0xFFC0392B)
-                    else SaltTheme.colors.text,
-                    modifier = Modifier.size(22.dp),
                 )
+
+                // 展开态底行占位（按钮行浮层落在此处）；紧凑态为 0，按钮与文字同行
+                Spacer(Modifier.height(bottomRowSpace))
             }
 
-            // 右「↑」发送：44dp 主题色 strong 圆，永不隐藏/移位
-            Box(
+            // 按钮行：左「+」，右语音 + 发送；两态横向位置一致
+            Row(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(sendBackground)
-                    .motionClickable { send() },
-                contentAlignment = Alignment.Center,
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = btnPadStart, end = btnPadEnd, bottom = dockPadBottom),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.ArrowUpward,
-                    contentDescription = stringResource(R.string.send),
-                    tint = if (canSend) palette.onStrong else Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(width = 38.dp, height = 40.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .motionClickable {
+                            if (panelOpen) {
+                                panelOpen = false
+                            } else {
+                                // 首次点新增：先问是否清掉默认示例数据
+                                onBeforeAdd {
+                                    panelOpen = true
+                                    keyboardController?.hide()
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = stringResource(R.string.home_dock_add),
+                        tint = SaltTheme.colors.text,
+                        modifier = Modifier
+                            .size(25.dp)
+                            .rotate(plusRotation),
+                    )
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                // 麦克风：点按录音（录音条挂坞上方，取消/完成）
+                Box(
+                    modifier = Modifier
+                        .size(width = 38.dp, height = 40.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .motionClickable {
+                            panelOpen = false
+                            keyboardController?.hide()
+                            recordState.start()
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Mic,
+                        contentDescription = stringResource(R.string.chat_voice_input),
+                        tint = if (recordState.isRecording) Color(0xFFC0392B)
+                        else SaltTheme.colors.text,
+                        modifier = Modifier.size(23.dp),
+                    )
+                }
+
+                Spacer(Modifier.width(2.dp))
+
+                // 「↑」发送：40dp 主题色 strong 圆，空状态置灰、有内容亮起，永不隐藏
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(sendBackground)
+                        .motionClickable { send() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ArrowUpward,
+                        contentDescription = stringResource(R.string.send),
+                        tint = if (canSend) palette.onStrong else Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
