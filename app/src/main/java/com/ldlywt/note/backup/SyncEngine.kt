@@ -50,8 +50,8 @@ import kotlinx.coroutines.withContext
  * 可选仅 Wi-Fi 下自动同步（手动同步不受限）；设备名记入同步历史；
  * 断开同步后即使通道仍有配置也不再同步，直到重新选择通道。
  *
- * 已知边界（与桌面一致）：删除不跨端传播（回收站笔记不参与备份）；
- * WebDAV 格式不带 updateTime/收藏状态，拉取合并以创建时间+正文判重。
+ * 删除靠墓碑传播（回收站/彻底删除记墓碑，拉取端移入回收站、不复活）；
+ * WebDAV 格式带 UUID/updateTime/收藏/位置/追记关系，旧包以创建时间+正文判重。
  */
 enum class SyncProvider(val key: String) {
     WEBDAV("webdav"),
@@ -128,6 +128,8 @@ class SyncEngine @Inject constructor(
         val noteCount: Int?,
         val label: String,
         val davData: DavData? = null,
+        /** WebDAV 全部备份 ZIP（按版本升序），拉取时导入基线之后的同步包。 */
+        val davFiles: List<DavData> = emptyList(),
     )
 
     private data class LocalVersion(val versionAt: Long, val noteCount: Int)
@@ -322,9 +324,12 @@ class SyncEngine @Inject constructor(
             val lastSyncAt = SharedPreferencesUtils.syncLastSyncAt.first()
             val lastRemote = SharedPreferencesUtils.syncLastRemoteVersion.first()
             val lastLocal = SharedPreferencesUtils.syncLastLocalVersion.first()
-            if (remote != null && lastSyncAt != 0L &&
-                remote.versionAt > lastRemote && local.versionAt > lastLocal
+            if (remote != null &&
+                ((lastSyncAt == 0L && local.noteCount > 1) ||
+                    (lastSyncAt != 0L && remote.versionAt > lastRemote &&
+                        local.versionAt > lastLocal))
             ) {
+                // 首次同步两边都有数据也走冲突，手动推送不绕过覆盖云端
                 enterConflict(provider, remote, local)
             } else {
                 push(provider)
@@ -351,7 +356,11 @@ class SyncEngine @Inject constructor(
             val remote = probeRemote(provider)
             val lastRemote = SharedPreferencesUtils.syncLastRemoteVersion.first()
             val lastSyncAt = SharedPreferencesUtils.syncLastSyncAt.first()
-            if (remote != null && lastSyncAt != 0L && remote.versionAt > lastRemote) {
+            if (remote != null &&
+                ((lastSyncAt == 0L && local.noteCount > 1) ||
+                    (lastSyncAt != 0L && remote.versionAt > lastRemote))
+            ) {
+                // 远端有新数据（含首次同步两边都有数据）：退出推送不覆盖云端
                 val copy = saveLocalConflictCopy()
                 appendHistory(
                     SyncDirection.CONFLICT, provider, success = false,
@@ -371,6 +380,13 @@ class SyncEngine @Inject constructor(
     suspend fun resolveConflict(resolution: ConflictResolution): Unit = mutex.withLock {
         val conflict = (_state.value as? SyncState.Conflict)?.info ?: return
         val provider = conflict.provider
+        // 冲突生成后薪火可能被重置/通道被断开，执行前必须复查门控
+        if (!SharedPreferencesUtils.proActivated.first() ||
+            configuredProvider() != provider
+        ) {
+            _state.value = SyncState.NotConfigured
+            return
+        }
         runCatching {
             when (resolution) {
                 ConflictResolution.KEEP_BOTH -> {
@@ -392,10 +408,10 @@ class SyncEngine @Inject constructor(
                     val copy = saveLocalConflictCopy()
                     val remote = probeRemote(provider)
                         ?: throw IOException("Remote data disappeared")
-                    pull(provider, remote, recordHistory = false)
+                    val baselineLocal = pull(provider, remote, recordHistory = false)
                     SharedPreferencesUtils.recordSyncBaseline(
                         remoteVersion = remote.versionAt,
-                        localVersion = localVersion().versionAt,
+                        localVersion = baselineLocal,
                     )
                     appendHistory(
                         SyncDirection.PULL, provider, success = true,
@@ -433,12 +449,19 @@ class SyncEngine @Inject constructor(
 
     // ---- 拉取 / 推送 ----
 
+    /**
+     * 拉取并推进基线，返回记入基线的本地版本。
+     * 基线本地版本取拉取开始时的快照（与导入笔记的 updateTime 取大但不超过
+     * 远端版本），同步期间的新编辑 updateTime 更大，不会被误记为已同步。
+     * 任一失败向上抛，基线不推进。
+     */
     private suspend fun pull(
         provider: SyncProvider,
         remote: RemoteVersion,
         recordHistory: Boolean = true,
         localBaseline: Long? = null,
-    ) {
+    ): Long {
+        val snapshotLocalVersion = localVersion().versionAt
         _state.value = SyncState.Syncing(SyncStage.PULLING, 0f)
         val detail = when (provider) {
             SyncProvider.S3 -> {
@@ -451,30 +474,62 @@ class SyncEngine @Inject constructor(
             SyncProvider.WEBDAV -> {
                 val davData = remote.davData
                     ?: throw IOException("Remote backup file not found")
-                val dir = File(context.cacheDir, "sync").apply { mkdirs() }
-                val localPath = syncManager.downloadFileByPath(
-                    "IdeaMemo/${davData.name}", dir.absolutePath, quiet = true,
-                ) ?: throw IOException("Download failed: ${davData.name}")
-                val file = File(localPath)
-                try {
-                    val result = file.inputStream().use { input ->
-                        BackUp.importFromHtmlZip(
-                            context, input, tagNoteRepo,
-                            onProgress = { p ->
-                                _state.value = SyncState.Syncing(SyncStage.PULLING, p)
-                            },
-                            dedupeExisting = true,
-                        )
-                    }
-                    "file=${davData.name} notes=${result.getOrThrow()}"
-                } finally {
-                    file.delete()
+                // 不只认最新 zip：基线之后的同步包按时间顺序逐个导入（去重合并），
+                // 电脑端基于旧库推送的新包不会吞掉中间包里的笔记。
+                // 手动备份包（非 IdeaMemoSync- 前缀）只在它就是最新包时导入。
+                val lastRemote = SharedPreferencesUtils.syncLastRemoteVersion.first()
+                val syncZips = remote.davFiles.filter { file ->
+                    file.name?.startsWith("IdeaMemoSync-") == true &&
+                        (file.modified?.time ?: parseBackupNameTime(file.name)) > lastRemote
                 }
+                val toImport = (syncZips.ifEmpty { listOf(davData) })
+                    .takeLast(MAX_PULL_ZIPS)
+                val dir = File(context.cacheDir, "sync").apply { mkdirs() }
+                var importedNotes = 0
+                val zipFailures = mutableListOf<String>()
+                toImport.forEach { zip ->
+                    // 逐个导入收集失败：旧包失败不挡新包，最后统一抛错不推进基线
+                    runCatching {
+                        val localPath = syncManager.downloadFileByPath(
+                            "IdeaMemo/${zip.name}", dir.absolutePath, quiet = true,
+                        ) ?: throw IOException("Download failed: ${zip.name}")
+                        val file = File(localPath)
+                        try {
+                            val result = file.inputStream().use { input ->
+                                BackUp.importFromHtmlZip(
+                                    context, input, tagNoteRepo,
+                                    onProgress = { p ->
+                                        _state.value =
+                                            SyncState.Syncing(SyncStage.PULLING, p)
+                                    },
+                                    dedupeExisting = true,
+                                )
+                            }
+                            importedNotes += result.getOrThrow()
+                        } finally {
+                            file.delete()
+                        }
+                    }.onFailure { e ->
+                        if (e is CancellationException) throw e
+                        zipFailures.add("${zip.name}: ${e.message}")
+                    }
+                }
+                if (zipFailures.isNotEmpty()) {
+                    throw IOException(
+                        "WebDAV pull failed (${zipFailures.size}): " +
+                            zipFailures.take(5).joinToString("; ")
+                    )
+                }
+                "files=${toImport.size} latest=${davData.name} notes=$importedNotes"
             }
         }
+        val baselineLocal = localBaseline ?: maxOf(
+            snapshotLocalVersion,
+            minOf(localVersion().versionAt, remote.versionAt),
+        )
         SharedPreferencesUtils.recordSyncBaseline(
             remoteVersion = remote.versionAt,
-            localVersion = localBaseline ?: localVersion().versionAt,
+            localVersion = baselineLocal,
         )
         SharedPreferencesUtils.recordLastBackup(backupServiceKey(provider))
         if (recordHistory) {
@@ -482,9 +537,12 @@ class SyncEngine @Inject constructor(
         }
         Log.i(TAG, "pull done provider=$provider $detail")
         _state.value = SyncState.Idle(provider, SharedPreferencesUtils.syncLastSyncAt.first())
+        return baselineLocal
     }
 
     private suspend fun push(provider: SyncProvider, recordHistory: Boolean = true) {
+        // 基线本地版本取推送开始快照：同步期间的新编辑不算已同步
+        val snapshotLocalVersion = localVersion().versionAt
         _state.value = SyncState.Syncing(SyncStage.PUSHING, 0f)
         val detail = when (provider) {
             SyncProvider.S3 -> {
@@ -502,9 +560,13 @@ class SyncEngine @Inject constructor(
                 val file = File(context.cacheDir, fileName)
                 try {
                     file.outputStream().use { output ->
-                        BackUp.exportHtmlZip(notes, output, onProgress = { p ->
-                            _state.value = SyncState.Syncing(SyncStage.PUSHING, p * 0.7f)
-                        })
+                        BackUp.exportHtmlZip(
+                            notes, output,
+                            onProgress = { p ->
+                                _state.value = SyncState.Syncing(SyncStage.PUSHING, p * 0.7f)
+                            },
+                            failOnMissingAttachments = true,
+                        )
                     }
                     _state.value = SyncState.Syncing(SyncStage.PUSHING, 0.8f)
                     val result = syncManager.uploadFile(fileName, "IdeaMemo", file)
@@ -515,12 +577,14 @@ class SyncEngine @Inject constructor(
                 }
             }
         }
-        // 推送后重新探远端版本作为新基线（S3 索引 updatedAt / WebDAV 文件修改时间，
-        // 都是服务端时钟，与下次探到的远端版本同口径比较）；探不到时用当前时间兜底。
+        // 推送后重新探远端版本作为新基线，但不超过推送完成时刻：
+        // 若探到的版本更新，说明另一端在我们推送后又推了，不能把没拉过的数据
+        // 记成已同步基线；探不到时用推送完成时刻兜底，下次拉取去重合并无害。
+        val pushFinishedAt = System.currentTimeMillis()
         val remoteAfter = runCatching { probeRemote(provider) }.getOrNull()
         SharedPreferencesUtils.recordSyncBaseline(
-            remoteVersion = remoteAfter?.versionAt ?: System.currentTimeMillis(),
-            localVersion = localVersion().versionAt,
+            remoteVersion = minOf(remoteAfter?.versionAt ?: pushFinishedAt, pushFinishedAt),
+            localVersion = snapshotLocalVersion,
         )
         SharedPreferencesUtils.recordLastBackup(backupServiceKey(provider))
         if (recordHistory) {
@@ -539,15 +603,16 @@ class SyncEngine @Inject constructor(
         SyncProvider.WEBDAV -> {
             // 严格版列目录：连不上向上抛（置失败状态），目录不存在视为空；
             // 推送用秒级时间戳新文件名不会覆盖已有备份。
-            val latest = syncManager.listAllFileStrict("IdeaMemo/")
+            val zips = syncManager.listAllFileStrict("IdeaMemo/")
                 .filter { it.name?.endsWith(".zip") == true }
-                .maxByOrNull { it.modified?.time ?: parseBackupNameTime(it.name) }
-            latest?.let {
+                .sortedBy { it.modified?.time ?: parseBackupNameTime(it.name) }
+            zips.lastOrNull()?.let {
                 RemoteVersion(
                     versionAt = it.modified?.time ?: parseBackupNameTime(it.name),
                     noteCount = null,
                     label = it.name.orEmpty(),
                     davData = it,
+                    davFiles = zips,
                 )
             }
         }
@@ -701,5 +766,8 @@ class SyncEngine @Inject constructor(
 
     private companion object {
         const val TAG = "SyncEngine"
+
+        /** 单次拉取最多导入的同步包数（防首次同步导入多年积压的整库包）。 */
+        const val MAX_PULL_ZIPS = 20
     }
 }

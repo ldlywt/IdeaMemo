@@ -218,9 +218,9 @@ class S3Client(
     }
 
     /** 上传本地文件：流式计算签名哈希 + 流式上传，避免大附件 OOM。 */
-    fun putObject(key: String, file: File) {
+    fun putObject(key: String, file: File, contentType: String? = null) {
         val url = buildUrl(key)
-        val body = RequestBody.create(contentTypeOf(file.name).toMediaType(), file)
+        val body = RequestBody.create((contentType ?: contentTypeOf(file.name)).toMediaType(), file)
         execute(signedRequest("PUT", url, sha256Hex(file), body)).close()
     }
 
