@@ -5,8 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +25,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,7 +39,6 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Sort
@@ -71,7 +67,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -185,9 +180,10 @@ fun MaskHomePage(
     var parentNote by remember { mutableStateOf<NoteShowBean?>(null) }
     // 聚焦信号不做 saveable：冷启动恢复出旧信号会误弹键盘；处理完由输入坞回调清零
     var dockFocusSignal by remember { mutableStateOf(0) }
-    // 滚动让位：聊天/列表离开顶部（聊天离开最新端）时收起标签行与输入坞、
-    // 顶栏收紧 padding，内容区变大；滚回自动恢复。普通 remember 即可，
-    // 切 tab 重置为展开。控件尺寸本身不变，只收起整行。
+    // 滚动让位：聊天/列表离开顶部（聊天离开最新端）时只收起列表标签行、
+    // 顶栏收紧 padding，内容区变大；滚回自动恢复。输入坞常驻不收起
+    // （收起会让视口瞬间变高、滑到最上面一条时整页闪一下，lex 定版去掉）。
+    // 普通 remember 即可，切 tab 重置为展开。控件尺寸本身不变，只收起整行。
     var chromeCollapsed by remember { mutableStateOf(false) }
     // 输入坞草稿与待发送附件提升到首页层持有：批量选择时输入坞收起（离开组合）、
     // 从 AI tab 跳对话页再回来，草稿与附件都保留；saveable 保证导航返回/进程恢复不丢
@@ -408,11 +404,14 @@ fun MaskHomePage(
 
             // 统一输入坞：底栏上方一条，聊天/列表共用，AI / 数据同步不显示；
             // 批量选择时收起让位选择工具栏。草稿与附件状态在首页层保留，切回聊天/列表不丢。
-            // 滚动让位：向下滚动时整条收起只剩底栏，右下角浮出「+」速记按钮，
-            // 点它或滚回顶部恢复；有草稿/附件/引用、键盘弹起时不收（见上方守卫）。
+            // 滚动时输入坞保持常驻不收起（聊天/列表统一），不再浮出「+」速记按钮。
+            // 输入坞常驻不隐藏（lex 定版）：聊天翻历史、列表滚动都不收起输入坞，
+            // 避免滑到最上面一条时输入框消失、内容区视口瞬间变高整页闪一下。
+            // 只在切 AI/同步 tab、列表批量选择时淡出（与滚动无关）。
+            // 滚动让位只保留顶栏收紧与列表标签行收起（均为平滑高度动画，不闪）。
             AnimatedVisibility(
                 visible = selectedTab != 2 && selectedTab != 3 &&
-                    (!selectionActive || selectedTab != 1) && !chromeEffectivelyCollapsed,
+                    (!selectionActive || selectedTab != 1),
                 // 只淡入淡出不纵向伸缩：切 AI/同步时内容区不再被顶着走斜线（issue #89）
                 enter = fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
                 exit = fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
@@ -459,48 +458,6 @@ fun MaskHomePage(
                     showChatTab = showChatTab,
                     syncing = syncState is SyncState.Syncing,
                     showSyncDot = syncState is SyncState.Failed || syncState is SyncState.Conflict,
-                )
-            }
-        }
-
-        // 滚动让位时的速记入口：输入坞收起后右下角浮出主题色圆形「+」，
-        // 点它展开输入坞并聚焦弹键盘；滚回顶部输入坞自动恢复时它随之隐藏。
-        val palette = LocalAppPalette.current
-        AnimatedVisibility(
-            visible = chromeEffectivelyCollapsed,
-            enter = scaleIn(tween(Motion.Panel, easing = Motion.EaseOut)) +
-                fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
-            exit = scaleOut(tween(Motion.Panel, easing = Motion.EaseOut)) +
-                fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = 76.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .shadow(
-                        elevation = 10.dp,
-                        shape = CircleShape,
-                        ambientColor = Color.Black.copy(alpha = 0.12f),
-                        spotColor = Color.Black.copy(alpha = 0.08f),
-                    )
-                    .clip(CircleShape)
-                    .background(palette.primary)
-                    .clickable {
-                        gateSamplePrompt {
-                            chromeCollapsed = false
-                            dockFocusSignal++
-                        }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.quick_memo_title),
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp),
                 )
             }
         }
@@ -737,7 +694,7 @@ private fun ChatHomeTab(
     // 双流程模式：true=AI 不打断（不出分诊卡），false=本地（出分诊卡），null=未读到先不出
     aiMode: Boolean?,
     triageNoteIds: List<Long> = emptyList(),
-    // 滚动让位：离开最新消息端上报收起，滚回最新端恢复（首页层持有状态）
+    // 滚动让位：离开最新消息端上报收起（只收紧顶栏，输入坞常驻），滚回最新端恢复
     chromeCollapsed: Boolean = false,
     onChromeCollapsedChange: (Boolean) -> Unit = {},
 ) {
@@ -762,7 +719,7 @@ private fun ChatHomeTab(
     }
 
     // 滚动让位上报：reverseLayout 下 index 0 是最新消息（底部），
-    // 离开最新端（翻看历史）才收起输入坞，滚回最新端恢复。带迟滞防横跳。
+    // 离开最新端（翻看历史）只收紧顶栏，输入坞常驻不隐藏；滚回最新端恢复。带迟滞防横跳。
     val chromeCollapsedState = rememberUpdatedState(chromeCollapsed)
     val chromeCallback = rememberUpdatedState(onChromeCollapsedChange)
     LaunchedEffect(listState) {
