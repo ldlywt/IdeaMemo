@@ -148,6 +148,9 @@
     <string name="biometric">指紋安全</string>
     <string name="webdav_auth">WebDav 授權</string>
     <string name="biometric_authentication">指紋驗證</string>
+    <string name="biometric_unavailable_desc">指紋/臉部辨識不可用，且未設定螢幕鎖定密碼。為保護筆記，未直接放行。請先在系統設定中設定螢幕鎖定密碼或重新錄入指紋，回來後自動重試。</string>
+    <string name="biometric_open_settings">開啟系統設定</string>
+    <string name="biometric_retry">重新驗證</string>
     <string name="safe">數據與安全</string>
     <string name="sure">確認</string>
     <string name="share_app">分享應用</string>
@@ -297,6 +300,7 @@
     <string name="lan_share">區域網路共享</string>
     <string name="lan_share_sub">瀏覽器查看</string>
     <string name="lan_share_failed">區域網路共享啟停失敗，請重試</string>
+    <string name="lan_share_expires">連結含存取權杖，30 分鐘後自動關閉；請勿分享給他人。</string>
     <string name="sync_http_warning">警告：該地址使用 http:// 明文傳輸，憑證和筆記內容可能被竊聽，建議改用 https://。</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>

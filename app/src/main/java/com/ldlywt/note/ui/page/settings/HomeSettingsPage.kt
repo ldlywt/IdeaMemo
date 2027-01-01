@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -645,7 +647,6 @@ private fun ThemeColorDot(
 @OptIn(UnstableSaltApi::class)
 @Composable
 fun SettingsPreferenceScreen(navController: NavHostController) {
-    val noteState = LocalMemosState.current
     val dataViewModel = hiltViewModel<DataManagerViewModel>()
 
     val context = LocalContext.current
@@ -693,6 +694,16 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
     var isHttpServerRunning by remember { mutableStateOf(HttpServer.isRunning()) }
     var serverIp by remember { mutableStateOf(HttpServer.getIpAddress()) }
+
+    // 局域网分享 30 分钟到期自动停止：页面开着时定期同步开关真实状态
+    LaunchedEffect(isHttpServerRunning) {
+        while (isHttpServerRunning) {
+            delay(5_000)
+            if (!HttpServer.isRunning()) {
+                isHttpServerRunning = false
+            }
+        }
+    }
 
     LoadingComponent(
         isLoading = isLoading,
@@ -964,7 +975,6 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
 
                     SettingsSwitchRow(
                         title = R.string.lan_share.str,
-                        trailingText = if (isHttpServerRunning) "http://$serverIp:8080" else null,
                         checked = isHttpServerRunning,
                         icon = LineIconKind.Wifi,
                         onChange = {
@@ -972,21 +982,37 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                             // 包裹后失败给提示并复位状态，开关回到真实状态。
                             try {
                                 if (it) {
-                                    HttpServer.start(noteState.notes)
+                                    HttpServer.start()
                                     serverIp = HttpServer.getIpAddress()
                                 } else {
                                     HttpServer.stop()
                                 }
                             } catch (e: Exception) {
-                                // start 失败时 HttpServer 内部可能已持有未启动的
-                                // engine（isRunning 误报 true 且重试无操作），
-                                // 停一次复位；stop 本身再抛也不再往外冒。
                                 runCatching { HttpServer.stop() }
                                 toast(R.string.lan_share_failed.str)
                             }
                             isHttpServerRunning = HttpServer.isRunning()
                         }
                     )
+                    // 带 token 的完整链接单独一行展示（可长按复制），
+                    // 无 token 的地址打开只会得到 401。
+                    if (isHttpServerRunning) {
+                        val shareUrl = HttpServer.shareUrl(serverIp)
+                        if (!shareUrl.isNullOrBlank()) {
+                            SelectionContainer {
+                                Text(
+                                    text = shareUrl + "\n" + R.string.lan_share_expires.str,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    color = SaltTheme.colors.subText,
+                                    modifier = Modifier.padding(
+                                        horizontal = 16.dp,
+                                        vertical = 8.dp,
+                                    ),
+                                )
+                            }
+                        }
+                    }
 
                 }
             }

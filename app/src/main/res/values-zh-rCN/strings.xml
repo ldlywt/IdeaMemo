@@ -151,6 +151,9 @@
     <string name="biometric">指纹安全</string>
     <string name="webdav_auth">WebDav 授权</string>
     <string name="biometric_authentication">指纹验证</string>
+    <string name="biometric_unavailable_desc">指纹/面部识别不可用，且未设置锁屏密码。为保护笔记，未直接放行。请先在系统设置中设置锁屏密码或重新录入指纹，回来后自动重试。</string>
+    <string name="biometric_open_settings">打开系统设置</string>
+    <string name="biometric_retry">重新验证</string>
     <string name="safe">数据与安全</string>
     <string name="sure">确认</string>
     <string name="share_app">分享应用</string>
@@ -325,6 +328,7 @@
     <string name="lan_share">局域网共享</string>
     <string name="lan_share_sub">浏览器查看</string>
     <string name="lan_share_failed">局域网共享启停失败，请重试</string>
+    <string name="lan_share_expires">链接含访问令牌，30 分钟后自动关闭；请勿分享给他人。</string>
     <string name="sync_http_warning">警告：该地址使用 http:// 明文传输，凭据和笔记内容可能被窃听，建议改用 https://。</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>

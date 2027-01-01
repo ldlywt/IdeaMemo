@@ -21,9 +21,11 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
+    <!-- 数据只存本机：不参与 Auto Backup 云备份；Android 12+ 的设备迁移
+         由 data_extraction_rules 全量排除，换机靠同步/手动导出（P1-24） -->
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"

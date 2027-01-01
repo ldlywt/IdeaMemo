@@ -510,7 +510,7 @@ object BackUp {
     }
 
     /** 同笔记同名附件的导出文件名：重名时加内容哈希后缀，避免 zip 内互相覆盖。 */
-    private fun exportAttachmentNames(bean: NoteShowBean): Map<String, String> {
+    internal fun exportAttachmentNames(bean: NoteShowBean): Map<String, String> {
         val attachments = bean.note.attachments.filter { it.path.isNotBlank() }
         val nameCounts = attachments.groupingBy { File(it.path).name }.eachCount()
         return attachments.associate { attachment ->

@@ -1,7 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup 规则（Android 11 及以下，P1-24）。
+
+  定位是「数据在自己手里、只存本机」：笔记库、附件、同步身份、AI 数据、
+  凭据一律不进 Google 云备份，也不随设备迁移带出。换机靠 App 内的
+  WebDAV/S3 同步或手动导出/导入；薪火激活、同步配置、AI Key、主题等
+  设置在新机需重新设置——这是有意取舍，避免半套状态迁移出问题：
+  - SHARED_PREFERENCES 含同步基线/历史、搜索历史与旧位置凭据，
+    基线迁过去而笔记库没迁，同步判定会错乱；
+  - THEME_PREFERENCES 含示例笔记 noteId，迁到空库可能误伤新笔记的同步。
+  因此整域排除（path="."）兜底未来新增文件，下面逐项列出已知敏感文件
+  说明意图。Android 12+ 的同等规则见 data_extraction_rules.xml，
+  两份必须保持一致。
+-->
 <full-backup-content>
-    <!-- AI 通道 Key（智谱 / DeepSeek）属于设备本地凭据，不参与云端/本地备份。 -->
-    <exclude domain="root" path="files/datastore/deepseek_secure_prefs.preferences_pb" />
-    <!-- WebDAV / S3 同步凭据（DAV 密码、S3 AccessKey / SecretKey）同理，不参与备份。 -->
-    <exclude domain="root" path="files/datastore/sync_secure_prefs.preferences_pb" />
+    <!-- 笔记库（Room，含 WAL/SHM/journal） -->
+    <exclude domain="database" path="ssndb" />
+    <exclude domain="database" path="ssndb-wal" />
+    <exclude domain="database" path="ssndb-shm" />
+    <exclude domain="database" path="ssndb-journal" />
+    <!-- 附件（外部文件目录：图片/视频/录音/文档） -->
+    <exclude domain="external" path="." />
+    <!-- 同步身份（UUID 映射+删除墓碑）与冲突副本、本地备份导出 -->
+    <exclude domain="file" path="sync-identity.json" />
+    <exclude domain="file" path="sync-identity.json.bak" />
+    <exclude domain="file" path="sync-conflicts" />
+    <exclude domain="file" path="backup" />
+    <!-- AI 对话历史 / 洞察 / 标签备份 -->
+    <exclude domain="file" path="datastore/AI_CHAT_HISTORY_DATASTORE.preferences_pb" />
+    <exclude domain="file" path="datastore/AI_INSIGHT_DATASTORE.preferences_pb" />
+    <exclude domain="file" path="datastore/AI_TAG_BACKUP_DATASTORE.preferences_pb" />
+    <!-- 记忆档案 / 自定义技能 / 回声排期等技能存储 -->
+    <exclude domain="sharedpref" path="ai_skill_store.xml" />
+    <!-- 凭据：AI 通道 Key（智谱/DeepSeek）、WebDAV/S3 同步凭据 -->
+    <exclude domain="file" path="datastore/deepseek_secure_prefs.preferences_pb" />
+    <exclude domain="file" path="datastore/sync_secure_prefs.preferences_pb" />
+    <!-- 主设置（含同步基线/搜索历史/旧凭据）与主题（含示例笔记 id），见头注 -->
+    <exclude domain="file" path="datastore/SHARED_PREFERENCES.preferences_pb" />
+    <exclude domain="file" path="datastore/THEME_PREFERENCES.preferences_pb" />
+    <!-- 整域兜底：以上之外的任何现有/未来文件也不备份 -->
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
 </full-backup-content>

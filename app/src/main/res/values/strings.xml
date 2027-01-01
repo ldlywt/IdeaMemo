@@ -151,6 +151,9 @@
     <string name="biometric">Biometric</string>
     <string name="webdav_auth">WebDav Auth</string>
     <string name="biometric_authentication">Biometric Authentication</string>
+    <string name="biometric_unavailable_desc">Biometrics are unavailable and no screen lock is set. To protect your notes, the app will not open without verification. Set a screen lock or enroll a fingerprint in system settings, then return here to retry.</string>
+    <string name="biometric_open_settings">Open system settings</string>
+    <string name="biometric_retry">Verify again</string>
 
     <string name="android_12_and_above_only">Only supports Android 12 and above</string>
 
@@ -327,6 +330,7 @@
     <string name="lan_share">LAN share</string>
     <string name="lan_share_sub">View in browser</string>
     <string name="lan_share_failed">Failed to start or stop LAN share. Please try again.</string>
+    <string name="lan_share_expires">The link contains an access token and turns off automatically after 30 minutes. Do not share it with others.</string>
     <string name="sync_http_warning">Warning: this address uses http://, so your credentials and notes will be sent unencrypted and could be intercepted. Use https:// if possible.</string>
     <string name="home_title_one">Notes</string>
     <string name="home_title_two">Gallery</string>
