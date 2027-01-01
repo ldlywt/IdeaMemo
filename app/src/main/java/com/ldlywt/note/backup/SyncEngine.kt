@@ -140,11 +140,15 @@ class SyncEngine @Inject constructor(
     }
 
     /**
-     * 当前生效通道：已断开同步时恒为 null；否则优先用户在同步设置页选的，
-     * 没选过时按已配置情况推断（老用户在数据管理页配过哪边就用哪边，
-     * 两边都配过看上次备份服务）。
+     * 当前生效通道：手机电脑同步是薪火权益，未开启薪火时恒为 null——
+     * 引擎层门控，所有入口（启动自动拉取/退出推送/手动同步/冲突）都先经
+     * 这里取通道，未开启直接不跑；数据同步 tab 的 WebDAV/S3 手动备份
+     * 走各自的备份代码，不经本引擎，不受影响。已断开同步时同样恒为 null；
+     * 否则优先用户在同步设置页选的，没选过时按已配置情况推断
+     * （老用户在数据管理页配过哪边就用哪边，两边都配过看上次备份服务）。
      */
     suspend fun configuredProvider(): SyncProvider? {
+        if (!SharedPreferencesUtils.proActivated.first()) return null
         if (SharedPreferencesUtils.syncDisconnected.first()) return null
         val selected = SyncProvider.fromKey(SharedPreferencesUtils.syncProvider.first())
         if (selected != null && isConfigured(selected)) return selected

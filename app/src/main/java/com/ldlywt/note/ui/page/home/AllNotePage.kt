@@ -119,8 +119,11 @@ fun AllNotePage(
     onBatchDeleteConsumed: () -> Unit = {},
     onSelectionModeChange: (Boolean) -> Unit = {},
     onCommentClick: (NoteShowBean) -> Unit = {},
-    // 滚动让位：首页层持有收起状态，本页上报是否离开顶部，标签行随之收起/恢复
+    // 滚动让位：首页层持有收起状态，本页上报是否离开顶部，标签行随之收起/恢复。
+    // chromeCollapsed 是原始状态（迟滞判断用，守卫期间滚回顶部能清零），
+    // chromeEffectivelyCollapsed 是含键盘/草稿守卫的视觉状态（标签行显隐用）
     chromeCollapsed: Boolean = false,
+    chromeEffectivelyCollapsed: Boolean = false,
     onChromeCollapsedChange: (Boolean) -> Unit = {},
 ) {
     val tokens = LocalDensityTokens.current
@@ -310,7 +313,7 @@ fun AllNotePage(
         // 滚动让位：向下滚动时标签行整行收起给内容区让高，滚回顶部恢复；
         // chip 尺寸不变。批量选择时同样不显示。
         AnimatedVisibility(
-            visible = filterTags.isNotEmpty() && !selectionMode && !chromeCollapsed,
+            visible = filterTags.isNotEmpty() && !selectionMode && !chromeEffectivelyCollapsed,
             enter = expandVertically(tween(Motion.Panel, easing = Motion.EaseOut)) +
                 fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
             exit = shrinkVertically(tween(Motion.Panel, easing = Motion.EaseOut)) +

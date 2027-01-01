@@ -568,7 +568,7 @@
     <string name="drawer_stat_notes">篇筆記</string>
     <string name="drawer_stat_tags">個標籤</string>
     <string name="drawer_stat_streak">連續記錄天</string>
-    <string name="drawer_xinhuo_sub">AI 助手 · 資料同步</string>
+    <string name="drawer_xinhuo_sub">AI 助手 · 手機電腦同步</string>
     <string name="drawer_xinhuo_active_sub">已開啟 · 全部權益可用</string>
     <string name="drawer_heat_title">記錄熱力圖</string>
     <string name="drawer_heat_range">近12個月</string>

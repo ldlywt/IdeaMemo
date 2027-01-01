@@ -605,7 +605,7 @@
     <string name="drawer_stat_notes">Notes</string>
     <string name="drawer_stat_tags">Tags</string>
     <string name="drawer_stat_streak">Day streak</string>
-    <string name="drawer_xinhuo_sub">AI assistant · Data sync</string>
+    <string name="drawer_xinhuo_sub">AI assistant · Phone &amp; computer sync</string>
     <string name="drawer_xinhuo_active_sub">Kindling active · All benefits on</string>
     <string name="drawer_heat_title">Activity heatmap</string>
     <string name="drawer_heat_range">Last 12 months</string>

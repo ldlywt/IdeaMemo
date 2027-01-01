@@ -603,7 +603,7 @@
     <string name="drawer_stat_notes">篇笔记</string>
     <string name="drawer_stat_tags">个标签</string>
     <string name="drawer_stat_streak">连续记录天</string>
-    <string name="drawer_xinhuo_sub">AI 助手 · 数据同步</string>
+    <string name="drawer_xinhuo_sub">AI 助手 · 手机电脑同步</string>
     <string name="drawer_xinhuo_active_sub">已开启 · 全部权益可用</string>
     <string name="drawer_heat_title">记录热力图</string>
     <string name="drawer_heat_range">近12个月</string>

@@ -265,8 +265,10 @@ fun MaskHomePage(
 
     // 状态恢复后若停在 AI 但薪火未开启（例如开启后又被重置），同样跳薪火计划页并回首页 tab
     LaunchedEffect(selectedTab) {
-        // 切 tab 先展开顶/底，落点页若停在滚动中部会由其滚动上报再收起
-        chromeCollapsed = false
+        // 切到聊天/列表先展开顶/底，落点页若停在滚动中部会由其滚动上报再收起；
+        // 切到 AI/同步不重置：输入坞收起状态下切过去，外层只淡出，
+        // 若在此展开，内层会先长高再淡出、顶一下内容区
+        if (selectedTab == 0 || selectedTab == 1) chromeCollapsed = false
         if (selectedTab == 2 && !SharedPreferencesUtils.proActivated.first()) {
             onSelectedTabChange(homeTab)
             navController.navigate(Screen.DonatePage) { launchSingleTop = true }
@@ -301,9 +303,13 @@ fun MaskHomePage(
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val dockHasContent = dockTextState.value.text.isNotBlank() ||
         dockPendingAttachments.isNotEmpty() || parentNote != null
-    val chromeEffectivelyCollapsed = chromeCollapsed && !imeVisible && !dockHasContent &&
-        selectedTab != 2 && selectedTab != 3 &&
-        !(selectionActive && selectedTab == 1)
+    // 滚动收起本身（键盘/草稿/附件/引用守卫期间视觉上不收，但原始状态照常
+    // 随滚动更新，守卫解除时人在顶部不会误收）；tab/批量选择是另一层显隐，
+    // 只交给输入坞外层淡入淡出，不混进内层高度伸缩
+    val scrollCollapsed = chromeCollapsed && !imeVisible && !dockHasContent
+    val dockOuterVisible = selectedTab != 2 && selectedTab != 3 &&
+        (!selectionActive || selectedTab != 1)
+    val chromeEffectivelyCollapsed = scrollCollapsed && dockOuterVisible
 
     Box(
         modifier = Modifier
@@ -389,7 +395,10 @@ fun MaskHomePage(
                                 parentNote = bean
                                 dockFocusSignal++
                             },
-                            chromeCollapsed = chromeEffectivelyCollapsed,
+                            // 迟滞判断用原始状态、标签行视觉用 effective，拆开传：
+                            // 守卫期间滚回顶部能把原始状态清零，不会解除守卫后误收
+                            chromeCollapsed = chromeCollapsed,
+                            chromeEffectivelyCollapsed = chromeEffectivelyCollapsed,
                             onChromeCollapsedChange = { chromeCollapsed = it },
                         )
                         3 -> DataManagerPage(
@@ -409,7 +418,8 @@ fun MaskHomePage(
                             navController = navController,
                             aiMode = aiMode,
                             triageNoteIds = triageNoteIds,
-                            chromeCollapsed = chromeEffectivelyCollapsed,
+                            // 同列表：迟滞判断用原始状态，守卫期间滚回最新端能清零
+                            chromeCollapsed = chromeCollapsed,
                             onChromeCollapsedChange = { chromeCollapsed = it },
                         )
                     }
@@ -422,18 +432,19 @@ fun MaskHomePage(
             // 右下角浮出「+」速记，点它或滚回恢复；有草稿/附件/引用、键盘弹起时不收。
             // 两层 AnimatedVisibility 分工：
             // 外层管切 tab/批量选择，只淡入淡出不纵向伸缩，内容区不被顶着走斜线（#89）；
+            // 内层只看滚动收起本身（scrollCollapsed，不含 tab/选择），收起状态下
+            // 切 tab/进批量选择时内层保持收起、由外层直接淡出，不先长高再淡出；
             // 内层管滚动收起，必须带高度伸缩——旧版只有淡入淡出，高度一帧整段消失，
             // 聊天 reverseLayout 底部锚定被瞬间重锚，滑到最上面一条整页闪一下；
             // 列表正向布局顶部锚定、视口变高只在底部多露内容，所以列表一直不闪。
             // 内层高度逐帧平滑变化后，聊天内容跟着滑、不跳变，与列表标签行同规格。
             AnimatedVisibility(
-                visible = selectedTab != 2 && selectedTab != 3 &&
-                    (!selectionActive || selectedTab != 1),
+                visible = dockOuterVisible,
                 enter = fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
                 exit = fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
             ) {
                 AnimatedVisibility(
-                    visible = !chromeEffectivelyCollapsed,
+                    visible = !scrollCollapsed,
                     enter = expandVertically(
                         tween(Motion.Panel, easing = Motion.EaseOut),
                         expandFrom = Alignment.Bottom,
