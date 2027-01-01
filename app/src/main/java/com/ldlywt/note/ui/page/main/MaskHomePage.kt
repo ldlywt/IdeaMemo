@@ -379,7 +379,7 @@ fun MaskHomePage(
                 }
             )
 
-            // 中间内容：交叉淡入 + 轻横移 320ms（方向随 Tab 顺序）
+            // 中间内容：无位移交叉淡入 320ms（横移会让切入页内容位置跳，见 Motion.tabEnterTransition）
             Box(modifier = Modifier.weight(1f)) {
                 AnimatedContent(
                     targetState = selectedTab,
@@ -440,17 +440,26 @@ fun MaskHomePage(
             // 滚动让位（lex 定版，聊天与列表一致）：滑动离开顶部/最新端时输入坞隐藏，
             // 右下角浮出「+」速记，点它或滚回恢复；有草稿/附件/引用、键盘弹起时不收。
             // 两层 AnimatedVisibility 分工：
-            // 外层管切 tab/批量选择，只淡入淡出不纵向伸缩，内容区不被顶着走斜线（#89）；
+            // 外层管切 tab/批量选择，高度伸缩 + 淡入淡出（与 tab 淡入同为 Motion.Tab）——
+            // 旧版外层只淡入淡出：淡出期间高度整段占位、动画结束一帧整段消失，
+            // 内容区视口与底栏瞬间跳一截（lex 录屏切 AI 页跳动的主因之一）；
+            // 淡入时反之高度一帧整段出现。高度逐帧伸缩后无跳变，
+            // tab 内容已改无位移淡入，也不会被顶着走斜线（#89）。
             // 内层只看滚动收起本身（scrollCollapsed，不含 tab/选择），收起状态下
-            // 切 tab/进批量选择时内层保持收起、由外层直接淡出，不先长高再淡出；
-            // 内层管滚动收起，必须带高度伸缩——旧版只有淡入淡出，高度一帧整段消失，
+            // 切 tab/进批量选择时内层保持收起、由外层直接伸缩淡出，不先长高再淡出；
+            // 内层管滚动收起，同样带高度伸缩——只有淡入淡出时高度一帧整段消失，
             // 聊天 reverseLayout 底部锚定被瞬间重锚，滑到最上面一条整页闪一下；
             // 列表正向布局顶部锚定、视口变高只在底部多露内容，所以列表一直不闪。
-            // 内层高度逐帧平滑变化后，聊天内容跟着滑、不跳变，与列表标签行同规格。
             AnimatedVisibility(
                 visible = dockOuterVisible,
-                enter = fadeIn(tween(Motion.Panel, easing = Motion.EaseOut)),
-                exit = fadeOut(tween(Motion.Panel, easing = Motion.EaseOut)),
+                enter = expandVertically(
+                    tween(Motion.Tab, easing = Motion.EaseOut),
+                    expandFrom = Alignment.Bottom,
+                ) + fadeIn(tween(Motion.Tab, easing = Motion.EaseOut)),
+                exit = shrinkVertically(
+                    tween(Motion.Tab, easing = Motion.EaseOut),
+                    shrinkTowards = Alignment.Bottom,
+                ) + fadeOut(tween(Motion.Tab, easing = Motion.EaseOut)),
             ) {
                 AnimatedVisibility(
                     visible = !scrollCollapsed,

@@ -490,7 +490,9 @@ private fun AiSummaryContent(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-                else -> Spacer(modifier = Modifier.height(12.dp))
+                // 状态未知首帧预留已连接状态条高度（约 50dp + 间距 12dp）：
+                // 旧版只留 12dp，状态条异步出现时把下方卡片整段顶下去，切入跳一下
+                else -> Spacer(modifier = Modifier.height(62.dp))
             }
 
             // 橙色 AI 对话主卡置顶，带最近对话预览，点进对话列表

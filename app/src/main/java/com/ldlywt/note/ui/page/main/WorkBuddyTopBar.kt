@@ -3,8 +3,6 @@ package com.ldlywt.note.ui.page.main
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -49,7 +47,7 @@ import com.moriafly.salt.ui.SaltTheme
 
 /**
  * 首页统一顶栏（底部导航设计稿）：左悬浮白色圆形汉堡键（打开侧边栏），
- * 中间居中标题随底栏 tab 切换（上移淡换），右侧只在列表页出现
+ * 中间居中标题随底栏 tab 切换（淡换），右侧只在列表页出现
  * 白色圆形搜索 / ⋮——搜索只放右上角，列表内容区不再加搜索胶囊。
  * 聊天页右侧放双流程模式胶囊（[trailing]，本地模式 / AI·通道名）；
  * AI / 数据同步页右侧留空，标题保持居中。
@@ -71,9 +69,15 @@ fun WorkBuddyTopBar(
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
     val palette = LocalAppPalette.current
+    // 切 tab（标题变化）时顶栏高度瞬时到位：上一页滚动收紧的 56dp 切到 AI/同步
+    // 变回 68dp，若动画过渡会把切入页内容整段顶下去跳一下；页内滚动收紧仍平滑动画。
+    var prevTitle by remember { mutableStateOf(title) }
+    val titleChanged = prevTitle != title
+    androidx.compose.runtime.SideEffect { prevTitle = title }
     val barHeight by animateDpAsState(
         targetValue = if (compact) 56.dp else 68.dp,
-        animationSpec = tween(Motion.Panel, easing = Motion.EaseOut),
+        animationSpec = if (titleChanged) tween(0)
+        else tween(Motion.Panel, easing = Motion.EaseOut),
         label = "topBarCompactHeight",
     )
     // 标题绝对居中（issue #89）：用 Box 叠层，标题按整栏宽度居中，
@@ -140,14 +144,13 @@ fun WorkBuddyTopBar(
             trailing()
         }
       }
-      // 居中标题层：整栏居中，切 tab 时上移淡换；左右留白避开按钮区
+      // 居中标题层：整栏居中，切 tab 时只淡换不上下滑（与 tab 内容无位移淡入一致，
+      // 避免标题跳动）；左右留白避开按钮区
       AnimatedContent(
             targetState = title,
             transitionSpec = {
-                (fadeIn(tween(220, easing = Motion.EaseOut)) +
-                    slideInVertically(tween(220, easing = Motion.EaseOut)) { it / 3 }) togetherWith
-                    (fadeOut(tween(160, easing = Motion.EaseOut)) +
-                        slideOutVertically(tween(160, easing = Motion.EaseOut)) { -it / 3 })
+                fadeIn(tween(220, easing = Motion.EaseOut)) togetherWith
+                    fadeOut(tween(160, easing = Motion.EaseOut))
             },
             label = "topBarTitle",
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp),

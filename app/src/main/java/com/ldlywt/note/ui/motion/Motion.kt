@@ -24,9 +24,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -319,18 +317,19 @@ fun sheetExitTransition(): ExitTransition =
     fadeOut(tween(Motion.Sheet, easing = Motion.ExitEasing)) +
         slideOutVertically(tween(Motion.Sheet, easing = Motion.ExitEasing)) { it }
 
-/** Tab 内容交叉淡入 + 轻横移（方向随 Tab 顺序）。 */
+/**
+ * Tab 内容只交叉淡入、不位移（lex 2027-01-01 录屏反馈切 AI 页跳动）：
+ * 旧版横移 1/10 屏宽 + 两页重叠淡入，问候语等左对齐内容会被横移截断、
+ * 位置来回跳，看起来整页跳一下。无位移淡入后内容落点首帧即最终位置。
+ * forward 保留参数兼容调用方，不再决定方向。
+ */
+@Suppress("UNUSED_PARAMETER")
 fun tabEnterTransition(forward: Boolean): EnterTransition =
-    fadeIn(tween(Motion.Tab, easing = Motion.StandardEasing)) +
-        slideInHorizontally(tween(Motion.Tab, easing = Motion.EaseOut)) {
-            if (forward) it / 10 else -it / 10
-        }
+    fadeIn(tween(Motion.Tab, easing = Motion.StandardEasing))
 
+@Suppress("UNUSED_PARAMETER")
 fun tabExitTransition(forward: Boolean): ExitTransition =
-    fadeOut(tween(Motion.Tab, easing = Motion.ExitEasing)) +
-        slideOutHorizontally(tween(Motion.Tab, easing = Motion.ExitEasing)) {
-            if (forward) -it / 10 else it / 10
-        }
+    fadeOut(tween(Motion.Tab, easing = Motion.ExitEasing))
 
 /** 弹窗缩放淡入（未保存确认等）：scale 0.92 → 1 弹簧 + 淡入。 */
 fun dialogEnterTransition(): EnterTransition =
