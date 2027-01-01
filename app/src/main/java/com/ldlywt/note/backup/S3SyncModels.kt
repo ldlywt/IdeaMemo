@@ -32,6 +32,13 @@ data class S3NoteDto(
     val parentNoteId: Long? = null,
     val attachments: List<S3AttachmentDto> = emptyList(),
     val tags: List<String> = emptyList(),
+    /**
+     * 本笔记标签中被置顶的（P1-7）：置顶是全局标签状态，借 per-note
+     * 通道传播——置顶/取消置顶会改变所有带该标签笔记的哈希，触发
+     * 推送/拉取，恢复端按此设置标签置顶。null 表示旧版数据未带此
+     * 字段，恢复端不触碰本地置顶状态；新版恒写列表（可为空）。
+     */
+    val pinnedTags: List<String>? = null,
     /** DTO 格式版本：读到高于本机支持的版本拒绝覆盖并提示升级（P1-12）。 */
     val schemaVersion: Int = 2,
     /** 内容哈希（SyncHash），per-note 基线比对用；旧数据为空时恢复端现算。 */
@@ -177,6 +184,7 @@ object SyncHash {
         city: String?,
         parentUuid: String?,
         attachmentNames: Collection<String>,
+        pinnedTags: Collection<String> = emptyList(),
     ): String {
         val normalizedContent = content.replace("\r\n", "\n").lines()
             .map { it.trim() }
@@ -185,7 +193,7 @@ object SyncHash {
                 else acc.apply { add(line) }
             }
             .joinToString("\n").trim()
-        val canonical = listOf(
+        val fields = mutableListOf(
             title?.trim().orEmpty(),
             normalizedContent,
             tags.map { it.trim().trimStart('#').trim() }.filter { it.isNotBlank() }
@@ -197,7 +205,13 @@ object SyncHash {
             parentUuid.orEmpty(),
             attachmentNames.map { it.substringAfterLast('/').substringAfterLast('\\') }
                 .sorted().joinToString(","),
-        ).joinToString("\u001F")
+        )
+        // 置顶标签只在非空时追加字段：无置顶笔记哈希与旧版完全一致，
+        // 升级后不会全库误报变更；置顶/取消置顶都会改变哈希（P1-7）
+        val pinned = pinnedTags.map { it.trim().trimStart('#').trim() }
+            .filter { it.isNotBlank() }.distinct().sorted().joinToString(",")
+        if (pinned.isNotEmpty()) fields.add("pinned:$pinned")
+        val canonical = fields.joinToString("\u001F")
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(canonical.toByteArray(Charsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }.take(32)

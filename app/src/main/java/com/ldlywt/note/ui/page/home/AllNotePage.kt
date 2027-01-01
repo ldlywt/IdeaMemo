@@ -91,6 +91,8 @@ import com.ldlywt.note.ui.page.data.SyncViewModel
 import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.utils.SettingsPreferences
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import com.ldlywt.note.ui.motion.Motion
 import com.ldlywt.note.ui.motion.NoteListSkeleton
 import com.ldlywt.note.ui.motion.MotionFeedbackCenter
@@ -480,9 +482,17 @@ fun AllNotePage(
                 showBatchDeleteConfirm = false
                 motionHaptics.medium()
                 coroutineScope.launch {
-                    memosViewModel.moveNotesToTrash(selectedNotes)
-                    MotionFeedbackCenter.showUndo(selectedNotes.map { it.note })
-                    exitSelectionMode()
+                    // 批量删除单事务：失败整体回滚、提示且不退出选择（P1-20）
+                    runCatching { memosViewModel.moveNotesToTrash(selectedNotes) }
+                        .onSuccess {
+                            MotionFeedbackCenter.showUndo(
+                                selectedNotes.map { it.note }
+                            )
+                            exitSelectionMode()
+                        }
+                        .onFailure {
+                            toast(R.string.note_operation_failed.str)
+                        }
                 }
             }
         )

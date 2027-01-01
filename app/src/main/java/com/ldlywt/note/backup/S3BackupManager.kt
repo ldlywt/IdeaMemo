@@ -411,11 +411,12 @@ class S3BackupManager @Inject constructor(
             // 3. 找出新增或修改的笔记：时间变新、哈希不同、强制覆盖、
             // 或上轮隔离失败待重试，任一成立即上传（只改标签等哈希可发现）
             val quarantined = identity.failures().keys
+            val dirty = identity.dirtyUuids()
             val changed = liveNotes.filter { bean ->
                 val uuid = uuidByNoteId.getValue(bean.note.noteId)
                 val remoteTime = remoteIndex.notes[uuid]
                 val remoteHash = remoteIndex.noteHashes[uuid]
-                uuid in forceUuids || uuid in quarantined ||
+                uuid in forceUuids || uuid in quarantined || uuid in dirty ||
                     remoteTime == null || remoteTime < bean.note.updateTime ||
                     (remoteHash != null &&
                         remoteHash != BackUp.beanHash(bean, uuidByNoteId))
@@ -716,6 +717,7 @@ class S3BackupManager @Inject constructor(
             }
             identity.mergeBaselines(baselineUpdates)
             identity.clearFailures(baselineUpdates.keys)
+            identity.clearDirty(baselineUpdates.keys)
             if (failureRecords.isNotEmpty()) {
                 identity.recordFailures(failureRecords)
             }
@@ -862,6 +864,7 @@ class S3BackupManager @Inject constructor(
                     )
                 },
             tags = tagList.map { it.tag },
+            pinnedTags = tagList.filter { it.isCollected }.map { it.tag },
             hash = BackUp.beanHash(this, uuidByNoteId),
         )
     }
@@ -1002,6 +1005,15 @@ class S3BackupManager @Inject constructor(
                             mode == SyncMergeMode.USE_REMOTE || !localChanged)
                     ) {
                         runCatching {
+                            // 入库前复查：同步期间本地又编辑过则不移回收站（P1-17）
+                            if (BackUp.localChangedSinceSnapshot(
+                                    tagNoteRepo, bean, mappings
+                                )
+                            ) {
+                                throw IOException(
+                                    "local changed during sync, will retry"
+                                )
+                            }
                             synchronized(this@S3BackupManager) {
                                 tagNoteRepo.insertWithExplicitTags(
                                     bean.note.copy(
@@ -1017,6 +1029,7 @@ class S3BackupManager @Inject constructor(
                             baselineUpdates[uuid] = NoteSyncState(
                                 uuid, deletedAt, localState.hash, deleted = true,
                             ).toBaseline()
+                            identity.clearDirty(listOf(uuid))
                         }.onFailure { e ->
                             failures.add("trash $uuid: ${e.message}")
                             failureRecords[uuid] = "trash: ${e.message}"
@@ -1123,6 +1136,8 @@ class S3BackupManager @Inject constructor(
                     val dto: S3NoteDto,
                     val uuid: String,
                     val localNote: Note?,
+                    /** 计划时本地快照，入库前复查同步期间编辑用（P1-17）。 */
+                    val localBean: NoteShowBean? = null,
                     val attachments: List<RestoreAttachmentPlan>,
                     val degraded: Boolean = false,
                     val dtoHash: String = "",
@@ -1173,6 +1188,7 @@ class S3BackupManager @Inject constructor(
                             attachmentNames = dto.attachments.map {
                                 File(it.fileName).name
                             },
+                            pinnedTags = dto.pinnedTags.orEmpty(),
                         )
                     }
                     if (dto.schemaVersion > 2) {
@@ -1278,7 +1294,7 @@ class S3BackupManager @Inject constructor(
                     }
                     planned.add(
                         PlannedNote(
-                            dto, uuid, localNote, attachmentPlans,
+                            dto, uuid, localNote, localBean, attachmentPlans,
                             degraded = degraded, dtoHash = dtoHash,
                             effectiveUpdateTime = effectiveUpdateTime,
                         )
@@ -1355,8 +1371,23 @@ class S3BackupManager @Inject constructor(
                     val tags = dto.tags.filter { it.isNotBlank() }
                         .map { Tag(tag = it.trim()) }
                     runCatching {
+                        // 入库前复查本地行（P1-17）：附件下载期间本地
+                        // 编辑/删除过这条，跳过并隔离待下轮，不整行覆盖
+                        if (plan.localBean != null &&
+                            BackUp.localChangedSinceSnapshot(
+                                tagNoteRepo, plan.localBean, mappings
+                            )
+                        ) {
+                            throw IOException(
+                                "local changed during sync, will retry"
+                            )
+                        }
                         val savedId = synchronized(this@S3BackupManager) {
                             tagNoteRepo.insertWithExplicitTags(note, tags)
+                        }
+                        // 应用远端置顶状态（旧 DTO 无此字段时不触碰，P1-7）
+                        dto.pinnedTags?.let { pinned ->
+                            tagNoteRepo.applyPinnedTags(dto.tags, pinned)
                         }
                         if (savedId > 0L) identity.bind(savedId, plan.uuid)
                         identity.clearTombstone(plan.uuid)
@@ -1366,6 +1397,7 @@ class S3BackupManager @Inject constructor(
                                 plan.uuid, plan.effectiveUpdateTime, plan.dtoHash,
                             ).toBaseline()
                             identity.clearFailures(listOf(plan.uuid))
+                            identity.clearDirty(listOf(plan.uuid))
                         } else if (downloadDegraded) {
                             failureRecords[plan.uuid] =
                                 "attachment download failed, will retry"
@@ -1392,9 +1424,12 @@ class S3BackupManager @Inject constructor(
                         .firstOrNull { it.noteId == noteId } ?: return@forEach
                     if (current.parentNoteId != parentId) {
                         runCatching {
-                            synchronized(this@S3BackupManager) {
-                                tagNoteRepo.insertWithExplicitTags(
-                                    current.copy(parentNoteId = parentId), tags,
+                            if (!tagNoteRepo.setParentNoteIdGuarded(
+                                    noteId, parentId, current.updateTime,
+                                )
+                            ) {
+                                throw IOException(
+                                    "local changed during sync, will retry"
                                 )
                             }
                         }.onFailure { e -> failures.add("parent link $uuid: ${e.message}") }

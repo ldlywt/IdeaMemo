@@ -182,8 +182,7 @@ fun NoteActionMenu(
                     onClick = {
                         motionHaptics.light()
                         onDismissRequest()
-                        val updated = note.copy(isCollected = !isCollected)
-                        viewModel.insertOrUpdate(updated)
+                        viewModel.setNoteCollected(note.noteId, !isCollected)
                         toast(collectLabel)
                     }
                 )

@@ -9,11 +9,14 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.bean.Note
 import com.ldlywt.note.bean.NoteShowBean
 import com.ldlywt.note.bean.Tag
+import com.ldlywt.note.R
 import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.state.NoteState
 import com.ldlywt.note.ui.page.settings.Level
 import com.ldlywt.note.utils.SharedPreferencesUtils
 import com.ldlywt.note.utils.TopicUtils
+import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -155,17 +159,81 @@ class NoteViewModel @Inject constructor(
 
     fun getNoteShowBeanByIdFlow(noteId: Long): Flow<NoteShowBean?> = tagNoteRepo.getNoteShowBeanByIdFlow(noteId)
 
+    /**
+     * 保存笔记（P1-20）：异常不再直达崩溃——提示保存失败并回调
+     * [onError]，调用方据此保留/恢复草稿（如时间线合并按钮重新可用）。
+     */
     fun insertOrUpdate(
         note: Note,
         removedAttachments: List<Attachment> = emptyList(),
+        onError: ((Throwable) -> Unit)? = null,
+        // onInserted 放最后：已有调用方的尾随 lambda 仍绑到它
         onInserted: ((Long) -> Unit)? = null,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val noteId = tagNoteRepo.insertOrUpdate(note)
-            // 笔记保存成功后再清理被移除的附件文件
-            tagNoteRepo.deleteUnreferencedAttachmentFiles(removedAttachments)
-            // 落库成功后才回调（如时间线合并稿落库后再弹删原笔记确认框）
-            if (onInserted != null) withContext(Dispatchers.Main) { onInserted(noteId) }
+            try {
+                val noteId = tagNoteRepo.insertOrUpdate(note)
+                // 笔记保存成功后再清理被移除的附件文件
+                tagNoteRepo.deleteUnreferencedAttachmentFiles(removedAttachments)
+                // 落库成功后才回调（如时间线合并稿落库后再弹删原笔记确认框）
+                if (onInserted != null) withContext(Dispatchers.Main) { onInserted(noteId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("NoteSave", "insertOrUpdate failed", e)
+                withContext(Dispatchers.Main) {
+                    toast(R.string.note_save_failed.str)
+                    onError?.invoke(e)
+                }
+            }
+        }
+    }
+
+    /** 清理不再被引用的附件文件（编辑页保存成功后调用）。 */
+    suspend fun deleteUnreferencedAttachments(attachments: List<Attachment>) =
+        withContext(Dispatchers.IO) {
+            runCatching { tagNoteRepo.deleteUnreferencedAttachmentFiles(attachments) }
+                .onFailure {
+                    android.util.Log.e("NoteSave", "attachment cleanup failed", it)
+                }
+        }
+
+    /** 按 id 直查笔记行（含回收站），编辑页加载用（P1-18）。 */
+    suspend fun queryAnyNoteById(noteId: Long): Note? = withContext(Dispatchers.IO) {
+        tagNoteRepo.queryAnyNoteById(noteId)
+    }
+
+    /** 编辑页守卫保存（P1-18）；失败抛异常由页面提示并保留草稿。 */
+    suspend fun updateNoteGuarded(
+        noteId: Long,
+        newContent: String,
+        newTitle: String?,
+        newAttachments: List<Attachment>,
+        expectedContent: String,
+        expectedTitle: String?,
+        expectedAttachmentPaths: List<String>,
+        forceOverwrite: Boolean = false,
+    ): TagNoteRepo.GuardedSaveResult = withContext(Dispatchers.IO) {
+        tagNoteRepo.updateNoteGuarded(
+            noteId, newContent, newTitle, newAttachments,
+            expectedContent, expectedTitle, expectedAttachmentPaths,
+            forceOverwrite,
+        )
+    }
+
+    /** 收藏 / 取消收藏（bump updateTime + 脏标记，P1-7）。 */
+    fun setNoteCollected(noteId: Long, collected: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                tagNoteRepo.setNoteCollected(noteId, collected)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("NoteSave", "setNoteCollected failed", e)
+                withContext(Dispatchers.Main) {
+                    toast(R.string.note_operation_failed.str)
+                }
+            }
         }
     }
 
@@ -173,10 +241,25 @@ class NoteViewModel @Inject constructor(
      * 聊天式首页发送：落库后把 noteId 回给 UI，本地模式用于出分诊建议卡。
      * 只有这条路径标记为聊天快速记录，AI 不打断模式的静默打标签只对它触发。
      */
-    fun insertChatNote(note: Note, onInserted: (Long) -> Unit) {
+    fun insertChatNote(
+        note: Note,
+        onError: ((Throwable) -> Unit)? = null,
+        // onInserted 放最后：已有调用方的尾随 lambda 仍绑到它
+        onInserted: (Long) -> Unit,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val noteId = tagNoteRepo.insertOrUpdate(note, fromChatQuickCapture = true)
-            withContext(Dispatchers.Main) { onInserted(noteId) }
+            try {
+                val noteId = tagNoteRepo.insertOrUpdate(note, fromChatQuickCapture = true)
+                withContext(Dispatchers.Main) { onInserted(noteId) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("NoteSave", "insertChatNote failed", e)
+                withContext(Dispatchers.Main) {
+                    toast(R.string.note_save_failed.str)
+                    onError?.invoke(e)
+                }
+            }
         }
     }
 
@@ -233,8 +316,9 @@ class NoteViewModel @Inject constructor(
         }
     }
 
+    /** 批量移入回收站：整批单事务，失败整体回滚并抛给调用方提示（P1-20）。 */
     suspend fun moveNotesToTrash(notes: List<NoteShowBean>) = withContext(Dispatchers.IO) {
-        notes.forEach { tagNoteRepo.deleteNote(it.note, it.tagList) }
+        tagNoteRepo.deleteNotesBatch(notes)
     }
 
     /** 清掉首次引导的示例笔记（进回收站可恢复）；已被用户删掉的跳过。 */
@@ -272,7 +356,16 @@ class NoteViewModel @Inject constructor(
 
     fun clearLocationInfo(locationInfo: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            tagNoteRepo.clearLocationInfo(locationInfo)
+            try {
+                tagNoteRepo.clearLocationInfo(locationInfo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.e("NoteSave", "clearLocationInfo failed", e)
+                withContext(Dispatchers.Main) {
+                    toast(R.string.note_operation_failed.str)
+                }
+            }
         }
     }
 

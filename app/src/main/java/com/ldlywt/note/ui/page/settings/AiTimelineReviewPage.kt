@@ -51,6 +51,7 @@ import com.ldlywt.note.ui.page.router.Screen
 import com.ldlywt.note.ui.page.share.AiShareHolder
 import com.ldlywt.note.ui.theme.LocalAppPalette
 import com.ldlywt.note.utils.SharedPreferencesUtils
+import com.ldlywt.note.utils.str
 import com.ldlywt.note.utils.toast
 import com.moriafly.salt.ui.SaltTheme
 import kotlinx.coroutines.launch
@@ -515,6 +516,8 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                                 .mapNotNull { byId[it] }
                                                 .sortedBy { it.note.createTime }
                                             if (sources.isEmpty()) return@AiDesignGhostButton
+                                            // 先占位防连点，落库失败时移除占位
+                                            // 恢复按钮可重试（P1-20），成功才算已合并
                                             mergedKeys = mergedKeys + mergeKey
                                             // 原笔记的标签：正文里已有的随全文保留，
                                             // 只挂在关联表上的显式标签补到末尾标签行，不丢
@@ -551,11 +554,15 @@ fun AiTimelineReviewPage(navController: NavHostController) {
                                                 .distinctBy { it.path }
                                             memosViewModel.insertOrUpdate(
                                                 Note(content = body, attachments = attachments),
-                                            ) {
-                                                // 草稿落库成功后才询问是否删除原笔记，
-                                                // 落库失败不弹框、不误删原文
-                                                pendingDelete = sources
-                                            }
+                                                onInserted = {
+                                                    // 草稿落库成功后才询问是否删除原笔记，
+                                                    // 落库失败不弹框、不误删原文
+                                                    pendingDelete = sources
+                                                },
+                                                onError = {
+                                                    mergedKeys = mergedKeys - mergeKey
+                                                },
+                                            )
                                         }
                                     }
                                 }
@@ -643,9 +650,14 @@ fun AiTimelineReviewPage(navController: NavHostController) {
             onDismissRequest = { pendingDelete = null },
             onConfirmRequest = {
                 val targets = pendingDelete.orEmpty()
-                scope.launch { memosViewModel.moveNotesToTrash(targets) }
-                toast(deletedLabel)
                 pendingDelete = null
+                scope.launch {
+                    runCatching { memosViewModel.moveNotesToTrash(targets) }
+                        .onSuccess { toast(deletedLabel) }
+                        .onFailure {
+                            toast(R.string.note_operation_failed.str)
+                        }
+                }
             },
         )
     }

@@ -116,11 +116,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.ldlywt.note.R
 import com.ldlywt.note.bean.Attachment
+import com.ldlywt.note.bean.Note
+import com.ldlywt.note.db.repo.TagNoteRepo
 import com.ldlywt.note.component.AudioPlayback
 import com.ldlywt.note.component.ConfirmDialog
 import com.ldlywt.note.component.RecordingBar
 import com.ldlywt.note.component.rememberAudioRecorderState
-import com.ldlywt.note.ui.page.LocalMemosState
 import com.ldlywt.note.ui.page.LocalMemosViewModel
 import com.ldlywt.note.ui.page.LocalTags
 import com.ldlywt.note.ui.page.router.LocalRootNavController
@@ -164,21 +165,56 @@ fun MemoInputPage(
     memoInputViewModel: MemoInputViewModel = hiltViewModel(),
 ) {
     val tokens = LocalDensityTokens.current
-    val noteState = LocalMemosState.current
     val palette = LocalAppPalette.current
     val focusRequester = remember { FocusRequester() }
     val coroutineScope = rememberCoroutineScope()
     val snackbarState = remember { SnackbarHostState() }
     val navController = LocalRootNavController.current
     val memosViewModel = LocalMemosViewModel.current
-    val memo = remember { noteState.notes.find { it.note.noteId == memoId } }
-    val initialContent = remember { memo?.note?.content ?: "" }
-    val initialTitle = remember { memo?.note?.noteTitle ?: "" }
-    val initialAttachmentPaths = remember { memo?.note?.attachments?.map { it.path } ?: emptyList() }
-    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(initialContent, TextRange(initialContent.length)))
+    // 按 id 直查数据库加载（P1-18）：不再从笔记流首帧快照取，
+    // 进程恢复到编辑页时笔记流还没到也不会空白、保存丢弃。
+    // initial* 是打开时的快照（守卫保存比对基准），随草稿一起
+    // rememberSaveable，进程恢复后仍能判冲突且不覆盖已恢复草稿。
+    var loadedNote by remember { mutableStateOf<Note?>(null) }
+    var loadFinished by remember { mutableStateOf(false) }
+    var initialized by rememberSaveable { mutableStateOf(false) }
+    var initialContent by rememberSaveable { mutableStateOf("") }
+    var initialTitle by rememberSaveable { mutableStateOf("") }
+    var initialAttachmentPathsJoined by rememberSaveable { mutableStateOf("") }
+    val initialAttachmentPaths = remember(initialAttachmentPathsJoined) {
+        if (initialAttachmentPathsJoined.isEmpty()) emptyList()
+        else initialAttachmentPathsJoined.split("\u001F")
     }
-    var title by rememberSaveable { mutableStateOf(initialTitle) }
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(""))
+    }
+    var title by rememberSaveable { mutableStateOf("") }
+    var submitting by remember { mutableStateOf(false) }
+    var conflictResult by remember {
+        mutableStateOf<TagNoteRepo.GuardedSaveResult?>(null)
+    }
+    LaunchedEffect(memoId) {
+        val note = runCatching { memosViewModel.queryAnyNoteById(memoId) }
+            .getOrNull()
+        loadedNote = note
+        loadFinished = true
+        if (note != null && !initialized) {
+            initialContent = note.content
+            initialTitle = note.noteTitle ?: ""
+            initialAttachmentPathsJoined =
+                note.attachments.joinToString("\u001F") { it.path }
+            text = TextFieldValue(note.content, TextRange(note.content.length))
+            title = note.noteTitle ?: ""
+            memoInputViewModel.setAttachments(note.attachments)
+            initialized = true
+        } else if (note != null &&
+            memoInputViewModel.uploadAttachments.isEmpty()
+        ) {
+            // 进程恢复：草稿文字已恢复但附件列表在 ViewModel 里丢了，
+            // 按库中附件补回，避免保存时把附件摘掉
+            memoInputViewModel.setAttachments(note.attachments)
+        }
+    }
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
     val allTags = LocalTags.current
     val tagList = remember(allTags, tagSortMode) {
@@ -195,8 +231,8 @@ fun MemoInputPage(
     val attachments = memoInputViewModel.uploadAttachments.toList()
     val isDirty = text.text != initialContent || title != initialTitle ||
         attachments.map { it.path } != initialAttachmentPaths
-    val isNew = memo == null ||
-        (initialContent.isEmpty() && initialTitle.isEmpty() && initialAttachmentPaths.isEmpty())
+    val isNew = initialContent.isEmpty() && initialTitle.isEmpty() &&
+        initialAttachmentPaths.isEmpty()
 
     val recordState = rememberAudioRecorderState(
         onRecorded = { attachment -> memoInputViewModel.uploadAttachments.add(attachment) },
@@ -273,28 +309,84 @@ fun MemoInputPage(
     fun pickImages() =
         pickMultipleMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 
-    fun submit() = coroutineScope.launch {
-        AudioPlayback.stop()
-        focusRequester.freeFocus()
-        focusManager.clearFocus()
-        memo?.note?.apply {
-            val newAttachments = memoInputViewModel.uploadAttachments.toList()
-            val removedAttachments = attachments.filterNot { old ->
-                newAttachments.any { it.path == old.path }
-            }
-            this.content = text.text
-            // 标题为可选项：空白时存 null，避免详情页/列表出现空标题占位
-            this.noteTitle = title.trim().ifBlank { null }
-            this.updateTime = System.currentTimeMillis()
-            this.attachments = newAttachments
-            memosViewModel.insertOrUpdate(this, removedAttachments)
-            memoInputViewModel.clearAttachments()
+    // 保存（P1-18/19/20）：防连点、守卫保存、失败保留草稿不返回。
+    // 编辑期间被同步删/改时弹冲突框，由用户选覆盖或另存为新笔记，
+    // 绝不整行覆盖复活、也不静默丢弃输入。
+    fun submit(
+        forceOverwrite: Boolean = false,
+        saveAsNew: Boolean = false,
+    ) {
+        if (submitting) return
+        if (!loadFinished) return
+        if (loadedNote == null && !saveAsNew) {
+            toast(R.string.edit_note_not_found.str)
+            return
         }
-        // 保存成功顶栏对勾短暂 morph（280ms），不弹 Toast 打扰
-        motionHaptics.light()
-        savedMorph = true
-        delay(Motion.Standard.toLong() + 140L)
-        navController.debouncedPopBackStack()
+        submitting = true
+        coroutineScope.launch {
+            try {
+                AudioPlayback.stop()
+                focusRequester.freeFocus()
+                focusManager.clearFocus()
+                val newAttachments = memoInputViewModel.uploadAttachments.toList()
+                val newTitle = title.trim().ifBlank { null }
+                if (saveAsNew) {
+                    // 另存为新笔记：等落库成功才返回，失败保留草稿
+                    val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                    memosViewModel.insertOrUpdate(
+                        Note(
+                            noteTitle = newTitle,
+                            content = text.text,
+                            attachments = newAttachments,
+                        ),
+                        onInserted = { done.complete(true) },
+                        onError = { done.complete(false) },
+                    )
+                    if (!done.await()) {
+                        submitting = false
+                        return@launch
+                    }
+                } else {
+                    val result = memosViewModel.updateNoteGuarded(
+                        noteId = memoId,
+                        newContent = text.text,
+                        newTitle = newTitle,
+                        newAttachments = newAttachments,
+                        expectedContent = initialContent,
+                        expectedTitle = initialTitle.ifBlank { null },
+                        expectedAttachmentPaths = initialAttachmentPaths,
+                        forceOverwrite = forceOverwrite,
+                    )
+                    if (result != TagNoteRepo.GuardedSaveResult.SAVED) {
+                        submitting = false
+                        conflictResult = result
+                        return@launch
+                    }
+                    // 保存成功后清理被移除的附件文件（失败/冲突时不删）
+                    val removed = initialAttachmentPaths
+                        .filterNot { path -> newAttachments.any { it.path == path } }
+                        .map { path ->
+                            Attachment(path = path, fileName = File(path).name)
+                        }
+                    if (removed.isNotEmpty()) {
+                        memosViewModel.deleteUnreferencedAttachments(removed)
+                    }
+                }
+                memoInputViewModel.clearAttachments()
+                // 保存成功顶栏对勾短暂 morph（280ms），不弹 Toast 打扰
+                motionHaptics.light()
+                savedMorph = true
+                delay(Motion.Standard.toLong() + 140L)
+                navController.debouncedPopBackStack()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                submitting = false
+                throw e
+            } catch (e: Exception) {
+                // 保存失败：提示且留在编辑页，草稿不丢（P1-20）
+                submitting = false
+                toast(R.string.note_save_failed.str)
+            }
+        }
     }
 
     // # 标签联想：光标前最近的 # 片段（与速记输入一致的规则）
@@ -366,7 +458,8 @@ fun MemoInputPage(
                             softWrap = false
                         )
                     }
-                    val canSubmit = text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank()
+                    val canSubmit = loadFinished && !submitting &&
+                        (text.text.isNotEmpty() || attachments.isNotEmpty() || title.isNotBlank())
                     Box(
                         modifier = Modifier
                             .height(36.dp)
@@ -559,8 +652,8 @@ fun MemoInputPage(
                 .padding(top = 12.dp, bottom = 8.dp)
         ) {
             // 元信息行：日期小字 + Markdown 标识
-            val metaDate = remember(memo?.note?.createTime) {
-                val instant = Instant.ofEpochMilli(memo?.note?.createTime ?: System.currentTimeMillis())
+            val metaDate = remember(loadedNote?.createTime) {
+                val instant = Instant.ofEpochMilli(loadedNote?.createTime ?: System.currentTimeMillis())
                 DateTimeFormatter.ofPattern("yyyy/MM/dd EEE HH:mm", Locale.getDefault())
                     .withZone(ZoneId.systemDefault()).format(instant)
             }
@@ -750,7 +843,7 @@ fun MemoInputPage(
                                             Screen.PictureDisplay(
                                                 images.map { it.path },
                                                 index,
-                                                listOf(memo?.note?.createTime ?: System.currentTimeMillis())
+                                                listOf(loadedNote?.createTime ?: System.currentTimeMillis())
                                             )
                                         )
                                     }
@@ -824,6 +917,46 @@ fun MemoInputPage(
         }
     }
 
+    // 编辑期间被同步删/改的冲突确认（P1-18）
+    if (conflictResult != null) {
+        val deleted = conflictResult == TagNoteRepo.GuardedSaveResult.CONFLICT_DELETED
+        AlertDialog(
+            onDismissRequest = { conflictResult = null },
+            title = { Text(stringResource(R.string.edit_conflict_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (deleted) R.string.edit_conflict_deleted_message
+                        else R.string.edit_conflict_message
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    conflictResult = null
+                    submit(saveAsNew = true)
+                }) {
+                    Text(stringResource(R.string.edit_conflict_save_new))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (!deleted) {
+                        TextButton(onClick = {
+                            conflictResult = null
+                            submit(forceOverwrite = true)
+                        }) {
+                            Text(stringResource(R.string.edit_conflict_overwrite))
+                        }
+                    }
+                    TextButton(onClick = { conflictResult = null }) {
+                        Text(stringResource(R.string.edit_keep))
+                    }
+                }
+            },
+        )
+    }
+
     // 未保存返回确认：弹窗缩放淡入（统一 320ms 弹簧）
     ConfirmDialog(
         visible = showDiscardDialog,
@@ -841,9 +974,6 @@ fun MemoInputPage(
     )
 
     LaunchedEffect(Unit) {
-        if (memo != null) {
-            memoInputViewModel.setAttachments(memo.note.attachments)
-        }
         delay(300)
         if (!recordState.isRecording) {
             focusRequester.requestFocus()

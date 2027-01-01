@@ -131,6 +131,29 @@ class TagNoteRepo(
     }
 
     /**
+     * 给受影响笔记打同步脏标记（P1-7）：标签改名/删除/置顶、收藏切换
+     * 这类变更不一定靠 updateTime 排序，但必须让同步看见。已有 UUID
+     * 直接标记；未映射的旧笔记用 legacyUuid（与首次同步收敛口径一致）。
+     * 身份库异常不拖垮本地操作，哈希比对仍是第二道发现机制。
+     */
+    private fun markDirtyForNotes(noteIds: Collection<Long>) {
+        if (noteIds.isEmpty()) return
+        runCatching {
+            val identity = SyncIdentityStore(App.instance)
+            val uuids = noteIds.distinct().mapNotNull { noteId ->
+                identity.peekUuid(noteId) ?: noteDao.queryAnyById(noteId)?.let {
+                    SyncIdentityStore.legacyUuid(noteId, it.createTime)
+                }
+            }
+            identity.markDirty(uuids)
+        }
+    }
+
+    /** 单调递增的 updateTime：同毫秒多次变更也不与旧值相等。 */
+    private fun bumpedUpdateTime(old: Long): Long =
+        maxOf(System.currentTimeMillis(), old + 1)
+
+    /**
      * 全局重命名标签，行为与 flomo 一致：只改一次，所有笔记同步更新。
      *
      * - 重命名父标签时，它的所有子标签（old/xxx）会一起移动到新父标签下；
@@ -142,6 +165,7 @@ class TagNoteRepo(
         val newBase = newTagName.removePrefix("#").trim().trim('/')
         if (oldBase.isBlank() || newBase.isBlank() || oldBase == newBase) return
 
+        val changedNoteIds = mutableSetOf<Long>()
         database.runInTransaction {
             // 1. 计算旧标签 -> 新标签的映射，兼容历史备份中不带 # 的标签
             val allTags = tagDao.queryAllTagList()
@@ -183,7 +207,11 @@ class TagNoteRepo(
                 val newContent = replaceTagTokens(note.content, oldBase, newBase)
                 if (newContent != note.content) {
                     note.content = newContent
+                    // 改名必须 bump updateTime 并打脏标记（P1-7），
+                    // 否则同步看不见、拉取旧版还会把新标签名冲掉
+                    note.updateTime = bumpedUpdateTime(note.updateTime)
                     noteDao.update(note)
+                    changedNoteIds.add(noteId)
                 }
                 // 补全正文中已出现、但缺少关联记录的（新）标签
                 val contentTags = TopicUtils.getTopicListByString(note.content).map { it.tag }
@@ -208,6 +236,7 @@ class TagNoteRepo(
             // 6. 重新统计新旧标签的笔记数量，并清理空标签
             recountAndCleanupTags(mapping.keys + mapping.values)
         }
+        markDirtyForNotes(changedNoteIds)
     }
 
     /**
@@ -360,6 +389,7 @@ class TagNoteRepo(
         val base = tagName.removePrefix("#").trim().trim('/')
         if (base.isBlank()) return
 
+        val changedNoteIds = mutableSetOf<Long>()
         database.runInTransaction {
             val tagsToDelete = tagDao.queryAllTagList().filter { tag ->
                 val stripped = tag.tag.removePrefix("#")
@@ -378,7 +408,10 @@ class TagNoteRepo(
                 val newContent = removeTagTokens(note.content, base)
                 if (newContent != note.content) {
                     note.content = newContent
+                    // 删标签同改名：bump + 脏标记让同步可见（P1-7）
+                    note.updateTime = bumpedUpdateTime(note.updateTime)
                     noteDao.update(note)
+                    changedNoteIds.add(noteId)
                 }
             }
 
@@ -386,16 +419,39 @@ class TagNoteRepo(
             targetTags.forEach { noteTagCrossRefDao.deleteCrossRefsByTag(it) }
             tagsToDelete.forEach { tag -> tagDao.getByName(tag.tag)?.let { tagDao.delete(it) } }
         }
+        markDirtyForNotes(changedNoteIds)
     }
 
     /**
      * 置顶 / 取消置顶标签。置顶状态复用 Tag.isCollected 字段。
      */
     fun setTagPinned(tagName: String, pinned: Boolean) {
-        val tag = tagDao.getByName(canonicalTagName(tagName)) ?: return
+        val canonical = canonicalTagName(tagName)
+        val tag = tagDao.getByName(canonical) ?: return
         if (tag.isCollected == pinned) return
         tag.isCollected = pinned
         tagDao.update(tag)
+        // 置顶不 bump 笔记 updateTime（不打乱排序），靠脏标记 + 内容
+        // 哈希中的置顶字段让同步可见并传播到其他设备（P1-7）
+        markDirtyForNotes(noteTagCrossRefDao.queryNoteIdsByTag(canonical))
+    }
+
+    /**
+     * 收藏 / 取消收藏：以库中最新行为准只改收藏标记并 bump
+     * updateTime + 脏标记（P1-7）。不用调用方旧副本整行保存，
+     * 同步刚改过的内容不会被收藏切换冲掉。
+     */
+    fun setNoteCollected(noteId: Long, collected: Boolean) {
+        var changed = false
+        database.runInTransaction {
+            val fresh = noteDao.queryAnyById(noteId) ?: return@runInTransaction
+            if (fresh.isCollected == collected) return@runInTransaction
+            fresh.isCollected = collected
+            fresh.updateTime = bumpedUpdateTime(fresh.updateTime)
+            noteDao.update(fresh)
+            changed = true
+        }
+        if (changed) markDirtyForNotes(listOf(noteId))
     }
 
     /**
@@ -493,6 +549,131 @@ class TagNoteRepo(
         return tagNoteDao.getTagListByNoteId(noteId)
     }
 
+    /** 按 id 查任意状态的笔记行（含回收站）；编辑页直查数据库用（P1-18）。 */
+    fun queryAnyNoteById(noteId: Long): Note? = noteDao.queryAnyById(noteId)
+
+    /** 编辑页守卫保存结果（P1-18）。 */
+    enum class GuardedSaveResult {
+        /** 已保存。 */
+        SAVED,
+
+        /** 编辑期间笔记被删（回收站/彻底删除），未复活、未覆盖。 */
+        CONFLICT_DELETED,
+
+        /** 编辑期间笔记正文/标题/附件被同步或别处改过，未整行覆盖。 */
+        CONFLICT_CHANGED,
+    }
+
+    /**
+     * 编辑页保存（P1-18）：事务内复查库中最新行——已被删则拒绝复活；
+     * 正文/标题/附件与打开编辑页时的快照不一致（同步拉取或别处编辑
+     * 改过）且与本次编辑结果也不同则拒绝整行覆盖，交 UI 让用户选
+     * 覆盖/另存为新笔记。其它字段（收藏/位置/天气等）以库中最新
+     * 行为准合并，不被编辑页旧副本冲掉。
+     */
+    fun updateNoteGuarded(
+        noteId: Long,
+        newContent: String,
+        newTitle: String?,
+        newAttachments: List<Attachment>,
+        expectedContent: String,
+        expectedTitle: String?,
+        expectedAttachmentPaths: List<String>,
+        forceOverwrite: Boolean = false,
+    ): GuardedSaveResult {
+        var result = GuardedSaveResult.SAVED
+        database.runInTransaction {
+            val fresh = noteDao.queryAnyById(noteId)
+            if (fresh == null || fresh.isDeleted) {
+                result = GuardedSaveResult.CONFLICT_DELETED
+                return@runInTransaction
+            }
+            val freshTitle = fresh.noteTitle?.ifBlank { null }
+            val changedElsewhere = !forceOverwrite &&
+                (fresh.content != expectedContent ||
+                    freshTitle != expectedTitle?.ifBlank { null } ||
+                    fresh.attachments.map { it.path } != expectedAttachmentPaths) &&
+                (fresh.content != newContent ||
+                    freshTitle != newTitle?.ifBlank { null } ||
+                    fresh.attachments.map { it.path } !=
+                    newAttachments.map { it.path })
+            if (changedElsewhere) {
+                result = GuardedSaveResult.CONFLICT_CHANGED
+                return@runInTransaction
+            }
+            val oldTagNames = noteTagCrossRefDao.queryTagNamesByNoteId(noteId)
+            fresh.content = newContent
+            fresh.noteTitle = newTitle
+            fresh.attachments = newAttachments
+            fresh.updateTime = bumpedUpdateTime(fresh.updateTime)
+            noteDao.update(fresh)
+            noteTagCrossRefDao.deleteCrossRefsByNoteId(noteId)
+            val tagList = TopicUtils.getTopicListByString(newContent)
+            if (tagList.isEmpty()) {
+                tagDao.insertOrUpdate(Tag(tag = ""))
+                noteTagCrossRefDao.insertNoteTagCrossRef(
+                    NoteTagCrossRef(noteId = noteId, tag = "")
+                )
+            } else {
+                tagList.forEach {
+                    tagDao.insertOrUpdate(it)
+                    noteTagCrossRefDao.insertNoteTagCrossRef(
+                        NoteTagCrossRef(noteId = noteId, tag = it.tag)
+                    )
+                }
+            }
+            recountAndCleanupTags(
+                oldTagNames + tagList.map { it.tag } +
+                    if (tagList.isEmpty()) listOf("") else emptyList()
+            )
+        }
+        return result
+    }
+
+    /**
+     * 同步恢复补追记父笔记：事务内复查行未被改过（updateTime 一致）
+     * 才只改 parentNoteId，不整行覆盖同步期间的本地编辑（P1-17）。
+     */
+    fun setParentNoteIdGuarded(
+        noteId: Long,
+        parentId: Long,
+        expectedUpdateTime: Long,
+    ): Boolean {
+        var applied = false
+        database.runInTransaction {
+            val fresh = noteDao.queryAnyById(noteId) ?: return@runInTransaction
+            if (fresh.updateTime != expectedUpdateTime) return@runInTransaction
+            if (fresh.parentNoteId == parentId) {
+                applied = true
+                return@runInTransaction
+            }
+            fresh.parentNoteId = parentId
+            noteDao.update(fresh)
+            applied = true
+        }
+        return applied
+    }
+
+    /**
+     * 同步恢复时应用远端置顶状态（P1-7）：[allTags] 是该笔记的全部
+     * 标签，[pinnedTags] 是其中被置顶的。只调整这些标签的置顶标记，
+     * 不触碰其它标签；标签行不存在时跳过（计数清理可能已删空标签）。
+     * 取消置顶靠「带该标签的笔记全部重新推送/拉取」传播到每一行。
+     */
+    fun applyPinnedTags(allTags: Collection<String>, pinnedTags: Collection<String>) {
+        val pinned = pinnedTags.map { canonicalTagName(it) }.toSet()
+        allTags.map { canonicalTagName(it) }.distinct()
+            .filter { it.isNotBlank() }
+            .forEach { name ->
+                val tag = tagDao.getByName(name) ?: return@forEach
+                val shouldPin = name in pinned
+                if (tag.isCollected != shouldPin) {
+                    tag.isCollected = shouldPin
+                    tagDao.update(tag)
+                }
+            }
+    }
+
     /**
      * 保存笔记并返回 noteId（新建时为自增 id），供聊天式首页追踪刚发送的卡（本地模式分诊）。
      *
@@ -528,6 +709,10 @@ class TagNoteRepo(
             }
             recountAndCleanupTags(oldTagNames + tagList.map { it.tag } + (if (tagList.isEmpty()) listOf("") else emptyList()))
         }
+        // 新建 id 回填到调用方对象（P1-19）：同一对象被连点/重试再次
+        // 保存时走更新同一行，不再落第二条；UUID 直接绑这个 id，
+        // 不靠保存前后 id 差集反查（并发同内容会绑错）
+        if (noteId > 0L) card.noteId = noteId
         // 新笔记创建时即生成随机 UUID 落身份库（P1-13）：身份是生成不是派生，
         // 两端导入同一来源/清数据重建不再撞派生 UUID。身份库损坏时不拖垮保存，
         // 同步入口会把损坏错误抛给用户处理。
@@ -694,42 +879,65 @@ class TagNoteRepo(
             }
             recountAndCleanupTags(oldTagNames + allTags.map { it.tag } + (if (allTags.isEmpty()) listOf("") else emptyList()))
         }
+        // 同 insertOrUpdate：id 回填，调用方绑 UUID 用返回值/回填值（P1-19）
+        if (resultNoteId > 0L) card.noteId = resultNoteId
         return resultNoteId
     }
 
     fun queryDeletedMemosFlow(): Flow<List<NoteShowBean>> = tagNoteDao.getDeletedNotes()
 
     /**
-     * Moves a note to the recycle bin without dropping its tag relations, so that
-     * the note can be restored afterwards. If a tag's live note count drops to 0
-     * the tag row is deleted; a later restore rebuilds it from the note content.
+     * 删除一条的事务内实现（移入回收站，保留标签关联可恢复；
+     * 标签活计数归零时删标签行，恢复时按正文重建）。
+     * 返回 (删除时间, 创建时间)，笔记不存在返回 null。
      */
-    fun deleteNote(card: Note, tags: List<Tag>) {
-        var deletedAt = 0L
-        var createTime = card.createTime
-        database.runInTransaction {
-            // 用库中最新行只改删除标记，避免旧副本覆盖刚保存的编辑
-            val fresh = noteDao.queryAnyById(card.noteId) ?: return@runInTransaction
-            fresh.isDeleted = true
-            fresh.updateTime = System.currentTimeMillis()
-            noteDao.update(fresh)
-            card.isDeleted = true
-            card.updateTime = fresh.updateTime
-            deletedAt = fresh.updateTime
-            createTime = fresh.createTime
-            recountAndCleanupTags(tags.map { it.tag })
+    private fun deleteNoteLocked(card: Note, tags: List<Tag>): Pair<Long, Long>? {
+        // 用库中最新行只改删除标记，避免旧副本覆盖刚保存的编辑
+        val fresh = noteDao.queryAnyById(card.noteId) ?: return null
+        fresh.isDeleted = true
+        fresh.updateTime = bumpedUpdateTime(fresh.updateTime)
+        noteDao.update(fresh)
+        card.isDeleted = true
+        card.updateTime = fresh.updateTime
+        recountAndCleanupTags(tags.map { it.tag })
+        return fresh.updateTime to fresh.createTime
+    }
+
+    /** 删除后记墓碑（示例笔记除外）：只删不编辑也要能触发同步传播。 */
+    private fun recordDeleteTombstone(noteId: Long, deletedAt: Long, createTime: Long) {
+        runCatching {
+            val identity = SyncIdentityStore(App.instance)
+            if (noteId !in identity.sampleNoteIds()) {
+                val uuid = identity.peekUuid(noteId)
+                    ?: SyncIdentityStore.legacyUuid(noteId, createTime)
+                identity.addTombstone(uuid, deletedAt)
+            }
         }
-        // 删除即记墓碑（示例笔记除外）：只删不编辑也要能触发同步传播，
-        // 不等下次整库扫描才发现。彻底删除/清空回收站同理见下。
-        if (deletedAt > 0L) {
-            runCatching {
-                val identity = SyncIdentityStore(App.instance)
-                if (card.noteId !in identity.sampleNoteIds()) {
-                    val uuid = identity.peekUuid(card.noteId)
-                        ?: SyncIdentityStore.legacyUuid(card.noteId, createTime)
-                    identity.addTombstone(uuid, deletedAt)
+    }
+
+    fun deleteNote(card: Note, tags: List<Tag>) {
+        var deleted: Pair<Long, Long>? = null
+        database.runInTransaction { deleted = deleteNoteLocked(card, tags) }
+        deleted?.let { (deletedAt, createTime) ->
+            recordDeleteTombstone(card.noteId, deletedAt, createTime)
+        }
+    }
+
+    /**
+     * 批量移入回收站（P1-20）：整批一个事务，中途失败整体回滚，
+     * 不出现删一半的中间状态；墓碑在事务提交后统一记录。
+     */
+    fun deleteNotesBatch(cards: List<NoteShowBean>) {
+        val deleted = mutableListOf<Triple<Long, Long, Long>>()
+        database.runInTransaction {
+            cards.forEach { bean ->
+                deleteNoteLocked(bean.note, bean.tagList)?.let { (at, created) ->
+                    deleted.add(Triple(bean.note.noteId, at, created))
                 }
             }
+        }
+        deleted.forEach { (noteId, at, created) ->
+            recordDeleteTombstone(noteId, at, created)
         }
     }
 
@@ -770,35 +978,49 @@ class TagNoteRepo(
         }
     }
 
-    fun deleteNotePermanently(card: Note, tags: List<Tag>) {
-        var attachments: List<Attachment> = card.attachments
-        var createTime = card.createTime
-        database.runInTransaction {
-            // 以库中最新附件清单为准清理文件，旧副本可能漏掉后来加的附件
-            val fresh = noteDao.queryAnyById(card.noteId)
-            attachments = fresh?.attachments ?: card.attachments
-            createTime = fresh?.createTime ?: card.createTime
-            noteDao.delete(card)
-            tags.forEach {
-                noteTagCrossRefDao.deleteCrossRef(NoteTagCrossRef(noteId = card.noteId, tag = it.tag))
-            }
-            // 笔记被彻底删除后，若某个标签不再被任何有效笔记引用则直接删除该标签
-            recountAndCleanupTags(tags.map { it.tag })
+    /** 彻底删除一条的事务内实现；返回 (附件清单, 创建时间)。 */
+    private fun deleteNotePermanentlyLocked(
+        card: Note,
+        tags: List<Tag>,
+    ): Pair<List<Attachment>, Long> {
+        // 以库中最新附件清单为准清理文件，旧副本可能漏掉后来加的附件
+        val fresh = noteDao.queryAnyById(card.noteId)
+        val attachments = fresh?.attachments ?: card.attachments
+        val createTime = fresh?.createTime ?: card.createTime
+        noteDao.delete(card)
+        tags.forEach {
+            noteTagCrossRefDao.deleteCrossRef(
+                NoteTagCrossRef(noteId = card.noteId, tag = it.tag)
+            )
         }
-        // 彻底删除立即记墓碑并解绑（P1-1）：回收站未同步就清空也不再复活；
-        // 示例笔记不记墓碑、不传播到其他设备。
+        // 笔记被彻底删除后，若某个标签不再被任何有效笔记引用则直接删除该标签
+        recountAndCleanupTags(tags.map { it.tag })
+        return attachments to createTime
+    }
+
+    /** 彻底删除后记墓碑并解绑（示例笔记不记墓碑、不传播）。 */
+    private fun recordPermanentDeleteTombstone(noteId: Long, createTime: Long) {
         runCatching {
             val identity = SyncIdentityStore(App.instance)
-            if (card.noteId in identity.sampleNoteIds()) {
-                identity.setSampleNoteIds(identity.sampleNoteIds() - card.noteId)
+            if (noteId in identity.sampleNoteIds()) {
+                identity.setSampleNoteIds(identity.sampleNoteIds() - noteId)
             } else {
-                val uuid = identity.peekUuid(card.noteId)
-                    ?: SyncIdentityStore.legacyUuid(card.noteId, createTime)
+                val uuid = identity.peekUuid(noteId)
+                    ?: SyncIdentityStore.legacyUuid(noteId, createTime)
                 identity.addTombstone(
-                    uuid, System.currentTimeMillis(), unbindNoteId = card.noteId,
+                    uuid, System.currentTimeMillis(), unbindNoteId = noteId,
                 )
             }
         }
+    }
+
+    fun deleteNotePermanently(card: Note, tags: List<Tag>) {
+        var result: Pair<List<Attachment>, Long>? = null
+        database.runInTransaction {
+            result = deleteNotePermanentlyLocked(card, tags)
+        }
+        val (attachments, createTime) = result ?: (card.attachments to card.createTime)
+        recordPermanentDeleteTombstone(card.noteId, createTime)
         // 文件清理放在事务提交之后：事务回滚时笔记还在，附件文件不能先没
         deleteUnreferencedAttachmentFiles(attachments)
     }
@@ -849,10 +1071,20 @@ class TagNoteRepo(
     }
 
     fun emptyRecycleBin(cards: List<NoteShowBean>) {
-        // 每条各自一个事务（deleteNotePermanently 内），单条失败不拖垮整批
-        cards.forEach { bean ->
-            deleteNotePermanently(bean.note, bean.tagList)
+        // 整批一个事务（P1-20）：中途失败整体回滚，不删一半；
+        // 墓碑与附件文件清理都在事务提交之后做
+        val results = mutableListOf<Triple<Long, List<Attachment>, Long>>()
+        database.runInTransaction {
+            cards.forEach { bean ->
+                val (attachments, createTime) =
+                    deleteNotePermanentlyLocked(bean.note, bean.tagList)
+                results.add(Triple(bean.note.noteId, attachments, createTime))
+            }
         }
+        results.forEach { (noteId, _, createTime) ->
+            recordPermanentDeleteTombstone(noteId, createTime)
+        }
+        deleteUnreferencedAttachmentFiles(results.flatMap { it.second })
     }
 
     fun queryNoteById(noteId: Int): Note = noteDao.queryById(noteId)

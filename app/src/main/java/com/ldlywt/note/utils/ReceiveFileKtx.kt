@@ -54,17 +54,18 @@ suspend fun handlePickFiles(
                     }
                     val dst = context.getExternalFilesDir(dir)!!.path + "/$fileName"
                     val dstFile = File(dst)
-                    if (dstFile.exists()) {
-                        copyFile(context, uri, dstFile.newPath())
-                    } else {
-                        copyFile(context, uri, dst)
-                    }
-                    Luban.with(context).setTargetDir(context.getExternalFilesDir(dir)!!.path).load(dst).get().forEach {
-                        if (it.exists() && it.path != dst) {
-                            File(dst).delete()
+                    // 同名文件已存在时新文件落到唯一名；后续压缩/删除必须以
+                    // 实际落点为准，否则会附上旧图并把旧笔记的原图删掉（P0-2）
+                    val actualPath = if (dstFile.exists()) dstFile.newPath() else dst
+                    copyFile(context, uri, actualPath)
+                    Luban.with(context).setTargetDir(context.getExternalFilesDir(dir)!!.path)
+                        .load(actualPath).get().forEach {
+                            if (it.exists() && it.path != actualPath) {
+                                // 只删本次拷贝的源文件，绝不删同名旧文件
+                                File(actualPath).delete()
+                            }
+                            items.add(Attachment(path = it.path, fileName = it.name, description = it.name, type = fileType))
                         }
-                        items.add(Attachment(path = it.path, fileName = it.name, description = it.name, type = fileType))
-                    }
                 } catch (ex: Exception) {
                     ex.printStackTrace()
                 }

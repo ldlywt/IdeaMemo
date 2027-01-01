@@ -879,6 +879,14 @@
     <string name="edit_discard_title">放弃修改？</string>
     <string name="edit_discard_message">有未保存的修改，确定放弃吗？</string>
     <string name="edit_discard">放弃</string>
+    <string name="note_save_failed">保存失败，草稿已保留，请重试。</string>
+    <string name="note_operation_failed">操作失败，未做任何修改，请重试。</string>
+    <string name="edit_conflict_title">笔记已被别处修改</string>
+    <string name="edit_conflict_message">你编辑期间，这条笔记被同步或其他地方改过。用你的版本覆盖，还是把你的版本另存为新笔记？</string>
+    <string name="edit_conflict_deleted_message">你编辑期间，这条笔记已被删除。把你的版本另存为新笔记吗？</string>
+    <string name="edit_conflict_overwrite">覆盖</string>
+    <string name="edit_conflict_save_new">另存为新笔记</string>
+    <string name="edit_note_not_found">这条笔记已不存在。</string>
     <string name="edit_keep">继续编辑</string>
     <string name="format_heading">标题</string>
     <string name="format_bold">加粗</string>

@@ -205,7 +205,7 @@ fun MemoPreviewPage(memoId: Long, highlight: String = "") {
                     tint = if (note.isCollected) palette.primary else null
                 ) {
                     val label = if (note.isCollected) R.string.note_uncollect else R.string.note_collect
-                    memosViewModel.insertOrUpdate(note.copy(isCollected = !note.isCollected))
+                    memosViewModel.setNoteCollected(note.noteId, !note.isCollected)
                     toast(label.str)
                 }
                 TopIconButton(Icons.Outlined.Share, R.string.share.str) {

@@ -109,8 +109,15 @@ fun RecycleBinPage(navController: NavHostController) {
                         bean = bean,
                         onRestore = {
                             scope.launch {
-                                viewModel.restoreNote(bean.note)
-                                toast(R.string.restore_success.str)
+                                runCatching { viewModel.restoreNote(bean.note) }
+                                    .onSuccess {
+                                        toast(R.string.restore_success.str)
+                                    }
+                                    .onFailure {
+                                        toast(
+                                            R.string.note_operation_failed.str
+                                        )
+                                    }
                             }
                         },
                         onDeletePermanently = { permanentDeleteTarget = bean }
@@ -133,7 +140,13 @@ fun RecycleBinPage(navController: NavHostController) {
             permanentDeleteTarget = null
             if (target != null) {
                 scope.launch {
-                    viewModel.deleteNotePermanently(target.note, target.tagList)
+                    runCatching {
+                        viewModel.deleteNotePermanently(
+                            target.note, target.tagList
+                        )
+                    }.onFailure {
+                        toast(R.string.note_operation_failed.str)
+                    }
                 }
             }
         }
@@ -148,7 +161,11 @@ fun RecycleBinPage(navController: NavHostController) {
             showEmptyConfirm = false
             val snapshot = deletedNotes
             scope.launch {
-                viewModel.emptyRecycleBin(snapshot)
+                // 清空回收站单事务：失败整体回滚并提示（P1-20）
+                runCatching { viewModel.emptyRecycleBin(snapshot) }
+                    .onFailure {
+                        toast(R.string.note_operation_failed.str)
+                    }
             }
         }
     )

@@ -64,6 +64,12 @@ class SyncIdentityStore(context: Context) {
         val failures: Map<String, FailureRecord> = emptyMap(),
         /** 已隔离的损坏 WebDAV 同步包名，不再反复下载堵死同步。 */
         val quarantinedZips: List<String> = emptyList(),
+        /**
+         * 脏标记（P1-7）：不改 updateTime 的变更（标签置顶等）靠它让
+         * 同步可见；旧基线无哈希时哈希比对也发现不了，必须有显式标记。
+         * 基线推进（推送/拉取成功应用）时清除对应 uuid。
+         */
+        val dirtyUuids: List<String> = emptyList(),
     )
 
     private val file = File(context.filesDir, FILE_NAME)
@@ -279,10 +285,38 @@ class SyncIdentityStore(context: Context) {
 
     fun baseline(uuid: String): NoteBaseline? = synchronized(LOCK) { load().baselines[uuid] }
 
-    /** 合并写入基线（只更新给定的 uuid，其余保留）。 */
+    /**
+     * 合并写入基线（只更新给定的 uuid，其余保留）。
+     * 注意不在这里清脏标记：拉取时「远端未变」分支也会推进基线，
+     * 那时本地脏变更（置顶等）还没推送，清掉就永远发不出去。
+     * 脏标记只在推送成功 / 拉取真正应用远端版时由调用方显式清除。
+     */
     fun mergeBaselines(entries: Map<String, NoteBaseline>) {
         if (entries.isEmpty()) return
         update { data -> data.copy(baselines = data.baselines + entries) }
+    }
+
+    // ---- 脏标记 ----
+
+    fun dirtyUuids(): Set<String> = synchronized(LOCK) { load().dirtyUuids.toSet() }
+
+    /** 标记这些 uuid 有未推送变更（标签置顶/改名/收藏等不靠 updateTime 的变更）。 */
+    fun markDirty(uuids: Collection<String>) {
+        val valid = uuids.filter { it.isNotBlank() }
+        if (valid.isEmpty()) return
+        update { data ->
+            val next = (data.dirtyUuids + valid).distinct()
+            if (next == data.dirtyUuids) data else data.copy(dirtyUuids = next)
+        }
+    }
+
+    fun clearDirty(uuids: Collection<String>) {
+        if (uuids.isEmpty()) return
+        update { data ->
+            val next = data.dirtyUuids - uuids.toSet()
+            if (next.size == data.dirtyUuids.size) data
+            else data.copy(dirtyUuids = next)
+        }
     }
 
     fun clearBaselines() {

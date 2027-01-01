@@ -438,7 +438,30 @@ object BackUp {
             parentUuid = note.parentNoteId?.let { mappings[it] },
             attachmentNames = note.attachments.filter { it.path.isNotBlank() }
                 .map { File(it.path).name },
+            pinnedTags = bean.tagList.filter { it.isCollected }.map { it.tag },
         )
+    }
+
+    /**
+     * 入库前复查本地行是否在同步期间被改过（P1-17）：与计划时快照
+     * 比 updateTime / 删除态 / 内容哈希，任一不同（含被彻底删除）
+     * 都算已改，调用方跳过该条并隔离待下轮重试，不整行覆盖。
+     */
+    suspend fun localChangedSinceSnapshot(
+        tagNoteRepo: com.ldlywt.note.db.repo.TagNoteRepo,
+        snapshot: NoteShowBean,
+        mappings: Map<Long, String>,
+    ): Boolean {
+        val fresh = tagNoteRepo.queryAnyNoteById(snapshot.note.noteId)
+            ?: return true
+        if (fresh.updateTime != snapshot.note.updateTime ||
+            fresh.isDeleted != snapshot.note.isDeleted
+        ) {
+            return true
+        }
+        val freshTags = tagNoteRepo.getTagListByNoteId(fresh.noteId).first()
+        return beanHash(NoteShowBean(fresh, freshTags), mappings) !=
+            beanHash(snapshot, mappings)
     }
 
     /**
@@ -603,6 +626,14 @@ object BackUp {
                 // 标签原样列表（分隔符 U+001F），含空格的标签也能往返
                 val rawTags = noteShowBean.tagList.joinToString("\u001F") { it.tag }
                 writer.append(" data-tags-list=\"${escapeHtml(rawTags)}\"")
+                // 置顶标签（P1-7）：本笔记标签中被置顶的，恢复端据此
+                // 设置置顶；属性恒写（可为空），旧包无此属性时不触碰
+                val pinnedTags = noteShowBean.tagList
+                    .filter { it.isCollected }
+                    .joinToString("\u001F") { it.tag }
+                writer.append(
+                    " data-pinned-tags=\"${escapeHtml(pinnedTags)}\""
+                )
             }
             writer.append(">\n")
             writer.append("<div class=\"time\">${escapeHtml(timeStr)}</div>\n")
@@ -954,6 +985,8 @@ object BackUp {
         val sourceNoteId: Long?,
         val hash: String = "",
         val syncVersion: Int = 1,
+        /** 置顶标签；null 表示旧包未带此字段，恢复时不触碰本地置顶。 */
+        val pinnedTags: List<String>? = null,
     )
 
     /**
@@ -1066,6 +1099,16 @@ object BackUp {
                             Regex("""file/[^/]+/(\d+)/""").find(ref.src)
                                 ?.groupValues?.get(1)?.toLongOrNull()
                         }
+                        val pinnedTags = if (
+                            memoElement.hasAttr("data-pinned-tags")
+                        ) {
+                            memoElement.attr("data-pinned-tags")
+                                .split("\u001F")
+                                .map { it.trim() }
+                                .filter { it.isNotBlank() }
+                        } else {
+                            null
+                        }
                         parsedMemos.add(
                             ParsedMemo(
                                 uuid = memoElement.attr("data-uuid").trim(),
@@ -1105,10 +1148,12 @@ object BackUp {
                                             .ifBlank { null },
                                         attachmentNames =
                                             attachmentRefs.map { it.name },
+                                        pinnedTags = pinnedTags.orEmpty(),
                                     )
                                 },
                                 syncVersion = memoElement.attr("data-sync-version")
                                     .toIntOrNull() ?: 1,
+                                pinnedTags = pinnedTags,
                             )
                         )
                     } catch (e: Exception) {
@@ -1160,6 +1205,15 @@ object BackUp {
                                 mode == SyncMergeMode.USE_REMOTE || !localChanged)
                         ) {
                             runCatching {
+                                // 入库前复查：同步期间本地又编辑过则不移回收站（P1-17）
+                                if (localChangedSinceSnapshot(
+                                        tagNoteRepo, bean, mappings
+                                    )
+                                ) {
+                                    throw IOException(
+                                        "local changed during sync, will retry"
+                                    )
+                                }
                                 tagNoteRepo.insertWithExplicitTags(
                                     bean.note.copy(
                                         isDeleted = true,
@@ -1171,6 +1225,7 @@ object BackUp {
                                 baselineUpdates[uuid] = NoteSyncState(
                                     uuid, deletedAt, localState.hash, deleted = true,
                                 ).toBaseline()
+                                identity.clearDirty(listOf(uuid))
                             }.onFailure { e ->
                                 failures.add("trash $uuid: ${e.message}")
                                 failureRecords[uuid] = "trash: ${e.message}"
@@ -1406,7 +1461,28 @@ object BackUp {
                                 ?: local?.note?.parentNoteId,
                             attachments = finalAttachments,
                         )
+                        // 入库前复查本地行（P1-17）：下载/解析期间本地
+                        // 编辑或删除过这条，跳过并隔离待下轮，不覆盖
+                        if (dedupeExisting && local != null &&
+                            localChangedSinceSnapshot(tagNoteRepo, local, mappings)
+                        ) {
+                            failures.add(
+                                "import memo #${index + 1}: " +
+                                    "local changed during sync, will retry"
+                            )
+                            if (effectiveUuid.isNotBlank()) {
+                                failureRecords[effectiveUuid] =
+                                    "local changed during sync, will retry"
+                            }
+                            return@forEachIndexed
+                        }
                         val savedId = tagNoteRepo.insertWithExplicitTags(note, memo.tags)
+                        // 应用远端置顶状态（旧包无此字段时不触碰，P1-7）
+                        memo.pinnedTags?.let { pinned ->
+                            tagNoteRepo.applyPinnedTags(
+                                memo.tags.map { it.tag }, pinned,
+                            )
+                        }
                         if (effectiveUuid.isNotBlank() && savedId > 0L) {
                             identity.bind(savedId, effectiveUuid)
                             if (dedupeExisting) {
@@ -1416,6 +1492,7 @@ object BackUp {
                                         effectiveUuid, note.updateTime, memo.hash,
                                     ).toBaseline()
                                     identity.clearFailures(listOf(effectiveUuid))
+                                    identity.clearDirty(listOf(effectiveUuid))
                                 }
                             }
                             if (memo.parentUuid != null &&
@@ -1449,9 +1526,14 @@ object BackUp {
                         .firstOrNull { it.noteId == noteId } ?: return@forEach
                     if (current.parentNoteId != parentId) {
                         runCatching {
-                            tagNoteRepo.insertWithExplicitTags(
-                                current.copy(parentNoteId = parentId), tags,
-                            )
+                            if (!tagNoteRepo.setParentNoteIdGuarded(
+                                    noteId, parentId, current.updateTime,
+                                )
+                            ) {
+                                throw IOException(
+                                    "local changed during sync, will retry"
+                                )
+                            }
                         }.onFailure { e -> failures.add("parent link $uuid: ${e.message}") }
                     }
                 }
@@ -1544,7 +1626,17 @@ object BackUp {
                     try {
                         val parsed = parseSnapNoteFile(context, mdFile, dir, failures)
                             ?: return@forEachIndexed
-                        tagNoteRepo.insertWithExplicitTags(parsed.first, parsed.second)
+                        val savedId = tagNoteRepo.insertWithExplicitTags(
+                            parsed.first, parsed.second
+                        )
+                        // 手动导入绑新随机 UUID 且无基线（P1-7）：updateTime
+                        // 在过去的旧笔记下次同步也会被当本地新增推送，
+                        // 不靠整库时间戳、也不与源端身份抢占
+                        if (savedId > 0L) {
+                            SyncIdentityStore(context).bind(
+                                savedId, java.util.UUID.randomUUID().toString()
+                            )
+                        }
                         importedCount++
                     } catch (e: Exception) {
                         failures.add("${mdFile.name}: ${e.message}")
@@ -1717,7 +1809,13 @@ object BackUp {
                 val total = notes.size.coerceAtLeast(1)
                 notes.forEachIndexed { index, (note, tagList) ->
                     try {
-                        tagNoteRepo.insertWithExplicitTags(note, tagList)
+                        val savedId = tagNoteRepo.insertWithExplicitTags(note, tagList)
+                        // 同 SnapNote 导入：新随机 UUID、无基线，旧笔记可推送
+                        if (savedId > 0L) {
+                            SyncIdentityStore(context).bind(
+                                savedId, java.util.UUID.randomUUID().toString()
+                            )
+                        }
                         importedCount++
                     } catch (e: Exception) {
                         failures.add("note #${index + 1}: ${e.message}")

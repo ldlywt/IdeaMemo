@@ -149,6 +149,8 @@ fun HomeInputDock(
     var panelOpen by rememberSaveable { mutableStateOf(false) }
     var tagQuery by remember { mutableStateOf<String?>(null) }
     var photoImageUri by remember { mutableStateOf<Uri?>(null) }
+    // 发送防连点（P1-19）：落库回调/失败前不重复发送同一草稿
+    var sending by remember { mutableStateOf(false) }
 
     val defaultTag by SharedPreferencesUtils.defaultTag.collectAsState("")
     val tagSortMode by SharedPreferencesUtils.tagSortMode.collectAsState(TagSortMode.RECENT)
@@ -181,6 +183,7 @@ fun HomeInputDock(
     }
 
     fun send() {
+        if (sending) return
         if (!canSend) {
             if (pendingImageCount > 0) toast(R.string.chat_image_need_text.str)
             return
@@ -193,16 +196,32 @@ fun HomeInputDock(
             return
         }
         // 首次发送自己的笔记：先问是否清掉默认示例数据，答完再落库（草稿不丢）
+        sending = true
         onBeforeAdd {
             val content = text.text.withDefaultTag(defaultTag)
+            val draftText = text
+            val draftAttachments = pendingAttachments.toList()
+            val draftParent = parentNote
             AudioPlayback.stop()
             memosViewModel.insertChatNote(
                 Note(
                     content = content,
-                    attachments = pendingAttachments.toList(),
-                    parentNoteId = parentNote?.note?.noteId,
-                )
-            ) { noteId -> onNoteSent(noteId) }
+                    attachments = draftAttachments,
+                    parentNoteId = draftParent?.note?.noteId,
+                ),
+                onInserted = { noteId ->
+                    sending = false
+                    onNoteSent(noteId)
+                },
+                onError = {
+                    // 保存失败恢复草稿，不丢输入（P1-20）
+                    sending = false
+                    if (text.text.isBlank()) text = draftText
+                    if (pendingAttachments.isEmpty()) {
+                        pendingAttachments.addAll(draftAttachments)
+                    }
+                },
+            )
             pendingAttachments.clear()
             onClearParentNote()
             clearDraft()
@@ -226,13 +245,21 @@ fun HomeInputDock(
             ) {
                 // 语音直发同样回调：有配文/转写文本时本地出分诊卡、AI 静默打标签；
                 // 纯语音无正文时两边都自动跳过，不打扰快速记录
+                if (!sending) {
+                sending = true
                 onBeforeAdd {
                     memosViewModel.insertChatNote(
                         Note(
                             content = "".withDefaultTag(defaultTag),
                             attachments = listOf(attachment),
-                        )
-                    ) { noteId -> onNoteSent(noteId) }
+                        ),
+                        onInserted = { noteId ->
+                            sending = false
+                            onNoteSent(noteId)
+                        },
+                        onError = { sending = false },
+                    )
+                }
                 }
             } else {
                 pendingAttachments.add(attachment)

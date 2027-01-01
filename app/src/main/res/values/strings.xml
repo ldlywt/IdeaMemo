@@ -881,6 +881,14 @@
     <string name="edit_discard_title">Discard changes?</string>
     <string name="edit_discard_message">You have unsaved changes. Discard them?</string>
     <string name="edit_discard">Discard</string>
+    <string name="note_save_failed">Could not save. Your draft is kept, please retry.</string>
+    <string name="note_operation_failed">Operation failed, nothing was changed. Please retry.</string>
+    <string name="edit_conflict_title">Note changed elsewhere</string>
+    <string name="edit_conflict_message">This note was changed by sync or elsewhere while you were editing. Overwrite it with your version, or save your version as a new note?</string>
+    <string name="edit_conflict_deleted_message">This note was deleted while you were editing. Save your version as a new note?</string>
+    <string name="edit_conflict_overwrite">Overwrite</string>
+    <string name="edit_conflict_save_new">Save as new</string>
+    <string name="edit_note_not_found">This note no longer exists.</string>
     <string name="edit_keep">Keep editing</string>
     <string name="format_heading">Heading</string>
     <string name="format_bold">Bold</string>

@@ -239,7 +239,8 @@ class SyncEngine @Inject constructor(
                     ?: NoteSyncState(uuid, baselines[uuid]?.updateTime ?: 0L, deleted = true)
                 !state.sameAsBaseline(baselines[uuid])
             }
-            changed + identity.failures().keys.count { it in local.states }
+            changed + identity.failures().keys.count { it in local.states } +
+                identity.dirtyUuids().count { it in local.states }
         }
     }
 
@@ -604,7 +605,8 @@ class SyncEngine @Inject constructor(
             }
             val localChanged = lastSyncAt == 0L && local.noteCount > 0 ||
                 local.versionAt > lastLocal ||
-                identity.failures().isNotEmpty()
+                identity.failures().isNotEmpty() ||
+                identity.dirtyUuids().isNotEmpty()
             return@withContext Analysis(
                 localChanged = if (localChanged) setOf(FALLBACK_KEY) else emptySet(),
                 remoteChanged = if (remoteChanged) setOf(FALLBACK_KEY) else emptySet(),
@@ -614,7 +616,10 @@ class SyncEngine @Inject constructor(
         }
         val baselines = identity.baselines()
         val failures = identity.failures().keys
-        val uuids = local.states.keys + remoteStates.keys + baselines.keys
+        // 脏标记（P1-7）：置顶等不改 updateTime 的变更强制算本地变更，
+        // 旧基线无哈希时哈希比对发现不了也不能漏
+        val dirty = identity.dirtyUuids()
+        val uuids = local.states.keys + remoteStates.keys + baselines.keys + dirty
         val localChanged = mutableSetOf<String>()
         val remoteChanged = mutableSetOf<String>()
         val conflicts = mutableSetOf<String>()
@@ -625,7 +630,8 @@ class SyncEngine @Inject constructor(
             val remoteState = remoteStates[uuid]
                 ?: NoteSyncState(uuid, baseline?.updateTime ?: 0L, deleted = true)
             val localDiff = baseline == null && uuid in local.states ||
-                baseline != null && !localState.sameAsBaseline(baseline)
+                baseline != null && !localState.sameAsBaseline(baseline) ||
+                uuid in dirty && uuid in local.states
             val remoteDiff = baseline == null && uuid in remoteStates ||
                 baseline != null && !remoteState.sameAsBaseline(baseline)
             // 无基线时两边都有且内容一致 = 共同状态，不算变更
@@ -990,6 +996,7 @@ class SyncEngine @Inject constructor(
                     .mapValues { it.value.toBaseline() }
                 identity.mergeBaselines(updates)
                 identity.clearFailures(updates.keys)
+                identity.clearDirty(updates.keys)
                 identity.gc()
             }
             cleanupWebDavSyncPackages()
