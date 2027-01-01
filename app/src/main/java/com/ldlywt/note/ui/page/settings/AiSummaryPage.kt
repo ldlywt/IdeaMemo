@@ -163,15 +163,21 @@ import java.util.Locale
 /**
  * 薪火门控：整个 AI 模块在薪火计划内。未开启时独立页直接换成薪火计划页
  * （不留 AI 页在返回栈里），内嵌页（首页 AI tab / 抽屉 pager）显示锁定引导卡，
- * 点按钮跳薪火计划页。DataStore 异步读，首帧未知时只显示背景不闪 AI 内容。
+ * 点按钮跳薪火计划页。DataStore 异步读，冷启动首帧未知时只显示背景不闪 AI 内容；
+ * 结果 saveable 保留，底栏切回 AI tab 不再空白闪现。
  */
 @Composable
 internal fun AiProGate(
     navController: NavHostController,
     isEmbedded: Boolean = false,
+    // 调用方已知的薪火状态（如首页层切 tab 前已验过）：首帧直接渲染，不空白闪现
+    knownProActivated: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    var proActivated by remember { mutableStateOf<Boolean?>(null) }
+    // saveable 保留已读到的门控结果：底栏切走再切回 AI tab 时 AnimatedContent
+    // 会销毁重建本页，普通 remember 会回到 null 先空白一帧再出内容（整页闪一下）；
+    // 保留后切入直接渲染，LaunchedEffect 仍每次复查真实值，薪火状态变化照常生效。
+    var proActivated by rememberSaveable { mutableStateOf(knownProActivated) }
     LaunchedEffect(Unit) {
         proActivated = SharedPreferencesUtils.proActivated.first()
     }
@@ -262,8 +268,13 @@ fun AiSummaryPage(
     showTopBar: Boolean = true,
     openSettingsRequest: Int = 0,
     onOpenSettingsRequestConsumed: () -> Unit = {},
+    knownProActivated: Boolean? = null,
 ) {
-    AiProGate(navController = navController, isEmbedded = isEmbedded) {
+    AiProGate(
+        navController = navController,
+        isEmbedded = isEmbedded,
+        knownProActivated = knownProActivated,
+    ) {
         AiSummaryContent(
             navController = navController,
             onOpenDrawer = onOpenDrawer,

@@ -484,7 +484,22 @@
     <string name="s3_clear_cloud_confirm">只删除云端 IdeaMemo 数据（你所填前缀下的 notes/、attachments/、sync/），同一存储桶里的其他数据不会被动，本地数据不受影响。此操作不可恢复！</string>
     <string name="s3_cleared">云端数据已清空</string>
     <string name="data_help_title">导入导出说明</string>
-    <string name="data_help_message">• TXT 导出：每条笔记一个文件；Markdown 导出：所有笔记合并为一个文件。\n• 支持导入 IdeaMemo 的 HTML ZIP、Markdown/TXT 和闪念笔记的 Markdown ZIP。\n• 「瀑布」只展示带图片的笔记，如果没有图片所以显示空白。\n• WebDAV 还原支持坚果云、TeraCloud 等标准 WebDAV 服务。</string>
+    <string name="data_help_export_title">导出</string>
+    <string name="data_help_export_txt">TXT：每条笔记一个文件，纯文本。</string>
+    <string name="data_help_export_md">Markdown：所有笔记合并为一个 .md 文件。</string>
+    <string name="data_help_export_html">HTML ZIP：含图片附件，电脑浏览器可直接打开；换机迁移推荐用它。</string>
+    <string name="data_help_import_title">导入</string>
+    <string name="data_help_import_html">HTML ZIP：导入 IdeaMemo 或 Flomo 导出的压缩包。</string>
+    <string name="data_help_import_md">Markdown / TXT：可多选文件导入。</string>
+    <string name="data_help_import_note">导入是合并进现有笔记，不会清空本地数据。</string>
+    <string name="data_help_cloud_title">云备份（免费）</string>
+    <string name="data_help_cloud_webdav">WebDAV：备份到坚果云、TeraCloud 等标准 WebDAV 服务，可选备份包还原。</string>
+    <string name="data_help_cloud_s3">S3：增量上传新增/修改的笔记与附件，云端恢复按更新时间合并。</string>
+    <string name="data_help_cloud_free">数据同步页的导入导出与 WebDAV / S3 备份对所有人开放，不需要薪火计划。</string>
+    <string name="data_help_sync_title">手机电脑同步（薪火计划）</string>
+    <string name="data_help_sync_pro">手机与电脑用同一个 WebDAV 或 S3 账号，笔记自动保持一致；这是薪火计划权益。</string>
+    <string name="data_help_sync_merge">只在一边改过的笔记自动合并；同一条两边都改过会弹窗，可选「两份都留」。</string>
+    <string name="data_help_sync_delete">删除会同步到另一端（进回收站可恢复）；彻底删除后另一端也不会再复活。</string>
 
     <!-- 编辑器外观 -->
     <string name="font_scale">正文字号</string>

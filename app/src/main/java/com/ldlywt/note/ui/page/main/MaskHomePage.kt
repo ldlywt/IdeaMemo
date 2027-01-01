@@ -420,6 +420,8 @@ fun MaskHomePage(
                             showTopBar = false,
                             openSettingsRequest = openAiSettingsRequest,
                             onOpenSettingsRequestConsumed = { openAiSettingsRequest = 0 },
+                            // 首页层已读到薪火状态，切入 AI 首帧直接渲染不闪空白
+                            knownProActivated = proActivated,
                         )
                         else -> ChatHomeTab(
                             navController = navController,

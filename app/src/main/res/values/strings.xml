@@ -486,7 +486,22 @@
     <string name="s3_clear_cloud_confirm">This deletes IdeaMemo cloud data only (notes/, attachments/ and sync/ under your prefix). Other data in the same bucket is not touched, and local data is not affected. This cannot be undone!</string>
     <string name="s3_cleared">Cloud data cleared</string>
     <string name="data_help_title">Import &amp; Export Help</string>
-    <string name="data_help_message">• Txt/Markdown export: one note per file (TXT) or one file containing all notes (Markdown).\n• Import supports IdeaMemo HTML ZIP, Markdown/TXT and SnapNote markdown ZIP.\n• “Gallery” only shows notes with pictures. If it is empty, add a picture to a note first.\n• WebDAV restore works with any standard WebDAV server (Nutstore, TeraCloud, etc.).</string>
+    <string name="data_help_export_title">Export</string>
+    <string name="data_help_export_txt">TXT: one plain-text file per note.</string>
+    <string name="data_help_export_md">Markdown: all notes merged into one .md file.</string>
+    <string name="data_help_export_html">HTML ZIP: includes image attachments and opens in a desktop browser; best for moving to a new phone.</string>
+    <string name="data_help_import_title">Import</string>
+    <string name="data_help_import_html">HTML ZIP: import archives exported from IdeaMemo or Flomo.</string>
+    <string name="data_help_import_md">Markdown / TXT: pick multiple files to import.</string>
+    <string name="data_help_import_note">Import merges into your existing notes; it never wipes local data.</string>
+    <string name="data_help_cloud_title">Cloud backup (free)</string>
+    <string name="data_help_cloud_webdav">WebDAV: back up to Nutstore, TeraCloud or any standard WebDAV service, and restore from a backup package.</string>
+    <string name="data_help_cloud_s3">S3: uploads only new or changed notes and attachments; cloud restore merges by update time.</string>
+    <string name="data_help_cloud_free">Import/export and WebDAV / S3 backup on the Data Sync tab are open to everyone, no Kindling Plan needed.</string>
+    <string name="data_help_sync_title">Phone &amp; computer sync (Kindling Plan)</string>
+    <string name="data_help_sync_pro">Phone and computer share one WebDAV or S3 account and stay in sync automatically; this is a Kindling Plan benefit.</string>
+    <string name="data_help_sync_merge">Notes changed on one side merge automatically; if the same note changed on both sides you get a prompt, with a keep-both option.</string>
+    <string name="data_help_sync_delete">Deletes sync to the other side (into the recycle bin, restorable); permanently deleted notes do not come back.</string>
 
     <!-- Editor appearance -->
     <string name="font_scale">Text Size</string>

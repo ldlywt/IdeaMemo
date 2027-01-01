@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,7 +76,11 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
@@ -84,6 +91,7 @@ import com.ldlywt.note.bean.Attachment
 import com.ldlywt.note.backup.S3BackupManager
 import com.ldlywt.note.backup.model.DavData
 import com.ldlywt.note.component.DesignMono
+import com.ldlywt.note.component.DesignPrimaryButton
 import com.ldlywt.note.component.LoadingComponent
 import com.ldlywt.note.component.RYDialog
 import com.ldlywt.note.component.SaltDragHandle
@@ -894,6 +902,7 @@ fun DataManagerPage(
         RYDialog(
             visible = true,
             properties = DialogProperties(),
+            onDismissRequest = { showHelpDialog = false },
             title = {
                 SaltText(
                     text = stringResource(R.string.data_help_title),
@@ -903,20 +912,113 @@ fun DataManagerPage(
                 )
             },
             text = {
-                SaltText(
-                    text = stringResource(R.string.data_help_message),
-                    style = SaltTheme.textStyles.paragraph,
-                    color = SaltTheme.colors.subText
-                )
+                // 分组小标题 + 条目，内容可滚动；文案按当前真实功能（导出/导入/云备份/同步区别）
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    DataHelpSection(
+                        icon = Icons.Outlined.FileUpload,
+                        title = stringResource(R.string.data_help_export_title),
+                        items = listOf(
+                            stringResource(R.string.data_help_export_txt),
+                            stringResource(R.string.data_help_export_md),
+                            stringResource(R.string.data_help_export_html),
+                        ),
+                    )
+                    DataHelpSection(
+                        icon = Icons.Outlined.UploadFile,
+                        title = stringResource(R.string.data_help_import_title),
+                        items = listOf(
+                            stringResource(R.string.data_help_import_html),
+                            stringResource(R.string.data_help_import_md),
+                            stringResource(R.string.data_help_import_note),
+                        ),
+                    )
+                    DataHelpSection(
+                        icon = Icons.Outlined.Cloud,
+                        title = stringResource(R.string.data_help_cloud_title),
+                        items = listOf(
+                            stringResource(R.string.data_help_cloud_webdav),
+                            stringResource(R.string.data_help_cloud_s3),
+                            stringResource(R.string.data_help_cloud_free),
+                        ),
+                    )
+                    DataHelpSection(
+                        icon = Icons.Outlined.Sync,
+                        title = stringResource(R.string.data_help_sync_title),
+                        items = listOf(
+                            stringResource(R.string.data_help_sync_pro),
+                            stringResource(R.string.data_help_sync_merge),
+                            stringResource(R.string.data_help_sync_delete),
+                        ),
+                        showDivider = false,
+                    )
+                }
             },
             confirmButton = {
-                SaltTextButton(
+                // 按钮规范：44dp 高、圆角 14（DesignPrimaryButton）
+                DesignPrimaryButton(
+                    text = stringResource(R.string.confirm),
                     onClick = { showHelpDialog = false },
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.confirm)
                 )
             },
         )
+    }
+}
+
+/** 导入导出说明的一组：图标 + 小标题 + 条目，组间分隔线。 */
+@Composable
+private fun DataHelpSection(
+    icon: ImageVector,
+    title: String,
+    items: List<String>,
+    showDivider: Boolean = true,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = SaltTheme.colors.subText,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = SaltTheme.colors.text,
+        )
+    }
+    Spacer(modifier = Modifier.height(6.dp))
+    items.forEach { item ->
+        Row(modifier = Modifier.padding(start = 26.dp, bottom = 4.dp)) {
+            Text(
+                text = "· ",
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
+                color = SaltTheme.colors.subText,
+            )
+            Text(
+                text = item,
+                fontSize = 13.5.sp,
+                lineHeight = 20.sp,
+                color = SaltTheme.colors.subText,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    if (showDivider) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(SaltTheme.colors.stroke)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -1070,14 +1172,14 @@ private fun DataOverviewCard(
                     value = formatOverviewCount(imageCount),
                     unit = "",
                     label = R.string.data_overview_images.str,
-                    modifier = Modifier.weight(1f).padding(start = tokens.spaceL)
+                    modifier = Modifier.weight(1f).padding(start = 12.dp)
                 )
                 OverviewDivider()
                 OverviewStat(
                     value = storageValue,
                     unit = storageUnit,
                     label = R.string.data_overview_storage.str,
-                    modifier = Modifier.weight(1f).padding(start = tokens.spaceL)
+                    modifier = Modifier.weight(1f).padding(start = 12.dp)
                 )
             }
             Spacer(modifier = Modifier.height(tokens.spaceL + 2.dp))
@@ -1101,33 +1203,53 @@ private fun DataOverviewCard(
 
 @Composable
 private fun OverviewStat(value: String, unit: String, label: String, modifier: Modifier = Modifier) {
-    val tokens = LocalDensityTokens.current
-    val onStrong = SaltTheme.colors.text
-    Column(modifier = modifier) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = value,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-                color = onStrong
-            )
-            if (unit.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(tokens.spaceXs))
-                Text(
-                    text = unit,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = SaltTheme.colors.subText,
-                    modifier = Modifier.padding(bottom = tokens.spaceXs)
-                )
+    // 数字与单位拼成同一行 AnnotatedString 并禁止换行，单位小字号跟在数字后；
+    // 按列宽估算字号自适应缩小（109.1 MB 这类长值不再把 MB 挤成上下两行），
+    // 三列等宽对齐，标签单行省略。
+    BoxWithConstraints(modifier = modifier) {
+        val widthDp = maxWidth.value
+        // 粗估字宽：数字约 0.60em、点/逗号约 0.30em，单位按主字号 0.54 倍计
+        val valueFactor = value.sumOf { ch ->
+            when {
+                ch.isDigit() -> 0.60
+                ch == '.' || ch == ',' -> 0.30
+                else -> 0.60
             }
         }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            color = SaltTheme.colors.subText
-        )
+        val unitFactor = if (unit.isEmpty()) 0.0 else 0.12 + unit.length * 0.62 * 0.54
+        val factor = (valueFactor + unitFactor).coerceAtLeast(0.6)
+        val valueSp = (widthDp / factor).toFloat().coerceIn(16f, 26f)
+        val unitSp = (valueSp * 0.54f).coerceAtLeast(11f)
+        Column {
+            Text(
+                text = buildAnnotatedString {
+                    append(value)
+                    if (unit.isNotEmpty()) {
+                        append(" ")
+                        withStyle(
+                            SpanStyle(
+                                fontSize = unitSp.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = SaltTheme.colors.subText,
+                            )
+                        ) { append(unit) }
+                    }
+                },
+                fontSize = valueSp.sp,
+                fontWeight = FontWeight.Bold,
+                color = SaltTheme.colors.text,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                color = SaltTheme.colors.subText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
