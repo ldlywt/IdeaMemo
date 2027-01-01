@@ -1543,6 +1543,16 @@ fun AccountInputDialog(
             hint = stringResource(R.string.server_url)
         )
 
+        // http 明文警告：只提示不阻断（局域网自建 WebDAV 仍可用）
+        if (serverUrl.trim().startsWith("http://", ignoreCase = true)) {
+            Text(
+                text = R.string.sync_http_warning.str,
+                fontSize = 12.sp,
+                color = Color(0xFFD34242),
+                modifier = Modifier.padding(horizontal = tokens.spaceL)
+            )
+        }
+
         ItemEdit(
             text = username,
             onChange = {

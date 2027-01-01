@@ -326,6 +326,8 @@
 
     <string name="lan_share">LAN share</string>
     <string name="lan_share_sub">View in browser</string>
+    <string name="lan_share_failed">Failed to start or stop LAN share. Please try again.</string>
+    <string name="sync_http_warning">Warning: this address uses http://, so your credentials and notes will be sent unencrypted and could be intercepted. Use https:// if possible.</string>
     <string name="home_title_one">Notes</string>
     <string name="home_title_two">Gallery</string>
     <string name="picture">Picture</string>

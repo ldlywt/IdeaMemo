@@ -1,9 +1,12 @@
 package com.ldlywt.note.utils
 
 import android.content.Context
+import android.util.Log
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -11,20 +14,58 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.ldlywt.note.App
 import com.ldlywt.note.ai.AiChannel
 import com.ldlywt.note.ui.page.SortTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * DataStore 文件损坏兜底：没有 corruptionHandler 时，文件一旦损坏
+ * （断电写一半、存储异常等）每次读都会抛 CorruptionException，
+ * 启动即崩、清数据前无限崩溃循环。损坏时以空偏好重建，代价是该 store
+ * 的设置回默认，但 App 能正常打开、用户可重新配置。
+ */
+private fun preferencesCorruptionHandler(storeName: String) =
+    ReplaceFileCorruptionHandler<Preferences> { exception ->
+        Log.e("SharedPreferencesUtils", "DataStore $storeName corrupted, resetting to empty", exception)
+        emptyPreferences()
+    }
 
 private const val SHARED_PREFERENCES_STORE_NAME = "SHARED_PREFERENCES"
-private val Context.sharedDataStore by preferencesDataStore(name = SHARED_PREFERENCES_STORE_NAME)
+private val Context.sharedDataStore by preferencesDataStore(
+    name = SHARED_PREFERENCES_STORE_NAME,
+    corruptionHandler = preferencesCorruptionHandler(SHARED_PREFERENCES_STORE_NAME),
+)
 
 /**
  * AI 通道的 Key（智谱 / DeepSeek）单独存放，便于通过 backup_rules 排除，
  * 不参与任何备份。文件名沿用旧名 deepseek_secure_prefs，避免老用户已存 Key 丢失。
  */
 private const val DEEPSEEK_STORE_NAME = "deepseek_secure_prefs"
-private val Context.deepSeekDataStore by preferencesDataStore(name = DEEPSEEK_STORE_NAME)
+private val Context.deepSeekDataStore by preferencesDataStore(
+    name = DEEPSEEK_STORE_NAME,
+    corruptionHandler = preferencesCorruptionHandler(DEEPSEEK_STORE_NAME),
+)
+
+/**
+ * WebDAV / S3 同步凭据（DAV 密码、S3 AccessKey / SecretKey）单独存放，
+ * 与 AI Key 同一做法：通过 backup_rules / data_extraction_rules 排除，
+ * 不随系统云备份 / 设备迁移带出。此前它们在 SHARED_PREFERENCES 里，
+ * 会被 Auto Backup 一并备份。旧位置的值在首次启动时迁移过来并删除
+ * （见 [SharedPreferencesUtils] 的 migrateSyncCredentials），迁移完成前
+ * 读取自动回退旧位置，老用户已存凭据不丢。
+ */
+private const val SYNC_CREDENTIALS_STORE_NAME = "sync_secure_prefs"
+private val Context.syncCredentialsDataStore by preferencesDataStore(
+    name = SYNC_CREDENTIALS_STORE_NAME,
+    corruptionHandler = preferencesCorruptionHandler(SYNC_CREDENTIALS_STORE_NAME),
+)
 
 /** 搜索历史按换行符分隔保存，搜索关键词里几乎不会出现换行。 */
 private const val SEARCH_HISTORY_DELIMITER = "\n"
@@ -87,8 +128,68 @@ object SharedPreferencesUtils {
         val ZHIPU_API_KEY = stringPreferencesKey("zhipu_api_key")
     }
 
+    /**
+     * 同步凭据在 sync_secure_prefs 中的 key，key 名与旧位置
+     * （SHARED_PREFERENCES 里的同名 key）一致，迁移即同名搬运。
+     * PreferencesKeys 里的 DAV_PASSWORD / S3_ACCESS_KEY / S3_SECRET_KEY
+     * 自此只作旧位置的迁移来源与读取回退，不再写入。
+     */
+    private object SyncCredentialKeys {
+        val DAV_PASSWORD = stringPreferencesKey("dav_password")
+        val S3_ACCESS_KEY = stringPreferencesKey("s3_access_key")
+        val S3_SECRET_KEY = stringPreferencesKey("s3_secret_key")
+    }
+
     private val sharedPreferences = App.instance.sharedDataStore
     private val deepSeekPreferences = App.instance.deepSeekDataStore
+    private val syncCredentials = App.instance.syncCredentialsDataStore
+
+    /** 凭据迁移与凭据写入/清除互斥，避免迁移把刚清除/刚更新的凭据写回旧值。 */
+    private val credentialMutex = Mutex()
+
+    init {
+        // 首次触达本对象时在 IO 线程把旧位置的同步凭据搬到排除备份的
+        // sync_secure_prefs 并删旧值；失败只记日志，下次启动再试，
+        // 期间读取走 credentialFlow 的旧位置回退，不影响使用。
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { migrateSyncCredentials() }
+                .onFailure { Log.e("SharedPreferencesUtils", "Sync credential migration failed", it) }
+        }
+    }
+
+    private suspend fun migrateSyncCredentials() {
+        val pairs = listOf(
+            PreferencesKeys.DAV_PASSWORD to SyncCredentialKeys.DAV_PASSWORD,
+            PreferencesKeys.S3_ACCESS_KEY to SyncCredentialKeys.S3_ACCESS_KEY,
+            PreferencesKeys.S3_SECRET_KEY to SyncCredentialKeys.S3_SECRET_KEY,
+        )
+        credentialMutex.withLock {
+            val legacy = sharedPreferences.data.first()
+            if (pairs.none { (legacyKey, _) -> legacy[legacyKey] != null }) return
+            syncCredentials.edit { preferences ->
+                pairs.forEach { (legacyKey, newKey) ->
+                    // 新位置已有值说明用户已重新配置，以新值为准，不覆盖
+                    if (preferences[newKey] == null) {
+                        legacy[legacyKey]?.let { preferences[newKey] = it }
+                    }
+                }
+            }
+            sharedPreferences.edit { preferences ->
+                pairs.forEach { (legacyKey, _) -> preferences.remove(legacyKey) }
+            }
+        }
+    }
+
+    /**
+     * 读同步凭据：新位置（sync_secure_prefs）优先，迁移完成前回退旧位置
+     * （SHARED_PREFERENCES）。写入/清除都会同时清旧位置，回退不会复活旧值。
+     */
+    private fun credentialFlow(
+        newKey: Preferences.Key<String>,
+        legacyKey: Preferences.Key<String>,
+    ): Flow<String?> = combine(syncCredentials.data, sharedPreferences.data) { current, legacy ->
+        current[newKey] ?: legacy[legacyKey]
+    }
 
 
     val sortTime: Flow<SortTime> = sharedPreferences.getEnum(PreferencesKeys.SORT_TIME, SortTime.UPDATE_TIME_DESC)
@@ -126,7 +227,9 @@ object SharedPreferencesUtils {
     val davLoginSuccess: Flow<Boolean>  = sharedPreferences.getBoolean(PreferencesKeys.DAV_LOGIN_SUCCESS, false)
     val davServerUrl: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_SERVER_URL, "https://dav.jianguoyun.com/dav/")
     val davUserName: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_USER_NAME, null)
-    val davPassword: Flow<String?> = sharedPreferences.getString(PreferencesKeys.DAV_PASSWORD, null)
+    /** WebDAV 密码：存 sync_secure_prefs（已排除系统备份），迁移前回退旧位置。 */
+    val davPassword: Flow<String?> =
+        credentialFlow(SyncCredentialKeys.DAV_PASSWORD, PreferencesKeys.DAV_PASSWORD)
 
     /** 上次成功备份的时间戳（毫秒），0 表示从未备份。 */
     val lastBackupTime: Flow<Long> = sharedPreferences.data.map { it[PreferencesKeys.LAST_BACKUP_TIME] ?: 0L }
@@ -237,12 +340,17 @@ object SharedPreferencesUtils {
         !zhipuApiKey.first().isNullOrBlank() || !deepSeekApiKey.first().isNullOrBlank()
 
     suspend fun clearDavConfig() {
-        sharedPreferences.edit { preferences ->
-            preferences[PreferencesKeys.DAV_LOGIN_SUCCESS] = false
-            preferences.remove(PreferencesKeys.DAV_SERVER_URL)
-            preferences.remove(PreferencesKeys.DAV_USER_NAME)
-            preferences.remove(PreferencesKeys.DAV_PASSWORD)
-
+        credentialMutex.withLock {
+            sharedPreferences.edit { preferences ->
+                preferences[PreferencesKeys.DAV_LOGIN_SUCCESS] = false
+                preferences.remove(PreferencesKeys.DAV_SERVER_URL)
+                preferences.remove(PreferencesKeys.DAV_USER_NAME)
+                // 旧位置残留一并清掉，避免 credentialFlow 回退复活
+                preferences.remove(PreferencesKeys.DAV_PASSWORD)
+            }
+            syncCredentials.edit { preferences ->
+                preferences.remove(SyncCredentialKeys.DAV_PASSWORD)
+            }
         }
     }
 
@@ -274,7 +382,19 @@ object SharedPreferencesUtils {
         updatePreference(PreferencesKeys.DAV_USER_NAME, name)
     }
     suspend fun updateDavPassword(password:String? ) {
-        updatePreference(PreferencesKeys.DAV_PASSWORD, password)
+        credentialMutex.withLock {
+            syncCredentials.edit { preferences ->
+                if (password != null) {
+                    preferences[SyncCredentialKeys.DAV_PASSWORD] = password
+                } else {
+                    preferences.remove(SyncCredentialKeys.DAV_PASSWORD)
+                }
+            }
+            // 清旧位置残留，避免 credentialFlow 回退到旧密码
+            sharedPreferences.edit { preferences ->
+                preferences.remove(PreferencesKeys.DAV_PASSWORD)
+            }
+        }
     }
 
     // ---- S3 对象存储 ----
@@ -282,8 +402,11 @@ object SharedPreferencesUtils {
     val s3Region: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_REGION, "").map { it.orEmpty() }
     val s3Bucket: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_BUCKET, "").map { it.orEmpty() }
     val s3Prefix: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_PREFIX, "").map { it.orEmpty() }
-    val s3AccessKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_ACCESS_KEY, "").map { it.orEmpty() }
-    val s3SecretKey: Flow<String> = sharedPreferences.getString(PreferencesKeys.S3_SECRET_KEY, "").map { it.orEmpty() }
+    /** S3 AccessKey / SecretKey：存 sync_secure_prefs（已排除系统备份），迁移前回退旧位置。 */
+    val s3AccessKey: Flow<String> =
+        credentialFlow(SyncCredentialKeys.S3_ACCESS_KEY, PreferencesKeys.S3_ACCESS_KEY).map { it.orEmpty() }
+    val s3SecretKey: Flow<String> =
+        credentialFlow(SyncCredentialKeys.S3_SECRET_KEY, PreferencesKeys.S3_SECRET_KEY).map { it.orEmpty() }
     val s3PathStyle: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_PATH_STYLE, false)
 
     /** S3 存储参数是否已配置成功（保存并测试通过后为 true）。 */
@@ -299,15 +422,23 @@ object SharedPreferencesUtils {
     val s3BackupAttachments: Flow<Boolean> = sharedPreferences.getBoolean(PreferencesKeys.S3_BACKUP_ATTACHMENTS, true)
 
     suspend fun updateS3Config(endpoint: String, region: String, bucket: String, prefix: String, accessKey: String, secretKey: String, pathStyle: Boolean) {
-        sharedPreferences.edit { preferences ->
-            preferences[PreferencesKeys.S3_ENDPOINT] = endpoint
-            preferences[PreferencesKeys.S3_REGION] = region
-            preferences[PreferencesKeys.S3_BUCKET] = bucket
-            preferences[PreferencesKeys.S3_PREFIX] = prefix
-            preferences[PreferencesKeys.S3_ACCESS_KEY] = accessKey
-            preferences[PreferencesKeys.S3_SECRET_KEY] = secretKey
-            preferences[PreferencesKeys.S3_PATH_STYLE] = pathStyle
-            preferences[PreferencesKeys.S3_CONFIGURED] = true
+        credentialMutex.withLock {
+            sharedPreferences.edit { preferences ->
+                preferences[PreferencesKeys.S3_ENDPOINT] = endpoint
+                preferences[PreferencesKeys.S3_REGION] = region
+                preferences[PreferencesKeys.S3_BUCKET] = bucket
+                preferences[PreferencesKeys.S3_PREFIX] = prefix
+                preferences[PreferencesKeys.S3_PATH_STYLE] = pathStyle
+                preferences[PreferencesKeys.S3_CONFIGURED] = true
+                // 凭据不再写这里，旧位置残留一并清掉，避免回退复活
+                preferences.remove(PreferencesKeys.S3_ACCESS_KEY)
+                preferences.remove(PreferencesKeys.S3_SECRET_KEY)
+            }
+            // AccessKey / SecretKey 存排除系统备份的 sync_secure_prefs
+            syncCredentials.edit { preferences ->
+                preferences[SyncCredentialKeys.S3_ACCESS_KEY] = accessKey
+                preferences[SyncCredentialKeys.S3_SECRET_KEY] = secretKey
+            }
         }
     }
 

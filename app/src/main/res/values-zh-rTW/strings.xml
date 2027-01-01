@@ -296,6 +296,8 @@
     <string name="xiaohongshu">小紅書</string>
     <string name="lan_share">區域網路共享</string>
     <string name="lan_share_sub">瀏覽器查看</string>
+    <string name="lan_share_failed">區域網路共享啟停失敗，請重試</string>
+    <string name="sync_http_warning">警告：該地址使用 http:// 明文傳輸，憑證和筆記內容可能被竊聽，建議改用 https://。</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>
     <string name="picture">圖片</string>

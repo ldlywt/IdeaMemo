@@ -2,4 +2,6 @@
 <full-backup-content>
     <!-- AI 通道 Key（智谱 / DeepSeek）属于设备本地凭据，不参与云端/本地备份。 -->
     <exclude domain="root" path="files/datastore/deepseek_secure_prefs.preferences_pb" />
+    <!-- WebDAV / S3 同步凭据（DAV 密码、S3 AccessKey / SecretKey）同理，不参与备份。 -->
+    <exclude domain="root" path="files/datastore/sync_secure_prefs.preferences_pb" />
 </full-backup-content>

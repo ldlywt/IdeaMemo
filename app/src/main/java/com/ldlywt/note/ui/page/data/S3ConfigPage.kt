@@ -152,6 +152,16 @@ fun S3ConfigPage(
                 onChange = { endpoint = it },
                 hint = R.string.s3_endpoint_hint.str
             )
+            // http 明文警告：只提示不阻断（自建 MinIO 等局域网场景仍可用）；
+            // 无 scheme 时 S3Client 默认补 https，不警告。
+            if (endpoint.trim().startsWith("http://", ignoreCase = true)) {
+                Text(
+                    text = R.string.sync_http_warning.str,
+                    fontSize = 12.sp,
+                    color = Color(0xFFD34242),
+                    modifier = Modifier.padding(horizontal = tokens.spaceS)
+                )
+            }
             S3Field(
                 label = R.string.s3_field_bucket.str,
                 value = bucket,

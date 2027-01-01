@@ -324,6 +324,8 @@
 
     <string name="lan_share">局域网共享</string>
     <string name="lan_share_sub">浏览器查看</string>
+    <string name="lan_share_failed">局域网共享启停失败，请重试</string>
+    <string name="sync_http_warning">警告：该地址使用 http:// 明文传输，凭据和笔记内容可能被窃听，建议改用 https://。</string>
     <string name="home_title_one">列表</string>
     <string name="home_title_two">瀑布</string>
     <string name="picture">图片</string>

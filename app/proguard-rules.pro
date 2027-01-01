@@ -70,9 +70,41 @@
 # kotlinx.serialization 官方 R8 规则：reified decodeFromString/encodeToString 靠
 # @Serializable 类的 companion serializer 反射查找（S3 同步模型、AI 历史/洞察/
 # 标签备份、Skill、Room 附件 JSON 等都在用），混淆后找不到会报 serializer not found。
+# 1.7.x 库本身已带 consumer rules，这里按官方 rules/r8.pro 原样补齐一份作
+# 双保险（重复规则无害）；此前缺 Companion 字段一条：serializer() 查找走
+# getDeclaredField("Companion")，字段被改名/剥掉就找不到。
 -dontnote kotlinx.serialization.AnnotationsKt
+# @Serializable / @Polymorphic 注解运行时要读（多态判定），R8 full mode 会剥注解
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
 -keepclassmembers @kotlinx.serialization.Serializable class ** {
+    *** Companion;
     *** INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+# 官方规则：保留 @Serializable 类的 Companion 字段，避免 serializer 查找
+# 退化到 getDeclaredClasses（具名 companion 才走那条路；本仓目前无具名
+# companion，若以后新增需按官方文档逐类加 -keepnames 规则）
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
+}
+# 官方规则：保留 companion 对象（默认与具名）上的 serializer()
+-if @kotlinx.serialization.Serializable class ** {
+    static **$* *;
+}
+-keepclassmembers class <2>$<3> {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+# 官方规则：保留 @Serializable object 的 INSTANCE.serializer()
+-if @kotlinx.serialization.Serializable class ** {
+    public static ** INSTANCE;
+}
+-keepclassmembers class <1> {
+    public static <1> INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+# 兜底：所有 Companion 上的 serializer() 一律保留
+-keepclassmembers class **$Companion {
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keepclasseswithmembers class ** {

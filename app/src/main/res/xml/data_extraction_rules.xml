@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <!-- Android 12+：AI 通道 Key（智谱 / DeepSeek）属于设备本地凭据，不参与云端/本地备份。 -->
+    <!-- Android 12+：AI 通道 Key（智谱 / DeepSeek）与 WebDAV / S3 同步凭据
+         （DAV 密码、S3 AccessKey / SecretKey）属于设备本地凭据，
+         不参与云端备份与设备迁移。 -->
     <cloud-backup>
         <exclude domain="root" path="files/datastore/deepseek_secure_prefs.preferences_pb" />
+        <exclude domain="root" path="files/datastore/sync_secure_prefs.preferences_pb" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="files/datastore/deepseek_secure_prefs.preferences_pb" />
+        <exclude domain="root" path="files/datastore/sync_secure_prefs.preferences_pb" />
     </device-transfer>
 </data-extraction-rules>

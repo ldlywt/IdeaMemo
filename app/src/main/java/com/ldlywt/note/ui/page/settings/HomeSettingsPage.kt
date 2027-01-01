@@ -104,6 +104,7 @@ import com.ldlywt.note.utils.Tools
 import com.ldlywt.note.utils.TopicUtils
 import com.ldlywt.note.utils.openUrl
 import com.ldlywt.note.utils.str
+import com.ldlywt.note.utils.toast
 import com.ldlywt.note.utils.toYYMMDD
 import com.moriafly.salt.ui.SaltTheme
 import com.moriafly.salt.ui.UnstableSaltApi
@@ -967,11 +968,21 @@ fun SettingsPreferenceScreen(navController: NavHostController) {
                         checked = isHttpServerRunning,
                         icon = LineIconKind.Wifi,
                         onChange = {
-                            if (it) {
-                                HttpServer.start(noteState.notes)
-                                serverIp = HttpServer.getIpAddress()
-                            } else {
-                                HttpServer.stop()
+                            // Ktor 在主线程启停：端口被占等异常此前直接崩 App。
+                            // 包裹后失败给提示并复位状态，开关回到真实状态。
+                            try {
+                                if (it) {
+                                    HttpServer.start(noteState.notes)
+                                    serverIp = HttpServer.getIpAddress()
+                                } else {
+                                    HttpServer.stop()
+                                }
+                            } catch (e: Exception) {
+                                // start 失败时 HttpServer 内部可能已持有未启动的
+                                // engine（isRunning 误报 true 且重试无操作），
+                                // 停一次复位；stop 本身再抛也不再往外冒。
+                                runCatching { HttpServer.stop() }
+                                toast(R.string.lan_share_failed.str)
                             }
                             isHttpServerRunning = HttpServer.isRunning()
                         }
