@@ -53,16 +53,6 @@ English | [简体中文](README-CN.md)
 
 **Data ownership** — WebDAV backup/restore · S3 incremental sync (AWS S3 / R2 / MinIO / OSS / COS) · Phone–desktop data sync (Kindling Plan benefit) · Local ZIP backup · Export Markdown / TXT / HTML · Import from Flomo and more · LAN sharing · Share as image (including advanced share posters)
 
-## ✨ New in 4.3.0
-
-4.3.0 is now released — "Just write it down, AI handles the rest.":
-
-- 👋 **Welcome guide + sample notes**: a 3-page swipeable intro (features → your data → AI) in your system language, with three seaside-travel sample notes (1 / 2 / 3 photos) you can clear in one tap when you write your first note.
-- 💬 **Faster capture, two ways**: local mode works for everyone with no key — one suggestion card to pick tags; with Kindling + a key, AI tags notes silently right inside the card. Switch modes anytime from the home screen. The composer now gives text the full width with actions on a bottom row.
-- 🤖 **Timeline Review + AI help**: AI sorts a week or month of notes into themes, turning points and open loops; every AI feature page now has a "?" explaining what it does, how to use it and where your data goes.
-- 🔄 **Data sync is free**: the Sync tab (import/export, WebDAV / S3 backup) is open to everyone; only phone–computer sync is a Kindling benefit. Sync got a full safety pass — UUID identity so devices never overwrite each other, deletions propagate, conflicts keep both copies, and a failed sync never advances the baseline.
-- 🛠️ **Fixes**: WebDAV sync in the release build (Jianguoyun "Transform" error), search highlighting in note details, tab-switch flicker, and a new About page.
-
 ## 🛠️ Build from source
 
 ```bash
@@ -80,6 +70,14 @@ Thanks to: [ReadYou](https://github.com/Ashinch/ReadYou) · [MoeMemosAndroid](ht
 ## ☕️ Support
 
 <a href="https://ko-fi.com/ldlywt"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=3" alt="Support me on Ko-fi" height="36" /></a>
+
+## 🔥 Kindling Plan · Donors
+
+Thank you to everyone who keeps the fire burning:
+
+| <img src="docs/donors/xuanzhuan-jiasu-xibao.png" width="72" alt="旋转加速细胞" /> |
+| :---: |
+| **旋转加速细胞** |
 
 ## 🧾 License
 
