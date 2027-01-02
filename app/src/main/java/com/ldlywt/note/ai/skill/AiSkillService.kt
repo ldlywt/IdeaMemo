@@ -53,6 +53,7 @@ object AiSkillService {
         repeat(2) { attempt ->
             try {
                 val reply = repo.generateFeatureText(
+                    feature = com.ldlywt.note.ai.AiUsageFeature.skill(skill.slug),
                     systemPrompt = SKILL_GUARDRAIL + "\n" + instruction,
                     userText = contextText + memoryText +
                         if (attempt > 0) "\n\n（上次输出格式不合格，请严格按要求重新输出。）" else "",

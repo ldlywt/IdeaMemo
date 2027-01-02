@@ -119,6 +119,10 @@ sealed class Screen {
     @Serializable
     object AiSettings : Screen()
 
+    /** AI 用量统计页：逐笔 token 记录的概览/分通道/趋势/按功能，数据只存本机。 */
+    @Serializable
+    object AiUsage : Screen()
+
     /** AI 洞察页：深棕信封开启深度报告，按时间段翻阅笔记，「换一条」重新抽样生成。 */
     @Serializable
     object AiInsight : Screen()

@@ -64,6 +64,7 @@ import com.ldlywt.note.ui.page.settings.AiInsightPage
 import com.ldlywt.note.ui.page.settings.AiSettingsPage
 import com.ldlywt.note.ui.page.settings.AiSummaryPage
 import com.ldlywt.note.ui.page.settings.AiTagOrganizePage
+import com.ldlywt.note.ui.page.settings.AiUsagePage
 import com.ldlywt.note.ui.page.settings.AiYearLetterPage
 import com.ldlywt.note.ui.page.settings.CampfirePage
 import com.ldlywt.note.ui.page.settings.DonatePage
@@ -331,6 +332,10 @@ fun NavHostContainer(
 
         composable<Screen.AiSettings> {
             AiSettingsPage(navController = navController)
+        }
+
+        composable<Screen.AiUsage> {
+            AiUsagePage(navController = navController)
         }
 
         composable<Screen.AiInsight> {

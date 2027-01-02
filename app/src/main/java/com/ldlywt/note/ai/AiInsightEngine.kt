@@ -741,7 +741,16 @@ class AiInsightEngine @Inject constructor(
                 }
             }
         }
-        val raw = repository.generateFeatureText(systemPrompt, userText, maxTokens)
+        val raw = repository.generateFeatureText(
+            systemPrompt,
+            userText,
+            maxTokens,
+            feature = when (kind) {
+                AiFeatureKind.OLD_NOTE -> AiUsageFeature.OLD_NOTE
+                AiFeatureKind.MONTHLY_REVIEW -> AiUsageFeature.MONTHLY_REVIEW
+                AiFeatureKind.TODO_DIGEST -> AiUsageFeature.TODO_DIGEST
+            },
+        )
         val text = raw.trim()
             .removePrefix("```markdown").removePrefix("```")
             .removeSuffix("```").trim()

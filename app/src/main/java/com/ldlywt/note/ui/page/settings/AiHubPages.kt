@@ -958,6 +958,10 @@ fun AiSettingsPage(navController: NavHostController) {
                     navController.navigate(Screen.AiMemoryProfile) { launchSingleTop = true }
                 }
                 Spacer(modifier = Modifier.height(14.dp))
+                AiUsageEntryRow {
+                    navController.navigate(Screen.AiUsage) { launchSingleTop = true }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
                 AiDesignCard {
                     Text(
                         text = stringResource(R.string.ai_insight_freq_title),

@@ -738,6 +738,7 @@ private fun AiSettingsDialog(
     insightFrequency: AiInsightFrequency,
     onFrequencyChange: (AiInsightFrequency) -> Unit,
     onOpenKey: (AiChannel) -> Unit,
+    onOpenUsage: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val tokens = LocalDensityTokens.current
@@ -756,6 +757,7 @@ private fun AiSettingsDialog(
                 insightFrequency = insightFrequency,
                 onFrequencyChange = onFrequencyChange,
                 onOpenKey = onOpenKey,
+                onOpenUsage = onOpenUsage,
                 onClose = onDismiss,
             )
         }
@@ -769,6 +771,7 @@ internal fun AiSettingsContent(
     insightFrequency: AiInsightFrequency,
     onFrequencyChange: (AiInsightFrequency) -> Unit,
     onOpenKey: (AiChannel) -> Unit,
+    onOpenUsage: () -> Unit = {},
     onClose: (() -> Unit)? = null,
 ) {
     val tokens = LocalDensityTokens.current
@@ -886,6 +889,9 @@ internal fun AiSettingsContent(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(tokens.spaceL))
+                // 用量统计入口：未配置 Key 时置灰不跳转（见 AiUsageEntryRow）
+                AiUsageEntryRow(onOpenUsage = onOpenUsage)
                 Spacer(modifier = Modifier.height(tokens.spaceL))
                 // 洞察频率：每天一条 / 仅重要时 / 关闭
                 Text(
@@ -1354,6 +1360,10 @@ private fun AiChatContent(
             onOpenKey = { channel ->
                 showSettingsDialog = false
                 keyDialogChannel = channel
+            },
+            onOpenUsage = {
+                showSettingsDialog = false
+                navController.navigate(Screen.AiUsage) { launchSingleTop = true }
             },
             onDismiss = { showSettingsDialog = false },
         )

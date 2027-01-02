@@ -44,10 +44,27 @@ private data class ChatRequest(
 private data class ChatResponse(
     val choices: List<Choice> = emptyList(),
     val error: ApiError? = null,
+    val model: String? = null,
+    val usage: Usage? = null,
 ) {
     @Serializable data class Choice(val message: Message)
     @Serializable data class Message(val content: String? = null)
     @Serializable data class ApiError(val code: Int? = null, val message: String? = null)
+
+    /** OpenAI 兼容 usage：DeepSeek 另有 prompt_cache_hit/miss_tokens，智谱只有三项。 */
+    @Serializable
+    data class Usage(
+        @SerialName("prompt_tokens") val promptTokens: Long = 0,
+        @SerialName("completion_tokens") val completionTokens: Long = 0,
+        @SerialName("prompt_cache_hit_tokens") val promptCacheHitTokens: Long = 0,
+        @SerialName("prompt_tokens_details") val promptTokensDetails: PromptTokensDetails? = null,
+    ) {
+        @Serializable
+        data class PromptTokensDetails(@SerialName("cached_tokens") val cachedTokens: Long = 0)
+
+        val cacheHitTokens: Long
+            get() = maxOf(promptCacheHitTokens, promptTokensDetails?.cachedTokens ?: 0)
+    }
 }
 
 /**
@@ -92,6 +109,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
             memoryCache[sig]?.let { return@withContext it }
 
             val result = chat(
+                feature = AiUsageFeature.SUMMARY,
                 messages = listOf(
                     ChatRequest.Message(role = "system", content = SYSTEM_PROMPT.trimIndent()),
                     ChatRequest.Message(
@@ -109,6 +127,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
      * 用户输入千变万化，因此不做缓存。
      */
     suspend fun ask(userText: String, notesText: String, rangeLabel: String): String = chat(
+        feature = AiUsageFeature.CHAT,
         messages = listOf(
             ChatRequest.Message(role = "system", content = ASK_SYSTEM_PROMPT.trimIndent()),
             ChatRequest.Message(
@@ -131,6 +150,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
         notesText: String,
         rangeLabel: String,
     ): String = chat(
+        feature = AiUsageFeature.CHAT,
         messages = buildList {
             add(ChatRequest.Message(role = "system", content = CHAT_SYSTEM_PROMPT.trimIndent()))
             history.forEach { turn ->
@@ -161,6 +181,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
     suspend fun suggestTag(noteContent: String, existingTags: List<String>): String {
         val clean = sanitizeTags(noteContent)
         val reply = chat(
+            feature = AiUsageFeature.TAG,
             messages = listOf(
                 ChatRequest.Message(role = "system", content = TAG_SUGGEST_PROMPT.trimIndent()),
                 ChatRequest.Message(
@@ -183,6 +204,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
      * 只输出「发现」与「反问」两行；调用方校验数字来源，防编造。
      */
     suspend fun generateInsightText(facts: String, excerpts: String): String = chat(
+        feature = AiUsageFeature.INSIGHT,
         messages = listOf(
             ChatRequest.Message(role = "system", content = INSIGHT_SYSTEM_PROMPT.trimIndent()),
             ChatRequest.Message(
@@ -203,6 +225,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
         stats: String,
         notesText: String,
     ): String = chat(
+        feature = AiUsageFeature.DEEP_INSIGHT,
         messages = listOf(
             ChatRequest.Message(role = "system", content = DEEP_INSIGHT_SYSTEM_PROMPT.trimIndent()),
             ChatRequest.Message(
@@ -220,6 +243,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
      * 这里只把抽样原文交给所选通道，按用户给定提示词写成一封信。
      */
     suspend fun generateYearLetterText(stats: String, notesText: String): String = chat(
+        feature = AiUsageFeature.YEAR_LETTER,
         messages = listOf(
             ChatRequest.Message(role = "system", content = YEAR_LETTER_SYSTEM_PROMPT.trimIndent()),
             ChatRequest.Message(
@@ -238,7 +262,9 @@ class DeepSeekSummaryRepository @Inject constructor() {
         systemPrompt: String,
         userText: String,
         maxTokens: Int,
+        feature: String = AiUsageFeature.OTHER,
     ): String = chat(
+        feature = feature,
         messages = listOf(
             ChatRequest.Message(role = "system", content = systemPrompt),
             ChatRequest.Message(role = "user", content = userText),
@@ -281,7 +307,9 @@ class DeepSeekSummaryRepository @Inject constructor() {
                 })
             })
         }
-        return withContext(Dispatchers.IO) { executeRawChat(config, payload.toString()) }
+        return withContext(Dispatchers.IO) {
+            executeRawChat(config, payload.toString(), AiUsageFeature.IMAGE_CARD)
+        }
     }
 
     /**
@@ -320,6 +348,20 @@ class DeepSeekSummaryRepository @Inject constructor() {
         }
         val root = runCatching { responseJson.parseToJsonElement(body).jsonObject }.getOrNull()
             ?: error("智谱向量接口返回异常，请稍后重试")
+        // 向量接口 usage 只有 prompt/total tokens，读到才记（智谱免费只记量）
+        root["usage"]?.let { usageEl ->
+            val usageObj = runCatching { usageEl.jsonObject }.getOrNull()
+            val prompt = usageObj?.get("prompt_tokens")?.let {
+                runCatching { it.jsonPrimitive.contentOrNull?.toLongOrNull() }.getOrNull()
+            } ?: 0L
+            AiUsageStore.record(
+                channel = config.channel,
+                model = "embedding-3",
+                feature = AiUsageFeature.SEMANTIC,
+                promptTokens = prompt,
+                completionTokens = 0,
+            )
+        }
         val data = root["data"]?.jsonArray ?: error("智谱向量接口没有返回向量")
         return data.map { item ->
             item.jsonObject["embedding"]?.jsonArray
@@ -329,7 +371,11 @@ class DeepSeekSummaryRepository @Inject constructor() {
     }
 
     /** 发送已组装好的 Chat Completions JSON（视觉等非纯文本消息用），复用错误映射。 */
-    private suspend fun executeRawChat(config: ChannelConfig, bodyJson: String): String =
+    private suspend fun executeRawChat(
+        config: ChannelConfig,
+        bodyJson: String,
+        feature: String = AiUsageFeature.OTHER,
+    ): String =
         withContext(Dispatchers.IO) {
             val request = Request.Builder()
                 .url(config.url)
@@ -347,6 +393,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
                         error(decoded.error.message?.let { "${config.displayName} 请求失败：$it" }
                             ?: "${config.displayName} 请求失败")
                     else -> {
+                        recordUsage(config, feature, decoded)
                         val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
                         if (content.isBlank()) error("${config.displayName}没有返回内容，请稍后重试")
                         content
@@ -380,6 +427,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
         channelOverride: AiChannel? = null,
     ): String {
         val reply = chat(
+            feature = AiUsageFeature.TEST,
             messages = listOf(
                 ChatRequest.Message(role = "user", content = "请只回复 OK 两个字母。"),
             ),
@@ -438,6 +486,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
         maxTokens: Int = 1200,
         keyOverride: String? = null,
         channelOverride: AiChannel? = null,
+        feature: String = AiUsageFeature.OTHER,
     ): String {
         // 薪火门控兜底：入口层已做跳转，这里再挡一道，保证任何路径都不会
         // 在未开启薪火时把笔记发给 AI 服务商。
@@ -445,7 +494,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
             throw IllegalStateException("AI 功能在薪火计划内，开启薪火计划后即可使用")
         }
         val config = resolveChannel(keyOverride, channelOverride)
-        return withContext(Dispatchers.IO) { executeChat(config, messages, maxTokens) }
+        return withContext(Dispatchers.IO) { executeChat(config, messages, maxTokens, feature) }
     }
 
     /** 真正发一次 Chat Completions 请求（阻塞 IO，调用方保证线程/串行语义）。 */
@@ -453,6 +502,7 @@ class DeepSeekSummaryRepository @Inject constructor() {
         config: ChannelConfig,
         messages: List<ChatRequest.Message>,
         maxTokens: Int,
+        feature: String = AiUsageFeature.OTHER,
     ): String = withContext(Dispatchers.IO) {
         val payload = ChatRequest(
             model = config.model,
@@ -505,6 +555,8 @@ class DeepSeekSummaryRepository @Inject constructor() {
                         }
                     }
                     else -> {
+                        // 先记用量再判空：内容为空也已实际消耗 token
+                        recordUsage(config, feature, decoded)
                         val content = decoded?.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
                         if (content.isBlank()) error("${config.displayName}没有返回内容，请稍后重试")
                         return@withContext content
@@ -514,6 +566,21 @@ class DeepSeekSummaryRepository @Inject constructor() {
             if (shouldRetry) delay(1000L * (1 shl attempt))
         }
         error(retryMessage ?: "${config.displayName} 请求失败，请稍后重试")
+    }
+
+    /** 读响应 usage 逐笔落本地统计；无 usage 不记、不编造。记账失败不影响 AI 结果。 */
+    private fun recordUsage(config: ChannelConfig, feature: String, decoded: ChatResponse?) {
+        val usage = decoded?.usage ?: return
+        runCatching {
+            AiUsageStore.record(
+                channel = config.channel,
+                model = decoded.model?.takeIf { it.isNotBlank() } ?: config.model,
+                feature = feature,
+                promptTokens = usage.promptTokens,
+                completionTokens = usage.completionTokens,
+                cacheHitTokens = usage.cacheHitTokens,
+            )
+        }
     }
 
     private fun channelErrorMessage(config: ChannelConfig, code: Int, detail: String?): String {
