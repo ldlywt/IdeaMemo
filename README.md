@@ -71,6 +71,11 @@ Thanks to: [ReadYou](https://github.com/Ashinch/ReadYou) · [MoeMemosAndroid](ht
 
 <a href="https://ko-fi.com/ldlywt"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=3" alt="Support me on Ko-fi" height="36" /></a>
 
+<p>
+  <img src="docs/support/alipay-qr.png" alt="支付宝" width="180" />
+  <img src="docs/support/wechat-qr.png" alt="微信" width="180" />
+</p>
+
 ## 🔥 Kindling Plan · Donors
 
 Thank you to everyone who keeps the fire burning:

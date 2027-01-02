@@ -71,7 +71,10 @@
 
 <a href="https://ko-fi.com/ldlywt"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=3" alt="在 Ko-fi 支持我" height="36" /></a>
 
-<img src="https://github.com/user-attachments/assets/737f222d-cdf4-4091-b95d-9262e678b460" alt="支付宝收款码" width="164" />
+<p>
+  <img src="docs/support/alipay-qr.png" alt="支付宝" width="180" />
+  <img src="docs/support/wechat-qr.png" alt="微信" width="180" />
+</p>
 
 ## 🔥 薪火计划·捐赠人
 
