@@ -4,7 +4,7 @@
 
 # IdeaMemo
 
-**Capture every idea in a tap.**
+**You just capture it — AI handles the rest.**
 
 A privacy-first, lightweight card-notes app — organize thoughts with #tags, mix text, images, voice and Markdown, and keep your data on your own device.
 
