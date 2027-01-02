@@ -308,8 +308,7 @@
     <string name="campfire_benefit_migrate_title">Data migration help</string>
     <string name="campfire_benefit_migrate_desc">Moving from another app? The developer can build a one-off APK to help migrate your data into IdeaMemo.</string>
     <string name="campfire_pay_note">Please pay ¥29.9 and write the name for the thanks wall in the transfer note (leave it blank for “Anonymous”).</string>
-    <string name="campfire_wall_title">Thanks Wall</string>
-    <string name="campfire_wall_empty">No names here yet. The list will be added in a future version once sponsorships are confirmed — nothing is made up in the meantime.</string>
+    <string name="campfire_wall_title">Kindling Plan · Donors</string>
     <string name="campfire_status_note">To check your status, keep your transfer record; names are collected from transfer notes and published with a future update.</string>
     <string name="campfire_not_pro_note">Joining the co-creator plan also unlocks all Kindling Plan benefits: after paying ¥29.9, tap the button above to activate the Kindling Plan.</string>
     <string name="share_rec_title">Share Support</string>

@@ -306,8 +306,7 @@
     <string name="campfire_benefit_migrate_title">数据迁移协助</string>
     <string name="campfire_benefit_migrate_desc">想从其他 App 搬过来？开发者可以单独打一个 APK，帮你把其他 App 的数据迁移到 IdeaMemo。</string>
     <string name="campfire_pay_note">请支付 ¥29.9，并在转账备注里写上致谢墙要展示的称呼（不写则显示「匿名」）。</string>
-    <string name="campfire_wall_title">致谢墙</string>
-    <string name="campfire_wall_empty">这里暂时还没有名单。确认赞助后会在未来版本更新致谢名单，在此之前不会编造任何名字。</string>
+    <string name="campfire_wall_title">薪火计划·捐赠人</string>
     <string name="campfire_status_note">查状态请保留转账记录；称呼以转账备注为准，名单随未来版本一并发布。</string>
     <string name="campfire_not_pro_note">加入共创人计划同样能开启全部薪火计划权益：支付 ¥29.9 后，点上方按钮即可开启薪火计划。</string>
     <string name="share_rec_title">分享支持</string>

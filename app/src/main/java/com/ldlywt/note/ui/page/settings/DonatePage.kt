@@ -587,20 +587,18 @@ fun CampfirePage(navController: NavHostController) {
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 致谢墙：暂无真实名单，空状态说明，不造假。
+        // 薪火计划·捐赠人：真实名单，头像 + 昵称；新捐赠人往列表里加一行。
         SectionTitle(text = stringResource(R.string.campfire_wall_title))
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(WarmCard)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.campfire_wall_empty),
-                color = WarmSub,
-                fontSize = 12.sp,
-                lineHeight = 19.sp,
+            DonorRow(
+                avatarRes = R.drawable.donor_xuanzhuan_jiasu_xibao,
+                name = "旋转加速细胞",
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -616,6 +614,33 @@ fun CampfirePage(navController: NavHostController) {
             color = WarmSub,
             fontSize = 12.sp,
             lineHeight = 18.sp,
+        )
+    }
+}
+
+/** 捐赠人一行：圆形头像 + 昵称。 */
+@Composable
+private fun DonorRow(avatarRes: Int, name: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(avatarRes),
+            contentDescription = name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = name,
+            color = WarmText,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
