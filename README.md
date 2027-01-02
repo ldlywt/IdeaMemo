@@ -53,16 +53,15 @@ English | [简体中文](README-CN.md)
 
 **Data ownership** — WebDAV backup/restore · S3 incremental sync (AWS S3 / R2 / MinIO / OSS / COS) · Phone–desktop data sync (Kindling Plan benefit) · Local ZIP backup · Export Markdown / TXT / HTML · Import from Flomo and more · LAN sharing · Share as image (including advanced share posters)
 
-## ✨ New in 4.2.0
+## ✨ New in 4.3.0
 
-4.2.0 is now released:
+4.3.0 is now released — "Just write it down, AI handles the rest.":
 
-- 🎨 **New look**: light-gray canvas with white cards, minimal line icons, a text-free four-icon bottom nav (Chat / List / AI / Sync) and 5 accent colors (warm orange by default); theme and dark-mode switches apply instantly.
-- 💬 **Chat-style home**: message bubbles with a unified composer; long notes collapse to 12 lines with a "Read more" button, and the top bar / tag row / composer tuck away while scrolling so content gets the screen.
-- 🤖 **AI hub + 8 new AI features**: annual report, letter to your past-year self, AI Insights, quick-note triage, screenshot-to-card, semantic search, related notes, daily echo, Skill workshop, theme threads and a memory profile — all part of the Kindling Plan, powered by a free Zhipu GLM key or your own DeepSeek key, stored only on-device.
-- 🔥 **Kindling Plan**: Donation Support / Co-creator Plan (¥29.9, thank-you wall and data-migration help) / Share Support — any of the three unlocks all benefits; the page is gray before unlocking and turns kindling-red after.
-- 📊 **Insights**: record profile, narrative cards, trends, a 26-week heatmap, tag word cloud, composition, time-of-day distribution and personal records.
-- 🔄 **Phone–desktop sync**: the same WebDAV / S3 account keeps phone and desktop in sync — pull on launch, push on exit, conflicts keep both copies.
+- 👋 **Welcome guide + sample notes**: a 3-page swipeable intro (features → your data → AI) in your system language, with three seaside-travel sample notes (1 / 2 / 3 photos) you can clear in one tap when you write your first note.
+- 💬 **Faster capture, two ways**: local mode works for everyone with no key — one suggestion card to pick tags; with Kindling + a key, AI tags notes silently right inside the card. Switch modes anytime from the home screen. The composer now gives text the full width with actions on a bottom row.
+- 🤖 **Timeline Review + AI help**: AI sorts a week or month of notes into themes, turning points and open loops; every AI feature page now has a "?" explaining what it does, how to use it and where your data goes.
+- 🔄 **Data sync is free**: the Sync tab (import/export, WebDAV / S3 backup) is open to everyone; only phone–computer sync is a Kindling benefit. Sync got a full safety pass — UUID identity so devices never overwrite each other, deletions propagate, conflicts keep both copies, and a failed sync never advances the baseline.
+- 🛠️ **Fixes**: WebDAV sync in the release build (Jianguoyun "Transform" error), search highlighting in note details, tab-switch flicker, and a new About page.
 
 ## 🛠️ Build from source
 
